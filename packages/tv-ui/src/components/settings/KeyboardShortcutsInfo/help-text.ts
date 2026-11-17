@@ -59,10 +59,26 @@ const HELP_ENTRIES: HelpEntry[] = [
     rows: ({ keys }) => [
       [
         `${keys("seek-backwards")} or ${keys("seek-forwards")}`,
-        "Jump backwards/forwards. The jump amount is dependent on the length of the video and it will try to align jumps with nearby markers if there are any.",
+        "Jump backwards/forwards. The jump amount is dependent on the length of the video and it will try to align jumps with nearby markers if there are any, or 10 seconds when Use Stash Seek Intervals is on.",
       ],
       [`Hold down ${keys("seek-backwards")} or ${keys("seek-forwards")}`, "Rewind/play at 2x speed"],
     ],
+  },
+  {
+    group: "Playback",
+    actions: ["seek-backwards-short", "seek-forwards-short"],
+    rows: ({ keys }) => [[
+      `${keys("seek-backwards-short")} or ${keys("seek-forwards-short")}`,
+      "Jump backwards/forwards 5 seconds (when Use Stash Seek Intervals is on)",
+    ]],
+  },
+  {
+    group: "Playback",
+    actions: ["seek-backwards-long", "seek-forwards-long"],
+    rows: ({ keys }) => [[
+      `${keys("seek-backwards-long")} or ${keys("seek-forwards-long")}`,
+      "Jump backwards/forwards 60 seconds (when Use Stash Seek Intervals is on)",
+    ]],
   },
   {
     group: "Playback",

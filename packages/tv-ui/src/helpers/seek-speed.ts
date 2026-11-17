@@ -14,6 +14,12 @@ export type SeekIcon = "play" | "forward" | "backward" | "pause";
 /** The fastest speed a video is played at: faster, its time is skipped instead */
 const maxPlayedSpeed = 5;
 
+/**
+ * How far a tap of the seek keys jumps, in seconds, when "Use Stash Seek Intervals" is on: the amounts of Stash's own
+ * player hotkeys (← → jump 10s, 5s with Shift, 60s with Ctrl or Alt), instead of an amount from the video's length.
+ */
+export const stashSeekIntervals = { default: 10, short: 5, long: 60 } as const;
+
 /** How long a hold has to last before it seeks */
 export const holdDelay = 250;
 

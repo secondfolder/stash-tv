@@ -23,6 +23,11 @@ export const KEYBOARD_DEFAULTS = {
   "play-pause": ["Space"],
   "seek-backwards": ["ArrowLeft"],
   "seek-forwards": ["ArrowRight"],
+  // Stash's own player hotkeys' modifiers
+  "seek-backwards-short": ["Shift+ArrowLeft"],
+  "seek-forwards-short": ["Shift+ArrowRight"],
+  "seek-backwards-long": ["Ctrl+ArrowLeft", "Alt+ArrowLeft"],
+  "seek-forwards-long": ["Ctrl+ArrowRight", "Alt+ArrowRight"],
   // Pressed while holding a seek key (see their `heldWith`), so ↑ alone is still the previous media
   "seek-faster": ["ArrowUp"],
   "seek-slower": ["ArrowDown"],

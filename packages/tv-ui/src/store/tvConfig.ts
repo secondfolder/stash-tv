@@ -42,6 +42,8 @@ type TvConfig = {
   onlyShowMatchingOrientation: boolean;
   maxMedia: undefined | number;
   autoPlay: boolean;
+  // Jump by Stash's own seek amounts (10s, 5s with Shift, 60s with Ctrl/Alt) rather than amounts from the video's length
+  useStashSeekIntervals: boolean;
   startPosition: typeof START_POSITION_OPTIONS[number]['value'];
   endPosition: typeof END_POSITION_OPTIONS[number]['value'];
   playLength?: number;
@@ -113,6 +115,7 @@ const defaults = {
   onlyShowMatchingOrientation: false,
   maxMedia: undefined,
   autoPlay: true,
+  useStashSeekIntervals: false,
   startPosition: 'resume',
   endPosition: 'video-end',
   showGuideOverlay: true,
