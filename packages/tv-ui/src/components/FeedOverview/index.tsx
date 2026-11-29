@@ -47,9 +47,10 @@ const PULL_FOLLOW = 0.45
 const THUMBNAIL_ASPECT = 9 / 16
 /** Room at the top of the panel for its header, until it's measured (it's taller when it wraps) */
 const HEADER_HEIGHT = 64
-/** How wide the tab on the panel's edge is, and how long for some buttons: 44px each, and its curved sides */
+/** How wide the tab on the panel's edge is, and how long for some buttons: 44px each, and its curved sides (each as
+ * long as it is wide: see EdgeTab) */
 const TAB_WIDTH = 28
-const tabLength = (buttons: number) => buttons * 44 + 2 * 14
+const tabLength = (buttons: number) => buttons * 44 + 2 * TAB_WIDTH
 /** The handle takes presses this far above and below its bar */
 const HANDLE_HIT_MARGIN = 8
 /** The thumbnail size's range, as a fraction of the screen's shorter side */

@@ -2,8 +2,6 @@ import React from "react";
 import cx from "classnames";
 import "./EdgeTab.scss";
 
-/** How long the swell's sides take to curve out from the edge (or the strip along it) */
-const BLEND = 14
 /** The rounding of the strip's ends */
 const CORNER_RADIUS = 4
 
@@ -16,14 +14,20 @@ export type EdgeTabShape = {
   swellWidth: number
   /** How long the swell is along the edge, its curved sides included, centred */
   swellLength: number
+  /**
+   * How long each of the swell's sides takes to curve out, along the edge. As long as the swell comes out, by default
+   * (its full width out of the strip), so every swell's curves have the same shape however far it comes out
+   */
+  curveLength?: number
 }
 
 /** Where the swell starts and ends along the edge, and how long its curved sides are */
-function swellBounds({ length, baseWidth, swellLength }: EdgeTabShape) {
+function swellBounds({ length, baseWidth, swellWidth, swellLength, curveLength }: EdgeTabShape) {
   const radius = baseWidth > 0 ? Math.min(CORNER_RADIUS, baseWidth, length / 2) : 0;
   const swell = Math.max(0, Math.min(swellLength, length - 2 * radius));
   const top = (length - swell) / 2;
-  return { radius, top, bottom: top + swell, blend: Math.min(BLEND, swell / 2) };
+  const curve = curveLength ?? Math.max(0, swellWidth - baseWidth);
+  return { radius, top, bottom: top + swell, blend: Math.min(curve, swell / 2) };
 }
 
 /**
@@ -69,8 +73,8 @@ export type EdgeTabProps = EdgeTabShape & Omit<React.HTMLAttributes<HTMLSpanElem
  *
  * @see docs/thumbnail-panels.md § "The handle"
  */
-const EdgeTab: React.FC<EdgeTabProps> = ({ edge, outlined = false, className, style, children, length, baseWidth, swellWidth, swellLength, ...props }) => {
-  const shape = { length, baseWidth, swellWidth, swellLength };
+const EdgeTab: React.FC<EdgeTabProps> = ({ edge, outlined = false, className, style, children, length, baseWidth, swellWidth, swellLength, curveLength, ...props }) => {
+  const shape = { length, baseWidth, swellWidth, swellLength, curveLength };
   const width = Math.max(shape.baseWidth, shape.swellWidth);
   // Over the swell's straight middle, between its curved sides
   const { top, bottom, blend } = swellBounds(shape);

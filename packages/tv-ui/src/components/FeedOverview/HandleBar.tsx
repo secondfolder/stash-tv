@@ -50,6 +50,8 @@ const HandleBar: React.FC<{ height: number, edge: "left" | "right", swollen: boo
       baseWidth={BAR_WIDTH}
       swellWidth={BAR_WIDTH + (SWELL_WIDTH - BAR_WIDTH) * amount}
       swellLength={SWELL_LENGTH}
+      // The full swell's, as it grows out of the bar
+      curveLength={SWELL_WIDTH - BAR_WIDTH}
       style={{ "--swell": amount } as React.CSSProperties}
     >
       <Chevron className="handle-chevron" style={{ opacity: amount }} />
