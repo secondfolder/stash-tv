@@ -127,6 +127,12 @@ export function usePreventOverflowModifier({
       rootBoundary: "document",
     },
     effect: ({instance}) => {
+      // Measure the padding afresh as the popper opens (effects run before Popper first positions it). It was last
+      // measured when this mounted or the window resized, and the boundary may have moved since: a media slide mounts
+      // below the viewport, and measured from there almost all of it looks hidden outside the visual viewport, which
+      // squashed a side panel opened on it to the top of the slide.
+      updatePaddingRef.current()
+
       if (!accountForKeyboard) return
 
       const update = () => instance.update()
