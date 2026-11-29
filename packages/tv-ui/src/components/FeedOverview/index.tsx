@@ -47,10 +47,14 @@ const PULL_FOLLOW = 0.45
 const THUMBNAIL_ASPECT = 9 / 16
 /** Room at the top of the panel for its header, until it's measured (it's taller when it wraps) */
 const HEADER_HEIGHT = 64
-/** How wide the tab on the panel's edge is, and how long for some buttons: 44px each, and its curved sides (each as
- * long as it is wide: see EdgeTab) */
+/**
+ * How wide the tab on the panel's edge is, and how long for some buttons: 44px each, and 14px either side. Its sides
+ * curve out over longer than that, so its corners are gentle, the buttons reaching a little into them
+ */
 const TAB_WIDTH = 28
-const tabLength = (buttons: number) => buttons * 44 + 2 * TAB_WIDTH
+const TAB_BUTTON_LENGTH = 44
+const TAB_CURVE_LENGTH = 22
+const tabLength = (buttons: number) => buttons * TAB_BUTTON_LENGTH + 2 * 14
 /** The handle takes presses this far above and below its bar */
 const HANDLE_HIT_MARGIN = 8
 /** The thumbnail size's range, as a fraction of the screen's shorter side */
@@ -507,6 +511,8 @@ const FeedOverview: React.FC = () => {
           baseWidth={0}
           swellWidth={TAB_WIDTH}
           swellLength={tabLength(isFull ? 1 : 2)}
+          curveLength={TAB_CURVE_LENGTH}
+          contentLength={(isFull ? 1 : 2) * TAB_BUTTON_LENGTH}
           outlined
           style={{ [edge]: isFull ? extent - farInset - TAB_WIDTH : extent }}
         >
