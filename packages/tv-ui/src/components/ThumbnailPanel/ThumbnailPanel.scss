@@ -32,6 +32,16 @@
     box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.12);
   }
 
+  // Dragged with a mouse, it scrolls (see `index.tsx`)
+  &.drag-scrolling {
+    cursor: grabbing;
+    user-select: none;
+
+    * {
+      cursor: grabbing !important;
+    }
+  }
+
   .thumbnail-panel-scroll {
     position: absolute;
     inset: 0;

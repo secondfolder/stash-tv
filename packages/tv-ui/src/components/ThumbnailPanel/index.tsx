@@ -16,6 +16,10 @@ import "./ThumbnailPanel.scss";
 const MORPH_DURATION = 240
 /** How long scrolling to a tile takes */
 const SCROLL_DURATION = 300
+/** How far a mouse press must move along the scroll axis before it scrolls the panel */
+const DRAG_SCROLL_THRESHOLD = 5
+/** How much of a flung scroll's speed is kept each frame (at 60fps) */
+const FLING_FRICTION = 0.94
 
 export type ThumbnailPanelEdge = "right" | "left" | "bottom"
 
@@ -129,6 +133,91 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
       root.removeEventListener("pointercancel", onPointerEnd, { capture: true });
     };
   }, [!!onPinch]);
+
+  // Dragging it with a mouse scrolls it, as a finger does (which the browser handles), carrying on a little when it's
+  // let go moving. The click that comes with letting go isn't a tap on the tile it lands on.
+  const horizontalRef = useRef(layout.axis === "horizontal");
+  horizontalRef.current = layout.axis === "horizontal";
+  const flingRef = useRef<number>();
+  useEffect(() => {
+    const root = rootRef.current;
+    const element = scrollRef.current;
+    if (!root || !element) return;
+    const along = (event: PointerEvent) => horizontalRef.current ? event.clientX : event.clientY;
+    const across = (event: PointerEvent) => horizontalRef.current ? event.clientY : event.clientX;
+    const scroll = () => horizontalRef.current ? element.scrollLeft : element.scrollTop;
+    const setScrollTo = (value: number) => { if (horizontalRef.current) element.scrollLeft = value; else element.scrollTop = value };
+    let drag: { pointerId: number, along: number, across: number, scroll: number, scrolling: boolean, samples: { at: number, time: number }[] } | undefined;
+    let suppressClick = false;
+    const stopFling = () => { if (flingRef.current) cancelAnimationFrame(flingRef.current); flingRef.current = undefined };
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" || event.button !== 0) return;
+      stopFling();
+      drag = { pointerId: event.pointerId, along: along(event), across: across(event), scroll: scroll(), scrolling: false, samples: [] };
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      const moved = along(event) - drag.along;
+      if (!drag.scrolling) {
+        if (Math.abs(moved) < DRAG_SCROLL_THRESHOLD) return;
+        // Across the scroll axis it's the feature's: resizing the panel
+        if (Math.abs(across(event) - drag.across) > Math.abs(moved)) {
+          drag = undefined;
+          return;
+        }
+        drag.scrolling = true;
+        element.setPointerCapture(event.pointerId);
+        root.classList.add("drag-scrolling");
+      }
+      setScrollTo(drag.scroll - moved);
+      drag.samples = [...drag.samples, { at: along(event), time: event.timeStamp }].filter(sample => event.timeStamp - sample.time < 100);
+    };
+    const onPointerUp = (event: PointerEvent) => {
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      const { scrolling, samples } = drag;
+      drag = undefined;
+      if (!scrolling) return;
+      root.classList.remove("drag-scrolling");
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false }, 100);
+      // Flung: carry on at the speed it was let go, slowing down
+      const first = samples[0];
+      const last = samples[samples.length - 1];
+      let velocity = first && last && last.time > first.time ? -(last.at - first.at) / (last.time - first.time) * 16 : 0;
+      if (Math.abs(velocity) < 1 || prefersReducedMotion()) return;
+      const step = () => {
+        setScrollTo(scroll() + velocity);
+        velocity *= FLING_FRICTION;
+        flingRef.current = Math.abs(velocity) > 0.5 ? requestAnimationFrame(step) : undefined;
+      };
+      flingRef.current = requestAnimationFrame(step);
+    };
+    const onClick = (event: MouseEvent) => {
+      if (!suppressClick) return;
+      suppressClick = false;
+      event.stopPropagation();
+      event.preventDefault();
+    };
+    // A wheel or a touch takes over from a fling
+    const onTakeOver = () => stopFling();
+    element.addEventListener("pointerdown", onPointerDown);
+    element.addEventListener("pointermove", onPointerMove);
+    element.addEventListener("pointerup", onPointerUp);
+    element.addEventListener("pointercancel", onPointerUp);
+    element.addEventListener("wheel", onTakeOver, { passive: true });
+    element.addEventListener("touchstart", onTakeOver, { passive: true });
+    root.addEventListener("click", onClick, { capture: true });
+    return () => {
+      stopFling();
+      element.removeEventListener("pointerdown", onPointerDown);
+      element.removeEventListener("pointermove", onPointerMove);
+      element.removeEventListener("pointerup", onPointerUp);
+      element.removeEventListener("pointercancel", onPointerUp);
+      element.removeEventListener("wheel", onTakeOver);
+      element.removeEventListener("touchstart", onTakeOver);
+      root.removeEventListener("click", onClick, { capture: true });
+    };
+  }, []);
   const horizontal = layout.axis === "horizontal";
   // The panel's length along its scroll axis
   const viewportLength = () => {

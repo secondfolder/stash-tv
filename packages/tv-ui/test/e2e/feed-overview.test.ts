@@ -350,7 +350,7 @@ test.describe('Feed overview', () => {
     await expect(handle(page)).toBeHidden();
   });
 
-  test('the tab on the panel\'s edge adds a column or takes one away, and inside the grid only takes one away', async ({ page }) => {
+  test('the tab on the panel\'s edge opens the panel right out to the grid, or closes it, and inside the grid only closes it', async ({ page }) => {
     const viewport = page.viewportSize();
     if (!viewport) throw new Error('No viewport');
     await pullTo(page, 140);
@@ -365,30 +365,30 @@ test.describe('Feed overview', () => {
     expect(Math.abs(tabBox.y + tabBox.height / 2 - viewport.height / 2)).toBeLessThan(2);
 
     await expand.click();
-    await expect.poll(() => columnCount(page)).toBe(2);
-    await settledWidth(page);
-    await collapse.click();
-    await expect.poll(() => columnCount(page)).toBe(1);
-
-    // Filling the screen, it's inside the panel, against the other edge, and only takes a column away
-    await page.keyboard.press('v');
     await expect.poll(async () => (await box(panel(page))).width).toBe(viewport.width);
+    // Filling the screen, it's inside the panel, against the other edge, and only closes it
     await expect(expand).toHaveCount(0);
     await expect(collapse).toBeVisible();
     expect(Math.round((await box(tab)).x)).toBe(0);
-    const columns = await columnCount(page);
-    await collapse.click();
-    await expect.poll(async () => (await box(panel(page))).width).toBeLessThan(viewport.width);
-    await expect.poll(() => columnCount(page)).toBeLessThan(columns);
 
-    // From one column, taking it away closes the panel
-    await page.keyboard.press('v');
-    await page.keyboard.press('v');
-    await page.keyboard.press('v');
-    await expect.poll(() => columnCount(page)).toBe(1);
-    await settledWidth(page);
     await collapse.click();
     await expect(panel(page)).toHaveCount(0);
+  });
+
+  test('dragged with a mouse, the thumbnails scroll, and letting go over one doesn\'t play it', async ({ page }) => {
+    await pullTo(page, 140);
+    await settledWidth(page);
+    const scroller = panel(page).locator('.thumbnail-panel-scroll');
+    const third = await box(tiles(page).nth(2));
+    await page.mouse.move(third.x + third.width / 2, third.y + third.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(third.x + third.width / 2, third.y + third.height / 2 - 150, { steps: 10 });
+    expect(await scroller.evaluate(element => element.scrollTop)).toBeGreaterThan(100);
+    await page.mouse.up();
+
+    await page.waitForTimeout(300);
+    await expect(panel(page)).toBeVisible();
+    expect(await currentIndex(page)).toBe(0);
   });
 
   test('pinching the grid makes the thumbnails bigger, fitting fewer columns', async ({ page }) => {

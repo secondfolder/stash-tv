@@ -59,6 +59,21 @@ test.describe('Timeline frames', () => {
     expect((await videoState(currentSlide(page))).paused).toBe(true);
   });
 
+  test('dragged along with a mouse, the strip scrolls', async ({ page }) => {
+    await scrubThenDragUp(page, 0.5, 0.5, 250);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    const scroller = panel(page).locator('.thumbnail-panel-scroll');
+    const before = await scroller.evaluate(element => element.scrollLeft);
+    const strip = await box(panel(page));
+    await page.mouse.move(strip.x + strip.width / 2, strip.y + strip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(strip.x + strip.width / 2 + 150, strip.y + strip.height / 2, { steps: 10 });
+    await page.mouse.up();
+    expect(await scroller.evaluate(element => element.scrollLeft)).toBeLessThan(before - 100);
+    await expect(panel(page)).toBeVisible();
+  });
+
   test('an ordinary scrub, not dragged up, plays from where it was let go, as before', async ({ page }) => {
     await scrubThenDragUp(page, 0.2, 0.6, 0);
     await page.mouse.up();

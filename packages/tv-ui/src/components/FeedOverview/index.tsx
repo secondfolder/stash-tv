@@ -355,11 +355,6 @@ const FeedOverview: React.FC = () => {
     }
   };
   const lastDragEndRef = useRef(0);
-  /** Add a column (`1`), or take one away (`-1`): the next stop out or in */
-  const stepColumns = (step: 1 | -1) => {
-    const index = clamp(0, stopIndexFor(panelColumns) + step, stops.length - 1);
-    setPanelColumns(stops[index].columns);
-  };
   const playTile = (shownIndex: number) => {
     if (performance.now() - lastDragEndRef.current < 100) return;
     const position = shown[shownIndex];
@@ -495,9 +490,9 @@ const FeedOverview: React.FC = () => {
         />
       )}
       {open && (
-        // A tab on the panel's inner edge: tapped, its halves add a column (up to the grid) or take one away (down to
-        // closed), and dragged, either pulls the panel like the handle. With the grid filling the screen it's inside
-        // the panel, against the screen's other edge, with only the half taking a column away
+        // A tab on the panel's inner edge: tapped, its halves open the panel right out to the grid or close it, and
+        // dragged, either pulls the panel like the handle (a column at a time). With the grid filling the screen it's
+        // inside the panel, against the screen's other edge, with only the half closing it
         <div
           className={cx("feed-overview-tab", { inside: isFull })}
           data-testid="FeedOverview--tab"
@@ -507,9 +502,9 @@ const FeedOverview: React.FC = () => {
             <button
               type="button"
               className="tab-expand"
-              aria-label="Show more columns"
+              aria-label="Show the grid"
               data-testid="FeedOverview--expand"
-              {...dragHandlers(false, true, () => stepColumns(1))}
+              {...dragHandlers(false, true, () => setPanelColumns("grid"))}
             >
               {chevronIn}
             </button>
@@ -517,9 +512,9 @@ const FeedOverview: React.FC = () => {
           <button
             type="button"
             className="tab-collapse"
-            aria-label="Show fewer columns"
+            aria-label="Close"
             data-testid="FeedOverview--collapse"
-            {...dragHandlers(false, true, () => stepColumns(-1))}
+            {...dragHandlers(false, true, () => setPanelColumns(0))}
           >
             {chevronOut}
           </button>
