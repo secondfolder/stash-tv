@@ -17,6 +17,7 @@ import {
   rowsAcross,
   rowsLayout,
   spreadAcross,
+  centredAlong,
 } from "../../helpers/thumbnail-panel";
 import { SpriteFrame, frameIndexAt, frameStepFor, frameSteps, parseThumbnailsVtt, spriteSize } from "../../helpers/thumbnails-vtt";
 import { FrameSignature, SCENE_DIFFERENCE, frameDifferences, frameSignatures, framesStartingRuns, mostDistinctRuns, sceneRuns } from "../../helpers/frame-similarity";
@@ -403,13 +404,14 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   const tabRoom = isFull ? TAB_WIDTH : 0;
   // The rows laid out: those of the level a pull is nearest, or the one it's at or settling on, the size set (the
   // grid's stretched to fill it), spread across the panel as it is: while it's pulled about they stay the same size,
-  // centred and evenly spaced
+  // centred and evenly spaced. Too few to scroll, they're centred along it (inside the safe area, as the panel's scroll is)
   const layoutRows = layoutStop.lines === "grid" ? gridRows : Math.max(1, layoutStop.lines);
   const layoutExtent = layoutStop.lines === "grid" ? fullExtent : rowsExtent(layoutRows);
   const layout = useMemo(() => {
     const rows = rowsLayout(frames.length, layoutExtent, layoutRows, aspect, headerHeight, SCROLL_BAR_ROOM);
-    return spreadAcross(tabRoom ? { ...rows, crossStart: rows.crossStart + tabRoom, across: rows.across + tabRoom } : rows, extent);
-  }, [frames.length, layoutExtent, layoutRows, aspect, headerHeight, tabRoom, extent]);
+    const spread = spreadAcross(tabRoom ? { ...rows, crossStart: rows.crossStart + tabRoom, across: rows.across + tabRoom } : rows, extent);
+    return centredAlong(spread, playerSize.width - insets.left - insets.right);
+  }, [frames.length, layoutExtent, layoutRows, aspect, headerHeight, tabRoom, extent, playerSize.width, insets.left, insets.right]);
 
   /** The scene's markers in a frame (from its start up to its end), by name: a marker's title, or its tag's */
   const markersIn = (frame: TimelineFrame) => scene.scene_markers

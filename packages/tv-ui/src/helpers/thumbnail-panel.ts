@@ -214,6 +214,17 @@ export function contentLength(layout: TileLayout): number {
 }
 
 /**
+ * `layout` centred along its scroll axis in a viewport `viewportLength` long, if it's all in view (there's nothing to
+ * scroll): the room left over shared before and after it. Its lines keep their lean (`stagger`).
+ *
+ * @see docs/thumbnail-panels.md § "Layout"
+ */
+export function centredAlong(layout: TileLayout, viewportLength: number): TileLayout {
+  const room = viewportLength - contentLength(layout)
+  return room > 0 ? { ...layout, leadingSpace: layout.leadingSpace + room / 2 } : layout
+}
+
+/**
  * The scroll offset that puts the middle of tile `index` `offsetInView` px from the start of a viewport
  * `viewportLength` long, kept within what the content can scroll to.
  */

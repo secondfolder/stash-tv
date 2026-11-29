@@ -336,6 +336,9 @@ test.describe('Timeline frames', () => {
     // The mock's frames all look the same (its sprite is one picture): one scene, the whole video
     await expect(frames(page)).toHaveCount(1);
     await expect(frames(page)).toHaveAccessibleName('0:00');
+    // Too few to scroll, it's in the middle of the panel
+    const [only, panelBox] = [await box(frames(page)), await box(panel(page))];
+    expect(Math.abs(only.x + only.width / 2 - (panelBox.x + panelBox.width / 2))).toBeLessThan(2);
     // A press on them isn't a pull of the panel
     expect(Math.round((await box(panel(page))).height)).toBeGreaterThan(100);
 

@@ -5,6 +5,7 @@ import {
   PANEL_PADDING,
   HANDLE_MIN_LENGTH,
   acrossFor,
+  centredAlong,
   columnsFor,
   contentLength,
   handleLength,
@@ -214,5 +215,23 @@ describe("spreadAcross", () => {
     const [a, , c] = lefts(spread);
     expect(a).toBeCloseTo(-30);
     expect(240 - (c + 100)).toBeCloseTo(-30);
+  });
+});
+
+/** @see docs/thumbnail-panels.md § "Layout" */
+describe("centredAlong", () => {
+  it("centres a layout that's all in view along its scroll axis, its rows keeping their lean", () => {
+    const rows = rowsLayout(3, rowsAcross(2, 50), 2, 0.5);
+    const centred = centredAlong(rows, 1000);
+    const room = 1000 - contentLength(rows);
+    expect(tilePosition(centred, 0).x).toBeCloseTo(tilePosition(rows, 0).x + room / 2);
+    expect(tilePosition(centred, 1).x - tilePosition(centred, 0).x).toBeCloseTo(rows.stagger);
+    // As much room after its last tile (its lean included) as before its first
+    expect(1000 - contentLength(centred)).toBeCloseTo(room / 2);
+  });
+
+  it("leaves a layout with more to scroll than's in view as it is", () => {
+    const rows = rowsLayout(100, rowsAcross(2, 50), 2, 0.5);
+    expect(centredAlong(rows, 500)).toBe(rows);
   });
 });
