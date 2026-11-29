@@ -108,6 +108,12 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
 
   const mediaSlideElementRef = useRef<HTMLDivElement>(null)
 
+  // Stash's current-player tracking (stash-ui/patches/scene-player-utils.ts) only notices a slide becoming current by
+  // its class changing, so a slide mounting already current (its page arriving after a jump) changes it once mounted.
+  // @see docs/video-player.md § "Current-Player Tracking"
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
   const { configuration: stashConfig } = useConfigurationContext()
   const defaultMarkerLength = useDefaultMarkerLength()
   const { connectedAt: gamepadConnectedAt } = useGamepadStatus();
@@ -727,7 +733,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
       values={{ videoZoom }}
     >
       <div
-        className={cx("MediaSlide", {'current-video': isCurrentVideo, 'hide-controls': !uiShown, 'ui-idle': uiIdle, 'left-handed': leftHandedUi, 'zoom-animating': animateVideoZoom}, props.className)}
+        className={cx("MediaSlide", {mounted, 'current-video': isCurrentVideo, 'hide-controls': !uiShown, 'ui-idle': uiIdle, 'left-handed': leftHandedUi, 'zoom-animating': animateVideoZoom}, props.className)}
         data-testid="MediaSlide--container"
         data-index={props.index}
         data-scene-id={scene.id}

@@ -10,7 +10,7 @@ How Stash TV loads and paginates scenes/markers from the Stash API, and how each
 
 The feed is split into two halves:
 
-- **The list** (`useMediaItems()`, `src/hooks/useMediaItems.ts`): an ordered list of `MediaItemRef`s, i.e. which entities are in the feed (`{ id, entityType, cacheId }`), never their data.
+- **The list** (`useMediaItems()`, `src/hooks/useMediaItems.ts`): the feed's positions, mirroring the server's list. Each holds a `MediaItemRef` saying which entity is there (`{ id, entityType, cacheId }`, never its data), or is collapsed, or isn't loaded yet (see [A feed with gaps](#a-feed-with-gaps)).
 - **The data** (`useLiveMediaItem(ref)`, `src/hooks/useLiveMediaItem.ts`): each `MediaSlide` reads its entity from the Apollo cache with `useFragment`.
 
 The Apollo cache is the only copy of any scene/marker data, so every update to it (a rating, tags, o-count, the play position being saved) shows up without extra syncing code. This is Apollo's recommended "parent holds references, children read fragments" pattern.
@@ -47,13 +47,41 @@ The feed is keyed by a hash of the filter's contents plus the page size, not by 
 
 1. **Initial load:** when the filter (or page size) changes, the first `useMediaItems()` instance to notice resets the feed and fetches page 1
    - `mediaItemsLoading` is true from the render the filter changes in, not only once the feed is reset (which happens in an effect, after that render): until then the feed still holds the old filter's items, or none, and showing that as loaded flashed "No media found"
-2. **Pagination:** VideoScroller calls `loadMoreMediaItems()` when the current item is within 5 of the end. The next page starts at `loaded items + skipped markers` (see below), so deleting an item, which shifts every later item back one place on the server, neither skips nor repeats items. When that offset isn't on a page boundary the fetched page overlaps what's loaded, and duplicates are dropped
-3. **End of list:** no more fetches once the offset reaches the server's reported `count`
+2. **Loading what's near:** whenever the current position changes, VideoScroller asks for the positions from 2 before it to 5 after it (`requestMediaItems(from, to)`), and the pages holding any that aren't loaded are fetched
+3. **Jumping:** `jumpToPosition(position)` moves the feed anywhere, loaded or not (see [A feed with gaps](#a-feed-with-gaps))
 4. **Filtering:** applied via GraphQL variables from the active channel's source, resolved to a saved filter by `useMediaItemFilters()` (see [channels](channels.md))
 5. **Mutations:** updates (rating, tags, o-count, play count…) go to the Stash API and update the Apollo cache, and the affected slide re-renders via `useLiveMediaItem`
-6. **Deletion:** `removeMediaItem(id)` drops the entry (and releases it) after Stash's delete dialog confirms
+6. **Deletion:** `removeMediaItem(id)` takes the position out (and releases its item) after Stash's delete dialog confirms. Every later position moves back one, as it does on the server
 
-Markers whose start time is past the end of their scene are skipped (`markerIsPlayable`). Their IDs are kept in `skippedIds` because they still occupy positions in the server's list.
+### A feed with gaps
+
+The feed's positions mirror the server's list, so any part of it can be loaded without loading what's before it. Jumping a long way into a channel fetches only the page there. The positions skipped over stay unloaded until they're needed. The logic is in `src/helpers/feed-positions.ts`.
+
+- **Positions:** `positions` is as long as the server's `count` once the first page arrives. An unloaded position is `undefined`, and `VideoScroller` shows a placeholder slide (`FeedPlaceholder`) for it until its page arrives, or "Couldn't load" with a button to try again if fetching it failed.
+- **Pages** are always the user's page size, so they line up, and a page in flight isn't fetched again. A page's items are placed by their absolute position (`placePage()`):
+  - A position that already holds something keeps it. That includes the same item fetched again.
+  - ⚠️ **Deletes made while a page was in flight are allowed for.** Every delete is recorded, and a page requested before one and answered after it has its items moved back one for each delete before them. An item that was itself deleted is dropped. Without this, the page would land a position too late.
+  - A larger `count` than before adds unloaded positions at the end. A smaller one only trims unloaded positions after the last loaded one, never a loaded item.
+- **Jumping:** `jumpToPosition(position)` asks `VideoScroller` to move there (it's held in the feed store, and `VideoScroller` carries it out). It moves straight there, requests the positions around it, and shows the placeholder until they arrive. `useCurrentFeedPosition()` gives the position `VideoScroller` has as current.
+- **With a media modifier set** (a dev option, see [Media items modifier](#media-items-modifier)), the feed loads in order from the top without gaps: the modifier works on whole items in order. The next page is fetched once what's asked for reaches the end of what the modifier shows.
+
+### Collapsed positions
+
+Some positions in the server's list have nothing to show. They're **collapsed** (`{ collapsed: … }`), which keeps the positions after them lined up with the server's:
+
+- `"unplayable"`: a marker whose start time is past the end of its scene (`markerIsPlayable`)
+- `"duplicate"`: an item already loaded in another position. The server's list changed under the feed: sorts by play count or last played change as you watch, and a filter like "unplayed" drops what you've just played. The item stays in the position it was loaded in first.
+
+A collapsed position has no slide and takes no room in `VideoScroller`'s layout. It's never current: moving to the next or previous slide, by any means (a shortcut, a video ending, a jump), steps over it (`nearestShownPosition()`). When a position before the current slide collapses (its page arriving after a jump), `VideoScroller` scrolls by the room it took, so the current slide stays where it is on screen.
+
+### The feed's window
+
+⚠️ **The feed lays out at most `FEED_WINDOW_SIZE` (2000) positions at once** (`src/helpers/feed-window.ts`). A big channel's positions laid out one after another would be taller than browsers allow an element to be: about 17.9 million px in Firefox, and 33.5 million in Chrome and Safari. At about 1000px a slide, that's under 18,000 slides in Firefox.
+
+- `VideoScroller` lays out the window's positions, centred on the current one (`feedWindow()`), and its scroll position counts from the window's start. A position's `data-index` and `MediaSlide`'s `index` are still absolute positions.
+- Most channels fit in one window, which then never moves.
+- **It moves** for a jump outside it, and once scrolling has stopped with the current slide within `FEED_WINDOW_MARGIN` (50) of an edge that has more of the feed beyond it. The layout effect that moves it scrolls the page to the current slide's new place before anything's painted, so nothing visibly moves.
+- The tests use a window of 4 (`test/integration/feed-gaps.test.tsx` mocks the module).
 
 ### Starting at an item
 
@@ -65,7 +93,7 @@ The feed can be told to start at an item rather than its top (`startFeedAt({ ite
 
 ### The current slide
 
-`VideoScroller`'s `currentIndex` decides which slide is current (`isCurrentVideo`): the one that autoplays and shows the big play button when paused. Moving with the keyboard, buttons or a video ending sets it directly as well as scrolling. Scrolling any other way is followed by an IntersectionObserver, which makes the most visible slide current once it's over 30% visible.
+`VideoScroller`'s `currentIndex` (an absolute position) decides which slide is current (`isCurrentVideo`): the one that autoplays and shows the big play button when paused. Moving with the keyboard, buttons or a video ending sets it directly as well as scrolling. Scrolling any other way is followed by an IntersectionObserver, which makes the most visible slide current once it's over 30% visible. It reads each slide's `data-index` when its callback runs, since a delete changes the index of the slides after it without remounting them. ⚠️ It observes only `.VideoScroller`'s own children: nothing else should match `.VideoScroller > [data-index]`.
 
 ⚠️ **Only the latest of a slide's entries counts.** When the observer's callback runs a few frames late, as when holding or mashing the down arrow, its batch has several entries per slide, oldest first. Picking the highest ratio across all of them chose the slide that was fully visible a frame earlier, setting the index back one. Nothing then crossed another threshold to correct it, so the slide on screen stayed paused, with no play button, until the next scroll. `getMostVisibleIndex()` (`src/helpers/mostVisibleIndex.ts`) keeps only each slide's latest entry.
 
@@ -123,6 +151,7 @@ Users can define custom JavaScript functions to filter/transform media items (po
 
 - [media-loading.test.tsx](packages/tv-ui/test/integration/media-loading.test.tsx) — first page loads and renders
 - [stash-queue.test.tsx](packages/tv-ui/test/integration/stash-queue.test.tsx) — a feed started at an item past the first page moves to it, keeping the items before it
+- [feed-gaps.test.tsx](packages/tv-ui/test/integration/feed-gaps.test.tsx) — jumping to an unloaded position, going back to the gap, and the window moving along. The placement logic is unit tested in [feed-positions.test.ts](packages/tv-ui/test/unit/helpers/feed-positions.test.ts), and the window in [feed-window.test.ts](packages/tv-ui/test/unit/helpers/feed-window.test.ts)
 - [background-updates.test.tsx](packages/tv-ui/test/integration/background-updates.test.tsx) — live data on later-page slides after Stash's evictions, no refetch on eviction, unsaved tag edits and the player surviving background updates
 - [create-marker-button.test.tsx](packages/tv-ui/test/integration/create-marker-button.test.tsx) and [create-marker-button-defaults.test.tsx](packages/tv-ui/test/integration/create-marker-button-defaults.test.tsx) — a marker created, edited or deleted from a slide shows on it straight away (Stash evicts the scene's markers)
 - [delete-media-item.test.tsx](packages/tv-ui/test/integration/delete-media-item.test.tsx) — deleting moves on to the next item and keeps every remaining item reachable across a shifted page boundary, and doesn't refetch the deleted scene

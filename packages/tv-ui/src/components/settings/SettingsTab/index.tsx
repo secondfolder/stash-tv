@@ -82,7 +82,7 @@ const SettingsTab = memo(() => {
     getDefault: getDefaultAppSetting,
   } = useTvConfig();
   const { set: setGlobalState, settingsSection } = useGlobalState();
-  const { mediaItems, mediaItemsLoading, mediaItemsNeverLoaded, mediaItemsError } = useMediaItems()
+  const { positions: mediaItems, mediaItemsLoading, mediaItemsNeverLoaded, mediaItemsError } = useMediaItems()
 
   const noMediaItemsAvailable = !mediaItemFiltersLoading && !mediaItemsLoading && mediaItems.length === 0
 

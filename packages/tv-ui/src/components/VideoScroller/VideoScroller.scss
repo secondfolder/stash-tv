@@ -14,7 +14,7 @@
   }
 
   &.scrollSnappingEnabled {
-    .MediaSlide, .dummy-video-item {
+    .MediaSlide, .FeedPlaceholder, .dummy-video-item {
       scroll-snap-align: start;
       scroll-snap-stop: normal;
     }

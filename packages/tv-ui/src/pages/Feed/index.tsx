@@ -31,14 +31,14 @@ const FeedPage: React.FC<FeedPageProps> = memo(({className}) => {
     mediaItemFiltersError
   } = useMediaItemFilters()
   const {
-    mediaItems,
+    positions,
     mediaItemsLoading,
     mediaItemsNeverLoaded,
     mediaItemsError,
     waitingForMediaItemsFilter
   } = useMediaItems()
 
-  const loadedButNoScenes = !mediaItemsNeverLoaded && !mediaItemsLoading && mediaItems.length === 0
+  const loadedButNoScenes = !mediaItemsNeverLoaded && !mediaItemsLoading && positions.length === 0
 
   // Show settings tab if we've finished loading scenes but have no scenes to show
   if (loadedButNoScenes && !showSettings) {
@@ -100,7 +100,7 @@ const FeedPage: React.FC<FeedPageProps> = memo(({className}) => {
         waitingForFilters: waitingForMediaItemsFilter,
         loading: mediaItemsLoading,
         neverLoaded: mediaItemsNeverLoaded,
-        count: mediaItems.length,
+        count: positions.length,
         error: mediaItemsError,
       },
     })
@@ -109,7 +109,7 @@ const FeedPage: React.FC<FeedPageProps> = memo(({className}) => {
 
   return (
   <main data-testid="FeedPage" className={cx("FeedPage", className)}>
-    {mediaItems.length === 0
+    {positions.length === 0
       ? <>
         <div className="status-info">
           {statusInfo()}
@@ -125,7 +125,7 @@ const FeedPage: React.FC<FeedPageProps> = memo(({className}) => {
                 waitingForFilters: waitingForMediaItemsFilter,
                 loading: mediaItemsLoading,
                 neverLoaded: mediaItemsNeverLoaded,
-                count: mediaItems.length,
+                count: positions.length,
                 error: mediaItemsError,
               },
               showSettings,
