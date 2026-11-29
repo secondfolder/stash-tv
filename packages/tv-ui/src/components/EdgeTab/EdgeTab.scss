@@ -1,0 +1,35 @@
+// @see docs/thumbnail-panels.md § "The handle"
+.EdgeTab {
+  position: absolute;
+  display: block;
+
+  .edge-tab-shape {
+    position: absolute;
+    top: 0;
+    overflow: visible;
+  }
+
+  .edge-tab-outline {
+    fill: none;
+  }
+
+  .edge-tab-content {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &.edge-right {
+    .edge-tab-shape, .edge-tab-content {
+      right: 0;
+    }
+  }
+
+  &.edge-left {
+    .edge-tab-shape, .edge-tab-content {
+      left: 0;
+    }
+  }
+}

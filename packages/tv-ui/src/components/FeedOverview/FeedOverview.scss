@@ -46,32 +46,20 @@
       transition: background-color 0.15s;
     }
 
-    // Closed, the bar's drawn (HandleBar.tsx): its middle swells out with the pointer over it, brightening, and shows a
-    // chevron
+    // Closed, the bar's drawn (HandleBar.tsx, an EdgeTab): its middle swells out with the pointer over it, brightening,
+    // and shows a chevron
     .handle-bar-shape {
-      position: absolute;
       right: 0;
       top: 8px;
-      bottom: 8px;
-      width: 22px;
 
-      .handle-bar-outline {
-        position: absolute;
-        right: 0;
-        top: 0;
-        overflow: visible;
-
-        path {
-          fill: rgba(255, 255, 255, calc(0.55 + 0.35 * var(--swell, 0)));
-        }
+      .edge-tab-fill {
+        fill: rgba(255, 255, 255, calc(0.55 + 0.35 * var(--swell, 0)));
       }
 
       .handle-chevron {
-        position: absolute;
-        top: 50%;
+        flex: none;
         width: 14px;
         height: 14px;
-        margin-top: -7px;
         color: #111;
         pointer-events: none;
       }
@@ -82,7 +70,7 @@
   &.jumping .feed-handle {
     transition: opacity var(--ui-toggle-transition-duration) ease-in-out, top 0.12s ease-out;
 
-    .handle-bar-outline path {
+    .handle-bar-shape .edge-tab-fill {
       fill: var(--primary, #137cbd);
     }
   }
@@ -105,22 +93,29 @@
 
   // On the panel's inner edge, in the middle: a half adding a column, and a half taking one away. With the grid
   // filling the screen, inside it against the screen's other edge, with only the half taking one away
+  // Its shape is the handle's swell (an EdgeTab), out of the panel's edge
   .feed-overview-tab {
-    position: absolute;
     top: 50%;
     transform: translateY(-50%);
-    width: 28px; // TAB_WIDTH
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-right: none;
-    border-radius: 0.6em 0 0 0.6em;
-    background-color: rgba(9, 10, 12, 0.92);
-    pointer-events: auto;
+    pointer-events: none;
+
+    .edge-tab-fill {
+      fill: rgba(9, 10, 12, 0.92);
+    }
+
+    .edge-tab-outline {
+      stroke: rgba(255, 255, 255, 0.12);
+      stroke-width: 1;
+    }
+
+    &.inside {
+      z-index: 1;
+    }
 
     button {
+      width: 100%;
       height: 44px;
+      flex: none;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -129,6 +124,7 @@
       background: none;
       color: white;
       font-size: 1.1em;
+      pointer-events: auto;
       touch-action: none;
       cursor: grab;
 
@@ -146,13 +142,6 @@
 
     button + button {
       border-top: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    &.inside {
-      border-right: 1px solid rgba(255, 255, 255, 0.12);
-      border-left: none;
-      border-radius: 0 0.6em 0.6em 0;
-      z-index: 1;
     }
   }
 
@@ -424,29 +413,12 @@
       .handle-bar-shape {
         right: auto;
         left: 0;
-
-        .handle-bar-outline {
-          right: auto;
-          left: 0;
-        }
       }
     }
 
     &.open .feed-handle .handle-bar {
       left: 2px;
       border-radius: 4px;
-    }
-
-    .feed-overview-tab {
-      border-right: 1px solid rgba(255, 255, 255, 0.12);
-      border-left: none;
-      border-radius: 0 0.6em 0.6em 0;
-
-      &.inside {
-        border-left: 1px solid rgba(255, 255, 255, 0.12);
-        border-right: none;
-        border-radius: 0.6em 0 0 0.6em;
-      }
     }
 
     .jump-bubble {

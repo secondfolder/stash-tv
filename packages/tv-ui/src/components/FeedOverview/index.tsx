@@ -32,6 +32,7 @@ import ThumbnailPanelHeader from "../ThumbnailPanelHeader";
 import { mediaItemThumbnail, shownIndexOf, shownPositions } from "./feed-overview-items";
 import { useActionButtonsBeside } from "./useActionButtonsBeside";
 import HandleBar from "./HandleBar";
+import EdgeTab from "../EdgeTab";
 import "./FeedOverview.scss";
 
 /** How far a press must move before it counts as a drag, and which way */
@@ -46,8 +47,9 @@ const PULL_FOLLOW = 0.45
 const THUMBNAIL_ASPECT = 9 / 16
 /** Room at the top of the panel for its header, until it's measured (it's taller when it wraps) */
 const HEADER_HEIGHT = 64
-/** How wide the tab on the panel's edge is */
+/** How wide the tab on the panel's edge is, and how long for some buttons: 44px each, and its curved sides */
 const TAB_WIDTH = 28
+const tabLength = (buttons: number) => buttons * 44 + 2 * 14
 /** The handle takes presses this far above and below its bar */
 const HANDLE_HIT_MARGIN = 8
 /** The thumbnail size's range, as a fraction of the screen's shorter side */
@@ -495,9 +497,16 @@ const FeedOverview: React.FC = () => {
         // A tab on the panel's inner edge: tapped, its halves open the panel right out to the grid or close it, and
         // dragged, either pulls the panel like the handle (a column at a time). With the grid filling the screen it's
         // inside the panel, against the screen's other edge, with only the half closing it
-        <div
+        <EdgeTab
           className={cx("feed-overview-tab", { inside: isFull })}
           data-testid="FeedOverview--tab"
+          // The shape of the handle's swell, out of the panel's edge, or inside the grid, the screen's other edge
+          edge={isFull ? (edge === "right" ? "left" : "right") : edge}
+          length={tabLength(isFull ? 1 : 2)}
+          baseWidth={0}
+          swellWidth={TAB_WIDTH}
+          swellLength={tabLength(isFull ? 1 : 2)}
+          outlined
           style={{ [edge]: isFull ? extent - farInset - TAB_WIDTH : extent }}
         >
           {!isFull && (
@@ -520,7 +529,7 @@ const FeedOverview: React.FC = () => {
           >
             {chevronOut}
           </button>
-        </div>
+        </EdgeTab>
       )}
       <div
         className="feed-track"

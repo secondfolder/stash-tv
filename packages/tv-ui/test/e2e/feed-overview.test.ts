@@ -96,7 +96,7 @@ test.describe('Feed overview', () => {
 
   test('hovering over the handle swells out its middle, revealing a chevron pointing in', async ({ page }) => {
     const shape = handle(page).locator('.handle-bar-shape');
-    const pathBox = () => shape.locator('.handle-bar-outline path').evaluate((path: SVGPathElement) => {
+    const pathBox = () => shape.locator('.edge-tab-fill').evaluate((path: SVGPathElement) => {
       const { width, height } = path.getBBox();
       return { width, height };
     });
