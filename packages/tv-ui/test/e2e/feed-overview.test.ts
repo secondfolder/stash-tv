@@ -355,6 +355,8 @@ test.describe('Feed overview', () => {
   test('a marker on the scroll bar shows where what\'s playing is once it\'s scrolled out of view, and scrolls back to it', async ({ page }) => {
     await pullTo(page, 140);
     await expect(currentTile(page)).toBeVisible();
+    // Settled: while it settles, it keeps what's playing where it was, scrolling back to it
+    await settledWidth(page);
     // Faded out while what's playing is in view
     const marker = page.getByTestId('FeedOverview--playing-marker');
     await expect(marker).not.toHaveClass(/shown/);

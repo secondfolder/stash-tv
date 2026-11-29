@@ -144,13 +144,17 @@
       border-top: 1px solid rgba(255, 255, 255, 0.12);
     }
 
-    // Its chevron centred on the straight part of its half, not counting the curved end
-    button:first-child {
-      padding-top: var(--tab-curve);
-    }
+    // When centering the chevron only count part of the tab's curved end as contributing to its height
+    button {
+      --tab-curve-height-to-not-count: calc(var(--tab-curve) * 0.66);
 
-    button:last-child {
-      padding-bottom: var(--tab-curve);
+      &:first-child {
+        padding-top: var(--tab-curve-height-to-not-count)
+      }
+
+      &:last-child {
+        padding-bottom: var(--tab-curve-height-to-not-count);
+      }
     }
   }
 
