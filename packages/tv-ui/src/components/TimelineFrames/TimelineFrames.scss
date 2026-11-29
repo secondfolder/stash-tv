@@ -4,6 +4,33 @@
   z-index: 5;
 }
 
+// The panel's background, carrying on below it, under the control bar, to the slide's bottom: in the player, over the
+// video (and the gesture workaround's 2, coming after it) and under the controls' 3 (MediaSlide.scss)
+.MediaSlide .video-js > .timeline-frames-under {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  background-color: rgba(9, 10, 12, 0.92); // as the panel's (ThumbnailPanel.scss)
+  touch-action: none;
+  // Hidden below the slide's bottom (the slide clips it), sliding up as the panel comes out and down as it closes
+  transform: translateY(100%);
+  visibility: hidden;
+  transition: transform 0.15s ease-in, visibility 0s 0.15s;
+
+  &.shown {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.15s ease-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &, &.shown {
+      transition: none;
+    }
+  }
+}
+
 .timeline-frames-panel {
   // Inside the safe area: its full height stops short of the top's (see `index.tsx`)
   .thumbnail-panel-scroll, .thumbnail-panel-header, .thumbnail-panel-scroll-bar {

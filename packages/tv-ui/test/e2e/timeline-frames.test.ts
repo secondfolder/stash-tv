@@ -203,6 +203,35 @@ test.describe('Timeline frames', () => {
     expect(await currentTime(page)).toBeLessThan(4);
   });
 
+  test('the panel\'s background carries on under the control bar to the slide\'s bottom, its progress bar still scrubbing', async ({ page }) => {
+    await scrubThenDragUp(page, 0.2, 0.7, 250);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    const under = currentSlide(page).getByTestId('TimelineFrames--under');
+    const [underBox, panelBox, slideBox, barBox] = [await box(under), await box(panel(page)), await box(currentSlide(page)), await box(progressBar(page))];
+    expect(Math.abs(underBox.y - (panelBox.y + panelBox.height))).toBeLessThan(1);
+    expect(Math.abs(underBox.y + underBox.height - (slideBox.y + slideBox.height))).toBeLessThan(1);
+    expect(underBox.y).toBeLessThan(barBox.y);
+    // The progress bar's over it, so pressing it scrubs
+    const [x, y] = [barBox.x + barBox.width * 0.9, barBox.y + barBox.height / 2];
+    expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.vjs-progress-control'), [x, y])).toBe(true);
+    await page.mouse.click(x, y);
+    await expect(panel(page)).toBeVisible();
+    await expect.poll(() => currentTime(page)).toBeGreaterThan(4);
+
+    // Closing, it slides back down out of the slide, rather than vanishing (slowed down, to catch it on its way)
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Animation.enable');
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.1 });
+    await currentSlide(page).getByTestId('TimelineFrames--collapse').click();
+    await page.waitForTimeout(300);
+    const sliding = await box(under);
+    expect(sliding.y).toBeGreaterThan(underBox.y + 1);
+    expect(sliding.y).toBeLessThan(slideBox.y + slideBox.height - 1);
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
+    await expect(under).toBeHidden();
+  });
+
   test('below the strip, above the progress bar, a scroll bar\'s thumb scrolls it when dragged', async ({ page }) => {
     await scrubThenDragUp(page, 0.2, 0.2, 250);
     await page.mouse.up();

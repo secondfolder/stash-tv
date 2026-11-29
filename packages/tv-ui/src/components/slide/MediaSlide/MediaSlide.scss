@@ -315,7 +315,8 @@
       position: absolute;
       inset: 0;
     }
-    > *:not(video):not(.text-selection-on-gesture-workaround):not(.gesture-backdrop) {
+    /* Not the timeline frames' background under the controls, which is between them and the video (TimelineFrames.scss) */
+    > *:not(video):not(.text-selection-on-gesture-workaround):not(.gesture-backdrop):not(.timeline-frames-under) {
       z-index: 3;
     }
   }

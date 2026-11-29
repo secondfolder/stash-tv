@@ -168,18 +168,21 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   // Sizes, by layout (which forced landscape's rotation doesn't change): the panel sits on the control bar's top
   const controlBar = player?.getChild("ControlBar")?.el() as HTMLElement | undefined;
   const progressControl = player?.getChild("ControlBar")?.getChild("ProgressControl")?.el() as HTMLElement | undefined;
-  const [playerSize, setPlayerSize] = useState({ width: 0, controlBarTop: 0, slideHeight: 0 });
+  const playerElement = player && !player.isDisposed() ? player.el() as HTMLElement : undefined;
+  const [playerSize, setPlayerSize] = useState({ width: 0, controlBarTop: 0, slideHeight: 0, playerTop: 0, playerHeight: 0 });
   useLayoutEffect(() => {
-    if (!slideElement || !controlBar) return;
+    if (!slideElement || !controlBar || !playerElement) return;
     const measure = () => setPlayerSize({
       width: slideElement.offsetWidth,
       controlBarTop: offsetTopWithin(controlBar, slideElement),
       slideHeight: slideElement.offsetHeight,
+      playerTop: offsetTopWithin(playerElement, slideElement),
+      playerHeight: playerElement.offsetHeight,
     });
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [slideElement, controlBar]);
+  }, [slideElement, controlBar, playerElement]);
   // Inside the safe area
   const insets = useSafeInsets();
   const tileWidth = timelineFrameSize * Math.min(window.innerWidth, window.innerHeight);
@@ -455,6 +458,25 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     {progressControl && originTime !== undefined && duration > 0 && createPortal(
       <div className="timeline-origin-tick" style={{ left: `${(originTime / duration) * 100}%` }} title="Where the video was" />,
       progressControl,
+    )}
+    {/* The panel's background carries on under the control bar to the slide's bottom, so the bar's on the panel, not
+        the video. In the player, between the video and its controls: the player's in a stacking context of its own (the
+        CRT effect's), so nothing outside it can be under its controls and over its video. It slides up as the panel
+        comes out, and back down as soon as it's closing (always there, so it can slide). Its presses are its own, as the
+        panel's are */}
+    {playerElement && createPortal(
+      <div
+        className={cx("timeline-frames-under", { shown: extent > 0 && (pulling || panelRows !== 0) })}
+        style={{
+          top: playerSize.controlBarTop - playerSize.playerTop,
+          bottom: playerSize.playerTop + playerSize.playerHeight - playerSize.slideHeight,
+        }}
+        onPointerDown={(event) => event.stopPropagation()}
+        onPointerUp={(event) => event.stopPropagation()}
+        onClick={(event) => event.stopPropagation()}
+        data-testid="TimelineFrames--under"
+      />,
+      playerElement,
     )}
     {(open || dragging || pulling) && slideElement && createPortal(
       <ThumbnailPanel
