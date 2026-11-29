@@ -4,6 +4,10 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+  // Everything in it is dragged with a mouse (the panel, its tab, header and scroll thumb): a press mustn't start
+  // selecting text, which the browser scrolls to follow past the window's edge, scrolling the feed
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 // As the settings' backdrop (SideDrawer's .settings-overlay): its opacity is set inline, as the panel comes out

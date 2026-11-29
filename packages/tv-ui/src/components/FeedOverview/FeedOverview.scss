@@ -8,6 +8,10 @@
   inset: 0;
   z-index: 6;
   pointer-events: none;
+  // Its handle and edge strip are dragged with a mouse too (the panel's frame has the same): a press mustn't start
+  // selecting text, which the browser scrolls to follow past the window's edge, scrolling the feed
+  user-select: none;
+  -webkit-user-select: none;
 
   .feed-track {
     position: absolute;

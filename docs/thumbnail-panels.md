@@ -97,6 +97,7 @@ Dragging something between set places, the feed overview's columns and its handl
 - ⚠️ **A pen is a mouse here, not a finger:** checks for a mouse (`pointerType === "mouse"`) miss a pen (`"pen"`, e.g. a Wacom tablet), which hovers before it presses and which the browser doesn't scroll with (except Safari with an Apple Pencil). The panels check for anything but a finger instead.
 - ⚠️ **A panel stays mounted while it's dragged**, even right back into the edge (closed). Unmounted, it would never hear the pointer let go, so the drag never ended: the timeline never went back to where the video was.
 
+- ⚠️ **No text selection:** the feed overview and every thumbnail panel's frame have `user-select: none`. Dragged with a mouse (the scroll thumb, the header, the tab, the handle), a press otherwise starts selecting text, and dragged on past the window's edge, the browser scrolls the page to follow the selection: the feed moved on to the next video.
 - **Its pointer:** the handle and the edge strip take the pointer (`setPointerCapture`) as soon as they're pressed: they're small, and a quick drag leaves them before it's clear which way it's going. The panel takes it only once a drag across it starts, so a tap on a thumbnail is still the thumbnail's. ⚠️ The click that comes with letting go of a drag lands on whatever's under the pointer, often a thumbnail, so a click within 0.1s of a drag ending is ignored.
 
 ### Keyboard and gamepad

@@ -309,6 +309,8 @@ test.describe('Timeline frames', () => {
     await page.mouse.move(thumbBox.x + thumbBox.width / 2, thumbBox.y + thumbBox.height / 2);
     await page.mouse.down();
     await page.mouse.move(thumbBox.x + thumbBox.width / 2 + 100, thumbBox.y + thumbBox.height / 2, { steps: 6 });
+    // Not selecting text: dragged past the window's edge, the browser would scroll the feed to follow it
+    expect(await page.evaluate(() => getSelection()?.type)).toBe('None');
     await page.mouse.up();
     expect(await scroller.evaluate(element => element.scrollLeft)).toBeGreaterThan(before + 50);
     // A scroll, not a pull
