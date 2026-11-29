@@ -369,19 +369,66 @@ const FeedOverviewTile: React.FC<{
 });
 FeedOverviewTile.displayName = "FeedOverviewTile";
 
+/** How long a thumbnail's held before its preview plays */
+const PREVIEW_HOLD = 400
+/** How far a press can move and still be a hold rather than a scroll */
+const PREVIEW_HOLD_SLOP = 8
+
 const LoadedTile: React.FC<{ mediaItemRef: MediaItemRef; className: string; onClick: () => void; style: React.CSSProperties }> = ({ mediaItemRef, className, onClick, style, ...props }) => {
   const mediaItem = useLiveMediaItem(mediaItemRef);
   const thumbnail = mediaItem && mediaItemThumbnail(mediaItem);
+
+  // Holding a thumbnail plays its preview clip in place, until it's let go. The click that comes with letting go
+  // doesn't count as a tap.
+  const [previewing, setPreviewing] = useState(false);
+  const holdRef = useRef<{ timeout: ReturnType<typeof setTimeout>, x: number, y: number }>();
+  const heldRef = useRef(false);
+  const endHold = () => {
+    if (holdRef.current) clearTimeout(holdRef.current.timeout);
+    holdRef.current = undefined;
+    setPreviewing(false);
+  };
+  useEffect(() => () => { if (holdRef.current) clearTimeout(holdRef.current.timeout) }, []);
+  const onPointerDown = (event: React.PointerEvent) => {
+    if (!thumbnail?.preview || (event.pointerType === "mouse" && event.button !== 0)) return;
+    heldRef.current = false;
+    const timeout = setTimeout(() => {
+      heldRef.current = true;
+      setPreviewing(true);
+    }, PREVIEW_HOLD);
+    holdRef.current = { timeout, x: event.clientX, y: event.clientY };
+  };
+  const onPointerMove = (event: React.PointerEvent) => {
+    const hold = holdRef.current;
+    if (hold && !heldRef.current && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > PREVIEW_HOLD_SLOP) endHold();
+  };
+
   return (
     <button
       type="button"
-      className={className}
+      className={cx(className, { previewing })}
       title={thumbnail?.title}
       aria-label={thumbnail?.title}
-      onClick={onClick}
+      onClick={() => {
+        if (heldRef.current) {
+          heldRef.current = false;
+          return;
+        }
+        onClick();
+      }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endHold}
+      onPointerCancel={() => { heldRef.current = false; endHold() }}
+      onPointerLeave={() => { if (!heldRef.current) endHold() }}
+      // A long press would otherwise open the browser's menu for the image
+      onContextMenu={(event) => event.preventDefault()}
       style={{ ...style, ...(thumbnail?.image ? { backgroundImage: `url("${thumbnail.image}")` } : {}) }}
       {...props}
     >
+      {previewing && thumbnail?.preview && (
+        <video className="tile-preview" src={thumbnail.preview} autoPlay muted loop playsInline data-testid="FeedOverview--preview" />
+      )}
       <span className="tile-title" aria-hidden>{thumbnail?.title}</span>
     </button>
   );

@@ -108,6 +108,27 @@ test.describe('Feed overview', () => {
     await expect.poll(() => currentIndex(page)).toBe(2);
   });
 
+  test('holding a thumbnail plays its preview in place, without playing the item', async ({ page }) => {
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error('No viewport');
+    await pullTo(page, viewport.width - 20);
+    // Settled, so the thumbnail doesn't move from under the pointer
+    await expect.poll(async () => (await box(panel(page))).width).toBe(viewport.width);
+    const third = tiles(page).nth(2);
+    await expect(third).toHaveAttribute('aria-label', /.+/);
+    const { x, y, width, height } = await box(third);
+
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await page.mouse.down();
+    await expect(page.getByTestId('FeedOverview--preview')).toBeVisible();
+    expect(await page.getByTestId('FeedOverview--preview').evaluate((video: HTMLVideoElement) => video.muted)).toBe(true);
+    await page.mouse.up();
+
+    await expect(page.getByTestId('FeedOverview--preview')).toHaveCount(0);
+    await expect(panel(page)).toBeVisible();
+    expect(await currentIndex(page)).toBe(0);
+  });
+
   test('the grid pauses the video it covers, and closing it plays it again', async ({ page }) => {
     const viewport = page.viewportSize();
     if (!viewport) throw new Error('No viewport');
