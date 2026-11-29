@@ -259,35 +259,44 @@
     }
   }
 
-  // What's playing, on the scroll bar, when it's scrolled out of view. Its top is its middle
+  // What's playing, on the scroll bar, when it's scrolled out of view: a pin on its side, its point on the bar (whose
+  // inner edge is 10px from the track's). Its top is its middle
   .playing-marker {
     position: absolute;
-    right: 0;
+    right: 9px;
     z-index: 1;
-    width: var(--handle-hit-width);
+    width: 42px;
     height: 28px;
     margin-top: -14px;
     padding: 0;
     border: none;
     background: none;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
     pointer-events: auto;
     cursor: pointer;
 
-    .playing-marker-dot {
-      width: 14px;
-      height: 14px;
-      // Centred on the scroll thumb's bar
-      margin-right: -1px;
-      border-radius: 50%;
-      background-color: var(--primary, #137cbd);
-      box-shadow: 0 0 0 2px white, 0 1px 4px rgba(0, 0, 0, 0.6);
+    .playing-marker-pin {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
+
+      path {
+        fill: var(--primary, #137cbd);
+        stroke: white;
+        stroke-width: 1.5;
+        stroke-linejoin: round;
+      }
+
+      .play {
+        fill: white;
+        stroke: none;
+      }
     }
 
     &:focus-visible {
       outline: 2px solid white;
+      border-radius: 14px;
     }
   }
 
@@ -399,14 +408,20 @@
       left: calc(100% + 6px);
     }
 
+    // Pointing the other way, at the bar on the left
     .playing-marker {
       right: auto;
-      left: 0;
-      justify-content: flex-start;
+      left: 9px;
 
-      .playing-marker-dot {
-        margin-right: 0;
-        margin-left: -1px;
+      .playing-marker-pin {
+        transform: scaleX(-1);
+
+        // Its play icon still pointing forwards
+        .play {
+          transform: scaleX(-1);
+          transform-box: fill-box;
+          transform-origin: center;
+        }
       }
     }
   }

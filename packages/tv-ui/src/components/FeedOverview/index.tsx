@@ -515,7 +515,11 @@ const FeedOverview: React.FC = () => {
             style={{ top: playingMarkerTop }}
             onClick={() => panelRef.current?.scrollToIndex(currentShownIndex)}
           >
-            <span className="playing-marker-dot" aria-hidden />
+            {/* A pin on its side: a round head with a play icon, tapering to a point on the scroll bar */}
+            <svg className="playing-marker-pin" viewBox="0 0 36 24" aria-hidden>
+              <path transform="rotate(-90 12 12)" d="M12 0C5.4 0 0 5.4 0 12c0 9 12 24 12 24s12-15 12-24C24 5.4 18.6 0 12 0z" />
+              <path className="play" d="M9.5 7.5v9l7.5-4.5z" />
+            </svg>
           </button>
         )}
         <div
