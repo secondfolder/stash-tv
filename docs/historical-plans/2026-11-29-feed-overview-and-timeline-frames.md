@@ -80,7 +80,7 @@ The page's scroll bar is hidden (`scrollbar-width: none` and `::-webkit-scrollba
 ### 5. Feed overview (`src/components/FeedOverview/`)
 
 - Rendered once by `FeedPage`, `position: fixed`. It's in the rotated root when forced landscape is on, as the other overlays are.
-- **The handle and edge strip:** the handle has `touch-action: none`. The edge strip is 12px wide, inside the safe-area inset. It stops short of the control bar so it doesn't cover the progress bar's end. It has `touch-action: pan-y`, so vertical swipes on it still scroll the feed natively and only horizontal drags reach it. A direction lock after 5px decides between pull and jump (handle) or pull and nothing (edge strip). They're hidden with the UI (`useUiVisible().shown`), but the edge strip keeps working while the UI is hidden.
+- **The handle and edge strip:** *(Deviation, 2026-11-29, Claude: they take pointer capture as soon as they're pressed, not after the direction lock. A quick drag left the 24px handle before it was decided, so its moves went to the video.)* The handle has `touch-action: none`. The edge strip is 12px wide, inside the safe-area inset. It stops short of the control bar so it doesn't cover the progress bar's end. It has `touch-action: pan-y`, so vertical swipes on it still scroll the feed natively and only horizontal drags reach it. A direction lock after 5px decides between pull and jump (handle) or pull and nothing (edge strip). They're hidden with the UI (`useUiVisible().shown`), but the edge strip keeps working while the UI is hidden.
   - With forced landscape, the edge strip is left out and only the handle pulls, as it isn't certain that `pan-y` follows the rotated root's axis.
   - The handle's hit area is 24px wide, not the prototype's 44px, so it covers less of the action buttons (40px wide, about 13px from the edge). Where the handle is level with a button it still covers that button's outer 11px.
   - On Android, a swipe in from an edge with gesture navigation is the system's Back, which a page can't override.
@@ -151,7 +151,7 @@ Commit after each step, with the docs and tests for that step in the same commit
 
 1. the plan itself, and the feed with gaps and the window (refactor), including stepping over collapsed positions and moving `FeedPage` and `SettingsTab` over
 2. hiding the scroll bar, the handle and its jump
-3. the panel shell and the feed overview's strip and grid
+3. the panel shell and the feed overview's strip and grid *(Deviation, 2026-11-29, Claude: 2 and 3 were one commit. The handle's pull needs the panel, and a handle that could only jump was a step no one would use.)*
 4. holding a thumbnail for its preview
 5. timeline frames
 6. the keyboard and gamepad action

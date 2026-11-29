@@ -6,6 +6,13 @@
 html {
   scroll-snap-type: y mandatory;
   scroll-behavior: auto;
+  /* The feed overview's handle shows where the feed is instead (see docs/thumbnail-panels.md § "Feed overview"). The
+  bar didn't suit the UI, and the page's layout shifted as it came and went */
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar, body::-webkit-scrollbar {
+    display: none;
+  }
 
   &.force-landscape {
     scroll-snap-type: unset; /* When the root is rotated scroll snapping doesn't seem to work on the root so we set it on a child instead */
@@ -17,6 +24,7 @@ html {
 
   body {
     padding: 0;
+    scrollbar-width: none;
     /* Overrides value set in Stash's CSS */
     overflow-x: initial;
     /* iOS 26.1 seems to remove the ability to push content the status bar and instead shows a solid strip of colour there
@@ -34,7 +42,6 @@ html:has(dialog[open]) {
   &:not(.force-landscape),
   &.force-landscape body {
     overflow: hidden;
-    scrollbar-gutter: stable;
   }
 }
 

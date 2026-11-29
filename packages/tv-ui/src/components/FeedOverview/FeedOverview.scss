@@ -1,0 +1,326 @@
+// @see docs/thumbnail-panels.md § "Feed overview"
+.FeedOverview {
+  --handle-height: 38px;
+  --handle-hit-width: 24px;
+
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+
+  .feed-track {
+    position: absolute;
+    top: calc(var(--safe-inset-top) + 12px);
+    bottom: calc(var(--safe-inset-bottom) + 12px);
+    right: var(--safe-inset-right);
+    width: var(--handle-hit-width);
+  }
+
+  .feed-handle {
+    position: absolute;
+    right: 0;
+    width: var(--handle-hit-width);
+    // Taller than the handle drawn, so it's easier to grab
+    height: calc(var(--handle-height) + 28px);
+    top: calc(var(--handle-fraction) * (100% - var(--handle-height)) - 14px);
+    pointer-events: auto;
+    touch-action: none;
+    cursor: grab;
+    transition: opacity var(--ui-toggle-transition-duration) ease-in-out;
+
+    &::before {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: 14px;
+      bottom: 14px;
+      width: 5px;
+      border-radius: 3px 0 0 3px;
+      background-color: rgba(255, 255, 255, 0.5);
+      transition: background-color 0.15s;
+    }
+  }
+
+  &.jumping .feed-handle {
+    cursor: grabbing;
+
+    &::before {
+      background-color: var(--primary, #137cbd);
+    }
+  }
+
+  // While the panel's open the handle is its scroll thumb, narrower so it covers less of the thumbnails
+  &.open {
+    --handle-height: 26px;
+    --handle-hit-width: 16px;
+
+    .feed-handle::before {
+      right: 1px;
+      border-radius: 3px;
+      background-color: rgba(255, 255, 255, 0.8);
+    }
+  }
+
+  // A pull can start anywhere along the edge. It stops short of the control bar so it doesn't cover the progress bar
+  .feed-edge {
+    position: absolute;
+    top: var(--safe-inset-top);
+    bottom: calc(var(--safe-inset-bottom) + 5em);
+    right: var(--safe-inset-right);
+    width: 12px;
+    pointer-events: auto;
+    // Vertical swipes still scroll the feed: only horizontal drags reach us
+    touch-action: pan-y;
+  }
+
+  .feed-overview-dim {
+    position: absolute;
+    inset: 0;
+    background-color: black;
+    pointer-events: none;
+  }
+
+  .feed-overview-panel {
+    pointer-events: auto;
+    padding-right: var(--safe-inset-right);
+  }
+
+  .feed-overview-tile {
+    position: absolute;
+    display: block;
+    padding: 0;
+    border: none;
+    border-radius: 0.3em;
+    overflow: hidden;
+    background-color: #1c2026;
+    background-size: cover;
+    background-position: center;
+    cursor: pointer;
+
+    &.current {
+      outline: 2px solid var(--primary, #137cbd);
+      outline-offset: 1px;
+    }
+
+    &.loading {
+      cursor: default;
+      background-image: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.07) 50%, transparent 70%);
+      background-size: 200% 100%;
+      animation: feed-overview-shimmer 1.2s linear infinite;
+    }
+
+    &:focus-visible {
+      outline: 2px solid white;
+      outline-offset: 1px;
+    }
+
+    // The title shows on hover only: thumbnails have nothing written on them
+    .tile-title {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 1em 0.4em 0.25em;
+      font-size: 0.75em;
+      font-weight: 500;
+      text-align: left;
+      color: white;
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      transition: opacity 0.12s;
+    }
+
+    @media (hover: hover) {
+      &:hover .tile-title {
+        opacity: 1;
+      }
+    }
+  }
+
+  .feed-overview-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35em;
+    padding: calc(var(--safe-inset-top) + 0.5em) 0.75em 0.75em;
+
+    .feed-overview-header-title {
+      display: flex;
+      align-items: center;
+      gap: 0.75em;
+      font-size: 0.9em;
+
+      .channel-name {
+        flex: 1;
+        min-width: 0;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .position {
+        color: rgba(255, 255, 255, 0.65);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+
+      .close {
+        color: white;
+        text-shadow: none;
+        opacity: 0.8;
+      }
+    }
+
+    .thumbnail-size {
+      display: flex;
+      align-items: center;
+      gap: 0.5em;
+      margin: 0;
+
+      .Slider {
+        flex: 1;
+      }
+
+      .size-icon {
+        flex: none;
+        border: 1.5px solid rgba(255, 255, 255, 0.65);
+        border-radius: 2px;
+
+        &.small {
+          width: 9px;
+          height: 6px;
+        }
+
+        &.large {
+          width: 15px;
+          height: 10px;
+        }
+      }
+    }
+  }
+
+  .playing-chip {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    border-radius: 99px;
+    pointer-events: auto;
+    white-space: nowrap;
+
+    &.above {
+      top: calc(var(--safe-inset-top) + 5em);
+    }
+
+    &.below {
+      bottom: calc(var(--safe-inset-bottom) + 1em);
+    }
+  }
+
+  &.ui-hidden .feed-handle {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &.ui-idle {
+    --ui-toggle-transition-duration: 1s;
+  }
+
+  .jump-bubble {
+    position: absolute;
+    right: calc(100% + 6px);
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.35em;
+    border-radius: 0.5em;
+    background-color: rgba(20, 22, 26, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: white;
+    white-space: nowrap;
+    pointer-events: none;
+
+    .thumbnail {
+      flex: none;
+      width: 6.5em;
+      aspect-ratio: 16 / 10;
+      border-radius: 0.25em;
+      background-color: #1c2026;
+      background-size: cover;
+      background-position: center;
+    }
+
+    .jump-bubble-text {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.85em;
+      max-width: 11em;
+
+      .title {
+        font-weight: 500;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .position, .loading-text {
+        color: rgba(255, 255, 255, 0.65);
+        font-variant-numeric: tabular-nums;
+      }
+    }
+  }
+
+  &.left-handed {
+    .feed-edge {
+      right: auto;
+      left: var(--safe-inset-left);
+    }
+
+    .feed-overview-panel {
+      padding-right: 0;
+      padding-left: var(--safe-inset-left);
+    }
+
+    .feed-track {
+      right: auto;
+      left: var(--safe-inset-left);
+    }
+
+    .feed-handle {
+      right: auto;
+      left: 0;
+
+      &::before {
+        right: auto;
+        left: 0;
+        border-radius: 0 3px 3px 0;
+      }
+    }
+
+    .jump-bubble {
+      right: auto;
+      left: calc(100% + 6px);
+    }
+  }
+}
+
+@keyframes feed-overview-shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .FeedOverview {
+    .feed-handle {
+      transition: none;
+    }
+
+    .feed-overview-tile.loading {
+      animation: none;
+    }
+  }
+}

@@ -1,0 +1,64 @@
+// @see docs/thumbnail-panels.md § "The panel"
+.ThumbnailPanel {
+  position: absolute;
+  overflow: hidden;
+  background-color: rgba(9, 10, 12, 0.92);
+  color: white;
+  // Native scrolling along the panel's axis; drags across it reach the feature's own handlers (to resize it)
+  touch-action: pan-y;
+
+  &:has(.thumbnail-panel-scroll.horizontal) {
+    touch-action: pan-x;
+  }
+
+  &.edge-right {
+    top: 0;
+    bottom: 0;
+    right: 0;
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  &.edge-left {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  &.edge-bottom {
+    left: 0;
+    right: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .thumbnail-panel-scroll {
+    position: absolute;
+    inset: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    &.horizontal {
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+  }
+
+  .thumbnail-panel-content {
+    position: relative;
+  }
+
+  .thumbnail-panel-header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    background: linear-gradient(rgba(9, 10, 12, 0.98) 70%, transparent);
+  }
+}

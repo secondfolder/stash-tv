@@ -42,8 +42,15 @@ type GlobalState = {
    * `useUiVisible().shown`
    */
   uiIdleMediaItemId: string | null;
+  /**
+   * The thumbnail panel that's open, if any: the feed overview at its strip or grid level, or the timeline frames. Only
+   * one is open at a time (see docs/thumbnail-panels.md § "Levels")
+   */
+  thumbnailPanel: ThumbnailPanelState;
   tvConfigLoaded: boolean;
 }
+
+export type ThumbnailPanelState = { kind: "feed"; level: "strip" | "grid" } | { kind: "timeline" } | null;
 
 type GlobalStateActions = {
   set: <PropName extends keyof GlobalState>(propName: PropName, value: GlobalState[PropName] | ((prev: GlobalState[PropName]) => GlobalState[PropName])) => void;
@@ -65,6 +72,7 @@ const defaults = {
   ratingSystem: RatingSystemType.Stars,
   currentMediaItemId: null,
   uiIdleMediaItemId: null,
+  thumbnailPanel: null,
   tvConfigLoaded: false,
 } satisfies GlobalState;
 

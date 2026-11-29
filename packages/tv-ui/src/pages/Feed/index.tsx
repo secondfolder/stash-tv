@@ -1,6 +1,7 @@
 import React, { memo, useEffect, useRef } from "react";
 import "./Feed.scss";
 import VideoScroller from "../../components/VideoScroller";
+import FeedOverview from "../../components/FeedOverview";
 import { useTvConfig } from "../../store/tvConfig";
 import SettingsTab from "../../components/settings/SettingsTab";
 import { useMediaItems } from "../../hooks/useMediaItems";
@@ -134,7 +135,10 @@ const FeedPage: React.FC<FeedPageProps> = memo(({className}) => {
         </div>
         <SettingsActionButton />
       </>
-      : <VideoScroller />}
+      : <>
+        <VideoScroller />
+        <FeedOverview />
+      </>}
     <SettingsTab />
     {showGuideOverlay && <GuideOverlay onClose={() => setTvConfig("showGuideOverlay", false)} />}
     <KeyboardShortcutsInfo

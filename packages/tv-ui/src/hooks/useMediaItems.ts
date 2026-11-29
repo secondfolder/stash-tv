@@ -245,6 +245,11 @@ export function jumpToPosition(position: number) {
   useFeedStore.setState({ jumpRequest: { position } })
 }
 
+/** What the feed's showing, by content: it changes when the channel or its filter does */
+export function useFeedSourceKey() {
+  return useFeedStore(state => state.source?.key)
+}
+
 /** The position the feed has as current, kept up to date by VideoScroller */
 export function useCurrentFeedPosition() {
   return useFeedStore(state => state.currentPosition)

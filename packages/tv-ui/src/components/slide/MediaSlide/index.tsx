@@ -362,6 +362,31 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     videojsPlayerRef.current?.pause();
   }, [showGuideOverlay]);
 
+  // The feed overview's grid covers the video, so it's paused while it's open and resumed when it closes, unless
+  // something else was picked from it (the slide is then no longer current by the time it would resume)
+  // @see docs/thumbnail-panels.md § "Strip and grid"
+  const feedGridOpen = useGlobalState(state => state.thumbnailPanel?.kind === "feed" && state.thumbnailPanel.level === "grid");
+  const isCurrentVideoRef = useRef(isCurrentVideo);
+  isCurrentVideoRef.current = isCurrentVideo;
+  const resumeAfterGridRef = useRef(false);
+  useEffect(() => {
+    const player = videojsPlayerRef.current;
+    if (!player) return;
+    if (feedGridOpen) {
+      if (!isCurrentVideo) return;
+      resumeAfterGridRef.current = !player.paused();
+      player.pause();
+      return;
+    }
+    if (!resumeAfterGridRef.current) return;
+    resumeAfterGridRef.current = false;
+    // A pick moves the feed a moment after the grid closes
+    const timeout = setTimeout(() => {
+      if (isCurrentVideoRef.current) videojsPlayerRef.current?.play();
+    }, 200);
+    return () => clearTimeout(timeout);
+  }, [feedGridOpen]);
+
   const getSkipTime = useCallback((direction: 'forwards' | 'backwards') => {
     const duration = videojsPlayerRef.current?.duration();
     const currentTime = videojsPlayerRef.current?.currentTime();

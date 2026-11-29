@@ -38,6 +38,7 @@ Feature-specific documentation lives under `docs/`. Read the one that covers wha
 | [Unit & integration tests](docs/testing-unit-integration.md) | Writing tv-ui's unit or integration tests, or touching their set-up (`test/setup.ts`, `vitest.config.ts`, the integration harness, jsdom polyfills) |
 | [E2E tests](docs/testing-e2e.md)        | Writing tv-ui's Playwright E2E tests or changing how they're run                                       |
 | [mock-stash tests](docs/testing-mock-stash.md) | Changing mock-stash, its fixtures, or its tests, including the conformance tests against a real Stash, or the tests of the built plugin in a real Stash |
+| [Thumbnail panels](docs/thumbnail-panels.md) | Touching the feed overview (`src/components/FeedOverview/`: the handle on the screen's edge, its strip and grid), the timeline frames, the shared `ThumbnailPanel`, or the page's (hidden) scroll bar |
 | [Scene info panel](docs/scene-info-panel.md) | Touching the scene info panel (`src/components/slide/SceneInfo/`), its fields, or how users customise it |
 | [Line layout editor](docs/line-layout-editor.md) | Touching `src/components/LineLayoutEditor/` (dragging items onto lines, ghosts, insertion lines, right-aligning) or using it for something new |
 | [Entity popovers](docs/entity-popovers.md) | Touching `src/components/entity-popovers/` (a tag's, performer's or studio's popover in the info panel, and its card and buttons) or adding a popover for another kind of entity |
@@ -178,7 +179,7 @@ Semantic Release, Commitlint, Yarn Workspaces.
 Three Zustand stores, each exposing the same typed `set` / `get` / `setToDefault` / `getDefault` API. Always mutate through these — never `useStore.setState`, which bypasses type safety and, for tvConfig, the persistence routing. 🚫 Never modify state before `tvConfigLoaded` is true. Full details (hybrid storage, adding config options): [state & config](docs/state-and-config.md)
 
 - `tvConfig.ts` — persisted user preferences/plugin settings (hybrid Stash-config + localStorage storage)
-- `globalState.ts` — transient UI state (settings panel and its open section, fullscreen, keyboard shortcuts modal, the search palette, whether a shortcut's key is being recorded, Stash's rating system for the shortcuts, the current slide's media item, which slide's UI is auto-hidden, `tvConfigLoaded`)
+- `globalState.ts` — transient UI state (settings panel and its open section, fullscreen, keyboard shortcuts modal, the search palette, whether a shortcut's key is being recorded, Stash's rating system for the shortcuts, the current slide's media item, which slide's UI is auto-hidden, which thumbnail panel is open, `tvConfigLoaded`)
 - `mediaItemState.tsx` — per-slide UI state provided via context (e.g. open action-button folder, o-counter display, the slide's video zoom). Feed pagination is a separate store inside `useMediaItems` (see [media loading](docs/media-loading.md))
 
 ### Key Hooks (`src/hooks/`)
@@ -194,6 +195,7 @@ App.tsx (main entry point)
 ├── ErrorBoundary
 ├── FeedbackOverlay (transient notifications/feedback)
 └── FeedPage (main feed view)
+    ├── FeedOverview (the handle on the edge, and its strip and grid in a ThumbnailPanel)
     └── VideoScroller (virtualizer for scrolling list)
         ├── ScenePlayer / MarkerPlayer (video playback)
         ├── OverflowIndicators
@@ -250,7 +252,8 @@ Settings & UI Overlays:
 
 - **Channels**: a user-curated, reorderable list of what the feed shows (every scene/marker or a saved Stash filter), each source with its own randomise option, plus a temporary channel that is never saved ([channels](docs/channels.md))
 - **Search** — the `search` button or `/` opens a palette suggesting a search for what's typed and the channels, performers, tags and studios it matches; picking one shows it in the temporary channel ([search](docs/search.md))
-- **Feed of scenes/markers**, with lazy pagination and accumulation ([media loading](docs/media-loading.md))
+- **Feed of scenes/markers**, loading the pages around wherever it is, so it can jump anywhere in a channel ([media loading](docs/media-loading.md))
+- **Feed overview** — a handle on the screen's edge shows where the feed is, in place of the browser's scroll bar (which is hidden). Dragging it jumps through the channel; pulling it into the screen pulls out a strip of thumbnails, then a grid ([thumbnail panels](docs/thumbnail-panels.md))
 - **Video player** built on Stash's ScenePlayer/Video.js — requires many workarounds; see [video player](docs/video-player.md) before touching playback
 - **Zoom** — five levels from the video's actual size to covering the player, chosen from the `zoom` button's panel; each video uses the nearest level it offers to the one saved ([video player](docs/video-player.md) § "Zoom")
 - **Gestures** — tap, hold and drag on the video to play/pause, skip and seek (`useGestureControls()`, sharing `useSeeking()` with the arrow keys' and gamepads' `useShortcutSeeking()`); see [video player](docs/video-player.md) § "Gestures"
@@ -368,7 +371,7 @@ The plugin version is injected at build time via `VITE_STASH_TV_VERSION` environ
 
 Where the perf-critical work lives:
 
-- `VideoScroller` — virtualizes the feed with `@tanstack/react-virtual`; only visible slides render
+- `VideoScroller` — virtualizes the feed with `@tanstack/react-virtual`; only visible slides render, and it lays out at most a window of 2000 positions so a big channel isn't taller than browsers allow
 - `useMediaItems` — on-demand pagination; slides read data with `useLiveMediaItem` (`useFragment`), so a cache update re-renders only the affected slide
 - `useOverflowIndicators` — memoized text overflow detection
 - Swipe gestures via `@use-gesture/react` (optimized for touch); resize/scroll handlers are throttled/debounced

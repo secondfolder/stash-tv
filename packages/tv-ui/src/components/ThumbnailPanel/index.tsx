@@ -1,0 +1,279 @@
+import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef } from "react";
+import cx from "classnames";
+import { observeElementRect, useVirtualizer } from "@tanstack/react-virtual";
+import {
+  TileLayout,
+  contentLength,
+  layoutChanged,
+  lineCount,
+  lineStep,
+  scrollOffsetFor,
+  tilePosition,
+} from "../../helpers/thumbnail-panel";
+import "./ThumbnailPanel.scss";
+
+/** How long tiles take to move to their places in a new layout */
+const MORPH_DURATION = 240
+
+export type ThumbnailPanelEdge = "right" | "left" | "bottom"
+
+export type ThumbnailPanelHandle = {
+  /** Scroll so tile `index` is in the middle of the panel */
+  scrollToIndex: (index: number, behavior?: ScrollBehavior) => void
+  /** The tile in the middle of the panel */
+  middleIndex: () => number
+}
+
+export type ThumbnailPanelProps = {
+  /** The screen edge the panel pulls out of */
+  edge: ThumbnailPanelEdge
+  /** How far it's pulled out, in px: its width from a side edge, its height from the bottom */
+  extent: number
+  layout: TileLayout
+  /**
+   * The tile kept in place as the layout changes. When `followFocus` is set, changing it slides the tiles so the new
+   * one is where the old one was (the timeline's strip under a scrub); otherwise only layout changes move them.
+   */
+  focusIndex: number
+  followFocus?: boolean
+  /** Render tile `index` with the given style (its place and size) */
+  renderTile: (index: number, style: React.CSSProperties) => React.ReactNode
+  /** Shown over the tiles at the start of the scroll axis, in the room the layout leaves for it */
+  header?: React.ReactNode
+  /** Called with the first and last tile at least partly in view, as they change */
+  onVisibleRangeChange?: (first: number, last: number) => void
+  className?: string
+  style?: React.CSSProperties
+} & Pick<React.HTMLAttributes<HTMLDivElement>, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onWheel">
+
+type Placement = { layout: TileLayout; extent: number; scroll: number }
+
+/**
+ * The panel the feed overview and the timeline frames pull out: a scrolling, virtualised layout of tiles that keeps the
+ * focused tile where it is on screen as the panel is resized or its layout changes, moving the other tiles to their new
+ * places. The gestures that open and resize it belong to each feature.
+ *
+ * @see docs/thumbnail-panels.md § "The panel"
+ */
+export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelProps>(({
+  edge,
+  extent,
+  layout,
+  focusIndex,
+  followFocus = false,
+  renderTile,
+  header,
+  onVisibleRangeChange,
+  className,
+  style,
+  ...pointerHandlers
+}, ref) => {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const horizontal = layout.axis === "horizontal";
+  // The panel's length along its scroll axis
+  const viewportLength = () => {
+    const element = scrollRef.current;
+    if (!element) return 0;
+    return horizontal ? element.clientWidth : element.clientHeight;
+  };
+  const scrollOf = (element: HTMLElement) => horizontal ? element.scrollLeft : element.scrollTop;
+  const setScroll = (element: HTMLElement, value: number) => {
+    if (horizontal) element.scrollLeft = value; else element.scrollTop = value;
+  };
+
+  // The panel's size as its props have it, for when it can't be measured (jsdom has no layout)
+  const sizeFromProps = { width: edge === "bottom" ? window.innerWidth : extent, height: edge === "bottom" ? extent : window.innerHeight };
+  const sizeFromPropsRef = useRef(sizeFromProps);
+  sizeFromPropsRef.current = sizeFromProps;
+  const virtualizer = useVirtualizer({
+    count: lineCount(layout),
+    horizontal,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => lineStep(layout),
+    paddingStart: layout.leadingSpace,
+    overscan: 2,
+    initialRect: sizeFromProps,
+    observeElementRect: (instance, callback) => observeElementRect(
+      instance,
+      rect => callback(rect.width && rect.height ? rect : sizeFromPropsRef.current),
+    ),
+  });
+  useEffect(() => {
+    virtualizer.measure();
+  }, [layout.axis, layout.columns, layout.tileWidth, layout.leadingSpace]);
+
+  /**
+   * Where a tile's middle is on screen, along both axes, for a given placement. Measured from the edge the panel pulls
+   * out of, so a panel growing out of the bottom edge keeps a tile the same distance from it.
+   */
+  const screenMiddle = (placement: Placement, index: number) => {
+    const { x, y } = tilePosition(placement.layout, index);
+    const middle = { x: x + placement.layout.tileWidth / 2, y: y + placement.layout.tileHeight / 2 };
+    if (placement.layout.axis === "horizontal") middle.x -= placement.scroll; else middle.y -= placement.scroll;
+    if (edge === "right") middle.x -= placement.extent;
+    if (edge === "bottom") middle.y -= placement.extent;
+    return middle;
+  };
+
+  const previousRef = useRef<Placement & { focusIndex: number }>();
+  const morphRef = useRef<{ id: number; start: number; from: Placement } | undefined>();
+  const morphIdRef = useRef(0);
+
+  // Keep the focused tile where it was on screen, along the scroll axis, whenever the panel or its layout changes
+  useLayoutEffect(() => {
+    const element = scrollRef.current;
+    if (!element) return;
+    const previous = previousRef.current;
+    const length = viewportLength();
+    let scroll: number;
+    if (!previous || previous.extent === 0) {
+      // Opening: the focused tile in the middle
+      scroll = scrollOffsetFor(layout, focusIndex, length / 2, length);
+    } else {
+      const anchorIndex = followFocus || isInView(previous, previous.focusIndex) ? previous.focusIndex : middleOf(previous);
+      const keptIndex = followFocus ? focusIndex : anchorIndex;
+      const wanted = screenMiddle(previous, anchorIndex);
+      // Where the kept tile's middle should be in the viewport for it to be at `wanted` on screen
+      const placementAtZero = screenMiddle({ layout, extent, scroll: 0 }, keptIndex);
+      const offset = horizontal ? placementAtZero.x - wanted.x : placementAtZero.y - wanted.y;
+      const { x, y } = tilePosition(layout, keptIndex);
+      const middle = horizontal ? x + layout.tileWidth / 2 : y + layout.tileHeight / 2;
+      scroll = scrollOffsetFor(layout, keptIndex, middle - offset, length);
+      if (layoutChanged(previous.layout, layout) && !prefersReducedMotion()) {
+        morphRef.current = { id: ++morphIdRef.current, start: performance.now(), from: previous };
+      }
+    }
+    setScroll(element, scroll);
+    previousRef.current = { layout, extent, scroll: scrollOf(element), focusIndex };
+  }, [layout, extent, focusIndex]);
+
+  // Keep the placement current as the user scrolls, so the next change starts from where the tiles really are
+  const onScroll = () => {
+    const element = scrollRef.current;
+    if (element && previousRef.current) previousRef.current = { ...previousRef.current, scroll: scrollOf(element) };
+  };
+
+  // The panel's length along a placement's scroll axis, which may not be the current one's
+  const lengthAlong = (placement: Placement) => {
+    const element = scrollRef.current;
+    if (!element) return 0;
+    if (placement.layout.axis === "horizontal") return element.clientWidth;
+    return edge === "bottom" ? placement.extent : element.clientHeight;
+  };
+  const isInView = (placement: Placement, index: number) => {
+    const middle = screenMiddle({ ...placement, extent: 0 }, index);
+    const along = placement.layout.axis === "horizontal" ? middle.x : middle.y;
+    return along >= 0 && along <= lengthAlong(placement);
+  };
+  const middleOf = (placement: Placement) => {
+    const step = lineStep(placement.layout);
+    const line = Math.floor((placement.scroll + lengthAlong(placement) / 2 - placement.layout.leadingSpace) / step);
+    const columns = placement.layout.axis === "horizontal" ? 1 : placement.layout.columns;
+    return Math.min(placement.layout.count - 1, Math.max(0, line * columns));
+  };
+
+  // Tiles moving to a new layout, animated from where the old layout had them. Tiles rendered for the first time
+  // part way through (scrolled into view by the change) come from where they would have been, for the time left.
+  useLayoutEffect(() => {
+    const morph = morphRef.current;
+    const content = contentRef.current;
+    const element = scrollRef.current;
+    if (!morph || !content || !element) return;
+    const elapsed = performance.now() - morph.start;
+    if (elapsed >= MORPH_DURATION) {
+      morphRef.current = undefined;
+      return;
+    }
+    const now: Placement = { layout, extent, scroll: scrollOf(element) };
+    for (const tile of content.querySelectorAll<HTMLElement>("[data-tile-index]")) {
+      // Not every browser (or jsdom) can animate an element
+      if (tile.dataset.morphId === String(morph.id) || typeof tile.animate !== "function") continue;
+      tile.dataset.morphId = String(morph.id);
+      const index = Number(tile.dataset.tileIndex);
+      const from = screenMiddle(morph.from, index);
+      const to = screenMiddle(now, index);
+      const scaleX = morph.from.layout.tileWidth / layout.tileWidth;
+      const scaleY = morph.from.layout.tileHeight / layout.tileHeight;
+      tile.animate(
+        [
+          { transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${scaleX}, ${scaleY})` },
+          { transform: "none" },
+        ],
+        { duration: MORPH_DURATION - elapsed, easing: "cubic-bezier(0.3, 0.7, 0.3, 1)" },
+      );
+    }
+  });
+
+  useImperativeHandle(ref, () => ({
+    scrollToIndex: (index, behavior = "smooth") => {
+      const element = scrollRef.current;
+      if (!element) return;
+      const length = viewportLength();
+      const offset = scrollOffsetFor(layout, index, length / 2, length);
+      element.scrollTo({ [horizontal ? "left" : "top"]: offset, behavior });
+    },
+    middleIndex: () => middleOf(previousRef.current ?? { layout, extent, scroll: 0 }),
+  }), [layout, extent]);
+
+  const virtualLines = virtualizer.getVirtualItems();
+  const tilesPerLine = horizontal ? 1 : layout.columns;
+  const firstIndex = virtualLines.length ? virtualLines[0].index * tilesPerLine : 0;
+  const lastIndex = virtualLines.length
+    ? Math.min(layout.count - 1, (virtualLines[virtualLines.length - 1].index + 1) * tilesPerLine - 1)
+    : -1;
+
+  // The tiles actually in view (the virtualizer's range includes some either side)
+  const reportVisibleRange = useCallback(() => {
+    const element = scrollRef.current;
+    if (!element || !onVisibleRangeChange) return;
+    const step = lineStep(layout);
+    const scroll = scrollOf(element);
+    const firstLine = Math.max(0, Math.floor((scroll - layout.leadingSpace) / step));
+    const lastLine = Math.max(firstLine, Math.floor((scroll + viewportLength() - layout.leadingSpace) / step));
+    onVisibleRangeChange(
+      Math.min(layout.count - 1, firstLine * tilesPerLine),
+      Math.min(layout.count - 1, (lastLine + 1) * tilesPerLine - 1),
+    );
+  }, [layout, onVisibleRangeChange, tilesPerLine]);
+  useEffect(reportVisibleRange, [reportVisibleRange, firstIndex, lastIndex, extent]);
+
+  const tiles: React.ReactNode[] = [];
+  for (let index = firstIndex; index <= lastIndex; index++) {
+    const { x, y } = tilePosition(layout, index);
+    tiles.push(renderTile(index, { left: x, top: y, width: layout.tileWidth, height: layout.tileHeight }));
+  }
+
+  const length = contentLength(layout);
+  return (
+    <div
+      className={cx("ThumbnailPanel", `edge-${edge}`, className)}
+      style={{ ...style, [edge === "bottom" ? "height" : "width"]: extent }}
+      data-testid="ThumbnailPanel"
+      {...pointerHandlers}
+    >
+      {header && <div className="thumbnail-panel-header">{header}</div>}
+      <div
+        className={cx("thumbnail-panel-scroll", { horizontal })}
+        ref={scrollRef}
+        onScroll={() => { onScroll(); reportVisibleRange(); }}
+      >
+        <div
+          className="thumbnail-panel-content"
+          ref={contentRef}
+          style={horizontal ? { width: length, height: "100%" } : { height: length, width: "100%" }}
+        >
+          {tiles}
+        </div>
+      </div>
+    </div>
+  );
+});
+
+ThumbnailPanel.displayName = "ThumbnailPanel";
+
+function prefersReducedMotion() {
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+}
+
+export default ThumbnailPanel;

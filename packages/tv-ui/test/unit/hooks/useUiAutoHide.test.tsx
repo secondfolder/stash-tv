@@ -158,6 +158,7 @@ describe("useUiAutoHide", () => {
     ["the settings are open", () => useGlobalState.getState().set("showSettings", true)],
     ["the keyboard shortcuts are open", () => useGlobalState.getState().set("keyboardShortcutsOpen", true)],
     ["the scene info panel is being edited", () => useGlobalState.getState().set("sceneInfoDraft", { layout: [], fieldOptions: {} })],
+    ["a thumbnail panel is open", () => useGlobalState.getState().set("thumbnailPanel", { kind: "feed", level: "strip" })],
     ["the guide is showing", () => useTvConfig.getState().set("showGuideOverlay", true)],
     ["a modal is open", () => document.body.classList.add("modal-open")],
   ])("keeps the UI while %s", (_, block) => {

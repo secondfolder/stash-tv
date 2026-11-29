@@ -1,7 +1,7 @@
 .FeedPage {
   &:has(.status-info) {
     min-height: calc(var(--y-unit-small) * 100);
-    min-width: calc(var(--x-unit-small) * 95); // No quite full width to account for scrollbar
+    min-width: calc(var(--x-unit-small) * 100);
     display: flex;
     flex-direction: column;
     align-items: center;

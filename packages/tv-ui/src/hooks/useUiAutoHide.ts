@@ -50,6 +50,7 @@ export function useUiAutoHide() {
       || getGlobalState("showSettings")
       || getGlobalState("keyboardShortcutsOpen")
       || getGlobalState("sceneInfoDraft") !== null
+      || getGlobalState("thumbnailPanel") !== null
       || !!useTvConfig.getState().showGuideOverlay
       || document.body.classList.contains("modal-open")
     );

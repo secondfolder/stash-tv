@@ -28,8 +28,6 @@
 }
 
 html:not(.force-landscape) {
-  --fixed-right-padding: 0px;
-
   &:has(body.modal-open) {
     overflow: hidden;
   }

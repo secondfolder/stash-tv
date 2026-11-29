@@ -25,6 +25,11 @@ type TvConfig = {
   uiVisible: boolean;
   /** Seconds a mouse user must be idle before the UI fades out (see `useUiAutoHide`). 0 turns it off */
   uiAutoHideDelay: number;
+  /**
+   * How big the feed overview's thumbnails are, as a fraction of the screen's shorter side, so it suits each device it
+   * syncs to (see docs/thumbnail-panels.md § "Feed overview")
+   */
+  feedOverviewThumbnailSize: number;
   crtEffect: boolean;
   crtEffectStrength: number;
   scenePreviewOnly: boolean;
@@ -94,6 +99,7 @@ const defaults = {
   looping: false,
   uiVisible: true,
   uiAutoHideDelay: 3,
+  feedOverviewThumbnailSize: 0.28,
   crtEffect: false,
   crtEffectStrength: 1,
   scenePreviewOnly: false,

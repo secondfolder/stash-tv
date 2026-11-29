@@ -6,10 +6,12 @@ type props = RadixSlider.SliderProps & {
   marks?: boolean;
   onThumbMouseDown?: (event: React.PointerEvent<HTMLDivElement>) => void;
   onThumbMouseUp?: (event: React.PointerEvent<HTMLDivElement>) => void;
+  /** What the thumb is for, for assistive tech */
+  thumbLabel?: string;
 }
 
 const Slider = (props: props) => {
-  const { marks, onThumbMouseDown, onThumbMouseUp, ...sliderProps } = props;
+  const { marks, onThumbMouseDown, onThumbMouseUp, thumbLabel = "Volume", ...sliderProps } = props;
   // Radix's defaults, for props that aren't given. `??` rather than `||`, so a max or min of 0 is kept.
   const { min = 0, max = 100, step = 1 } = sliderProps;
   // A step of 0 or less would never reach max, so treat the range as one step
@@ -30,7 +32,7 @@ const Slider = (props: props) => {
         </RadixSlider.Track>
         <RadixSlider.Thumb
           className="thumb"
-          aria-label="Volume"
+          aria-label={thumbLabel}
           onPointerDown={onThumbMouseDown}
           onPointerUp={onThumbMouseUp}
         />
