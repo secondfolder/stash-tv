@@ -5,6 +5,7 @@ import {
   videoState,
 } from './helpers/gestures';
 import { setTvConfig } from './helpers/stash';
+import { openSettingsSection } from './helpers/settings';
 import { currentSlide, slideAt } from './helpers/feed';
 
 /**
@@ -25,6 +26,18 @@ test.describe('Feed', () => {
     await expect(currentSlide(page).getByRole('button', { name: 'Show scene info' })).toBeVisible();
     // The next slide is rendered too, ready to scroll to
     await expect(slideAt(page, 1)).toBeAttached();
+  });
+
+  // @see docs/video-player.md § "Gestures"
+  test('the guide pauses the video without showing its big play button over it', async ({ page, request }) => {
+    await bootFeed(page, request);
+    await currentSlide(page).getByRole('button', { name: 'Settings' }).click();
+    await openSettingsSection(page, 'Help / Info');
+    await page.getByRole('button', { name: 'Show Guide' }).click();
+
+    await expect(page.locator('.GuideOverlay')).toBeVisible();
+    await expect.poll(async () => (await videoState(currentSlide(page))).paused).toBe(true);
+    await expect(currentSlide(page).locator('.vjs-big-play-button')).toBeHidden();
   });
 
   // Leaving a slide unloads its video once it has shown its last frame as the poster, which takes a moment: going back

@@ -30,6 +30,12 @@ video-js.video-js {
   &.vjs-paused.playable .vjs-big-play-button {
     /* The default video.js styles only show the button when paused and never played but we want to show it whenever it's paused */
     display: block;
+
+    /* But not over a dialog, or the guide (which pauses the video, as it covers it). Here, nested, to outweigh the rule
+    above: on its own it lost to it, so a paused video's button showed anyway */
+    :root:has(dialog[open], .GuideOverlay) & {
+      display: none;
+    }
   }
 
   /* The poster will play the video when clicked on but we want only the middle area to trigger a play so we stop it handling clicks */
@@ -48,6 +54,3 @@ video-js.video-js {
   }
 }
 
-html:has(dialog[open]) .video-js .vjs-big-play-button {
-  display: none;
-}
