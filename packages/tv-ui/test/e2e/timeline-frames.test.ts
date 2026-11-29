@@ -324,34 +324,28 @@ test.describe('Timeline frames', () => {
     await expect.poll(times).toEqual(['0:00', '0:06']);
   });
 
-  test('between the sliders, frames or scenes: scenes shows what looks like one scene once, without the frames slider', async ({ page }) => {
+  test('between the sliders, a switch groups alike frames or shows every step\'th, the frames slider staying', async ({ page }) => {
     await scrubThenDragUp(page, 0.2, 0.2, 250);
     await page.mouse.up();
     await page.waitForTimeout(400);
     const [step, size] = [panel(page).getByRole('slider', { name: 'Frames shown' }), panel(page).getByRole('slider', { name: 'Frame size' })];
-    const scenes = panel(page).getByRole('button', { name: 'Scenes' });
-    const framesButton = panel(page).getByRole('button', { name: 'Frames' });
-    await expect(framesButton).toHaveAttribute('aria-pressed', 'true');
+    const grouping = panel(page).getByRole('checkbox', { name: 'Group alike' });
+    await expect(grouping).toBeChecked();
     // Between the two sliders
-    const [stepBox, scenesBox, sizeBox] = [await box(step), await box(scenes), await box(size)];
-    expect(stepBox.x).toBeLessThan(scenesBox.x);
-    expect(scenesBox.x).toBeLessThan(sizeBox.x);
+    // (Bootstrap's switch hides its checkbox: it's pressed by its label)
+    const groupingLabel = panel(page).getByText('Group alike');
+    const [stepBox, groupingBox, sizeBox] = [await box(step), await box(groupingLabel), await box(size)];
+    expect(stepBox.x).toBeLessThan(groupingBox.x);
+    expect(groupingBox.x).toBeLessThan(sizeBox.x);
+    const shown = await frames(page).count();
 
-    await scenes.click();
-    await expect(scenes).toHaveAttribute('aria-pressed', 'true');
-    await expect(step).toHaveCount(0);
-    // The mock's frames all look the same (its sprite is one picture): one scene, the whole video
-    await expect(frames(page)).toHaveCount(1);
-    await expect(frames(page)).toHaveAccessibleName('0:00');
-    // Too few to scroll, it's in the middle of the panel
-    const [only, panelBox] = [await box(frames(page)), await box(panel(page))];
-    expect(Math.abs(only.x + only.width / 2 - (panelBox.x + panelBox.width / 2))).toBeLessThan(2);
-    // A press on them isn't a pull of the panel
-    expect(Math.round((await box(panel(page))).height)).toBeGreaterThan(100);
-
-    await framesButton.click();
+    await groupingLabel.click();
+    await expect(grouping).not.toBeChecked();
+    // The same number of frames (the mock's all look alike, so grouping them spreads them evenly, as every step'th
+    // does), and the frames slider's still there. A press on it isn't a pull of the panel
     await expect(step).toBeVisible();
-    await expect.poll(() => frames(page).count()).toBeGreaterThan(1);
+    await expect(frames(page)).toHaveCount(shown);
+    expect(Math.round((await box(panel(page))).height)).toBeGreaterThan(100);
   });
 
   test('the scroll bar\'s thumb moves and grows or shrinks to its new place as the frames\' size changes', async ({ page }) => {

@@ -1,6 +1,5 @@
 /**
- * How alike a video's frames (from its sprite) look, worked out in the browser, to show the most distinct of them, or
- * the scenes they fall into.
+ * How alike a video's frames (from its sprite) look, worked out in the browser, to show the most distinct of them.
  *
  * @see docs/thumbnail-panels.md § "Timeline frames"
  */
@@ -9,12 +8,6 @@ import type { SpriteFrame } from "./thumbnails-vtt"
 /** Each frame is compared shrunk to this, which also smooths out the sprite's JPEG noise */
 const SIGNATURE_WIDTH = 16
 const SIGNATURE_HEIGHT = 9
-
-/**
- * How different the frames of a scene can look from its first (from 0, the same, to 1): frames further apart than
- * this start a new one. Frames of one shot are usually under about 0.06 apart, and a cut over 0.15
- */
-export const SCENE_DIFFERENCE = 0.12
 
 /** A frame shrunk to `SIGNATURE_WIDTH` by `SIGNATURE_HEIGHT`, its red, green and blue from 0 to 1 */
 export type FrameSignature = Float32Array
@@ -138,19 +131,6 @@ export function mostDistinctRuns(differences: readonly (readonly number[])[], co
 
 /** How much more an uneven split costs than an even one (per frame squared): only enough to choose between equals */
 const EVEN_LENGTHS = 1e-9
-
-/**
- * The scenes frames fall into, as where each starts: a frame looking more than `maxDifference` different from its
- * scene's first starts a new one. As few as there can be, so a slow pan or fade is split only where it's drifted too
- * far from where it started.
- */
-export function sceneRuns(differences: readonly (readonly number[])[], maxDifference: number): number[] {
-  const starts: number[] = []
-  for (let index = 0; index < differences.length; index++) {
-    if (!starts.length || differences[starts[starts.length - 1]][index] > maxDifference) starts.push(index)
-  }
-  return starts
-}
 
 /** The frames starting each run (`starts`, in order), each standing for the run: lasting until its last frame ends */
 export function framesStartingRuns<Frame extends SpriteFrame>(frames: readonly Frame[], starts: readonly number[]): Frame[] {

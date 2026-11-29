@@ -20,8 +20,8 @@ import {
   centredAlong,
 } from "../../helpers/thumbnail-panel";
 import { SpriteFrame, frameIndexAt, frameStepFor, frameSteps, parseThumbnailsVtt, spriteSize } from "../../helpers/thumbnails-vtt";
-import { FrameSignature, SCENE_DIFFERENCE, frameDifferences, frameSignatures, framesStartingRuns, mostDistinctRuns, sceneRuns } from "../../helpers/frame-similarity";
-import { Button, ButtonGroup } from "react-bootstrap";
+import { FrameSignature, frameDifferences, frameSignatures, framesStartingRuns, mostDistinctRuns } from "../../helpers/frame-similarity";
+import { Form } from "react-bootstrap";
 import ThumbnailPanel from "../ThumbnailPanel";
 import ThumbnailPanelHeader, { ThumbnailPanelHeaderSlider } from "../ThumbnailPanelHeader";
 import { TAB_WIDTH } from "../ThumbnailPanelTab";
@@ -118,7 +118,7 @@ export type TimelineFramesProps = {
  * @see docs/thumbnail-panels.md § "Timeline frames"
  */
 const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, scene, isCurrentVideo, clip, playedRange, onOpenChange }) => {
-  const { timelineFrameSize: savedFrameSize, timelineFrameStep: savedFrameStep, timelineFrameMode, set: setTvConfig } = useTvConfig();
+  const { timelineFrameSize: savedFrameSize, timelineFrameStep: savedFrameStep, timelineFrameGrouping, set: setTvConfig } = useTvConfig();
   // Shown as they're dragged or pinched, saved once they're still
   const [timelineFrameSize, setFrameSize] = useDraftValue(savedFrameSize, size => setTvConfig("timelineFrameSize", size));
   const [timelineFrameStep, setFrameStep] = useDraftValue(savedFrameStep, step => setTvConfig("timelineFrameStep", step));
@@ -150,19 +150,17 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     () => signatures && signatures.length === sceneFrames.length ? frameDifferences(allFrames.map(frame => signatures[frame.sceneIndex])) : undefined,
     [signatures, allFrames]
   );
-  // As many as a step shows (of the steps that show a different number of this video's frames): the most distinct of
-  // them, or until they've been compared (or if they can't be), every `step`th. Or the scenes they fall into. Each
-  // stands for the frames after it, up to the next
+  // As many as a step shows (of the steps that show a different number of this video's frames): with grouping, the most
+  // distinct of them, otherwise (or until they've been compared, or if they can't be) every `step`th. Each stands for
+  // the frames after it, up to the next
   const frameStepChoices = useMemo(() => frameSteps(allFrames.length, TIMELINE_FRAME_STEP_MAX), [allFrames.length]);
   const frameStep = frameStepFor(frameStepChoices, allFrames.length, Math.max(1, Math.round(timelineFrameStep)));
-  const showingScenes = timelineFrameMode === "scenes";
   const frames = useMemo(() => {
-    let starts: number[];
-    if (differences && showingScenes) starts = sceneRuns(differences, SCENE_DIFFERENCE);
-    else if (differences) starts = mostDistinctRuns(differences, Math.ceil(allFrames.length / frameStep));
-    else starts = allFrames.map((_, index) => index).filter(index => index % (showingScenes ? 1 : frameStep) === 0);
+    const starts = differences && timelineFrameGrouping
+      ? mostDistinctRuns(differences, Math.ceil(allFrames.length / frameStep))
+      : allFrames.map((_, index) => index).filter(index => index % frameStep === 0);
     return framesStartingRuns(allFrames, starts);
-  }, [allFrames, differences, frameStep, showingScenes]);
+  }, [allFrames, differences, frameStep, timelineFrameGrouping]);
   // From all of its frames, not only those shown, which may leave out the sheet's last column or row
   const sprite = useMemo(() => spriteSize(sceneFrames), [sceneFrames]);
 
@@ -515,7 +513,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
               onSizeChange={setFrameSize}
               sizeLabel="Frame size"
               controls={<>
-                {frameStepChoices.length > 1 && !showingScenes && (
+                {frameStepChoices.length > 1 && (
                 // How many of the video's frames it shows: every one at the right, fewer to the left, a position for
                 // each number it can show. It fills from the left as the size does, full with every frame
                 <ThumbnailPanelHeaderSlider
@@ -529,20 +527,18 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
                   endIcon={<span className="step-icon dense" aria-hidden />}
                 />
                 )}
-                {/* The video's frames, or its scenes. Its own presses: they mustn't pull the panel */}
-                <ButtonGroup size="sm" className="frame-mode" aria-label="Show" onPointerDown={(event: React.PointerEvent) => event.stopPropagation()}>
-                  {(["frames", "scenes"] as const).map(mode => (
-                    <Button
-                      key={mode}
-                      variant="secondary"
-                      active={timelineFrameMode === mode}
-                      aria-pressed={timelineFrameMode === mode}
-                      onClick={() => setTvConfig("timelineFrameMode", mode)}
-                    >
-                      {mode === "frames" ? "Frames" : "Scenes"}
-                    </Button>
-                  ))}
-                </ButtonGroup>
+                {/* ⚠️ Temporary, to compare: grouping alike frames (showing the most distinct) or every `step`th. Its own
+                    presses (its label's too, so stopped around it, not on the checkbox Bootstrap hides): they mustn't
+                    pull the panel */}
+                <div className="frame-grouping" onPointerDown={(event) => event.stopPropagation()}>
+                  <Form.Check
+                    type="switch"
+                    id={`timeline-frame-grouping-${scene.id}`}
+                    label="Group alike"
+                    checked={timelineFrameGrouping}
+                    onChange={(event) => setTvConfig("timelineFrameGrouping", event.target.checked)}
+                  />
+                </div>
               </>}
               onHeightChange={setHeaderHeight}
             />

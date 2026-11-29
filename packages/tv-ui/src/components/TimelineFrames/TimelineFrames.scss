@@ -45,6 +45,16 @@
 }
 
 .timeline-frames-panel {
+  // The temporary switch grouping alike frames, beside the sliders
+  .frame-grouping {
+    white-space: nowrap;
+    font-size: 0.85rem;
+
+    .form-check, .custom-control {
+      margin: 0;
+    }
+  }
+
   // Inside the safe area: its full height stops short of the top's (see `index.tsx`)
   .thumbnail-panel-scroll, .thumbnail-panel-header, .thumbnail-panel-scroll-bar {
     left: var(--safe-inset-left);

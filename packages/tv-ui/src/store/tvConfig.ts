@@ -34,8 +34,11 @@ type TvConfig = {
   timelineFrameSize: number;
   /** How many of the video's frames the timeline shows: all (1), or one for every two, three... */
   timelineFrameStep: number;
-  /** Whether the timeline shows the video's frames (as many as `timelineFrameStep` has) or the scenes they fall into */
-  timelineFrameMode: "frames" | "scenes";
+  /**
+   * Whether the timeline groups alike frames, showing the most distinct (as many as `timelineFrameStep` has), or shows
+   * every `timelineFrameStep`th. ⚠️ Temporary, to compare the two
+   */
+  timelineFrameGrouping: boolean;
   crtEffect: boolean;
   crtEffectStrength: number;
   scenePreviewOnly: boolean;
@@ -113,7 +116,7 @@ const defaults = {
   feedOverviewThumbnailSize: 0.28,
   timelineFrameSize: 0.22,
   timelineFrameStep: 1,
-  timelineFrameMode: "frames",
+  timelineFrameGrouping: true,
   crtEffect: false,
   crtEffectStrength: 1,
   scenePreviewOnly: false,
