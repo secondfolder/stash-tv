@@ -367,6 +367,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
         followFocus
         renderTile={renderTile}
         className="timeline-frames-panel"
+        onPinch={(factor) => setTvConfig("timelineFrameSize", size => clamp(TIMELINE_FRAME_SIZE_RANGE[0], size * factor, TIMELINE_FRAME_SIZE_RANGE[1]))}
         style={{ bottom: playerSize.slideHeight - playerSize.controlBarTop }}
         onPointerDown={(event) => onPanelPointerDown(event, false)}
         onPointerMove={onPanelPointerMove}

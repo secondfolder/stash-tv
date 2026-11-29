@@ -131,6 +131,23 @@ test.describe('Feed overview', () => {
     await expect(tab).toHaveCount(0);
   });
 
+  test('pinching the grid makes the thumbnails bigger, fitting fewer columns', async ({ page }) => {
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error('No viewport');
+    await pullTo(page, viewport.width - 20);
+    await expect.poll(async () => (await box(panel(page))).width).toBe(viewport.width);
+    const columns = () => tiles(page).evaluateAll(elements => new Set(elements.map(element => Math.round(element.getBoundingClientRect().left))).size);
+    const before = await columns();
+
+    // A trackpad's pinch comes as a wheel with Ctrl held
+    await page.mouse.move(viewport.width / 2, viewport.height / 2);
+    await page.keyboard.down('Control');
+    await page.mouse.wheel(0, -60);
+    await page.keyboard.up('Control');
+
+    await expect.poll(columns).toBeLessThan(before);
+  });
+
   test('tapping a thumbnail plays it and closes the panel', async ({ page }) => {
     const viewport = page.viewportSize();
     if (!viewport) throw new Error('No viewport');

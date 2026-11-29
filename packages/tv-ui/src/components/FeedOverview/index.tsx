@@ -324,6 +324,7 @@ const FeedOverview: React.FC = () => {
           renderTile={renderTile}
           onVisibleRangeChange={(first, last) => setVisibleRange(range => range?.[0] === first && range?.[1] === last ? range : [first, last])}
           className="feed-overview-panel"
+          onPinch={(factor) => setTvConfig("feedOverviewThumbnailSize", size => clamp(sizeRange[0], size * factor, sizeRange[1]))}
           header={isFull && (
             <div className="feed-overview-header">
               <div className="feed-overview-header-title">

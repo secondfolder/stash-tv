@@ -42,6 +42,11 @@ export type ThumbnailPanelProps = {
   header?: React.ReactNode
   /** Called with the first and last tile at least partly in view, as they change */
   onVisibleRangeChange?: (first: number, last: number) => void
+  /**
+   * Called as the panel's pinched (two fingers, or a trackpad's pinch, which browsers send as a wheel with Ctrl), with
+   * how much bigger the thumbnails should get since the last call
+   */
+  onPinch?: (factor: number) => void
   className?: string
   style?: React.CSSProperties
 } & Pick<React.HTMLAttributes<HTMLDivElement>, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onWheel">
@@ -64,12 +69,56 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
   renderTile,
   header,
   onVisibleRangeChange,
+  onPinch,
   className,
   style,
   ...pointerHandlers
 }, ref) => {
+  const rootRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+
+  // Pinching changes the thumbnails' size. Native listeners, as React's wheel listeners are passive and can't stop the
+  // page zooming
+  const onPinchRef = useRef(onPinch);
+  onPinchRef.current = onPinch;
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || !onPinch) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      onPinchRef.current?.(Math.exp(-event.deltaY * 0.01));
+    };
+    const touches = new Map<number, { x: number, y: number }>();
+    const spread = () => {
+      const [a, b] = [...touches.values()];
+      return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType === "touch") touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      if (!touches.has(event.pointerId)) return;
+      const before = spread();
+      touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      const after = spread();
+      if (touches.size === 2 && before > 0 && after > 0) onPinchRef.current?.(after / before);
+    };
+    const onPointerEnd = (event: PointerEvent) => { touches.delete(event.pointerId) };
+    root.addEventListener("wheel", onWheel, { passive: false });
+    root.addEventListener("pointerdown", onPointerDown, { capture: true });
+    root.addEventListener("pointermove", onPointerMove, { capture: true });
+    root.addEventListener("pointerup", onPointerEnd, { capture: true });
+    root.addEventListener("pointercancel", onPointerEnd, { capture: true });
+    return () => {
+      root.removeEventListener("wheel", onWheel);
+      root.removeEventListener("pointerdown", onPointerDown, { capture: true });
+      root.removeEventListener("pointermove", onPointerMove, { capture: true });
+      root.removeEventListener("pointerup", onPointerEnd, { capture: true });
+      root.removeEventListener("pointercancel", onPointerEnd, { capture: true });
+    };
+  }, [!!onPinch]);
   const horizontal = layout.axis === "horizontal";
   // The panel's length along its scroll axis
   const viewportLength = () => {
@@ -247,6 +296,7 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
   const length = contentLength(layout);
   return (
     <div
+      ref={rootRef}
       className={cx("ThumbnailPanel", `edge-${edge}`, className)}
       style={{ ...style, [edge === "bottom" ? "height" : "width"]: extent }}
       data-testid="ThumbnailPanel"
