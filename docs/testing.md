@@ -34,6 +34,42 @@ yarn test:e2e                                  # E2E tests (servers are managed 
 E2E_STASH_VERSION=previous-release yarn test:e2e  # E2E tests against another Stash version
 ```
 
+## Running only what's relevant
+
+The whole suite takes a long time, so while working on a change run only the tests that cover it, and the whole suite once at the end (or leave that to CI).
+
+**Finding them.** Tests are named after the feature they cover, in every tier, and nearly every Vitest test cites the doc of the feature it tests. From `packages/tv-ui`:
+
+```bash
+grep -rl '@see docs/thumbnail-panels.md' test   # every unit and integration test of a feature (the doc you'd read for it, see AGENTS.md § "Documentation")
+ls test/integration test/e2e | grep -i overview  # by name, which also finds E2E tests (they rarely cite docs)
+npx vitest related --run --project unit src/store/globalState.ts   # unit tests importing the changed files
+```
+
+⚠️ `vitest related` is no use for the integration tests: they all boot the whole app (`test/integration/helpers/harness.tsx` imports `App`), so the import graph says nothing about which of them matter. Find those by doc or name.
+
+**Running them.**
+
+```bash
+yarn test test/unit/helpers/ test/integration/feed-overview.test.tsx      # the files, or folders, found
+yarn test test/integration/feed-overview.test.tsx --project integration-stash-latest-release   # one Stash version, not all three
+yarn test:e2e feed-overview timeline-frames                                # E2E files whose path matches
+```
+
+- The integration tests run once per Stash version unless given a `--project`. Against one version is enough while working, unless the change touches what differs between versions (the Apollo links, the queries' fields: [Stash compatibility](stash-compatibility.md)).
+- E2E is the slowest tier: run the files of the feature changed, and the rest only for a change to something every slide uses (the player, gestures, the feed).
+
+**Other packages**, when the change touches what they test:
+
+| Changed | Also run |
+| --- | --- |
+| Anything in `docs/`, `AGENTS.md`, or a test's `@see` citation | `yarn --cwd packages/repo test` (fast) |
+| `packages/mock-stash/`, or a GraphQL operation the app sends | `yarn --cwd packages/mock-stash test`, and `yarn test:conformance` if Docker's available |
+| `packages/tv-plugin/`, or what `main.tsx` imports from tv-ui | `yarn --cwd packages/tv-plugin test` (and `yarn test:real-stash` after `yarn build`, for its injected UI) |
+| `.github/workflows/`, `stash-versions.json` | `yarn --cwd packages/repo test` |
+
+**Always:** `yarn typecheck`, since running tests doesn't typecheck them (see [Gotchas](#gotchas)).
+
 ## Where tests and helpers go
 
 - **tv-ui unit tests** go in `test/unit/<area>/`, mirroring `src/` (e.g. tests of `src/helpers/` in `test/unit/helpers/`), and **integration tests** in `test/integration/`. Tests never live in `src/`. Import app code by relative path into `src/` (e.g. `../../../src/components/...`): there's no `src/` alias.

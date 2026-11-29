@@ -298,6 +298,8 @@ VITE_DEBUG=true                           # Enable extra debug logging
 
 Full testing reference — tiers, commands, standards, and gotchas: [testing](docs/testing.md), and the doc for the tier you're working in ([unit & integration](docs/testing-unit-integration.md), [E2E](docs/testing-e2e.md), [mock-stash](docs/testing-mock-stash.md)). Read them before writing or modifying any test.
 
+- The full suite is slow: while working, run only the tests covering your change (found by the doc they cite, `grep -rl '@see docs/<topic>.md' test`, or by name), against one Stash version, and the full suite once at the end. How: [testing](docs/testing.md) § "Running only what's relevant"
+
 - Tests that verify documented behavior should cite the relevant doc with `@see docs/<file>.md § "<heading>"` so the requirement and the explanation stay aligned. And if it's not mentioned in the docs but seems valuable to mention you should take
   that as a signal that the docs should be updated to cover that.
 
