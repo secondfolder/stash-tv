@@ -20,7 +20,7 @@ import {
 } from "../../helpers/thumbnail-panel";
 import { SpriteFrame, frameIndexAt, parseThumbnailsVtt, spriteSize } from "../../helpers/thumbnails-vtt";
 import ThumbnailPanel from "../ThumbnailPanel";
-import ThumbnailPanelHeader from "../ThumbnailPanelHeader";
+import ThumbnailPanelHeader, { ThumbnailPanelHeaderSlider } from "../ThumbnailPanelHeader";
 import { TAB_WIDTH } from "../ThumbnailPanelTab";
 import "./TimelineFrames.scss";
 
@@ -36,6 +36,8 @@ const HEADER_HEIGHT = 64
 const SCROLL_BAR_ROOM = 20
 /** The frame size's range, as a fraction of the screen's shorter side */
 export const TIMELINE_FRAME_SIZE_RANGE = [0.14, 0.5] as const
+/** The frame step's range: every frame, up to every tenth */
+export const TIMELINE_FRAME_STEP_RANGE = [1, 10] as const
 
 /** A frame as the timeline shows it: in the player's time, which for a marker is its clip's */
 type TimelineFrame = SpriteFrame & { time: number }
@@ -99,9 +101,10 @@ export type TimelineFramesProps = {
  * @see docs/thumbnail-panels.md § "Timeline frames"
  */
 const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, scene, isCurrentVideo, clip, playedRange, onOpenChange }) => {
-  const { timelineFrameSize: savedFrameSize, set: setTvConfig } = useTvConfig();
-  // Shown as it's dragged or pinched, saved once it's still
+  const { timelineFrameSize: savedFrameSize, timelineFrameStep: savedFrameStep, set: setTvConfig } = useTvConfig();
+  // Shown as they're dragged or pinched, saved once they're still
   const [timelineFrameSize, setFrameSize] = useDraftValue(savedFrameSize, size => setTvConfig("timelineFrameSize", size));
+  const [timelineFrameStep, setFrameStep] = useDraftValue(savedFrameStep, step => setTvConfig("timelineFrameStep", step));
   const thumbnailPanel = useGlobalState(state => state.thumbnailPanel);
   const setGlobalState = useGlobalState(state => state.set);
 
@@ -114,12 +117,23 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     return () => { cancelled = true };
   }, [isCurrentVideo, vttUrl]);
   const frames = useMemo((): TimelineFrame[] => {
-    if (!clip) return sceneFrames.map(frame => ({ ...frame, time: frame.start }));
-    return sceneFrames
-      .filter(frame => frame.end > clip.start && frame.start < clip.end)
-      .map(frame => ({ ...frame, time: Math.max(0, frame.start - clip.start) }));
-  }, [sceneFrames, clip?.start, clip?.end]);
-  const sprite = useMemo(() => spriteSize(frames), [frames]);
+    const inClip = clip
+      ? sceneFrames
+        .filter(frame => frame.end > clip.start && frame.start < clip.end)
+        .map(frame => ({ ...frame, time: Math.max(0, frame.start - clip.start) }))
+      : sceneFrames.map(frame => ({ ...frame, time: frame.start }));
+    // Every `step`th frame, standing for the ones it skips: from its start to the last one's end
+    const step = Math.max(1, Math.round(timelineFrameStep));
+    if (step === 1) return inClip;
+    const shown: TimelineFrame[] = [];
+    for (let index = 0; index < inClip.length; index += step) {
+      const last = inClip[Math.min(inClip.length, index + step) - 1];
+      shown.push({ ...inClip[index], end: last.end });
+    }
+    return shown;
+  }, [sceneFrames, clip?.start, clip?.end, timelineFrameStep]);
+  // From all of its frames, not only those shown, which may leave out the sheet's last column or row
+  const sprite = useMemo(() => spriteSize(sceneFrames), [sceneFrames]);
 
   // Sizes, by layout (which forced landscape's rotation doesn't change): the panel sits on the control bar's top
   const controlBar = player?.getChild("ControlBar")?.el() as HTMLElement | undefined;
@@ -429,6 +443,20 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
               sizeRange={TIMELINE_FRAME_SIZE_RANGE}
               onSizeChange={setFrameSize}
               sizeLabel="Frame size"
+              controls={
+                // How many of the video's frames it shows: every one at the right, skipping more of them to the left.
+                // Negated, so it fills from the left as the others do, full with every frame
+                <ThumbnailPanelHeaderSlider
+                  className="frame-step"
+                  value={-timelineFrameStep}
+                  range={[-TIMELINE_FRAME_STEP_RANGE[1], -TIMELINE_FRAME_STEP_RANGE[0]]}
+                  step={1}
+                  onChange={(value) => setFrameStep(-value)}
+                  label="Frames shown"
+                  startIcon={<span className="step-icon sparse" aria-hidden />}
+                  endIcon={<span className="step-icon dense" aria-hidden />}
+                />
+              }
               onHeightChange={setHeaderHeight}
             />
           </div>

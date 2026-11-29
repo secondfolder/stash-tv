@@ -250,6 +250,32 @@ test.describe('Timeline frames', () => {
     await expect(currentSlide(page).getByTestId('ThumbnailPanel--scroll-thumb')).toHaveCount(0);
   });
 
+  test('a slider beside the frame size shows every frame at its right, skipping more of them to the left', async ({ page }) => {
+    await scrubThenDragUp(page, 0.2, 0.2, 250);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    await currentSlide(page).getByTestId('TimelineFrames--expand').click();
+    await page.waitForTimeout(600);
+    const times = () => frames(page).evaluateAll(elements => elements
+      .sort((a, b) => Number((a as HTMLElement).dataset.tileIndex) - Number((b as HTMLElement).dataset.tileIndex))
+      .map(element => element.getAttribute('aria-label')));
+    const step = panel(page).getByRole('slider', { name: 'Frames shown' });
+    // On the right, beside the size
+    const [stepBox, sizeBox] = [await box(step), await box(panel(page).getByRole('slider', { name: 'Frame size' }))];
+    expect(Math.abs(stepBox.y - sizeBox.y)).toBeLessThan(4);
+    expect(stepBox.x).toBeLessThan(sizeBox.x);
+    expect((await times()).slice(0, 4)).toEqual(['0:00', '0:01', '0:02', '0:03']);
+
+    // Moved left a step: every second frame
+    await step.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(async () => (await times()).slice(0, 4)).toEqual(['0:00', '0:02', '0:04', '0:06']);
+    expect(await times()).toHaveLength(6);
+    // Right back: every one again
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await times()).length).toBe(12);
+  });
+
   test('picking a frame plays from it', async ({ page }) => {
     const viewport = page.viewportSize();
     if (!viewport) throw new Error('No viewport');

@@ -35,11 +35,20 @@
     white-space: nowrap;
   }
 
-  // On the right, however the line wraps
-  .thumbnail-size {
+  // On the right, however the line wraps, side by side or, when there isn't room, one below another
+  .panel-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.35em 1em;
+    flex: 0 1 auto;
+    margin-left: auto;
+  }
+
+  .header-slider {
     display: flex;
     flex: 0 1 160px;
-    margin-left: auto;
     align-items: center;
     gap: 0.5em;
     max-width: 160px;
@@ -48,6 +57,22 @@
 
     .Slider {
       flex: 1;
+    }
+
+    // A few ticks spread out, or many close together (the timeline's frame step)
+    .step-icon {
+      flex: none;
+      width: 15px;
+      height: 10px;
+      --tick: rgba(255, 255, 255, 0.65);
+
+      &.sparse {
+        background: repeating-linear-gradient(90deg, var(--tick) 0 1.5px, transparent 1.5px 6.75px);
+      }
+
+      &.dense {
+        background: repeating-linear-gradient(90deg, var(--tick) 0 1.5px, transparent 1.5px 3.375px);
+      }
     }
 
     .size-icon {

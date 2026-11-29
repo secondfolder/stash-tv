@@ -32,6 +32,8 @@ type TvConfig = {
   feedOverviewThumbnailSize: number;
   /** How big the timeline's frames are, the same way (see docs/thumbnail-panels.md § "Timeline frames") */
   timelineFrameSize: number;
+  /** Which of the video's frames the timeline shows: every one (1), or every second, third... skipping the rest */
+  timelineFrameStep: number;
   crtEffect: boolean;
   crtEffectStrength: number;
   scenePreviewOnly: boolean;
@@ -103,6 +105,7 @@ const defaults = {
   uiAutoHideDelay: 3,
   feedOverviewThumbnailSize: 0.28,
   timelineFrameSize: 0.22,
+  timelineFrameStep: 1,
   crtEffect: false,
   crtEffectStrength: 1,
   scenePreviewOnly: false,
