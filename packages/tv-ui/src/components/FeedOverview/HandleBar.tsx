@@ -1,18 +1,19 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "react-bootstrap-icons";
+import { ChevronLeft, ChevronRight, GripHorizontal } from "react-bootstrap-icons";
 import EdgeTab from "../EdgeTab";
 
 /** How wide the bar is, and how far its middle swells out to with the pointer over it */
 const BAR_WIDTH = 8
 const SWELL_WIDTH = 22
-/** How long the swell is, at most (all of a shorter bar) */
-const SWELL_LENGTH = 56
+/** How long the swell is, at most (all of a shorter bar): room for a grip above the chevron */
+const SWELL_LENGTH = 80
 /** How long it takes to swell out, or back */
 const SWELL_DURATION = 160
 
 /**
  * The feed overview's handle as it's drawn while the panel's closed: a bar on the screen's edge whose middle swells out
- * with the pointer over it, revealing a chevron pointing into the screen, to show it opens something.
+ * with the pointer over it, revealing a grip, to show it can be dragged, above a chevron pointing into the screen, to
+ * show it opens something.
  *
  * @see docs/thumbnail-panels.md § "The handle"
  */
@@ -52,7 +53,10 @@ const HandleBar: React.FC<{ height: number, edge: "left" | "right", swollen: boo
       swellLength={SWELL_LENGTH}
       style={{ "--swell": amount } as React.CSSProperties}
     >
-      <Chevron className="handle-chevron" style={{ opacity: amount }} />
+      <span className="handle-swell-content" style={{ opacity: amount }}>
+        <GripHorizontal className="handle-grip" />
+        <Chevron className="handle-chevron" />
+      </span>
     </EdgeTab>
   );
 };

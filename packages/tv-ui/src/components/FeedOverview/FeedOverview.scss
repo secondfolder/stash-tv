@@ -47,7 +47,7 @@
     }
 
     // Closed, the bar's drawn (HandleBar.tsx, an EdgeTab): its middle swells out with the pointer over it, brightening,
-    // and shows a chevron
+    // and shows a grip and a chevron
     .handle-bar-shape {
       right: 0;
       top: 8px;
@@ -69,12 +69,26 @@
         fill: rgba(255, 255, 255, calc(0.55 + 0.35 * var(--swell, 0)));
       }
 
-      .handle-chevron {
+      // A grip, to show it can be dragged, in a section of its own above the chevron
+      .handle-swell-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        pointer-events: none;
+      }
+
+      .handle-grip, .handle-chevron {
         flex: none;
         width: 14px;
         height: 14px;
         color: #111;
-        pointer-events: none;
+      }
+
+      .handle-grip {
+        padding-bottom: 4px;
+        box-sizing: content-box;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.25);
       }
     }
   }

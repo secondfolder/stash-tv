@@ -446,6 +446,7 @@ const FeedOverview: React.FC = () => {
             "data-testid": "FeedOverview--tab",
             expand: { "data-testid": "FeedOverview--expand", ...dragHandlers(false, true, () => setPanelColumns("grid")) },
             collapse: { "data-testid": "FeedOverview--collapse", ...dragHandlers(false, true, () => setPanelColumns(0)) },
+            grip: { "data-testid": "FeedOverview--grip", ...dragHandlers(false, true) },
           } : undefined}
           {...dragHandlers(false, false)}
         />

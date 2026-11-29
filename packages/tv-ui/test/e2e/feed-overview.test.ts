@@ -94,7 +94,7 @@ test.describe('Feed overview', () => {
     expect(bar.height).toBeLessThan(track.height / 2);
   });
 
-  test('hovering over the handle swells out its middle, revealing a chevron pointing in', async ({ page }) => {
+  test('hovering over the handle swells out its middle, revealing a grip above a chevron pointing in', async ({ page }) => {
     const shape = handle(page).locator('.handle-bar-shape');
     const pathBox = () => shape.locator('.edge-tab-fill').evaluate((path: SVGPathElement) => {
       const { width, height } = path.getBBox();
@@ -106,7 +106,10 @@ test.describe('Feed overview', () => {
     await page.mouse.move(x + width / 2, y + height / 2);
     await expect(shape).toHaveAttribute('data-swell', '1.00');
     expect((await pathBox()).width).toBeCloseTo(22, 0);
-    await expect(shape.locator('.handle-chevron')).toHaveCSS('opacity', '1');
+    await expect(shape.locator('.handle-swell-content')).toHaveCSS('opacity', '1');
+    // A grip, to show it can be dragged, above the chevron
+    const [grip, chevron] = [await box(shape.locator('.handle-grip')), await box(shape.locator('.handle-chevron'))];
+    expect(grip.y + grip.height).toBeLessThanOrEqual(chevron.y);
     // Out of one shape with the bar, the same length as it was: it's the bar's middle that swells, not a tab over it
     expect((await pathBox()).height).toBeCloseTo(before.height, 0);
 
@@ -453,6 +456,14 @@ test.describe('Feed overview', () => {
     const [tabBox, panelBox] = [await box(tab), await box(panel(page))];
     expect(Math.round(tabBox.x + tabBox.width - panelBox.x)).toBe(0);
     expect(Math.abs(tabBox.y + tabBox.height / 2 - viewport.height / 2)).toBeLessThan(2);
+    // Between its halves, a grip, to show it can be dragged: tapped, it does nothing
+    const grip = page.getByTestId('FeedOverview--grip');
+    const [expandBox, gripBox, collapseBox] = [await box(expand), await box(grip), await box(collapse)];
+    expect(expandBox.y + expandBox.height).toBeLessThanOrEqual(gripBox.y + 1);
+    expect(gripBox.y + gripBox.height).toBeLessThanOrEqual(collapseBox.y + 1);
+    await grip.click();
+    await page.waitForTimeout(400);
+    expect(await columnCount(page)).toBe(1);
 
     await expand.click();
     await expect.poll(async () => (await box(panel(page))).width).toBe(viewport.width);

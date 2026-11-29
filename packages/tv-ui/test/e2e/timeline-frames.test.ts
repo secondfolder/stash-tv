@@ -175,6 +175,18 @@ test.describe('Timeline frames', () => {
     const [tabBox, panelBox] = [await box(tab), await box(panel(page))];
     expect(Math.round(tabBox.y + tabBox.height - panelBox.y)).toBe(0);
     expect(Math.abs(tabBox.x + tabBox.width / 2 - viewport.width / 2)).toBeLessThan(2);
+    // Between its halves, a grip, to show it can be dragged: dragged up, it pulls the panel up, as they do
+    const grip = currentSlide(page).getByTestId('TimelineFrames--grip');
+    const [expandBox, gripBox, collapseBox] = [await box(expand), await box(grip), await box(collapse)];
+    expect(expandBox.x + expandBox.width).toBeLessThanOrEqual(gripBox.x + 1);
+    expect(gripBox.x + gripBox.width).toBeLessThanOrEqual(collapseBox.x + 1);
+    await page.mouse.move(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(gripBox.x + gripBox.width / 2, gripBox.y - 60, { steps: 6 });
+    expect((await box(panel(page))).height).toBeGreaterThan(panelBox.height + 20);
+    await page.mouse.move(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await page.waitForTimeout(400);
 
     await expand.click();
     await expect.poll(async () => (await box(panel(page))).height).toBeGreaterThan(viewport.height / 2);
@@ -405,7 +417,9 @@ test.describe('Timeline frames', () => {
     if (!viewport) throw new Error('No viewport');
     await scrubThenDragUp(page, 0.2, 0.3, viewport.height);
     await page.mouse.up();
-    await expect.poll(async () => (await box(panel(page))).height).toBeGreaterThan(viewport.height / 2);
+    // Settled on the grid, filling the slide (before then, a frame cut off by the panel's edge would be scrolled into
+    // view, moving the feed)
+    await expect.poll(async () => Math.round((await box(panel(page))).height)).toBe(Math.round((await box(currentSlide(page))).height));
 
     await currentSlide(page).getByRole('button', { name: /^0:09/ }).click();
 

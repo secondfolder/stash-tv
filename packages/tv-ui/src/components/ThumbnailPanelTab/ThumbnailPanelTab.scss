@@ -44,6 +44,18 @@
     }
   }
 
+  // Between the halves, a grip: dragged, it pulls the panel as they do, and tapped, does nothing
+  .tab-grip {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.6);
+    pointer-events: auto;
+    touch-action: none;
+    cursor: grab;
+  }
+
   // When centering the chevron only count part of the tab's curved end as contributing to its length
   button {
     --tab-curve-length-to-not-count: calc(var(--tab-curve) * 0.66);
@@ -51,6 +63,11 @@
 
   // Upright, on a side edge: its halves one above the other
   &.edge-left, &.edge-right {
+    .tab-grip {
+      width: 100%;
+      height: 24px; // TAB_GRIP_LENGTH
+    }
+
     button {
       width: 100%;
 
@@ -63,13 +80,18 @@
       }
     }
 
-    button + button {
+    .edge-tab-content > * + * {
       border-top: 1px solid rgba(255, 255, 255, 0.12);
     }
   }
 
   // Lying along the top or bottom: its halves side by side
   &.edge-top, &.edge-bottom {
+    .tab-grip {
+      height: 100%;
+      width: 24px; // TAB_GRIP_LENGTH
+    }
+
     button {
       height: 100%;
 
@@ -82,7 +104,7 @@
       }
     }
 
-    button + button {
+    .edge-tab-content > * + * {
       border-left: 1px solid rgba(255, 255, 255, 0.12);
     }
   }

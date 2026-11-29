@@ -558,6 +558,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
           "data-testid": "TimelineFrames--tab",
           expand: { "data-testid": "TimelineFrames--expand", ...dragHandlers(true, () => setPanelRows("grid")) },
           collapse: { "data-testid": "TimelineFrames--collapse", ...dragHandlers(true, () => close(true)) },
+          grip: { "data-testid": "TimelineFrames--grip", ...dragHandlers(true) },
         } : undefined}
         scrollBar
         {...dragHandlers(false)}

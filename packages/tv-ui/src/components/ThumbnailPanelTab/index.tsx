@@ -1,21 +1,25 @@
 import React from "react";
 import cx from "classnames";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "react-bootstrap-icons";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, GripHorizontal, GripVertical } from "react-bootstrap-icons";
 import EdgeTab from "../EdgeTab";
 import type { ThumbnailPanelEdge } from "../ThumbnailPanel";
 import "./ThumbnailPanelTab.scss";
 
 /**
- * How far the tab comes out of the panel, and how long it is for some buttons: 44px each, and 14px either side. Its
- * sides curve out over longer than that, so its corners are gentle. The buttons share all of it, curves and all
+ * How far the tab comes out of the panel, and how long it is for some buttons: 44px each, the grip between two of them,
+ * and 14px either side. Its sides curve out over longer than that, so its corners are gentle. The buttons share all of
+ * it, curves and all, but the grip's
  */
 export const TAB_WIDTH = 28
 const TAB_BUTTON_LENGTH = 44
+const TAB_GRIP_LENGTH = 24
 const TAB_CURVE_LENGTH = 22
-const tabLength = (buttons: number) => buttons * TAB_BUTTON_LENGTH + 2 * 14
+const tabLength = (buttons: number) => buttons * TAB_BUTTON_LENGTH + (buttons > 1 ? TAB_GRIP_LENGTH : 0) + 2 * 14
 
 /** A tab button's own props: its label, test id and the feature's pointer handlers (it pulls the panel when dragged) */
 export type ThumbnailPanelTabButton = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children" | "type"> & { "data-testid"?: string }
+/** The grip's: the feature's pointer handlers (it pulls the panel when dragged, and does nothing tapped) */
+export type ThumbnailPanelTabGrip = Omit<React.HTMLAttributes<HTMLSpanElement>, "children"> & { "data-testid"?: string }
 
 export type ThumbnailPanelTabProps = {
   /** The edge the panel comes out of */
@@ -26,6 +30,8 @@ export type ThumbnailPanelTabProps = {
   expand: ThumbnailPanelTabButton
   /** Closes it */
   collapse: ThumbnailPanelTabButton
+  /** Between the halves, a grip, to show the tab can be dragged */
+  grip?: ThumbnailPanelTabGrip
   className?: string
   style?: React.CSSProperties
   "data-testid"?: string
@@ -43,14 +49,17 @@ const chevrons = {
 
 /**
  * The tab on a thumbnail panel's inner edge, in the middle, sticking out of it in the shape of the feed overview
- * handle's swell: one half opening the panel right out to the grid, the other closing it. Each feature gives its
- * halves their handlers, so dragging either pulls the panel too. `ThumbnailPanel` places it.
+ * handle's swell: one half opening the panel right out to the grid, the other closing it, with a grip between them, to
+ * show it can be dragged. Each feature gives its halves and grip their handlers, so dragging any of them pulls the panel
+ * too. `ThumbnailPanel` places it.
  *
  * @see docs/thumbnail-panels.md § "The tab"
  */
-const ThumbnailPanelTab: React.FC<ThumbnailPanelTabProps> = ({ edge, inside, expand, collapse, className, style, ...props }) => {
+const ThumbnailPanelTab: React.FC<ThumbnailPanelTabProps> = ({ edge, inside, expand, collapse, grip, className, style, ...props }) => {
   const length = tabLength(inside ? 1 : 2);
   const { in: ChevronIn, out: ChevronOut } = chevrons[edge];
+  // Its dots along the tab: in columns, upright on a side edge, in rows, lying along the bottom
+  const Grip = edge === "bottom" ? GripHorizontal : GripVertical;
   return (
     <EdgeTab
       className={cx("ThumbnailPanelTab", className, { inside })}
@@ -71,6 +80,11 @@ const ThumbnailPanelTab: React.FC<ThumbnailPanelTabProps> = ({ edge, inside, exp
         <button type="button" className="tab-expand" aria-label="Show the grid" {...expand}>
           <ChevronIn aria-hidden />
         </button>
+      )}
+      {!inside && (
+        <span className="tab-grip" {...grip}>
+          <Grip aria-hidden />
+        </span>
       )}
       <button type="button" className="tab-collapse" aria-label="Close" {...collapse}>
         <ChevronOut aria-hidden />
