@@ -36,7 +36,7 @@ const HEADER_HEIGHT = 64
 /** Room at the bottom of the panel, between the frames and the progress bar, for its scroll bar */
 const SCROLL_BAR_ROOM = 20
 /** The frame size's range, as a fraction of the screen's shorter side */
-export const TIMELINE_FRAME_SIZE_RANGE = [0.14, 0.5] as const
+export const TIMELINE_FRAME_SIZE_RANGE = [0.1, 0.15] as const
 /** The most frames a step skips: every tenth frame shown */
 export const TIMELINE_FRAME_STEP_MAX = 10
 
@@ -103,8 +103,12 @@ export type TimelineFramesProps = {
  */
 const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, scene, isCurrentVideo, clip, playedRange, onOpenChange }) => {
   const { timelineFrameSize: savedFrameSize, timelineFrameStep: savedFrameStep, set: setTvConfig } = useTvConfig();
-  // Shown as they're dragged or pinched, saved once they're still
-  const [timelineFrameSize, setFrameSize] = useDraftValue(savedFrameSize, size => setTvConfig("timelineFrameSize", size));
+  // Shown as they're dragged or pinched, saved once they're still. The size's kept within its range: one saved before
+  // the range last changed may be outside it
+  const [timelineFrameSize, setFrameSize] = useDraftValue(
+    clamp(TIMELINE_FRAME_SIZE_RANGE[0], savedFrameSize, TIMELINE_FRAME_SIZE_RANGE[1]),
+    size => setTvConfig("timelineFrameSize", size),
+  );
   const [timelineFrameStep, setFrameStep] = useDraftValue(savedFrameStep, step => setTvConfig("timelineFrameStep", step));
   const thumbnailPanel = useGlobalState(state => state.thumbnailPanel);
   const setGlobalState = useGlobalState(state => state.set);

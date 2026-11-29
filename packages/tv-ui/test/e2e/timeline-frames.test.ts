@@ -32,6 +32,15 @@ async function scrubThenDragUp(page: Page, fraction: number, toFraction: number,
   await page.mouse.move(bar.x + bar.width * toFraction, y - up, { steps: 10 });
 }
 
+/**
+ * A narrower screen, the same height: the frames are as big (they're sized by its shorter side), so more of the mock's
+ * twelve are out of view, for something to scroll to
+ */
+async function narrowScreen(page: Page) {
+  await page.setViewportSize({ width: 800, height: 720 });
+  await page.waitForTimeout(300);
+}
+
 async function currentTime(page: Page) {
   return currentSlide(page).locator('video').evaluate((video: HTMLVideoElement) => video.currentTime);
 }
@@ -113,6 +122,7 @@ test.describe('Timeline frames', () => {
   });
 
   test('dragged along with a mouse, the strip scrolls', async ({ page }) => {
+    await narrowScreen(page);
     await scrubThenDragUp(page, 0.5, 0.5, 250);
     await page.mouse.up();
     await page.waitForTimeout(400);
@@ -283,6 +293,7 @@ test.describe('Timeline frames', () => {
   });
 
   test('below the strip, above the progress bar, a scroll bar\'s thumb scrolls it when dragged', async ({ page }) => {
+    await narrowScreen(page);
     await scrubThenDragUp(page, 0.2, 0.2, 250);
     await page.mouse.up();
     await page.waitForTimeout(400);
@@ -362,6 +373,7 @@ test.describe('Timeline frames', () => {
   });
 
   test('the scroll bar\'s thumb moves and grows or shrinks to its new place as the frames\' size changes', async ({ page }) => {
+    await narrowScreen(page);
     await scrubThenDragUp(page, 0.2, 0.2, 250);
     await page.mouse.up();
     await page.waitForTimeout(400);
