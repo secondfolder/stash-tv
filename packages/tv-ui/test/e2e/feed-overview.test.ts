@@ -303,13 +303,16 @@ test.describe('Feed overview', () => {
   test('a marker on the scroll bar shows where what\'s playing is once it\'s scrolled out of view, and scrolls back to it', async ({ page }) => {
     await pullTo(page, 140);
     await expect(currentTile(page)).toBeVisible();
+    // Faded out while what's playing is in view
     const marker = page.getByTestId('FeedOverview--playing-marker');
-    await expect(marker).toHaveCount(0);
+    await expect(marker).not.toHaveClass(/shown/);
+    await expect(marker).toHaveCSS('opacity', '0');
 
     // Scrolled to the end, what's playing (the first) is out of view: the marker's where the thumb's middle is with
     // it in view, at the top
     await panel(page).locator('.thumbnail-panel-scroll').evaluate(element => { element.scrollTop = element.scrollHeight });
-    await expect(marker).toBeVisible();
+    await expect(marker).toHaveClass(/shown/);
+    await expect(marker).toHaveCSS('opacity', '1');
     const track = await box(page.locator('.feed-track'));
     const thumb = await box(handle(page).locator('.handle-bar'));
     const markerBox = await box(marker);
@@ -317,7 +320,8 @@ test.describe('Feed overview', () => {
 
     await marker.click();
     await expect(currentTile(page)).toBeInViewport();
-    await expect(marker).toHaveCount(0);
+    await expect(marker).not.toHaveClass(/shown/);
+    await expect(marker).toHaveCSS('opacity', '0');
   });
 
   test('open, the handle is the panel\'s scroll thumb, as long as the part in view, and gone when it all fits', async ({ page }) => {

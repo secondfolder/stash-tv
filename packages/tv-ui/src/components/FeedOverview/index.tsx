@@ -419,8 +419,9 @@ const FeedOverview: React.FC = () => {
   const handleShownIndex = jumpTarget ?? (open ? middleIndex : currentShownIndex);
   const jumpTargetEntry = jumpTargetPosition === undefined ? undefined : positions[jumpTargetPosition];
   const currentInView = !visibleRange || (currentShownIndex >= visibleRange[0] && currentShownIndex <= visibleRange[1]);
-  // Where what's playing is on the scroll bar: where the thumb would be with it in the middle of the panel
-  const playingMarkerTop = open && scrollable && !currentInView
+  // Where what's playing is on the scroll bar: where the thumb would be with it in the middle of the panel. Worked out
+  // while it's in view too, so the marker can fade out where it was
+  const playingMarkerTop = open && scrollable
     ? (scrollOffsetFor(layout, currentShownIndex, panelScroll.viewport / 2, panelScroll.viewport) / (panelScroll.content - panelScroll.viewport))
       * (track.height - handleHeight) + handleHeight / 2
     : undefined;
@@ -505,10 +506,12 @@ const FeedOverview: React.FC = () => {
         style={open ? { top: `calc(var(--safe-inset-top) + ${headerHeight}px)` } : undefined}
       >
         {playingMarkerTop !== undefined && (
-          // What's playing, when it's scrolled out of view: tapped, it scrolls back to it
+          // What's playing, fading in when it's scrolled out of view: tapped, it scrolls back to it
           <button
             type="button"
-            className="playing-marker"
+            className={cx("playing-marker", { shown: !currentInView })}
+            aria-hidden={currentInView}
+            tabIndex={currentInView ? -1 : undefined}
             aria-label={`Playing #${(currentShownIndex + 1).toLocaleString()}: scroll to it`}
             title="Scroll to what's playing"
             data-testid="FeedOverview--playing-marker"

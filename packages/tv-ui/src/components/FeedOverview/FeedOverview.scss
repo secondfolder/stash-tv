@@ -271,8 +271,15 @@
     padding: 0;
     border: none;
     background: none;
-    pointer-events: auto;
+    pointer-events: none;
     cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.2s ease-out;
+
+    &.shown {
+      pointer-events: auto;
+      opacity: 1;
+    }
 
     .playing-marker-pin {
       display: block;
@@ -434,7 +441,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .FeedOverview {
-    .feed-handle, &.jumping .feed-handle {
+    .feed-handle, &.jumping .feed-handle, .playing-marker {
       transition: none;
     }
 
