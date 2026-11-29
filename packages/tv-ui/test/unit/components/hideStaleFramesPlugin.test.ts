@@ -41,6 +41,14 @@ function showFrame(mediaTime: number, currentTime: number) {
   for (const callback of callbacks) callback(performance.now(), { mediaTime } as VideoFrameCallbackMetadata);
 }
 
+/** Fire `timeupdate` with the video at `currentTime`, playing unless `state` says otherwise */
+function timeUpdate(currentTime: number, state: { paused?: boolean, seeking?: boolean } = {}) {
+  Object.defineProperty(videoElm, "currentTime", { value: currentTime, configurable: true });
+  Object.defineProperty(videoElm, "paused", { value: state.paused ?? false, configurable: true });
+  Object.defineProperty(videoElm, "seeking", { value: state.seeking ?? false, configurable: true });
+  videoElm.dispatchEvent(new Event("timeupdate"));
+}
+
 const isHidden = () => player.hasClass("hide-stale-frame");
 
 describe("hideStaleFrames plugin", () => {
@@ -78,5 +86,46 @@ describe("hideStaleFrames plugin", () => {
     expect(isHidden()).toBe(true);
     showFrame(203.7, 203.7);
     expect(isHidden()).toBe(false);
+  });
+
+  describe("when the browser stops calling its frame callbacks, as Firefox sometimes does", () => {
+    it("shows it once it has played on from where it is", () => {
+      const shown = vi.fn();
+      player.on("videoshown", shown);
+      videoElm.dispatchEvent(new Event("loadstart"));
+      timeUpdate(1744.8);
+      expect(isHidden()).toBe(true);
+      timeUpdate(1745.1);
+      expect(isHidden()).toBe(false);
+      expect(shown).toHaveBeenCalledOnce();
+    });
+
+    it("keeps it hidden while it's paused", () => {
+      videoElm.dispatchEvent(new Event("loadstart"));
+      timeUpdate(10, { paused: true });
+      timeUpdate(20, { paused: true });
+      expect(isHidden()).toBe(true);
+    });
+
+    it("doesn't count a seek as playing on", () => {
+      videoElm.dispatchEvent(new Event("loadstart"));
+      timeUpdate(0);
+      timeUpdate(200, { seeking: true });
+      expect(isHidden()).toBe(true);
+      // Played on from where the seek landed, not from before it
+      timeUpdate(200.1);
+      expect(isHidden()).toBe(true);
+      timeUpdate(200.4);
+      expect(isHidden()).toBe(false);
+    });
+
+    it("asks for a frame callback afresh each time it loads", () => {
+      videoElm.dispatchEvent(new Event("loadstart"));
+      // The callback asked for on the first load is never called
+      frameCallbacks.splice(0);
+      videoElm.dispatchEvent(new Event("loadstart"));
+      showFrame(50, 50);
+      expect(isHidden()).toBe(false);
+    });
   });
 });
