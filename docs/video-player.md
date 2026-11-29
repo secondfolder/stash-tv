@@ -21,7 +21,7 @@ Stash's components assume a single active player at a time. `packages/stash-ui/p
 
 ⚠️ **If adding new video players or changing the slide/scroller DOM structure, ensure that patch still tracks them** (it keys off `.VideoScroller` > children with `.current-video` containing a `video-js` element).
 
-⚠️ **The patch only notices a slide becoming current by its class changing.** A slide that mounts already current (its page arriving after a jump, replacing a placeholder) has no class change to notice, so `MediaSlide` adds a `mounted` class in an effect, which changes its class straight after mounting. Changing the patch itself is ask-first (see [stash-ui package](stash-ui-package.md)).
+It notices a slide becoming current both by its class changing and by a slide being added already current: a slide's page arriving after a jump replaces its placeholder with a slide that's current from the start, with no class change to notice.
 
 `usePlayerManager.ts` maps newly created Video.js players back to component instances by traversing up the DOM from the player's video element — there's no direct API for this.
 

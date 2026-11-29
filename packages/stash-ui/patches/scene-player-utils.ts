@@ -81,6 +81,20 @@ function watchForCurrentVideoClass(callback: (element: Element) => void): () => 
       subtree: true // Need subtree to observe children
     });
 
+    // A slide can also be added already current (its data arriving after a jump, replacing a placeholder), with no
+    // class change to notice
+    const addedObserver = new MutationObserver((mutations: MutationRecord[]) => {
+      mutations.forEach((mutation) => {
+        mutation.addedNodes.forEach((node) => {
+          if (node instanceof Element && node.classList.contains('current-video')) {
+            handleCurrentVideoElement(node);
+          }
+        });
+      });
+    });
+    addedObserver.observe(videoScroller, { childList: true });
+    observers.push(addedObserver);
+
     for (const child of videoScroller.children) {
       if (child.classList.contains('current-video')) {
         handleCurrentVideoElement(child);

@@ -45,6 +45,23 @@ describe("A feed with gaps", () => {
     await app.unmount();
   });
 
+  /** @see docs/video-player.md § "Current-Player Tracking" */
+  it("tracks the slide jumped to as the current player once its page arrives, though it's current from the start", async () => {
+    const { app, jumpToPosition } = await bootWithPagesOf(2);
+
+    act(() => jumpToPosition(7));
+    await waitFor(() => expect(sceneIdOf(currentSlide(app))).toBe(serverFeedOrder()[7]));
+
+    const { getPlayer } = await import("stash-ui/dist/src/components/ScenePlayer/util");
+    await waitFor(() => {
+      const playerId = currentSlide(app).querySelector("video-js")?.id;
+      expect(playerId).toBeTruthy();
+      expect(getPlayer()?.id()).toBe(playerId);
+    });
+
+    await app.unmount();
+  });
+
   it("loads the positions skipped over when going back to them", async () => {
     const { app, jumpToPosition } = await bootWithPagesOf(2);
     act(() => jumpToPosition(7));
