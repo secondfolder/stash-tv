@@ -16,9 +16,13 @@ type Props = {
   closeDisabled?: boolean | "because loading",
   className?: string
   visibleBackdrop?: boolean
+  /** Shown above the body, staying put as the body scrolls */
+  header?: React.ReactNode
+  /** When this changes, the body scrolls back to the top (e.g. when it shows something else) */
+  scrollKey?: unknown
 }
 
-export default function SideDrawer({children, title, closeDisabled, className, visibleBackdrop = true}: Props) {
+export default function SideDrawer({children, title, closeDisabled, className, visibleBackdrop = true, header, scrollKey}: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -124,6 +128,10 @@ export default function SideDrawer({children, title, closeDisabled, className, v
 
   const bodyScrollClasses = useOverflowIndicators(bodyRef);
 
+  useEffect(() => {
+    if (bodyRef.current) bodyRef.current.scrollTop = 0;
+  }, [scrollKey]);
+
   /* -------------------------------- Component ------------------------------- */
 
   return <>
@@ -140,6 +148,7 @@ export default function SideDrawer({children, title, closeDisabled, className, v
       style={useMemo(() => ({ [leftHandedUi ? 'right' : 'left']: x.to(px => `calc(100% - ${px}px)`) }), [x, leftHandedUi])}
     >
       <div className="content">
+        {header && <div className="header">{header}</div>}
         <div className={cx("body", bodyScrollClasses)} ref={bodyRef}>
           {children}
         </div>

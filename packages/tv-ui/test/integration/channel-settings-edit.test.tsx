@@ -1,5 +1,5 @@
 /**
- * Editing, switching to and deleting channels in the Settings tab.
+ * Editing, switching to and deleting channels in the settings panel.
  *
  * @see docs/channels.md
  */
@@ -8,29 +8,29 @@ import { describe, expect, it } from "vitest";
 import { waitFor, within } from "@testing-library/react";
 import { savedTvConfig } from "./helpers/harness";
 import { bootWithTvConfig, feedShows, click, tvConfig } from "./helpers/feed";
-import { setupChannelSettingsTest, ALPHA_SCENE, MARKER, alphaChannel, chooseSource } from "./helpers/channel-settings";
+import { setupChannelSettingsTest, ALPHA_SCENE, MARKER, alphaChannel } from "./helpers/channel-settings";
 import { allMarkersChannel, openChannelSettings, listedChannels, channelItem, channelModal } from "../helpers/channelSettings";
 
 const integration = setupChannelSettingsTest();
 
 describe("Channel settings", () => {
-  it("edits a channel's source and randomise option", async () => {
+  it("edits whether a channel is randomised, but not what it shows", async () => {
     const app = await bootWithTvConfig((config) => config.set("channels", [alphaChannel]), ALPHA_SCENE);
     await openChannelSettings();
 
     click(within(channelItem("Alpha Scenes")).getByRole("button", { name: "Edit channel" }));
     const modal = await channelModal();
-    await chooseSource(modal, "Markers", "Beta Markers");
+    expect(within(modal).getByText("Scenes: Alpha Scenes")).toBeInTheDocument();
+    expect(within(modal).queryByRole("combobox")).not.toBeInTheDocument();
     click(within(modal).getByLabelText("Randomise order"));
     click(within(modal).getByRole("button", { name: "Save" }));
 
-    await waitFor(() => expect(listedChannels()).toEqual(["Beta Markers"]));
     const editedChannels = [
-      { id: "alpha", sources: [{ type: "stash-saved-filter", savedFilterId: "4", randomise: true }] },
+      { id: "alpha", sources: [{ type: "stash-saved-filter", savedFilterId: "2", randomise: true }] },
     ];
-    expect((await tvConfig()).channels).toEqual(editedChannels);
-    // It's the active channel so the feed follows the edit. "Peak" is a marker with the beta tag.
-    await feedShows(app, "Peak");
+    await waitFor(async () => expect((await tvConfig()).channels).toEqual(editedChannels));
+    expect(listedChannels()).toEqual(["Alpha Scenes"]);
+    await feedShows(app, ALPHA_SCENE);
     await waitFor(() => expect(savedTvConfig(integration).channels).toEqual(editedChannels));
 
     await app.unmount();
@@ -42,7 +42,7 @@ describe("Channel settings", () => {
 
     click(within(channelItem("Alpha Scenes")).getByRole("button", { name: "Edit channel" }));
     const modal = await channelModal();
-    await chooseSource(modal, "Markers", "Beta Markers");
+    click(within(modal).getByLabelText("Randomise order"));
     click(within(modal).getByRole("button", { name: "Cancel" }));
 
     await waitFor(() => expect(document.querySelector(".ChannelSettingsModal")).not.toBeInTheDocument());

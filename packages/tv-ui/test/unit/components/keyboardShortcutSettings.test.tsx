@@ -10,7 +10,7 @@ import React from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
-import { KeyboardShortcutSettings } from "../../../src/components/settings/KeyboardShortcutSettings";
+import { KeyboardShortcutSettings } from "../../../src/components/settings/sections/KeyboardShortcutSettings";
 import { useShortcutListKey } from "../../../src/hooks/useShortcutListKey";
 import { useGlobalState } from "../../../src/store/globalState";
 import { useTvConfig } from "../../../src/store/tvConfig";

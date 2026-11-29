@@ -59,6 +59,24 @@ describe("Temporary channel", () => {
     await app.unmount();
   });
 
+  it("is kept after switching to another channel, to be switched back to", async () => {
+    const app = await bootWithTvConfig((config) => {
+      config.set("channels", [alphaChannel]);
+      config.set("lastViewedChannelId", "alpha");
+    }, ALPHA_SCENE);
+    await addTemporaryChannel();
+    await openChannelSettings();
+    click(within(channelItem("Tagged Delta")).getByRole("button", { name: /Tagged Delta/ }));
+    await feedShows(app, DELTA_SCENE);
+
+    click(within(channelItem("Alpha Scenes")).getByRole("button", { name: /Alpha Scenes/ }));
+
+    await feedShows(app, ALPHA_SCENE);
+    expect((await tvConfig()).channels).toEqual([alphaChannel, deltaChannel]);
+
+    await app.unmount();
+  });
+
 });
 
 describe("Channel on startup", () => {

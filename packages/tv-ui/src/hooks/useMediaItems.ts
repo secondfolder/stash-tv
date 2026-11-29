@@ -81,7 +81,7 @@ const initialFeedState: FeedState = {
   jumpRequest: undefined,
 }
 
-// Module-level so the components calling useMediaItems() (FeedPage, SettingsTab, VideoScroller) share one feed
+// Module-level so the components calling useMediaItems() (FeedPage, SettingsPanel, ChannelSettings, VideoScroller) share one feed
 const useFeedStore = create<FeedState>(() => initialFeedState)
 
 // Stash's mutations also garbage-collect the cache after evicting its lists, which would delete entities that only

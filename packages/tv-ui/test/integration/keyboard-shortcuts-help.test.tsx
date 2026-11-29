@@ -8,6 +8,7 @@
 import { describe, expect, it } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { setupIntegrationTest, bootApp } from "./helpers/harness";
+import { openSettingsSection } from "../helpers/settingsPanel";
 
 setupIntegrationTest();
 
@@ -17,7 +18,8 @@ describe("Keyboard shortcuts help", () => {
 
     // fireEvent rather than userEvent: userEvent defines `detail` on its click events as a non-configurable property,
     // which makes MediaSlide's use-gesture workaround (redefining `detail` on every click) throw. Real clicks don't.
-    fireEvent.click(screen.getByRole("button", { name: "Show Keyboard Shortcuts" }));
+    await openSettingsSection("Help / Info");
+    fireEvent.click(await screen.findByRole("button", { name: "Show Keyboard Shortcuts" }));
 
     expect(await screen.findByRole("dialog", { name: "Keyboard Shortcuts" })).toBeInTheDocument();
 

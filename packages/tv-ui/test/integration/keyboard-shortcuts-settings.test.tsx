@@ -12,6 +12,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { setupIntegrationTest, bootApp } from "./helpers/harness";
 import { bootWithTvConfig, click, tvConfig } from "./helpers/feed";
+import { openSettingsSection, sectionItem, sectionPickerToggle } from "../helpers/settingsPanel";
 
 setupIntegrationTest();
 
@@ -27,7 +28,7 @@ describe("Changing keyboard shortcuts", () => {
     const app = await bootApp();
     expect((await tvConfig()).volume).toBe(0);
 
-    click(screen.getByText("Keyboard Shortcuts", { selector: "h3 span" }));
+    await openSettingsSection("Keyboard Shortcuts");
     // Queried within the shortcut's row: role queries over the whole app are slow
     const muteRow = muteSettingRow();
     click(within(muteRow).getByRole("button", { name: 'Remove m from "Mute/unmute"' }));
@@ -73,7 +74,8 @@ describe("Changing keyboard shortcuts", () => {
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Keyboard Shortcuts" })).not.toBeInTheDocument());
     const { useGlobalState } = await import("../../src/store/globalState");
     expect(useGlobalState.getState().showSettings).toBe(true);
-    expect(screen.getByRole("button", { name: "Keyboard Shortcuts" })).toHaveAttribute("aria-expanded", "true");
+    expect(sectionPickerToggle()).toHaveTextContent("Keyboard Shortcuts");
+    expect(sectionItem("Keyboard Shortcuts")).toHaveAttribute("aria-current", "true");
 
     await app.unmount();
   });

@@ -9,7 +9,7 @@
 | Store | Persistence | Purpose |
 |---|---|---|
 | `tvConfig.ts` | Hybrid (Stash plugin config + localStorage) | User preferences & plugin settings: volume, subtitles, playback rate, CRT effect, UI layout, the scene info panel's layout, the feed overview's thumbnail size and the timeline's frame size (see [thumbnail panels](thumbnail-panels.md)), page size, channels, the keyboard shortcuts the user has changed ([keyboard shortcuts](keyboard-shortcuts.md)), what a gamepad's controls do (`gamepadMapping`) and whether one's been used (`gamepadUsed`, see [gamepad](gamepad.md)), dev options |
-| `globalState.ts` | None (transient) | UI toggles: settings panel and its expanded section (`settingsSection`), scene info, fullscreen, whether a shortcut's key is being recorded (`recordingShortcut`), Stash's rating system for matching shortcuts (`ratingSystem`), the current slide's media item (`currentMediaItemId`), which slide's UI is auto-hidden (`uiIdleMediaItemId`), which thumbnail panel is open (`thumbnailPanel`, see [thumbnail panels](thumbnail-panels.md)), `tvConfigLoaded` flag |
+| `globalState.ts` | None (transient) | UI toggles: settings panel and its open section (`settingsSection`, see [settings panel](settings-panel.md)), scene info, fullscreen, whether a shortcut's key is being recorded (`recordingShortcut`), Stash's rating system for matching shortcuts (`ratingSystem`), the current slide's media item (`currentMediaItemId`), which slide's UI is auto-hidden (`uiIdleMediaItemId`), which thumbnail panel is open (`thumbnailPanel`, see [thumbnail panels](thumbnail-panels.md)), `tvConfigLoaded` flag |
 | `mediaItemState.tsx` | None (one store per slide, via context) | Per-slide UI state: open action-button folder, the o-count the slide was shown with, the slide's element, the zoom it shows its video at. ⚠️ `MediaItemStateContextProvider`'s `initialValues` are only read on mount: they're the slide's starting values, and the o-counter button relies on `preIncrementOCounterValue` not following the live count. Values that should follow the slide (`videoZoom`) go in its `values` prop instead, which is copied into the store whenever they change |
 | Accumulator store (in `useMediaItems`) | None | Feed pagination state — see [media loading](media-loading.md) |
 | `gamepadState.ts` | None | Kept by `useGamepad()`: whether a gamepad is connected, whose names its controls have, and the controls held down — see [gamepad](gamepad.md) |
@@ -17,6 +17,8 @@
 Every store except `gamepadState` (written only by `useGamepad()`, with setters of its own) exposes the same typed `set` / `get` / `setToDefault` / `getDefault` API.
 
 ⚠️ **A store's update is rendered on its own, before React state set in a passive effect.** Zustand's stores update components through `useSyncExternalStore`, whose updates React 18 always renders synchronously. State set in a `useEffect` isn't, so changing a store and React state together from an effect renders twice, with the store's change but not the state's in between. Where that in-between render matters, change them from an event handler or a `useLayoutEffect`, whose updates are rendered together (e.g. a folder in the action button stack closing as the scene info panel opens: in between it was neither open nor closing, which stopped it ever closing).
+
+⚠️ **A store mustn't import from a component, even a type, if that component imports the store.** The cycle broke type inference for tvConfig's `create()` (a long "not assignable to `StateCreator`" error in `tvConfig.ts`, nowhere near the import), when `globalState.ts` took the `SettingsSection` type from the settings' section list, whose components read tvConfig. Define such types in the store and have the component check itself against them.
 
 ### The Typed Setter Pattern (critical)
 
@@ -55,12 +57,14 @@ useTvConfig.setState({ volume: 0.5 });
 
 ⚠️ **Not all config keys persist to the same backend.** Check `localStorageKeys` before assuming where a key lives. Changing which backend an existing key uses can affect users' saved settings — ask first.
 
+**Resetting every setting** empties the plugin's config in Stash: "Reset all Stash TV settings" in Stash's plugin settings (`tv-plugin/main.tsx`), and **Reset All Settings** in the app's Developer Options (`resetStashTvConfig()`, in `stash-config-storage.ts`). Neither touches the keys kept in localStorage. ⚠️ In the app, it then reloads: the settings loaded in the store would otherwise be saved again with the next change. It waits for config writes still on their way first, so one can't land after it.
+
 ## Adding a New Configuration Option
 
 1. Add to the `TvConfig` type in `src/store/tvConfig.ts`
 2. Add a default value in the `defaults` object
 3. Decide the storage backend — add to `localStorageKeys` only if device-specific
-4. Create a UI control in the settings panel (`src/components/settings/`)
+4. Create a UI control in the settings panel, in its section's component (`src/components/settings/sections/`, see [settings panel](settings-panel.md))
 5. Access via `useTvConfig()` in components
 6. Add tests for the new config option (see [Testing](docs/testing.md))
 

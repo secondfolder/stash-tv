@@ -3,6 +3,7 @@ import { bootFeed, expectCurrentSlide, expectFeedback, seekCurrentVideo, shownFe
 import { expect, test } from './helpers/test';
 import { currentIndex, currentSlide } from './helpers/feed';
 import { addFakeGamepad, buttons, pressButton, setAxis, setButton } from './helpers/gamepad';
+import { expandSectionPicker, openSettingsSection, sectionItem } from './helpers/settings';
 
 /**
  * E2E: a gamepad's controls do the shortcut actions its mapping gives them (a preset's, or the user's own), its sticks
@@ -16,7 +17,7 @@ test.afterEach(async ({ request }) => setTvConfig(request, null));
 
 const openGamepadSettings = async (page: import('@playwright/test').Page) => {
   await currentSlide(page).getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('heading', { name: 'Game Controller' }).click();
+  await openSettingsSection(page, 'Game Controller');
 };
 
 test.describe('With the standard preset', () => {
@@ -177,9 +178,10 @@ test.describe('With the sticks preset', () => {
 test('the settings have no gamepad section without a gamepad', async ({ page, request }) => {
   await bootFeed(page, request);
   await currentSlide(page).getByRole('button', { name: 'Settings' }).click();
-  await expect(page.getByRole('heading', { name: 'Keyboard Shortcuts' })).toBeVisible();
+  await expandSectionPicker(page);
+  await expect(sectionItem(page, 'Keyboard Shortcuts')).toBeVisible();
 
-  await expect(page.getByRole('heading', { name: 'Game Controller' })).toHaveCount(0);
+  await expect(sectionItem(page, 'Game Controller')).toHaveCount(0);
 });
 
 test('a fake gamepad chosen in the developer options shows the settings, works, and is kept on the device', async ({ page, request }) => {
@@ -187,22 +189,27 @@ test('a fake gamepad chosen in the developer options shows the settings, works, 
   await page.goto('/');
   await waitForPlayback(page);
   await currentSlide(page).getByRole('button', { name: 'Settings' }).click();
-  await expect(page.getByRole('heading', { name: 'Game Controller' })).toHaveCount(0);
+  await expandSectionPicker(page);
+  await expect(sectionItem(page, 'Developer Options')).toBeVisible();
+  await expect(sectionItem(page, 'Game Controller')).toHaveCount(0);
 
-  await page.getByRole('heading', { name: 'Developer Options' }).click();
+  await openSettingsSection(page, 'Developer Options');
   await page.getByRole('combobox', { name: 'Fake gamepad' }).click();
   await page.getByRole('option', { name: 'PlayStation' }).click();
-  await expect(page.getByRole('heading', { name: 'Game Controller' })).toBeVisible();
+  await expandSectionPicker(page);
+  await expect(sectionItem(page, 'Game Controller')).toBeVisible();
   await page.evaluate(() => window.fakeGamepad!.press('south'));
   await expect.poll(async () => (await videoState(currentSlide(page))).paused).toBe(true);
 
   await page.reload();
   await currentSlide(page).getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('heading', { name: 'Game Controller' }).click();
+  await openSettingsSection(page, 'Game Controller');
   await expect(page.locator('.GamepadDiagram.mapping.view-front')).toHaveAttribute('aria-label', /✕: Play\/pause/);
 
-  await page.getByRole('heading', { name: 'Developer Options' }).click();
+  await openSettingsSection(page, 'Developer Options');
   await page.getByRole('combobox', { name: 'Fake gamepad' }).click();
   await page.getByRole('option', { name: 'None' }).click();
-  await expect(page.getByRole('heading', { name: 'Game Controller' })).toHaveCount(0);
+  await expandSectionPicker(page);
+  await expect(sectionItem(page, 'Developer Options')).toBeVisible();
+  await expect(sectionItem(page, 'Game Controller')).toHaveCount(0);
 });

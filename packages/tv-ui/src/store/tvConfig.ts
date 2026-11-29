@@ -65,6 +65,11 @@ type TvConfig = {
   /** Which channel the feed shows when Stash TV loads */
   startupChannel: StartupChannel;
   lastViewedChannelId?: string;
+  /**
+   * Whether the channel settings' section listing the filters that aren't channels yet is expanded (see
+   * docs/channels.md § "Other filters")
+   */
+  otherFiltersExpanded: boolean;
   /** The keyboard shortcuts the user has changed from their defaults (see docs/keyboard-shortcuts.md) */
   keyboardShortcuts: ShortcutBindingOverrides;
   /** What a gamepad's controls do: a preset's mapping, or the user's own (see docs/gamepad.md) */
@@ -159,6 +164,7 @@ const defaults = {
     {id: "all-scenes", sources: [{type: "all", entityType: "scene", randomise: false}]},
   ],
   startupChannel: 'last-viewed',
+  otherFiltersExpanded: false,
   keyboardShortcuts: {},
   gamepadMapping: { preset: "standard", custom: null },
   gamepadUsed: false,

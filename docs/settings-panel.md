@@ -1,0 +1,62 @@
+# Settings panel
+
+The settings, in a drawer from the side of the screen, showing one section at a time. The open section's title, at the top, expands a list of every section over the settings to choose another.
+
+**Read this when:** adding or moving a setting, adding a section, or touching `src/components/settings/` (the drawer, its section picker, a section, or the shared controls the settings are built from).
+
+---
+
+## Layout
+
+- **`SettingsPanel`** (`src/components/settings/SettingsPanel/`, rendered by `FeedPage`) puts it together: a `SideDrawer` with the section picker as its `header` and the open section as its body (a `<section>` named by the picker's title). It also works out when the panel can't be closed (while the feed has nothing to show) and turns the developer options on after five taps on its title.
+- **`SideDrawer`** is the drawer itself: sliding in and out, the backdrop, the footer with the title and close button. Its `header` stays put while the body scrolls, and its body scrolls back to the top whenever `scrollKey` changes (the open section), so a section doesn't open part way down because the last one was scrolled.
+- **The body keeps room for a scroll bar** (`scrollbar-gutter: stable`), so one appearing as something expands (the channels' "Other filters") doesn't narrow the settings and move them about. ⚠️ Nothing in the body can paint into that room, so with a scroll bar that's always shown (not the overlay kind, or a touch screen's), the lists' full-width stripes stop short of the drawer's edge by its width when there's nothing to scroll. Hiding the scroll bar (`scrollbar-width: none`) would avoid both, but the scroll bar was kept.
+- **Only the open section is rendered**, remounted when it changes. A section's hooks and effects (the developer options poll for new loggers every second) only run while it's open. ⚠️ So a test has to open a section before it can find its settings: they aren't in the page, hidden, as the old accordion's collapsed sections were.
+
+## Section picker
+
+`SettingsSectionPicker` (`src/components/settings/SettingsSectionPicker/`) shows the open section's title (Bootstrap's `.h3`, the size the sections' titles have always been, in the link colour) with a chevron. Pressing it expands the list of sections below it.
+
+- **The list opens over the settings**, the drawer's full width, rather than pushing them down, with a backdrop dimming everything else in the drawer (the settings and the footer). Pressing the backdrop collapses it, as do Escape, pressing the title again, and choosing a section (the open one included). It collapses when the panel closes, too.
+- **Layering:** the backdrop is positioned against `SideDrawer`'s `.content` (the picker itself isn't positioned), covering the whole drawer, and the title and list are in a bar above it (`.section-picker-bar`), the list positioned just below the title. The bar's background reaches out through the header's padding to the top and sides of the drawer, so the title and list are one panel from the top of the drawer down, rather than the title sitting in a dimmed strip.
+- **It animates open** by being uncovered from the top down: it's always laid out at full size, and its `clip-path` goes from `inset(0 0 100% 0)` to nothing (out past its sides and bottom, for its shadow). So its background and items are revealed together and nothing in it moves. Once collapsed it's `visibility: hidden`, so its items can't be tabbed to or read out.
+  - ⚠️ Growing its height instead (a grid row going from `0fr` to `1fr`) looked worse. Its background grew ahead of the items being revealed, and the items slid down a little at the end: the browser had scrolled the `overflow: hidden` list to show them while it was short, and unscrolled it as it grew. (`overflow: clip`, which can't be scrolled, stopped the slide but not the first problem.)
+  - ⚠️ The title's background reaches a pixel under the list (`bottom: -1px`). Ending exactly where the list starts, at a fraction of a pixel, the backdrop showed through as a faint line between them.
+- **Its items are plain buttons**, the open section's marked `aria-current`. The arrow keys, Home and End move focus between them, and Enter or Space chooses one. Expanded from the keyboard, focus goes to the open section's item, and back to the title when the list collapses.
+- ⚠️ **Not react-bootstrap's tabs.** A `Nav` in a `Tab.Container` is a tablist, whose arrow keys choose the next tab straight away. Here that collapsed the list as soon as an arrow was pressed, and react-bootstrap then focused the chosen item as it was being hidden, losing focus. Expanding from the keyboard focuses the open item a frame later, and that's cancelled if the list collapses first (Escape straight after Enter), for the same reason.
+- **Colours:** the open section's item is in the link colour, and a hovered one in a faint version of it (only under `@media (hover: hover)`, as on a touch screen the item tapped would otherwise stay half blue).
+
+### What was tried before
+
+A row of tabs along the top, scrolling sideways (dragged by mouse or pen, with no scroll bar), the open tab centred in it. Two lessons from it, should tabs come back:
+- Shrinking the other tabs with a transform leaves each one's full width in the layout, so the gaps between them grew with the length of their titles.
+- A graphics tablet's pen (e.g. a Wacom) scrolls nothing itself, unlike touch, so a drag-to-scroll for mice is needed for pens too.
+
+## Sections
+
+The sections, their titles and their order are `SETTINGS_SECTIONS` in `src/components/settings/sections/index.ts`. Adding a section is adding it there, and its id to the `SettingsSection` type in `globalState.ts` (it fails to compile if one is missing). Its component goes in `sections/<Name>Settings/`.
+
+- **Game Controller** is only listed while a gamepad is connected (see [gamepad](gamepad.md) § "Settings"), and **Developer Options** only once they're turned on.
+- **The open section is `globalState.settingsSection`** (Channels by default), so other parts of the app can open the settings at a section: the shortcut list's **Edit shortcuts** opens Keyboard Shortcuts. If it names a section that isn't listed (the game controller's, once it's disconnected), the first section is open instead, without changing `settingsSection`, so it's back when the controller is.
+
+## Where things go
+
+```
+src/components/settings/
+├── SettingsPanel/           the drawer, its section picker and sections put together
+├── SettingsSectionPicker/   the open section's title, and the list of sections it expands
+├── SideDrawer/              the drawer
+├── sections/                one folder per section, and SETTINGS_SECTIONS
+├── ChannelList/, ActionButtonSettings/, …   the bigger parts of a section, with their modals
+└── Select/, Switch/, ConfigList/, ConfigItemModal/, IconSelect/, …   controls the settings are built from
+```
+
+- A section's own settings are written in its component, as `Form.Group`s, which the panel spaces out in a column. A part big enough to need a component of its own (a list with modals, like `ChannelList` or `ActionButtonSettings`) goes in a folder of its own beside the sections, with its modal.
+- The shared controls are used outside the settings too (action buttons' options, the scene info panel's field options), so they stay at the top of `settings/` rather than in a section.
+- `KeyboardShortcutsInfo` (the shortcut list) is rendered by `FeedPage`, not the panel (see [keyboard shortcuts](keyboard-shortcuts.md) § "Help text").
+
+## Testing
+
+`test/helpers/settingsPanel.ts` (unit and integration tests) and `test/e2e/helpers/settings.ts` open a section as a user does, expanding the list from the title and choosing it (`openSettingsSection()`). In E2E, a collapsed list's items are hidden, so they're only found by role once it's expanded (`expandSectionPicker()`): check a section isn't listed with the list expanded, or it passes whether it's there or not.
+
+Adding a setting that's stored is described in [state & config](state-and-config.md) § "Adding a New Configuration Option".

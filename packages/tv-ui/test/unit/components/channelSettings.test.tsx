@@ -1,5 +1,5 @@
 /**
- * Channel settings in the Settings tab: the list of channels, adding one, the temporary channel's place in the list,
+ * Channel settings in the settings panel: the list of channels, the temporary channel's place in the list,
  * and the channel on startup. Where Stash's saved filters or the feed come into it, they're integration tested.
  *
  * @see docs/channels.md
@@ -7,16 +7,15 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 import React from "react";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import SettingsTab from "../../../src/components/settings/SettingsTab";
+import SettingsPanel from "../../../src/components/settings/SettingsPanel";
 import type { ChannelConfig } from "../../../src/components/channels/channel-config";
 import { useTvConfig } from "../../../src/store/tvConfig";
 import {
   allMarkersChannel,
   channelItem,
-  channelModal,
   defaultChannel,
   listedChannels,
   openChannelSettings,
@@ -31,7 +30,7 @@ beforeEach(() => {
 });
 
 async function renderChannelSettings() {
-  renderOnSlide(<SettingsTab />);
+  renderOnSlide(<SettingsPanel />);
   await openChannelSettings();
 }
 
@@ -49,16 +48,6 @@ describe("Channel settings", () => {
     expect(within(item).queryByRole("button", { name: "Delete channel" })).not.toBeInTheDocument();
   });
 
-  it("won't add a channel without a source", async () => {
-    await renderChannelSettings();
-
-    await userEvent.click(screen.getByText("Add channel"));
-    const modal = await channelModal();
-    await userEvent.click(within(modal).getByRole("button", { name: "Add" }));
-
-    await within(modal).findByText("Choose a filter");
-    expect(useTvConfig.getState().channels).toEqual([defaultChannel]);
-  });
 });
 
 /** @see docs/channels.md § "Temporary channel" */

@@ -20,7 +20,8 @@ export const allMarkersChannel: ChannelConfig = {
 export async function openChannelSettings() {
   const { useGlobalState } = await import("../../src/store/globalState");
   await act(async () => useGlobalState.getState().set("showSettings", true));
-  await screen.findByText("Channels");
+  // The section the panel opens at
+  await screen.findByText("Channel on Startup");
 }
 
 /**
@@ -33,17 +34,23 @@ export function startupChannelSelect() {
   return within(group).getByLabelText("Channel on Startup");
 }
 
-/** The channels listed in the Settings tab, as their names */
+/** The channels listed in the settings, as their names (not the filters that aren't channels, listed after them) */
 export function listedChannels() {
-  return [...document.querySelectorAll<HTMLElement>(".ChannelSettings .channel .channel-name")]
+  return [...document.querySelectorAll<HTMLElement>(".ChannelList .channel:not(.not-a-channel) .channel-name")]
+    .map((element) => element.textContent);
+}
+
+/** The filters that aren't channels yet, listed greyed out in "Other filters" (or showing, in the temporary channel's place) */
+export function listedFiltersNotChannels() {
+  return [...document.querySelectorAll<HTMLElement>(".ChannelList .channel.not-a-channel .channel-title")]
     .map((element) => element.textContent);
 }
 
 export function channelItem(name: string) {
-  const item = [...document.querySelectorAll<HTMLElement>(".ChannelSettings .channel")].find(
+  const item = [...document.querySelectorAll<HTMLElement>(".ChannelList .channel")].find(
     (element) => element.querySelector(".channel-name")?.textContent === name
   );
-  if (!item) throw new Error(`No "${name}" channel in the Settings tab's list`);
+  if (!item) throw new Error(`No "${name}" channel in the settings' list`);
   return item;
 }
 

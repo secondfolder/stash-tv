@@ -11,10 +11,13 @@ import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { useFindSavedFilters } from "stash-ui/dist/src/core/StashService";
 import {
   ChannelConfig,
+  ChannelSourceTarget,
   entityTypeToFilterMode,
   getSourceTargetKey,
+  isDroppedWhenLeft,
   isTemporaryChannel,
   makeEmptySavedFilter,
+  persistedChannels,
   StartupChannel,
   TEMPORARY_CHANNEL_ID,
   TemporaryFilter,
@@ -94,7 +97,10 @@ export function getStartupChannel(
   return channels[0]
 }
 
-/** Switch the feed to the given channel */
+/**
+ * Switch the feed to the given channel. Switching from a filter that isn't a channel yet to a channel removes its
+ * temporary channel (see `isDroppedWhenLeft`).
+ */
 export function setActiveChannel(channelId: string) {
   useGlobalFilterState.setState({ activeChannelId: channelId });
   // The temporary channel won't be there next time, so the last channel chosen before it is shown instead
@@ -102,13 +108,22 @@ export function setActiveChannel(channelId: string) {
   const channel = channels.find(channel => channel.id === channelId)
   if (channel && !isTemporaryChannel(channel)) {
     setTvConfig("lastViewedChannelId", channelId)
+    if (channels.some(isDroppedWhenLeft)) setTvConfig("channels", persistedChannels(channels))
   }
+}
+
+/**
+ * Switch the feed to the temporary channel showing what's given (e.g. a filter saved in Stash that isn't a channel),
+ * replacing the temporary channel if there's one
+ */
+export function showTemporarySource(target: ChannelSourceTarget) {
+  useTvConfig.getState().set("channels", channels => withTemporaryChannel(channels, target))
+  setActiveChannel(TEMPORARY_CHANNEL_ID)
 }
 
 /** Switch the feed to a temporary channel showing the given filter, replacing the temporary channel if there's one */
 export function showTemporaryFilter(filter: TemporaryFilter) {
-  useTvConfig.getState().set("channels", channels => withTemporaryChannel(channels, filter))
-  setActiveChannel(TEMPORARY_CHANNEL_ID)
+  showTemporarySource({ type: "temporary-filter", filter })
 }
 
 export function useMediaItemFilters() {

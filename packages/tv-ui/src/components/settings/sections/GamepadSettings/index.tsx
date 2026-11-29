@@ -2,15 +2,15 @@ import React, { useMemo, useRef, useState } from "react";
 import cx from "classnames";
 import { Button, ButtonGroup, Dropdown, Form } from "react-bootstrap";
 import "./GamepadSettings.scss";
-import Select from "../Select";
-import { GamepadDiagram } from "../../GamepadDiagram";
-import { useTvConfig } from "../../../store/tvConfig";
-import { useGamepadState } from "../../../store/gamepadState";
+import Select from "../../Select";
+import { GamepadDiagram } from "../../../GamepadDiagram";
+import { useTvConfig } from "../../../../store/tvConfig";
+import { useGamepadState } from "../../../../store/gamepadState";
 import {
   getShortcutAction,
   SHORTCUT_GROUPS,
   type ShortcutActionId,
-} from "../../../helpers/shortcut-actions/actions";
+} from "../../../../helpers/shortcut-actions/actions";
 import {
   ANALOG_ACTIONS,
   controlActions,
@@ -20,7 +20,7 @@ import {
   withControlAction,
   type AnalogAction,
   type GamepadBindings,
-} from "../../../helpers/gamepad/bindings";
+} from "../../../../helpers/gamepad/bindings";
 import {
   CONTROL_GROUPS,
   CONTROL_IDS,
@@ -31,8 +31,8 @@ import {
   isAnalogControl,
   type ControllerLayout,
   type ControlId,
-} from "../../../helpers/gamepad/controls";
-import { GAMEPAD_PRESET_IDS, GAMEPAD_PRESETS, type GamepadPresetId } from "../../../helpers/gamepad/presets";
+} from "../../../../helpers/gamepad/controls";
+import { GAMEPAD_PRESET_IDS, GAMEPAD_PRESETS, type GamepadPresetId } from "../../../../helpers/gamepad/presets";
 
 /**
  * Settings → Game Controller: picking one of the presets for what a gamepad's controls do, or the user's own, where each

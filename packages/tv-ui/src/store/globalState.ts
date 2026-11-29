@@ -7,14 +7,17 @@ export type DebuggingInfo = "render-debugging" | "onscreen-info" | "virtualizer-
 
 export const globalStateStorageKey = 'app-state';
 
-/** The sections of the settings panel */
+/** The sections of the settings panel, each a tab (see `SETTINGS_SECTIONS`) */
 export type SettingsSection =
   "channels" | "media-player" | "ui" | "keyboard-shortcuts" | "gamepad" | "help" | "developer-options";
 
 type GlobalState = {
   showSettings: boolean;
-  /** The settings panel's expanded section, or null when they're all collapsed */
-  settingsSection: SettingsSection | null;
+  /**
+   * The settings panel's tab that's open. If it isn't shown (e.g. the game controller's, with none connected), the
+   * first tab is open instead
+   */
+  settingsSection: SettingsSection;
   fullscreen: boolean;
   sceneInfoOpen: boolean;
   /**

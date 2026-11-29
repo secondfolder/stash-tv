@@ -87,7 +87,7 @@ if (import.meta.env.DEV && JSON.parse(localStorage.getItem("enableRenderDebuggin
       /OverflowIndicators/,
       /ActionButton/,
       /SideDrawer/,
-      /SettingsTab/,
+      /SettingsPanel/,
     ],
     exclude: [
       /IntlProvider/,

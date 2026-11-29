@@ -3,7 +3,7 @@ import "./Feed.scss";
 import VideoScroller from "../../components/VideoScroller";
 import FeedOverview from "../../components/FeedOverview";
 import { useTvConfig } from "../../store/tvConfig";
-import SettingsTab from "../../components/settings/SettingsTab";
+import SettingsPanel from "../../components/settings/SettingsPanel";
 import { useMediaItems } from "../../hooks/useMediaItems";
 import { LoadingIndicator } from "stash-ui/wrappers/components/shared/LoadingIndicator";
 import { useMediaItemFilters } from "../../hooks/useMediaItemFilters";
@@ -139,7 +139,7 @@ const FeedPage: React.FC<FeedPageProps> = memo(({className}) => {
         <VideoScroller />
         <FeedOverview />
       </>}
-    <SettingsTab />
+    <SettingsPanel />
     {showGuideOverlay && <GuideOverlay onClose={() => setTvConfig("showGuideOverlay", false)} />}
     <KeyboardShortcutsInfo
       show={keyboardShortcutsOpen}

@@ -1,56 +1,11 @@
-.SettingsTab {
-  .accordion {
-    > button {
-      display: block;
-      padding: 0;
-      width: 100%;
-      text-align: left;
-
-      &:focus {
-        box-shadow: none;
-      }
-
-      text-decoration: none;
-
-      h3 {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        gap: 0.5em;
-
-        svg {
-          transition: rotate 0.3s ease;
-          translate: 0 calc(50% - 0.4cap);
-        }
-      }
-
-      &.open {
-        svg {
-          rotate: -90deg;
-        }
-      }
-
-      transition: margin-bottom 0.3s ease;
-
-      margin-bottom: 0.2em;
-      &.open + div {
-        // Add margin to bottom of accordion body when open
-        margin-bottom: 2.5rem;
-      }
-      &:not(.open) {
-        // Add margin to bottom of accordion header when closed
-        margin-bottom: 1.5rem;
-      }
-    }
-
-    > button + div {
-      display: flex;
-      flex-direction: column;
-      gap: 2rem;
-      &.collapse:not(.show) {
-        display: none;
-      }
-    }
+.SettingsPanel {
+  // The open section
+  .settings-section {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    // Room below the last setting before the panel's footer
+    padding-bottom: 2rem;
   }
 
   .inline {
@@ -93,7 +48,9 @@
     }
   }
 
-  label {
+  // .settings-label: something that isn't a label (e.g. a button) heading a setting as one would
+  label,
+  .settings-label {
     font-size: 1.3rem;
   }
 
@@ -105,7 +62,8 @@
   .form-group .form-group {
     margin-top: 1em;
 
-    label {
+    label,
+    .settings-label {
       font-size: 1rem;
     }
   }

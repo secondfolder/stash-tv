@@ -2,7 +2,7 @@
 
 The user's own list of things the feed can show. Each channel is made of one or more **sources** (for now, exactly one), and each source supplies media: every scene, every marker, a filter saved in Stash, or a temporary filter (see "Temporary channel").
 
-**Read this when:** touching `channels` / `startupChannel` / `lastViewedChannelId` in tvConfig, `src/components/channels/`, the Channels section of the Settings tab, or how `useMediaItemFilters()` picks what the feed shows.
+**Read this when:** touching `channels` / `startupChannel` / `lastViewedChannelId` in tvConfig, `src/components/channels/`, the Channels section of the settings panel, or how `useMediaItemFilters()` picks what the feed shows.
 
 ---
 
@@ -46,7 +46,7 @@ If a channel's Stash filter has been deleted, the channel stays in the list, sho
 
 The **active channel** is the one the feed is showing. It's transient state (`activeChannelId` in `useMediaItemFilters`' module-level store), separate from the persisted `lastViewedChannelId`:
 
-- Clicking a channel in the Settings tab, or choosing one with the `change-channel` action button (see [action buttons](action-buttons.md) § "Per-Button Behaviour"), calls `setActiveChannel(id)`. That makes it active and records it as last viewed. Adding a channel also makes it active.
+- Clicking a channel in the settings panel, or choosing one with the `change-channel` action button (see [action buttons](action-buttons.md) § "Per-Button Behaviour"), calls `setActiveChannel(id)`. That makes it active and records it as last viewed. Adding a channel from "Other filters" doesn't, unless it was showing already (see "Other filters"): it's for curating the list, maybe several at once, and each switch would reload the feed.
 - Editing the active channel reloads the feed. Changing what a source points at refetches its filter (keyed by `getSourceTargetKey()`). Changing only `randomise` re-sorts without refetching the filter.
 - Deleting the active channel moves to the first remaining channel.
 - New users start with a single "All scenes" channel (`id: "all-scenes"`, from tvConfig's defaults). The UI won't delete the last channel, so there's always one to show.
@@ -54,12 +54,15 @@ The **active channel** is the one the feed is showing. It's transient state (`ac
 
 ## Temporary channel
 
-A channel showing a filter that isn't saved anywhere, for showing something for now without adding to the user's list (e.g. "Show scenes with this tag" in a tag's popover, see [entity popovers](entity-popovers.md)). Its source is a `temporary-filter`.
+A channel for showing something for now without adding to the user's list: a filter that isn't saved anywhere (e.g. "Show scenes with this tag" in a tag's popover, see [entity popovers](entity-popovers.md)), whose source is a `temporary-filter`, or a filter that isn't a channel yet, clicked in the channel settings' "Other filters", whose source is a `stash-saved-filter` or `all` like a channel's.
+
+- **It's the channel with the id `TEMPORARY_CHANNEL_ID`** (`isTemporaryChannel()`), whatever its source. It used to be told apart by its `temporary-filter` source, until it could show a saved filter too.
 
 - **There's only ever one, and it's always last.** `useTvConfig`'s `set("channels", …)` runs every new list through `normalizeChannels()`, which keeps only the last temporary channel (the newest, as it's added at the end) and moves it to the end. So nothing else (adding a channel, reordering) has to take care to keep it there.
-- **It's never persisted.** tvConfig's `partialize` drops it (`persistedChannels()`) before the config is stored, so it's gone once Stash TV is closed, and never syncs to another device. It lives in the same `channels` list as the others otherwise, so everything listing channels (the Settings tab, the `change-channel` button) shows it with no special handling.
+- **It's never persisted.** tvConfig's `partialize` drops it (`persistedChannels()`) before the config is stored, so it's gone once Stash TV is closed, and never syncs to another device. It lives in the same `channels` list as the others otherwise, so everything listing channels (the settings panel, the `change-channel` button) shows it with no special handling.
+- **Showing a filter that isn't a channel yet, it goes once another channel is shown.** `setActiveChannel()` removes it on switching to a channel (`isDroppedWhenLeft()`), as the filter's still in "Other filters" to choose again. A temporary filter stays until it's replaced or Stash TV closes, so it can be gone back to (e.g. with the `change-channel` button): nothing else would bring it back.
 - **It never becomes the last viewed channel.** `setActiveChannel()` doesn't record it in `lastViewedChannelId`, so on the next load the last channel the user chose before it is shown.
-- `showTemporaryFilter(filter)` (from `useMediaItemFilters()`) replaces the temporary channel, if there is one, with one showing the given filter, and switches the feed to it. Its id is always `TEMPORARY_CHANNEL_ID`, so replacing it while it's showing keeps it the active channel and just reloads the feed (its target key, `getSourceTargetKey()`, includes the whole filter).
+- `showTemporarySource(target)` (from `useMediaItemFilters`) replaces the temporary channel, if there is one, with one showing what's given, and switches the feed to it. `showTemporaryFilter(filter)` does it for a temporary filter. Its id is always `TEMPORARY_CHANNEL_ID`, so replacing it while it's showing keeps it the active channel and just reloads the feed (its target key, `getSourceTargetKey()`, includes the whole filter).
 - Its name is the filter's `name`, with the `Scenes: ` / `Markers: ` prefix of a saved filter.
 - Its filter can also have `scene_ids`, limiting it to those scenes, for what a Stash filter can't express (a Stash scene filter's `id` criterion takes a single id). They're passed to `findScenes` as `ids`. ⚠️ Given `ids`, Stash returns those scenes in the order given and ignores the filter's sort and paging: every page is the whole list. So a hand-picked queue keeps its order (as Stash's own queue does), and the feed gets it all from its first page (it skips what it already has and stops at the total, so that's harmless). Randomising such a filter has no effect.
 
@@ -135,17 +138,25 @@ The [search](search.md) palette shows what's picked in the temporary channel, al
 
 ## Settings UI
 
-`src/components/settings/ChannelSettings/` renders the list at the top of the Settings tab's Channels section.
+The settings panel's Channels section (`src/components/settings/sections/ChannelSettings/`, see [settings panel](settings-panel.md)) has the list (`ChannelList`, `src/components/settings/ChannelList/`) at its top, then why the channel showing has nothing to show if it doesn't, the channel on startup, and limiting scenes to the window's orientation.
 
 - Rows show the source's name. Saved filters get a `Scenes: ` or `Markers: ` prefix to tell them apart; "All scenes" / "All markers" have none.
 - A row has no delete button while it's the only channel. The temporary channel doesn't count towards that, as it won't be there next time: a saved channel can't be deleted while it's the only saved one, but the temporary channel always can.
-- The temporary channel has a "Temporary" badge after its name, and no edit button or drag handle (it can only show a filter made for it, and it's always last). It's in a list of its own under the others (`.temporary-channel-list`), not the one they're dragged about in. ⚠️ In the same list, dragging a channel below it crashed the page: framer-motion's `Reorder` kept moving the channel there as `normalizeChannels()` kept moving it back.
+- The temporary channel has a "Temporary" badge after its name, and no edit button or drag handle (it can only show a filter made for it, and it's always last). It's in a list of its own under the others (`.continued-channel-list`, striped as if it carried on theirs), not the one they're dragged about in. ⚠️ In the same list, dragging a channel below it crashed the page: framer-motion's `Reorder` kept moving the channel there as `normalizeChannels()` kept moving it back.
 - The active channel has an accent bar down its left edge and a bold name. Its text isn't recoloured.
+
+### Other filters
+
+Below the channels is a section, **Other filters**, listing everything a channel could show that no saved channel does yet. **It's the only way to add a channel**: there's no "Add channel" dialog, and a channel's edit dialog can't change what it shows (a channel showing something else is another channel, added from here). It's collapsed to its toggle until expanded, and whether it's expanded is tvConfig's `otherFiltersExpanded`, synced through Stash like the channels, so it stays as the user left it. It's only shown once Stash's filters have loaded and there's at least one that isn't a channel.
+
+- **What's listed:** greyed out (`.not-a-channel`, with no room for a drag handle), in a list of their own: scenes then markers, "All scenes" / "All markers" first, then the type's filters by name, named with the same prefixes as channels (`getSourceTargetOptions()`). ⚠️ Our "All scenes" / "All markers" is left out when Stash already has a filter of that type with the same name (case-insensitive, e.g. a common "All Scenes" filter), so the list doesn't show two near-identical entries. A filter is a channel already if a saved channel's source points at it (`getSourceTargetKey()`). The temporary channel doesn't count: it's gone next time.
+- **Clicking one watches it**, in the temporary channel (`showTemporarySource()`), without adding it. Its row is then marked as the one showing, like the active channel (an accent bar and a bold name, no longer greyed), and the temporary channel isn't listed as well: it's shown as the filter it is. If the section's collapsed, that row is shown below the channels, where the temporary channel would be, so what's showing is still in sight. Choosing a channel after it removes the temporary channel (see "Temporary channel"), rather than leaving it to be switched back to.
+- **Its +** ("Add as channel") adds a channel showing it (`createChannelFromTarget()`, not randomised) to the end of the list, and its row flies up from where it was into the list (the new row is animated from the old one's place, greyed, to its own, with the Web Animations API). The feed doesn't switch to it, unless it was the filter showing: then the new channel takes the temporary channel's place, and is active. It can be edited, e.g. randomised, from the channels' list as usual.
 
 The list and modal use the same shared list and modal components as the action-button list (see [action buttons](action-buttons.md) § "Settings Integration"):
 
-- `ConfigList` / `ConfigListItem` / `AddConfigItemButton` for the reorderable list. "Add channel" uses the `primary` button variant (like "Show Guide") so it stands out, where the action-button list's many add options use the default `link` variant
-- `ChannelSettingsModal`, built on `ConfigItemModal`, for adding and editing. It contains a `ChannelSourceSelect` and the source's randomise switch. `ChannelSourceSelect` is a Scenes / Markers button group plus a dropdown listing "All scenes" or "All markers" first, then that type's saved filters. Switching type clears the chosen source, since it belongs to the other type. ⚠️ Our "All scenes" / "All markers" option is left out when Stash already has a filter of that type with the same name (case-insensitive, e.g. a common "All Scenes" filter), so the list doesn't show two near-identical entries. It still shows when it's the channel's current source.
+- `ConfigList` / `ConfigListItem` for the reorderable list
+- `ChannelSettingsModal`, built on `ConfigItemModal`, for editing a channel: its name, and the source's randomise switch (or a note that its filter's sort order is random already)
 
 ## Migration
 

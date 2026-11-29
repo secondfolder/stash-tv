@@ -49,9 +49,15 @@
     display: flex;
     flex-direction: column;
 
+    .header,
     .body,
     .footer {
       padding: var(--content-padding);
+    }
+
+    .header {
+      flex: 0 0 auto;
+      padding-bottom: 0;
     }
 
     .body {
@@ -59,6 +65,9 @@
       flex: 1 1 auto;
       grid-row: main-top / main-bottom;
       overflow-y: auto;
+      // Room kept for a scroll bar, so one appearing (e.g. as a section expands) doesn't move what's there. ⚠️ Nothing
+      // inside can paint into it, so full-width stripes (.ConfigList li) stop short of it where it's kept empty.
+      scrollbar-gutter: stable;
     }
 
     .footer {

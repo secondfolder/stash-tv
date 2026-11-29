@@ -32,8 +32,7 @@ export type AllMediaSource = SharedSourceFields & {
 
 /**
  * A filter held in the channel itself rather than saved in Stash, e.g. made by "View in feed" in a tag's popover. It's
- * in the same shape as a Stash saved filter. A channel with this source is temporary: there's at most one, it's always
- * last, and it's never persisted (see `normalizeChannels` and `persistedChannels`).
+ * in the same shape as a Stash saved filter. Only the temporary channel has one, as it isn't saved anywhere else.
  */
 export type TemporaryFilterSource = SharedSourceFields & {
   type: "temporary-filter"
@@ -59,9 +58,21 @@ export type StartupChannel = "last-viewed" | "first"
 /** The id of the temporary channel. There's only ever one, so its id never needs to tell it apart from another. */
 export const TEMPORARY_CHANNEL_ID = "temporary"
 
-/** Whether the channel is temporary: it shows a temporary filter, and isn't persisted */
+/**
+ * Whether the channel is the temporary one: there's at most one, it's always last, and it's never persisted (see
+ * `normalizeChannels` and `persistedChannels`). It shows a temporary filter, or a filter that isn't a channel yet.
+ */
 export function isTemporaryChannel(channel: ChannelConfig) {
-  return channel.sources.some(source => source.type === "temporary-filter")
+  return channel.id === TEMPORARY_CHANNEL_ID
+}
+
+/**
+ * Whether the channel is a temporary one that goes once another channel is shown: one showing a filter that isn't a
+ * channel yet (chosen from the channel settings' "Other filters"), as it can be chosen from there again. A temporary
+ * filter (e.g. from a search) is kept, as nothing else would bring it back.
+ */
+export function isDroppedWhenLeft(channel: ChannelConfig) {
+  return isTemporaryChannel(channel) && channel.sources.every(source => source.type !== "temporary-filter")
 }
 
 /** The channels that are persisted: all but the temporary one */
@@ -79,11 +90,11 @@ export function normalizeChannels(channels: ChannelConfig[]) {
   return temporaryChannel ? [...persisted, temporaryChannel] : persisted
 }
 
-/** The channels with the temporary channel showing the given filter, replacing any temporary channel there was */
-export function withTemporaryChannel(channels: ChannelConfig[], filter: TemporaryFilter): ChannelConfig[] {
+/** The channels with the temporary channel showing what's given, replacing any temporary channel there was */
+export function withTemporaryChannel(channels: ChannelConfig[], target: ChannelSourceTarget): ChannelConfig[] {
   return [
     ...persistedChannels(channels),
-    { id: TEMPORARY_CHANNEL_ID, sources: [{ type: "temporary-filter", filter, randomise: false }] },
+    { id: TEMPORARY_CHANNEL_ID, sources: [{ ...target, randomise: false }] },
   ]
 }
 
@@ -116,13 +127,6 @@ export const channelConfigSchema = yup.object({
   id: yup.string().required(),
   sources: yup.array().of(sourceSchema).min(1, "Choose a filter").max(1).required(),
 })
-
-export function createNewChannelConfig(): ChannelConfig {
-  return {
-    id: generateConfigId(),
-    sources: [],
-  }
-}
 
 export function entityTypeToFilterMode(entityType: ChannelSourceEntityType) {
   return entityType === "scene" ? GQL.FilterMode.Scenes : GQL.FilterMode.SceneMarkers
@@ -207,6 +211,37 @@ export function getChannelSourceInfo(
   }
   source satisfies never
   return { name: "Unknown source", missing: true, sortedRandomly: false }
+}
+
+/**
+ * What a source of the given type can point at: everything of that type, then that type's filters saved in Stash, by
+ * name. Many users have a filter in Stash with the same name as our "All scenes" / "All markers" (e.g. "All Scenes"),
+ * so ours is left out if they do.
+ */
+export function getSourceTargetOptions(
+  entityType: ChannelSourceEntityType,
+  availableSavedFilters: AvailableSavedFilter[],
+): { target: ChannelSourceTarget, name: string }[] {
+  const filtersOfType = availableSavedFilters.filter(filter => filter.entityType === entityType)
+  const allMediaName = getAllMediaSourceName(entityType)
+  const showAllMedia = !filtersOfType.some(filter => filter.name.trim().toLowerCase() === allMediaName.toLowerCase())
+  const savedFilters = filtersOfType
+    .map(filter => ({
+      target: { type: "stash-saved-filter", savedFilterId: filter.id } as const,
+      name: filter.name,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+  return showAllMedia
+    ? [{ target: { type: "all", entityType }, name: allMediaName }, ...savedFilters]
+    : savedFilters
+}
+
+/** A new channel showing what the source points at */
+export function createChannelFromTarget(target: ChannelSourceTarget): ChannelConfig {
+  return {
+    id: generateConfigId(),
+    sources: [{ ...target, randomise: false }],
+  }
 }
 
 // Shown before the names of filters to tell scene and marker filters apart

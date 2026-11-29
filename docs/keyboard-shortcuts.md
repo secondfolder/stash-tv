@@ -95,7 +95,7 @@ So every shortcut works from a gamepad with no code of its own. The listeners:
   - It shares its seeking with gestures (see [video player](video-player.md) § "Gestures").
 - **Search**: `SearchPalette`, rendered by `FeedPage`, `/` by default. It sets `globalState.searchOpen`, as the search action button does (see [search](search.md)).
 - **Help**: `useShortcutListKey()` (`src/hooks/`), called by `FeedPage`, `?` by default, mirroring Stash's `?` (which opens Stash's manual).
-  - It sets `globalState.keyboardShortcutsOpen`, which also backs the Settings → "Show Keyboard Shortcuts" button, so the modal is rendered by `FeedPage` rather than inside `SettingsTab`.
+  - It sets `globalState.keyboardShortcutsOpen`, which also backs the Settings → "Show Keyboard Shortcuts" button, so the modal is rendered by `FeedPage` rather than inside `SettingsPanel`.
 - **Rating**: `useRatingShortcuts()` (`src/hooks/rating/`). See [Rating shortcuts](#rating-shortcuts).
 - **The feed's thumbnails**: `FeedOverview`, `v` by default (see [thumbnail panels](thumbnail-panels.md) § "Keyboard and gamepad"). While they're showing it takes next/previous, the seek keys and play/pause, to move between them.
 
@@ -105,7 +105,7 @@ So every shortcut works from a gamepad with no code of its own. The listeners:
 
 ## Changing shortcuts
 
-The **Settings → Keyboard Shortcuts** section (`src/components/settings/KeyboardShortcutSettings/`) lists every action by group. Each binding is a chip (Stash's `.tag-item` badge) showing its sequence, with a × to remove it. The rating's chips end in its digits (`r {1-5}` or `r {0-9} {0-9}`), shown like the rest of the keys, so it's clear a number is typed after them.
+The **Settings → Keyboard Shortcuts** section (`src/components/settings/sections/KeyboardShortcutSettings/`) lists every action by group. Each binding is a chip (Stash's `.tag-item` badge) showing its sequence, with a × to remove it. The rating's chips end in its digits (`r {1-5}` or `r {0-9} {0-9}`), shown like the rest of the keys, so it's clear a number is typed after them.
 
 Keys are typed into a **command palette**: `ShortcutRecorder` (`src/components/settings/ShortcutRecorder/`), built on the generic `CommandPalette` (`src/components/CommandPalette/`).
 - **+** opens it to add a binding. Clicking a chip's keys opens it with them filled in, to change that binding.
@@ -125,7 +125,7 @@ Keys are typed into a **command palette**: `ShortcutRecorder` (`src/components/s
 
 An action the user has changed gets a **Reset** button. **Reset all to default** clears `keyboardShortcuts`.
 
-The settings accordion is controlled by `globalState.settingsSection` (Channels by default), so other parts of the app can open Settings at a section. The help modal's **Edit shortcuts** button does this, opening Settings at Keyboard Shortcuts.
+The settings panel's open section is `globalState.settingsSection` (Channels by default), so other parts of the app can open Settings at a section (see [settings panel](settings-panel.md) § "Sections"). The help modal's **Edit shortcuts** button does this, opening Settings at Keyboard Shortcuts.
 
 ### The command palette
 

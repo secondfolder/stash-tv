@@ -1,0 +1,87 @@
+import { test, expect } from './helpers/test';
+import { setTvConfig } from './helpers/stash';
+import { box, currentSlide } from './helpers/feed';
+import { stoppedMoving } from './helpers/layout';
+import { expandSectionPicker, openSettingsSection, sectionItem, sectionPickerToggle } from './helpers/settings';
+
+/**
+ * E2E tests: choosing the settings panel's section, from a list its title expands over the settings, with a backdrop
+ * dimming them. Needs layout, to see what's over what.
+ *
+ * @see docs/settings-panel.md
+ */
+
+test.afterEach(async ({ request }) => {
+  await setTvConfig(request, null);
+});
+
+test.beforeEach(async ({ page, request }) => {
+  await setTvConfig(request, { showDevOptions: true });
+  await page.goto('/');
+  await currentSlide(page).getByRole('button', { name: 'Settings' }).click();
+  await stoppedMoving(page.locator('.SideDrawer')); // The panel's finished sliding in
+});
+
+test('the list of sections opens over the settings, shows the one chosen, and collapses', async ({ page }) => {
+  const settingBefore = page.getByText('Channel on Startup');
+  const { y: settingY } = await box(settingBefore);
+
+  await expandSectionPicker(page);
+
+  const list = page.locator('.section-picker-list');
+  await stoppedMoving(list);
+  // Over the settings, which haven't moved
+  expect((await box(settingBefore)).y).toBe(settingY);
+  const listBox = await box(list);
+  expect(listBox.y + listBox.height).toBeGreaterThan(settingY);
+  // What's at the setting's place is the list, not the setting
+  const covering = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('.section-picker-list') !== null, {
+    x: listBox.x + listBox.width / 2,
+    y: settingY + 2,
+  });
+  expect(covering).toBe(true);
+
+  await sectionItem(page, 'UI').click();
+
+  await expect(sectionPickerToggle(page)).toContainText('UI');
+  await expect(sectionPickerToggle(page)).toHaveAttribute('aria-expanded', 'false');
+  await expect(list).toBeHidden();
+  await expect(page.getByText('Auto-hide UI')).toBeVisible();
+});
+
+test('pressing the backdrop over the settings collapses the list, leaving the section as it was', async ({ page }) => {
+  await expandSectionPicker(page);
+  const backdrop = page.locator('.section-picker-backdrop');
+  await expect(backdrop).toHaveCSS('opacity', '1');
+
+  // Below the list, over the settings
+  const drawerBox = await box(page.locator('.SideDrawer'));
+  await page.mouse.click(drawerBox.x + drawerBox.width / 2, drawerBox.y + drawerBox.height - 120);
+
+  await expect(sectionPickerToggle(page)).toHaveAttribute('aria-expanded', 'false');
+  await expect(sectionPickerToggle(page)).toContainText('Channels');
+  await expect(backdrop).toHaveCSS('opacity', '0');
+  await expect(page.locator('.section-picker-list')).toBeHidden();
+});
+
+test('a section opened from the keyboard: Enter expands the list, arrows move through it, Escape collapses it', async ({ page }) => {
+  await sectionPickerToggle(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(sectionItem(page, 'Channels')).toBeFocused();
+
+  await page.keyboard.press('ArrowDown');
+  // Moving through the list only moves focus: it's Enter that chooses
+  await expect(sectionItem(page, 'Media Player')).toBeFocused();
+  await expect(sectionPickerToggle(page)).toContainText('Channels');
+  await page.keyboard.press('Enter');
+  await expect(sectionPickerToggle(page)).toContainText('Media Player');
+  await expect(sectionPickerToggle(page)).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(sectionPickerToggle(page)).toHaveAttribute('aria-expanded', 'false');
+  await expect(sectionPickerToggle(page)).toBeFocused();
+
+  await openSettingsSection(page, 'Developer Options');
+  await expect(page.getByText('Log Level to Show')).toBeVisible();
+});

@@ -27,7 +27,7 @@ So pages are fetched with one-shot `client.query({ fetchPolicy: "network-only" }
 
 ### The feed store (module-level)
 
-`useMediaItems()` is called from several components (FeedPage, SettingsTab, VideoScroller), so the list lives in one module-level Zustand store rather than per-hook state. Per-instance copies previously diverged (e.g. one copy losing a deleted item while another didn't).
+`useMediaItems()` is called from several components (FeedPage, SettingsPanel, ChannelSettings, VideoScroller), so the list lives in one module-level Zustand store rather than per-hook state. Per-instance copies previously diverged (e.g. one copy losing a deleted item while another didn't).
 
 The feed is keyed by a hash of the filter's contents plus the page size, not by filter object identity: each caller of `useMediaItemFilters()` builds its own (equal) filter object, so identity comparisons would make the callers keep resetting each other.
 

@@ -42,6 +42,17 @@ export async function stashConfigWritesSettled() {
   }
 }
 
+/**
+ * Reset every Stash TV setting kept in Stash, emptying the plugin's config as the plugin's own "Reset all Stash TV
+ * settings" (in Stash's plugin settings) does. Settings kept on the device aren't touched. The settings loaded in the
+ * app are, so reload after it, or the next change saves them all again.
+ */
+export async function resetStashTvConfig() {
+  // A write still on its way would otherwise land after the reset
+  await stashConfigWritesSettled()
+  await updateTvConfig(() => ({}))
+}
+
 async function updateTvConfig(
   configUpdate: (tvConfig: Record<string, unknown>) => Record<string, unknown>
 ) {

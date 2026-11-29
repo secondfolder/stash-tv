@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import React from "react";
 import { act, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import SettingsTab from "../../../src/components/settings/SettingsTab";
+import SettingsPanel from "../../../src/components/settings/SettingsPanel";
 import { useTvConfig } from "../../../src/store/tvConfig";
 import {
   addButton,
@@ -25,7 +25,7 @@ import { resetStores } from "../support/stores";
 
 beforeEach(async () => {
   resetStores();
-  renderOnSlide(<SettingsTab />);
+  renderOnSlide(<SettingsPanel />);
   await openActionButtonSettings();
 });
 

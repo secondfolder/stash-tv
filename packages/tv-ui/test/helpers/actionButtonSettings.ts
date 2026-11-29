@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { openSettingsSection } from "./settingsPanel";
 
 /**
  * Using the Settings tab's action button settings, for their unit and integration tests alike.
@@ -19,11 +20,11 @@ export async function stackButtons() {
   return (await stackConfig()).flatMap((config) => (config.type === "folder" ? config.contents : [config]));
 }
 
-/** Open the Settings tab's action button settings (in its "UI" section) */
+/** Open the settings panel's action button settings (in its "UI" section) */
 export async function openActionButtonSettings() {
   const { useGlobalState } = await import("../../src/store/globalState");
   await act(async () => useGlobalState.getState().set("showSettings", true));
-  fireEvent.click(await screen.findByText("UI"));
+  await openSettingsSection("UI");
   await screen.findByText("Action Buttons");
 }
 

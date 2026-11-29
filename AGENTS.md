@@ -45,6 +45,7 @@ Feature-specific documentation lives under `docs/`. Read the one that covers wha
 | [Gamepad](docs/gamepad.md) | Touching gamepad support (`useGamepad()`, `src/helpers/gamepad/`), its presets, or the gamepad settings and diagram |
 | [Keyboard shortcuts](docs/keyboard-shortcuts.md) | Adding, removing or changing a keyboard shortcut, or touching the shortcut settings, help text or key matching |
 | [App updates](docs/app-updates.md)       | Touching the new-version notice, how the app detects that a new version is installed, or anything that affects how browsers cache the app |
+| [Settings panel](docs/settings-panel.md) | Adding or moving a setting, adding a settings section, or touching `src/components/settings/` (the drawer, its section picker, a section, or the shared controls settings are built from) |
 | [Stash compatibility](docs/stash-compatibility.md) | Updating the Stash version stash-ui is built from, touching how the app talks to Stash's API (Apollo links, `getApolloClient`), or something works on one Stash version but not another |
 
 Adding a new doc means adding its row to this table. A test validates that every doc in `docs/` is listed here and every link points to a real file — a doc without a row is caught rather than going unnoticed.
@@ -204,6 +205,7 @@ App.tsx (main entry point)
         └── Controls (playback controls, scrubber, etc.)
 
 Settings & UI Overlays:
+├── SettingsPanel (a SideDrawer showing one section from SETTINGS_SECTIONS, chosen with SettingsSectionPicker at its top)
 ├── CommandPalette (generic palette: text search with results, or custom input like ShortcutRecorder's keys typed)
 ├── SearchPalette (the search: suggests channels, performers, tags and studios, shown in the temporary channel)
 ├── GuideOverlay (help/tutorial)
