@@ -365,8 +365,8 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
 
   // The feed overview's grid covers the video, so it's paused while it's open and resumed when it closes, unless
   // something else was picked from it (the slide is then no longer current by the time it would resume)
-  // @see docs/thumbnail-panels.md § "Strip and grid"
-  const feedGridOpen = useGlobalState(state => state.thumbnailPanel?.kind === "feed" && state.thumbnailPanel.level === "grid");
+  // @see docs/thumbnail-panels.md § "Columns and grid"
+  const feedGridOpen = useGlobalState(state => state.thumbnailPanel?.kind === "feed" && state.thumbnailPanel.columns === "grid");
   const isCurrentVideoRef = useRef(isCurrentVideo);
   isCurrentVideoRef.current = isCurrentVideo;
   const resumeAfterGridRef = useRef(false);

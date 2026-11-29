@@ -33,6 +33,50 @@ export function columnsFor(across: number, size: number): number {
   return Math.max(1, Math.round((across - 2 * PANEL_PADDING + PANEL_GAP) / (size + PANEL_GAP)))
 }
 
+/** How wide `columns` tiles `tileWidth` wide are laid out, with the padding around them and the gaps between */
+export function acrossFor(columns: number, tileWidth: number): number {
+  return 2 * PANEL_PADDING + columns * tileWidth + (columns - 1) * PANEL_GAP
+}
+
+/**
+ * How far something dragged `offset` past where it rests moves: less and less the further it's dragged, never
+ * reaching `limit`, as if held back by a rubber band.
+ */
+export function rubberBand(offset: number, limit: number): number {
+  if (limit <= 0) return 0
+  return Math.sign(offset) * limit * (1 - Math.exp(-Math.abs(offset) / limit))
+}
+
+/** How far towards the next stop a rubber-banded drag gets before it gives way and settles on that stop instead */
+const RUBBER_BAND_GIVE = 0.45
+
+/**
+ * A drag at `value` held to the nearest of `stops` (sorted, ascending) by a rubber band: the stop it's nearest, and
+ * where it's shown, moving less the further it's pulled from that stop, until it's nearer the next one.
+ *
+ * @see docs/thumbnail-panels.md § "Rubber banding"
+ */
+export function rubberBandBetween(stops: readonly number[], value: number): { index: number, shown: number } {
+  if (!stops.length) return { index: -1, shown: value }
+  let index = 0
+  for (let i = 1; i < stops.length; i++) {
+    if (Math.abs(stops[i] - value) < Math.abs(stops[index] - value)) index = i
+  }
+  const stop = stops[index]
+  const offset = value - stop
+  const neighbour = offset >= 0 ? stops[index + 1] : stops[index - 1]
+  // Past the first or last stop, it's held back as if there were another stop as far beyond it as the one before
+  const other = offset >= 0 ? stops[index - 1] : stops[index + 1]
+  const gap = Math.abs((neighbour ?? other ?? stop) - stop)
+  return { index, shown: stop + rubberBand(offset, (gap / 2) * RUBBER_BAND_GIVE) }
+}
+
+/** `value` held to the nearest whole number by a rubber band, as `rubberBandBetween()` holds it to stops one apart */
+export function rubberBandToWhole(value: number): number {
+  const whole = Math.round(value)
+  return whole + rubberBand(value - whole, RUBBER_BAND_GIVE / 2)
+}
+
 /** The panel's extent (width or height) that holds one strip of tiles `tileExtent` across */
 export function stripExtentFor(tileExtent: number): number {
   return Math.round(tileExtent + 2 * PANEL_PADDING)
@@ -53,7 +97,7 @@ export function levelExtent(level: PanelLevel, stripExtent: number, fullExtent: 
 }
 
 /**
- * Where tiles go. Every layout scrolls along one axis: a grid (or the feed's one-column strip) down its rows, a
+ * Where tiles go. Every layout scrolls along one axis: a grid (or the feed's columns) down its rows, a
  * horizontal strip along its one row. Positions are in the scrolled content, from its start.
  */
 export type TileLayout = {
@@ -65,17 +109,20 @@ export type TileLayout = {
   leadingSpace: number
   /** How many tiles there are */
   count: number
+  /** How wide the tiles are laid out across the scroll axis, padding included */
+  across: number
 }
 
 /** A grid of `count` tiles filling `across` px, `columns` wide, each `aspect` times as tall as it is wide */
 export function gridLayout(count: number, across: number, columns: number, aspect: number, leadingSpace = PANEL_PADDING): TileLayout {
   const tileWidth = Math.max(1, (across - 2 * PANEL_PADDING - (columns - 1) * PANEL_GAP) / columns)
-  return { axis: "vertical", columns, tileWidth, tileHeight: tileWidth * aspect, leadingSpace, count }
+  return { axis: "vertical", columns, tileWidth, tileHeight: tileWidth * aspect, leadingSpace, count, across }
 }
 
 /** One row of `count` tiles, `tileWidth` wide, scrolling sideways */
 export function stripLayout(count: number, tileWidth: number, aspect: number): TileLayout {
-  return { axis: "horizontal", columns: count, tileWidth, tileHeight: tileWidth * aspect, leadingSpace: PANEL_PADDING, count }
+  const tileHeight = tileWidth * aspect
+  return { axis: "horizontal", columns: count, tileWidth, tileHeight, leadingSpace: PANEL_PADDING, count, across: tileHeight + 2 * PANEL_PADDING }
 }
 
 /** How far apart the lines (rows, or a strip's tiles) are along the scroll axis */

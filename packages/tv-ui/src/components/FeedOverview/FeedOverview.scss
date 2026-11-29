@@ -17,69 +17,92 @@
     width: var(--handle-hit-width);
   }
 
+  // Its top and height are set inline: taller than the bar drawn (by HANDLE_HIT_MARGIN), so it's easier to grab
   .feed-handle {
     position: absolute;
     right: 0;
     width: var(--handle-hit-width);
-    // Taller than the bar drawn, so it's easier to grab
-    height: calc(var(--handle-height) + 16px);
-    top: calc(var(--handle-fraction) * (100% - var(--handle-height)) - 8px);
     pointer-events: auto;
     touch-action: none;
     cursor: grab;
     transition: opacity var(--ui-toggle-transition-duration) ease-in-out;
 
-    .handle-bar {
+    .handle-bar, .handle-grip {
       position: absolute;
       right: 0;
+      border-radius: 4px 0 0 4px;
+      background-color: rgba(255, 255, 255, 0.55);
+    }
+
+    .handle-bar {
       top: 8px;
       bottom: 8px;
+      width: var(--handle-bar-width);
+      transition: background-color 0.15s;
+    }
+
+    // The middle of the handle, which hovering slides out with a chevron pointing in, to show it opens something. As
+    // long as the handle, if that's shorter
+    .handle-grip {
+      top: 50%;
+      height: min(var(--handle-height), 56px);
+      transform: translateY(-50%);
       width: var(--handle-bar-width);
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      border-radius: 4px 0 0 4px;
-      background-color: rgba(255, 255, 255, 0.55);
       color: #111;
-      transition: width 0.15s ease-out, background-color 0.15s;
+      opacity: 0;
+      transition: width 0.15s ease-out, opacity 0.15s;
 
       svg {
         flex: none;
-        opacity: 0;
-        transition: opacity 0.15s;
       }
     }
 
-    // With a mouse, hovering slides it out a little with a chevron pointing in, to show it opens something
     @media (hover: hover) {
-      &:hover .handle-bar {
+      &:hover .handle-grip {
         width: 22px;
-        background-color: rgba(255, 255, 255, 0.85);
-
-        svg {
-          opacity: 1;
-        }
+        opacity: 1;
+        background-color: rgba(255, 255, 255, 0.9);
       }
     }
   }
 
-  &.jumping .feed-handle .handle-bar {
-    background-color: var(--primary, #137cbd);
+  // Dragged, it's held to each item by a rubber band, then eases over to the next
+  &.jumping .feed-handle {
+    transition: opacity var(--ui-toggle-transition-duration) ease-in-out, top 0.12s ease-out;
+
+    .handle-bar {
+      background-color: var(--primary, #137cbd);
+    }
+
+    .handle-grip {
+      opacity: 0;
+    }
   }
 
-  // While the panel's open the handle is its scroll thumb
+  // While the panel's open the handle is its scroll thumb, below its header, and gone if the panel doesn't scroll
   &.open {
     --handle-hit-width: 28px;
+
+    .feed-track {
+      top: calc(var(--safe-inset-top) + 64px);
+    }
 
     .feed-handle .handle-bar {
       right: 2px;
       border-radius: 4px;
       background-color: rgba(255, 255, 255, 0.8);
     }
+
+    .feed-handle.not-scrollable {
+      display: none;
+    }
   }
 
-  // On the strip's inner edge, in the middle: tapped it opens the grid, dragged it pulls the panel
+  // On the panel's inner edge, in the middle: tapped it opens the grid, dragged it pulls the panel
   .feed-overview-tab {
     position: absolute;
     top: 50%;
@@ -124,9 +147,25 @@
     pointer-events: none;
   }
 
+  // Inside the safe area: from the edge it's pulled out of, and once it fills the screen, the other too
   .feed-overview-panel {
     pointer-events: auto;
-    padding-right: var(--safe-inset-right);
+
+    .thumbnail-panel-scroll, .thumbnail-panel-header {
+      top: var(--safe-inset-top);
+      right: var(--safe-inset-right);
+      left: 0;
+    }
+
+    .thumbnail-panel-scroll {
+      bottom: var(--safe-inset-bottom);
+    }
+
+    &.full {
+      .thumbnail-panel-scroll, .thumbnail-panel-header {
+        left: var(--safe-inset-left);
+      }
+    }
   }
 
   .feed-overview-tile {
@@ -215,7 +254,9 @@
     display: flex;
     flex-direction: column;
     gap: 0.35em;
-    padding: calc(var(--safe-inset-top) + 0.5em) 0.75em 0.75em;
+    padding: 0.5em 0.75em 0.75em;
+    // Shown in a single column too, where the channel's name gives way
+    container-type: inline-size;
 
     .feed-overview-header-title {
       display: flex;
@@ -242,6 +283,14 @@
         color: white;
         text-shadow: none;
         opacity: 0.8;
+      }
+
+      @container (max-width: 180px) {
+        gap: 0.4em;
+
+        .channel-name {
+          visibility: hidden;
+        }
       }
     }
 
@@ -352,8 +401,16 @@
     }
 
     .feed-overview-panel {
-      padding-right: 0;
-      padding-left: var(--safe-inset-left);
+      .thumbnail-panel-scroll, .thumbnail-panel-header {
+        left: var(--safe-inset-left);
+        right: 0;
+      }
+
+      &.full {
+        .thumbnail-panel-scroll, .thumbnail-panel-header {
+          right: var(--safe-inset-right);
+        }
+      }
     }
 
     .feed-track {
@@ -365,7 +422,7 @@
       right: auto;
       left: 0;
 
-      .handle-bar {
+      .handle-bar, .handle-grip {
         right: auto;
         left: 0;
         border-radius: 0 4px 4px 0;
@@ -397,7 +454,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .FeedOverview {
-    .feed-handle {
+    .feed-handle, &.jumping .feed-handle {
       transition: none;
     }
 

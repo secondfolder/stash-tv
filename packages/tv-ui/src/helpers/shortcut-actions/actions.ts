@@ -58,7 +58,7 @@ export const SHORTCUT_ACTIONS = {
   "toggle-fullscreen": { group: "Display", title: "Toggle fullscreen", shortTitle: "Fullscreen" },
   "toggle-landscape": { group: "Display", title: "Toggle forced landscape", shortTitle: "Landscape" },
   "toggle-pip": { group: "Display", title: "Toggle picture-in-picture", shortTitle: "PiP" },
-  // Once for the strip, again for the grid, again to close (see docs/thumbnail-panels.md § "Keyboard and gamepad")
+  // Once for a column, again for the grid, again to close (see docs/thumbnail-panels.md § "Keyboard and gamepad")
   "feed-overview": { group: "Display", title: "Show the feed's thumbnails", shortTitle: "Thumbnails" },
   "toggle-subtitles": { group: "Display", title: "Toggle subtitles", shortTitle: "Subtitles" },
 } as const satisfies Record<string, ShortcutAction<string>>;

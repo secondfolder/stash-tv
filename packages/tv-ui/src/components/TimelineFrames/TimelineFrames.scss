@@ -3,6 +3,12 @@
   // Over the slide's other controls (the action buttons are 4)
   z-index: 5;
 
+  // Inside the safe area: its full height stops short of the top's (see `index.tsx`)
+  .thumbnail-panel-scroll, .thumbnail-panel-header {
+    left: var(--safe-inset-left);
+    right: var(--safe-inset-right);
+  }
+
   .timeline-frame {
     position: absolute;
     display: block;

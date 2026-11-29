@@ -3,10 +3,13 @@ import {
   PANEL_GAP,
   PANEL_PADDING,
   HANDLE_MIN_LENGTH,
+  acrossFor,
   columnsFor,
   contentLength,
   handleLength,
   gridLayout,
+  rubberBandBetween,
+  rubberBandToWhole,
   scrollOffsetFor,
   snapLevel,
   stripExtentFor,
@@ -83,5 +86,54 @@ describe("handleLength", () => {
 
   it("is never shorter than its minimum on a short track", () => {
     expect(handleLength(80, 50)).toBe(HANDLE_MIN_LENGTH);
+  });
+});
+
+/** @see docs/thumbnail-panels.md § "Rubber banding" */
+describe("rubberBandBetween", () => {
+  const stops = [0, 100, 200];
+
+  it("rests on a stop", () => {
+    expect(rubberBandBetween(stops, 100)).toEqual({ index: 1, shown: 100 });
+  });
+
+  it("moves less than it's dragged, and less and less the further it goes", () => {
+    const near = rubberBandBetween(stops, 110).shown - 100;
+    const far = rubberBandBetween(stops, 140).shown - 100;
+    expect(near).toBeGreaterThan(0);
+    expect(near).toBeLessThan(10);
+    expect(far).toBeGreaterThan(near);
+    expect(far - near).toBeLessThan(30);
+  });
+
+  it("gives way to the next stop once it's nearer, held back from that side", () => {
+    const before = rubberBandBetween(stops, 149);
+    const after = rubberBandBetween(stops, 151);
+    expect(before.index).toBe(1);
+    expect(after.index).toBe(2);
+    expect(before.shown).toBeLessThan(150);
+    expect(after.shown).toBeGreaterThan(150);
+  });
+
+  it("is held back past the last stop as it is before it", () => {
+    expect(rubberBandBetween(stops, 220).shown - 200).toBeCloseTo(200 - rubberBandBetween(stops, 180).shown);
+  });
+});
+
+describe("rubberBandToWhole", () => {
+  it("holds a value to the nearest whole number", () => {
+    expect(rubberBandToWhole(3)).toBe(3);
+    expect(rubberBandToWhole(3.3)).toBeGreaterThan(3);
+    expect(rubberBandToWhole(3.3)).toBeLessThan(3.3);
+    expect(rubberBandToWhole(3.7)).toBeLessThan(4);
+    expect(rubberBandToWhole(3.7)).toBeGreaterThan(3.7);
+  });
+});
+
+describe("acrossFor", () => {
+  it("fits its columns, with the padding around them and the gaps between", () => {
+    const across = acrossFor(3, 100);
+    expect(gridLayout(9, across, 3, 0.5).tileWidth).toBeCloseTo(100);
+    expect(columnsFor(across, 100)).toBe(3);
   });
 });

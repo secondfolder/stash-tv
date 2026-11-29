@@ -15,7 +15,7 @@ setupIntegrationTest();
 
 async function openGrid() {
   const { useGlobalState } = await import("../../src/store/globalState");
-  act(() => useGlobalState.getState().set("thumbnailPanel", { kind: "feed", level: "grid" }));
+  act(() => useGlobalState.getState().set("thumbnailPanel", { kind: "feed", columns: "grid" }));
   return useGlobalState;
 }
 
@@ -71,9 +71,9 @@ describe("Feed overview", () => {
     const { useGlobalState } = await import("../../src/store/globalState");
 
     await userEvent.keyboard("v");
-    expect(useGlobalState.getState().thumbnailPanel).toEqual({ kind: "feed", level: "strip" });
+    expect(useGlobalState.getState().thumbnailPanel).toEqual({ kind: "feed", columns: 1 });
     await userEvent.keyboard("v");
-    expect(useGlobalState.getState().thumbnailPanel).toEqual({ kind: "feed", level: "grid" });
+    expect(useGlobalState.getState().thumbnailPanel).toEqual({ kind: "feed", columns: "grid" });
     await userEvent.keyboard("v");
     expect(useGlobalState.getState().thumbnailPanel).toBeNull();
 

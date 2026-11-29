@@ -7,6 +7,7 @@ import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { getLogger } from "@logtape/logtape";
 import { useTvConfig } from "../../store/tvConfig";
 import { useGlobalState } from "../../store/globalState";
+import { useSafeInsets } from "../../hooks/useSafeInsets";
 import { clamp } from "../../helpers";
 import {
   PanelLevel,
@@ -130,10 +131,13 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
   }, [slideElement, controlBar]);
+  // Inside the safe area
+  const insets = useSafeInsets();
+  const across = Math.max(1, playerSize.width - insets.left - insets.right);
   const tileWidth = timelineFrameSize * Math.min(window.innerWidth, window.innerHeight);
   const aspect = frames[0] ? frames[0].height / frames[0].width : 9 / 16;
   const stripExtent = stripExtentFor(tileWidth * aspect);
-  const fullExtent = Math.max(stripExtent, playerSize.controlBarTop - 8);
+  const fullExtent = Math.max(stripExtent, playerSize.controlBarTop - 8 - insets.top);
 
   const [extent, setExtent] = useState(0);
   const extentRef = useRef(0);
@@ -308,12 +312,12 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   };
 
   const focusIndex = Math.min(frames.length - 1, Math.max(0, frameIndexAt(frames.map(frame => ({ ...frame, start: frame.time })), time)));
-  const columns = columnsFor(playerSize.width, tileWidth);
+  const columns = columnsFor(across, tileWidth);
   const layout = useMemo(
     () => isGrid
-      ? gridLayout(frames.length, playerSize.width, columns, aspect, isFull ? HEADER_HEIGHT : 6)
+      ? gridLayout(frames.length, across, columns, aspect, isFull ? HEADER_HEIGHT : 6)
       : stripLayout(frames.length, tileWidth, aspect),
-    [isGrid, isFull, frames.length, playerSize.width, columns, tileWidth, aspect]
+    [isGrid, isFull, frames.length, across, columns, tileWidth, aspect]
   );
 
   const markerAt = (frame: TimelineFrame) => scene.scene_markers.find(marker => marker.seconds >= frame.start && marker.seconds < frame.end);

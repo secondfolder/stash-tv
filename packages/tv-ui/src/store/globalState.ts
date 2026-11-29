@@ -43,14 +43,14 @@ type GlobalState = {
    */
   uiIdleMediaItemId: string | null;
   /**
-   * The thumbnail panel that's open, if any: the feed overview at its strip or grid level, or the timeline frames. Only
-   * one is open at a time (see docs/thumbnail-panels.md § "Levels")
+   * The thumbnail panel that's open, if any: the feed overview, as some number of columns or the grid filling the
+   * screen, or the timeline frames. Only one is open at a time (see docs/thumbnail-panels.md § "Levels")
    */
   thumbnailPanel: ThumbnailPanelState;
   tvConfigLoaded: boolean;
 }
 
-export type ThumbnailPanelState = { kind: "feed"; level: "strip" | "grid" } | { kind: "timeline" } | null;
+export type ThumbnailPanelState = { kind: "feed"; columns: number | "grid" } | { kind: "timeline" } | null;
 
 type GlobalStateActions = {
   set: <PropName extends keyof GlobalState>(propName: PropName, value: GlobalState[PropName] | ((prev: GlobalState[PropName]) => GlobalState[PropName])) => void;

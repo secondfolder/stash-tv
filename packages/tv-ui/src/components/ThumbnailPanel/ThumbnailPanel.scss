@@ -49,8 +49,11 @@
     }
   }
 
+  // Positioned so it can be laid out from the panel's right edge (see `index.tsx`)
   .thumbnail-panel-content {
-    position: relative;
+    position: absolute;
+    top: 0;
+    left: 0;
   }
 
   .thumbnail-panel-header {

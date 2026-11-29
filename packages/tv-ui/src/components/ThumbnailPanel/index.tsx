@@ -22,7 +22,12 @@ export type ThumbnailPanelHandle = {
   scrollToIndex: (index: number, behavior?: ScrollBehavior) => void
   /** The tile in the middle of the panel */
   middleIndex: () => number
+  /** Scroll to `fraction` of the way through the panel (0 at the start, 1 at the end) */
+  scrollToFraction: (fraction: number) => void
 }
+
+/** How far the panel's scrolled, and how far it could be, along its scroll axis in px */
+export type ThumbnailPanelScroll = { scroll: number, viewport: number, content: number }
 
 export type ThumbnailPanelProps = {
   /** The screen edge the panel pulls out of */
@@ -47,6 +52,8 @@ export type ThumbnailPanelProps = {
    * how much bigger the thumbnails should get since the last call
    */
   onPinch?: (factor: number) => void
+  /** Called as the panel scrolls, or its size or layout changes (for a scroll thumb) */
+  onScrollChange?: (scroll: ThumbnailPanelScroll) => void
   className?: string
   style?: React.CSSProperties
 } & Pick<React.HTMLAttributes<HTMLDivElement>, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onWheel">
@@ -70,6 +77,7 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
   header,
   onVisibleRangeChange,
   onPinch,
+  onScrollChange,
   className,
   style,
   ...pointerHandlers
@@ -160,7 +168,8 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
     const { x, y } = tilePosition(placement.layout, index);
     const middle = { x: x + placement.layout.tileWidth / 2, y: y + placement.layout.tileHeight / 2 };
     if (placement.layout.axis === "horizontal") middle.x -= placement.scroll; else middle.y -= placement.scroll;
-    if (edge === "right") middle.x -= placement.extent;
+    // The tiles are laid out from the edge the panel pulls out of
+    if (edge === "right") middle.x -= placement.layout.across;
     if (edge === "bottom") middle.y -= placement.extent;
     return middle;
   };
@@ -195,12 +204,22 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
     }
     setScroll(element, scroll);
     previousRef.current = { layout, extent, scroll: scrollOf(element), focusIndex };
+    reportScroll();
   }, [layout, extent, focusIndex]);
+
+  const onScrollChangeRef = useRef(onScrollChange);
+  onScrollChangeRef.current = onScrollChange;
+  const reportScroll = () => {
+    const element = scrollRef.current;
+    if (!element) return;
+    onScrollChangeRef.current?.({ scroll: scrollOf(element), viewport: viewportLength(), content: contentLength(layout) });
+  };
 
   // Keep the placement current as the user scrolls, so the next change starts from where the tiles really are
   const onScroll = () => {
     const element = scrollRef.current;
     if (element && previousRef.current) previousRef.current = { ...previousRef.current, scroll: scrollOf(element) };
+    reportScroll();
   };
 
   // The panel's length along a placement's scroll axis, which may not be the current one's
@@ -263,6 +282,11 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
       element.scrollTo({ [horizontal ? "left" : "top"]: offset, behavior });
     },
     middleIndex: () => middleOf(previousRef.current ?? { layout, extent, scroll: 0 }),
+    scrollToFraction: (fraction) => {
+      const element = scrollRef.current;
+      if (!element) return;
+      setScroll(element, Math.max(0, Math.min(1, fraction)) * Math.max(0, contentLength(layout) - viewportLength()));
+    },
   }), [layout, extent]);
 
   const virtualLines = virtualizer.getVirtualItems();
@@ -311,7 +335,9 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
         <div
           className="thumbnail-panel-content"
           ref={contentRef}
-          style={horizontal ? { width: length, height: "100%" } : { height: length, width: "100%" }}
+          // Laid out from the edge the panel pulls out of, so tiles keep their size as it's pulled about: an inner column
+          // is cut off as it closes, rather than every tile shrinking
+          style={horizontal ? { width: length, height: "100%" } : { height: length, width: layout.across, ...(edge === "right" ? { left: "auto", right: 0 } : {}) }}
         >
           {tiles}
         </div>

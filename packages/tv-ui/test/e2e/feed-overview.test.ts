@@ -5,8 +5,8 @@ import { setTvConfig } from './helpers/stash';
 import { box, currentIndex, currentSlide } from './helpers/feed';
 
 /**
- * The feed overview: the handle showing where the feed is, jumping with it, and the strip and grid pulled out of the
- * screen's edge.
+ * The feed overview: the handle showing where the feed is, jumping with it, and the columns and grid pulled out of
+ * the screen's edge.
  *
  * @see docs/thumbnail-panels.md § "Feed overview"
  */
@@ -15,6 +15,7 @@ const handle = (page: Page) => page.getByTestId('FeedOverview--handle');
 const panel = (page: Page) => page.getByTestId('ThumbnailPanel');
 const tiles = (page: Page) => page.getByTestId('FeedOverview--tile');
 const currentTile = (page: Page) => page.locator('[data-testid="FeedOverview--tile"].current');
+const columnCount = (page: Page) => tiles(page).evaluateAll(elements => new Set(elements.map(element => Math.round(element.getBoundingClientRect().left))).size);
 
 /** Press the handle and drag it by the given amounts, in steps, leaving it held */
 async function dragHandle(page: Page, dx: number, dy: number) {
@@ -35,6 +36,18 @@ async function pullTo(page: Page, width: number) {
   const { x, width: handleWidth } = await box(handle(page));
   await dragHandle(page, viewport.width - width - (x + handleWidth / 2), 0);
   await page.mouse.up();
+}
+
+/** The panel's width once it's stopped moving */
+async function settledWidth(page: Page) {
+  let width = -1;
+  await expect.poll(async () => {
+    const before = width;
+    await page.waitForTimeout(150);
+    width = (await box(panel(page))).width;
+    return width === before;
+  }).toBe(true);
+  return width;
 }
 
 test.describe('Feed overview', () => {
@@ -61,12 +74,61 @@ test.describe('Feed overview', () => {
     expect(bar.height).toBeLessThan(track.height / 2);
   });
 
-  test('hovering over the handle slides it out with a chevron pointing in', async ({ page }) => {
-    const before = await box(handle(page).locator('.handle-bar'));
+  test('hovering over the handle slides out its middle, with a chevron pointing in', async ({ page }) => {
+    const bar = await box(handle(page).locator('.handle-bar'));
     const { x, y, width, height } = await box(handle(page));
     await page.mouse.move(x + width / 2, y + height / 2);
-    await expect.poll(async () => (await box(handle(page).locator('.handle-bar'))).width).toBeGreaterThan(before.width + 10);
-    await expect(handle(page).locator('.handle-bar svg')).toHaveCSS('opacity', '1');
+    const grip = handle(page).locator('.handle-grip');
+    await expect.poll(async () => (await box(grip)).width).toBeGreaterThan(bar.width + 10);
+    await expect(grip).toHaveCSS('opacity', '1');
+    await expect(grip.locator('svg')).toBeVisible();
+    // Only the middle: the rest of the handle stays as it was
+    expect((await box(grip)).height).toBeLessThan(bar.height);
+    expect((await box(handle(page).locator('.handle-bar'))).width).toBe(bar.width);
+  });
+
+  test('where the handle\'s level with an action button, the button can still be pressed right to its edge', async ({ page }) => {
+    // At the end of the channel the handle's at the bottom of the track, beside the action buttons
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error('No viewport');
+    await dragHandle(page, 0, viewport.height);
+    await page.mouse.up();
+    await expect.poll(() => currentIndex(page)).toBe(7);
+    await page.mouse.move(viewport.width / 2, viewport.height / 2);
+    await expect(handle(page)).toHaveCSS('opacity', '1');
+
+    const handleBox = await box(handle(page));
+    // The stack's buttons, not the little ones previewing a folder's contents
+    const buttons = currentSlide(page).locator('.ActionButtonStack .ActionButton:not(.folder *)');
+    const beside: { x: number, y: number }[] = [];
+    for (const button of await buttons.all()) {
+      const buttonBox = await box(button);
+      const middle = buttonBox.y + buttonBox.height / 2;
+      if (middle > handleBox.y && middle < handleBox.y + handleBox.height && buttonBox.x + buttonBox.width > handleBox.x) {
+        beside.push({ x: buttonBox.x + buttonBox.width - 2, y: middle });
+      }
+    }
+    expect(beside.length).toBeGreaterThan(0);
+    await expect.poll(() => page.evaluate(points => points.every(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.ActionButton')), beside)).toBe(true);
+    // Beside them, the handle still takes presses
+    const bar = await box(handle(page).locator('.handle-bar'));
+    const atBar = await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.feed-handle'), { x: bar.x + bar.width / 2, y: beside[0].y });
+    expect(atBar).toBe(true);
+  });
+
+  test('dragging the handle moves it a little before the next item, held back as if by a rubber band', async ({ page }) => {
+    const track = await box(page.locator('.feed-track'));
+    const before = await box(handle(page));
+    // An eighth of the way to the next of 8 items: not there yet, but it moves
+    const step = (track.height - (await box(handle(page).locator('.handle-bar'))).height) / 7;
+    await dragHandle(page, 0, step / 4);
+    await expect(page.getByTestId('FeedOverview--jump-bubble')).toContainText('1 of 8');
+    await expect.poll(async () => (await box(handle(page))).y - before.y).toBeGreaterThan(1);
+    expect((await box(handle(page))).y - before.y).toBeLessThan(step / 4);
+    // Past half way it gives, and goes over to the next
+    await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2 + step * 0.75, { steps: 5 });
+    await expect(page.getByTestId('FeedOverview--jump-bubble')).toContainText('2 of 8');
+    await page.mouse.up();
   });
 
   test('dragging the handle down shows where it would go, then jumps there, loaded or not', async ({ page }) => {
@@ -82,7 +144,7 @@ test.describe('Feed overview', () => {
     await expect(bubble).toHaveCount(0);
   });
 
-  test('pulling the handle in opens the strip, centred on what\'s playing, and further the grid', async ({ page }) => {
+  test('pulling the handle in opens a column, centred on what\'s playing, and further the grid', async ({ page }) => {
     const viewport = page.viewportSize();
     if (!viewport) throw new Error('No viewport');
 
@@ -102,14 +164,71 @@ test.describe('Feed overview', () => {
     expect(gridColumns).toBeGreaterThan(1);
   });
 
-  test('widens the strip into more columns as it\'s pulled further', async ({ page }) => {
+  test('pulled further it adds columns, keeping the thumbnails\' size, and settles on the nearest', async ({ page }) => {
     await pullTo(page, 140);
     await expect(currentTile(page)).toBeVisible();
+    await expect.poll(() => columnCount(page)).toBe(1);
+    const oneColumn = await settledWidth(page);
+    const thumbnailWidth = (await box(currentTile(page))).width;
 
-    // Held part way between the strip and the grid: wide enough for two columns (the strip is about 210px)
-    await dragHandle(page, -300, 0);
-    await expect.poll(async () => tiles(page).evaluateAll(elements => new Set(elements.map(element => Math.round(element.getBoundingClientRect().left))).size)).toBe(2);
+    // Pulled about a column further (a column is about 210px)
+    await dragHandle(page, -230, 0);
+    await expect.poll(() => columnCount(page)).toBe(2);
     await page.mouse.up();
+    expect(Math.round(await settledWidth(page) - oneColumn)).toBe(Math.round(thumbnailWidth + 5));
+    expect((await box(currentTile(page))).width).toBeCloseTo(thumbnailWidth, 0);
+  });
+
+  test('a pull is held to the nearest number of columns by a rubber band', async ({ page }) => {
+    await pullTo(page, 140);
+    await expect.poll(() => columnCount(page)).toBe(1);
+    const settled = await settledWidth(page);
+
+    // Pulled a little way: the panel moves, but less than the pointer
+    await dragHandle(page, -60, 0);
+    const held = await settledWidth(page) - settled;
+    expect(held).toBeGreaterThan(5);
+    expect(held).toBeLessThan(50);
+    expect(await columnCount(page)).toBe(1);
+    await page.mouse.up();
+    await expect.poll(async () => (await box(panel(page))).width).toBe(settled);
+  });
+
+  test('a column has the grid\'s header too, its size slider changing the thumbnails\' size', async ({ page }) => {
+    await pullTo(page, 140);
+    await expect(panel(page).getByRole('button', { name: 'Close' })).toBeVisible();
+    const slider = page.getByRole('slider', { name: 'Thumbnail size' });
+    await expect(slider).toBeVisible();
+    const before = (await box(currentTile(page))).width;
+
+    await slider.focus();
+    await page.keyboard.press('PageUp');
+    await expect.poll(async () => (await box(currentTile(page))).width).toBeGreaterThan(before);
+    // Still one column, wider
+    expect(await columnCount(page)).toBe(1);
+  });
+
+  test('open, the handle is the panel\'s scroll thumb, as long as the part in view, and gone when it all fits', async ({ page }) => {
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error('No viewport');
+    // One column of 8 is taller than the screen
+    await pullTo(page, 140);
+    await expect(handle(page)).toBeVisible();
+    const track = await box(page.locator('.feed-track'));
+    const scroll = await panel(page).locator('.thumbnail-panel-scroll').evaluate(element => element.clientHeight / element.scrollHeight);
+    expect(scroll).toBeLessThan(1);
+    await expect.poll(async () => (await box(handle(page).locator('.handle-bar'))).height / track.height).toBeCloseTo(scroll, 1);
+
+    // Dragging it scrolls the panel
+    const before = await panel(page).locator('.thumbnail-panel-scroll').evaluate(element => element.scrollTop);
+    await dragHandle(page, 0, track.height / 2);
+    await page.mouse.up();
+    expect(await panel(page).locator('.thumbnail-panel-scroll').evaluate(element => element.scrollTop)).toBeGreaterThan(before);
+
+    // The grid fits all 8, so there's nothing to scroll
+    await page.getByTestId('FeedOverview--tab').click();
+    await expect.poll(async () => (await box(panel(page))).width).toBe(viewport.width);
+    await expect(handle(page)).toBeHidden();
   });
 
   test('the tab on the strip\'s edge opens the grid when tapped', async ({ page }) => {
