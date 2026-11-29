@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import cx from "classnames";
-import { CloseButton } from "react-bootstrap";
 import type { VideoJsPlayer } from "video.js";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { getLogger } from "@logtape/logtape";
@@ -20,7 +19,7 @@ import {
 } from "../../helpers/thumbnail-panel";
 import { SpriteFrame, frameIndexAt, parseThumbnailsVtt, spriteSize } from "../../helpers/thumbnails-vtt";
 import ThumbnailPanel from "../ThumbnailPanel";
-import Slider from "../controls/slider";
+import ThumbnailPanelHeader from "../ThumbnailPanelHeader";
 import "./TimelineFrames.scss";
 
 const logger = getLogger(["stash-tv", "TimelineFrames"]);
@@ -29,8 +28,10 @@ const logger = getLogger(["stash-tv", "TimelineFrames"]);
 const RISE_THRESHOLD = 12
 /** How long the panel takes to settle on a level when let go */
 const SETTLE_DURATION = 220
-/** Room at the top of the grid for its header */
+/** Room at the top of the grid for its header, until it's measured (it's taller when it wraps) */
 const HEADER_HEIGHT = 64
+/** Room above the header for its grip */
+const HEADER_GRIP_HEIGHT = 12
 /** The frame size's range, as a fraction of the screen's shorter side */
 export const TIMELINE_FRAME_SIZE_RANGE = [0.14, 0.5] as const
 
@@ -311,13 +312,14 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     else settleTo(levelExtent(level, stripExtent, fullExtent));
   };
 
+  const [headerHeight, setHeaderHeight] = useState(HEADER_HEIGHT);
   const focusIndex = Math.min(frames.length - 1, Math.max(0, frameIndexAt(frames.map(frame => ({ ...frame, start: frame.time })), time)));
   const columns = columnsFor(across, tileWidth);
   const layout = useMemo(
     () => isGrid
-      ? gridLayout(frames.length, across, columns, aspect, isFull ? HEADER_HEIGHT : 6)
+      ? gridLayout(frames.length, across, columns, aspect, isFull ? headerHeight : 6)
       : stripLayout(frames.length, tileWidth, aspect),
-    [isGrid, isFull, frames.length, across, columns, tileWidth, aspect]
+    [isGrid, isFull, frames.length, across, columns, tileWidth, aspect, headerHeight]
   );
 
   const markerAt = (frame: TimelineFrame) => scene.scene_markers.find(marker => marker.seconds >= frame.start && marker.seconds < frame.end);
@@ -383,25 +385,19 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
             onPointerDown={(event) => { event.stopPropagation(); onPanelPointerDown(event, true) }}
           >
             <div className="grip" aria-hidden />
-            {isFull && <>
-              <div className="timeline-frames-header-title">
-                <span className="title">Frames</span>
-                <span className="time">{formatTime(time)} / {formatTime(duration)}</span>
-                <CloseButton aria-label="Close and go back" onClick={() => close(true)} />
-              </div>
-              <div className="thumbnail-size">
-                <span className="size-icon small" aria-hidden />
-                <Slider
-                  min={TIMELINE_FRAME_SIZE_RANGE[0]}
-                  max={TIMELINE_FRAME_SIZE_RANGE[1]}
-                  step={0.01}
-                  value={[timelineFrameSize]}
-                  onValueChange={([value]) => setTvConfig("timelineFrameSize", value)}
-                  thumbLabel="Frame size"
-                />
-                <span className="size-icon large" aria-hidden />
-              </div>
-            </>}
+            {isFull && (
+              <ThumbnailPanelHeader
+                title={scene.title || "Frames"}
+                info={`${formatTime(time)} / ${formatTime(duration)}`}
+                size={timelineFrameSize}
+                sizeRange={TIMELINE_FRAME_SIZE_RANGE}
+                onSizeChange={(value) => setTvConfig("timelineFrameSize", value)}
+                sizeLabel="Frame size"
+                onClose={() => close(true)}
+                closeLabel="Close and go back"
+                onHeightChange={(height) => setHeaderHeight(height + HEADER_GRIP_HEIGHT)}
+              />
+            )}
           </div>
         )}
       />,

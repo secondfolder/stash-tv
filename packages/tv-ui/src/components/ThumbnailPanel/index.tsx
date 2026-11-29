@@ -14,6 +14,8 @@ import "./ThumbnailPanel.scss";
 
 /** How long tiles take to move to their places in a new layout */
 const MORPH_DURATION = 240
+/** How long scrolling to a tile takes */
+const SCROLL_DURATION = 300
 
 export type ThumbnailPanelEdge = "right" | "left" | "bottom"
 
@@ -273,13 +275,35 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
     }
   });
 
+  // Scrolling to a tile animates itself: the browser's smooth scrolling never moved the panel (something cancels it)
+  const scrollAnimationRef = useRef<number>();
+  useEffect(() => () => { if (scrollAnimationRef.current) cancelAnimationFrame(scrollAnimationRef.current) }, []);
+  const animateScrollTo = (target: number) => {
+    const element = scrollRef.current;
+    if (!element) return;
+    if (scrollAnimationRef.current) cancelAnimationFrame(scrollAnimationRef.current);
+    scrollAnimationRef.current = undefined;
+    const from = scrollOf(element);
+    if (prefersReducedMotion() || from === target) {
+      setScroll(element, target);
+      return;
+    }
+    const start = performance.now();
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - start) / SCROLL_DURATION);
+      setScroll(element, from + (target - from) * (1 - Math.pow(1 - progress, 3)));
+      scrollAnimationRef.current = progress < 1 ? requestAnimationFrame(step) : undefined;
+    };
+    scrollAnimationRef.current = requestAnimationFrame(step);
+  };
+
   useImperativeHandle(ref, () => ({
     scrollToIndex: (index, behavior = "smooth") => {
       const element = scrollRef.current;
       if (!element) return;
       const length = viewportLength();
       const offset = scrollOffsetFor(layout, index, length / 2, length);
-      element.scrollTo({ [horizontal ? "left" : "top"]: offset, behavior });
+      if (behavior === "smooth") animateScrollTo(offset); else setScroll(element, offset);
     },
     middleIndex: () => middleOf(previousRef.current ?? { layout, extent, scroll: 0 }),
     scrollToFraction: (fraction) => {

@@ -149,16 +149,6 @@ if (!window.scrollTo) {
   window.scrollTo = () => {};
 }
 
-// Nor an element's scrollTo() (the thumbnail panels scroll to a tile with it): set its scroll position, as the
-// browser's would, without the smooth scrolling
-if (!Element.prototype.scrollTo) {
-  Element.prototype.scrollTo = function (this: Element, options?: ScrollToOptions | number, y?: number) {
-    const { left, top } = typeof options === "number" ? { left: options, top: y } : options ?? {};
-    if (left !== undefined) this.scrollLeft = left;
-    if (top !== undefined) this.scrollTop = top;
-  } as Element["scrollTo"];
-}
-
 // jsdom implements no part of the Pointer Capture API. Radix's slider calls
 // these unconditionally from its own pointer handlers, so without them a
 // pointerdown/pointerup on a thumb throws inside an event listener — surfacing

@@ -38,7 +38,7 @@ Feature-specific documentation lives under `docs/`. Read the one that covers wha
 | [Unit & integration tests](docs/testing-unit-integration.md) | Writing tv-ui's unit or integration tests, or touching their set-up (`test/setup.ts`, `vitest.config.ts`, the integration harness, jsdom polyfills) |
 | [E2E tests](docs/testing-e2e.md)        | Writing tv-ui's Playwright E2E tests or changing how they're run                                       |
 | [mock-stash tests](docs/testing-mock-stash.md) | Changing mock-stash, its fixtures, or its tests, including the conformance tests against a real Stash, or the tests of the built plugin in a real Stash |
-| [Thumbnail panels](docs/thumbnail-panels.md) | Touching the feed overview (`src/components/FeedOverview/`: the handle on the screen's edge, its strip and grid), the timeline frames, the shared `ThumbnailPanel`, or the page's (hidden) scroll bar |
+| [Thumbnail panels](docs/thumbnail-panels.md) | Touching the feed overview (`src/components/FeedOverview/`: the handle on the screen's edge, its columns and grid), the timeline frames, the shared `ThumbnailPanel` and `ThumbnailPanelHeader`, or the page's (hidden) scroll bar |
 | [Scene info panel](docs/scene-info-panel.md) | Touching the scene info panel (`src/components/slide/SceneInfo/`), its fields, or how users customise it |
 | [Line layout editor](docs/line-layout-editor.md) | Touching `src/components/LineLayoutEditor/` (dragging items onto lines, ghosts, insertion lines, right-aligning) or using it for something new |
 | [Entity popovers](docs/entity-popovers.md) | Touching `src/components/entity-popovers/` (a tag's, performer's or studio's popover in the info panel, and its card and buttons) or adding a popover for another kind of entity |
@@ -195,7 +195,7 @@ App.tsx (main entry point)
 ├── ErrorBoundary
 ├── FeedbackOverlay (transient notifications/feedback)
 └── FeedPage (main feed view)
-    ├── FeedOverview (the handle on the edge, and its strip and grid in a ThumbnailPanel)
+    ├── FeedOverview (the handle on the edge, and its columns and grid in a ThumbnailPanel, with a ThumbnailPanelHeader)
     └── VideoScroller (virtualizer for scrolling list)
         ├── ScenePlayer / MarkerPlayer (video playback)
         ├── OverflowIndicators
@@ -253,7 +253,7 @@ Settings & UI Overlays:
 - **Channels**: a user-curated, reorderable list of what the feed shows (every scene/marker or a saved Stash filter), each source with its own randomise option, plus a temporary channel that is never saved ([channels](docs/channels.md))
 - **Search** — the `search` button or `/` opens a palette suggesting a search for what's typed and the channels, performers, tags and studios it matches; picking one shows it in the temporary channel ([search](docs/search.md))
 - **Feed of scenes/markers**, loading the pages around wherever it is, so it can jump anywhere in a channel ([media loading](docs/media-loading.md))
-- **Feed overview** — a handle on the screen's edge shows where the feed is, in place of the browser's scroll bar (which is hidden). Dragging it jumps through the channel; pulling it into the screen pulls out a strip of thumbnails, then a grid ([thumbnail panels](docs/thumbnail-panels.md))
+- **Feed overview** — a handle on the screen's edge shows where the feed is, in place of the browser's scroll bar (which is hidden). Dragging it jumps through the channel; pulling it into the screen pulls out columns of thumbnails, then a grid ([thumbnail panels](docs/thumbnail-panels.md))
 - **Timeline frames** — dragging up while scrubbing the progress bar raises a strip of frames from the video (its sprite), then a grid; closing without picking one goes back to where the video was ([thumbnail panels](docs/thumbnail-panels.md) § "Timeline frames")
 - **Video player** built on Stash's ScenePlayer/Video.js — requires many workarounds; see [video player](docs/video-player.md) before touching playback
 - **Zoom** — five levels from the video's actual size to covering the player, chosen from the `zoom` button's panel; each video uses the nearest level it offers to the one saved ([video player](docs/video-player.md) § "Zoom")

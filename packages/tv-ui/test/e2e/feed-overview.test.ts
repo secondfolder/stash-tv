@@ -236,6 +236,14 @@ test.describe('Feed overview', () => {
     await expect(panel(page).getByRole('button', { name: 'Close' })).toBeVisible();
     const slider = page.getByRole('slider', { name: 'Thumbnail size' });
     await expect(slider).toBeVisible();
+    // The channel's on the left, the size and × on the right, wrapping as it needs to, inside the column
+    const header = await box(panel(page).locator('.ThumbnailPanelHeader'));
+    const title = await box(panel(page).locator('.panel-title'));
+    const controls = await box(panel(page).locator('.panel-controls'));
+    expect(title.x - header.x).toBeLessThan(20);
+    expect(header.x + header.width - (controls.x + controls.width)).toBeLessThan(20);
+    expect((await box(panel(page).locator('.thumbnail-size'))).width).toBeLessThanOrEqual(160);
+    expect(controls.x + controls.width).toBeLessThanOrEqual(header.x + header.width);
     const before = (await box(currentTile(page))).width;
 
     // Dragging its knob changes the size, and doesn't pull the panel
@@ -250,6 +258,26 @@ test.describe('Feed overview', () => {
     expect(await columnCount(page)).toBe(1);
     const grown = (await box(currentTile(page))).width - before;
     expect(Math.round(await settledWidth(page) - panelWidth)).toBe(Math.round(grown));
+  });
+
+  test('a marker on the scroll bar shows where what\'s playing is once it\'s scrolled out of view, and scrolls back to it', async ({ page }) => {
+    await pullTo(page, 140);
+    await expect(currentTile(page)).toBeVisible();
+    const marker = page.getByTestId('FeedOverview--playing-marker');
+    await expect(marker).toHaveCount(0);
+
+    // Scrolled to the end, what's playing (the first) is out of view: the marker's where the thumb's middle is with
+    // it in view, at the top
+    await panel(page).locator('.thumbnail-panel-scroll').evaluate(element => { element.scrollTop = element.scrollHeight });
+    await expect(marker).toBeVisible();
+    const track = await box(page.locator('.feed-track'));
+    const thumb = await box(handle(page).locator('.handle-bar'));
+    const markerBox = await box(marker);
+    expect(Math.abs(markerBox.y + markerBox.height / 2 - (track.y + thumb.height / 2))).toBeLessThan(2);
+
+    await marker.click();
+    await expect(currentTile(page)).toBeInViewport();
+    await expect(marker).toHaveCount(0);
   });
 
   test('open, the handle is the panel\'s scroll thumb, as long as the part in view, and gone when it all fits', async ({ page }) => {

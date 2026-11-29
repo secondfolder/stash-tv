@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import cx from "classnames";
-import { CloseButton } from "react-bootstrap";
 import { ChevronLeft, ChevronRight } from "react-bootstrap-icons";
 import { useMediaItems, useCurrentFeedPosition, useFeedSourceKey, jumpToPosition, type MediaItemRef, type FeedEntry } from "../../hooks/useMediaItems";
 import { isLoadedItem } from "../../helpers/feed-positions";
@@ -23,11 +22,12 @@ import {
   gridLayout,
   rubberBandBetween,
   rubberBandToWhole,
+  scrollOffsetFor,
   spreadAcross,
 } from "../../helpers/thumbnail-panel";
 import { getChannelName } from "../channels/channel-config";
 import ThumbnailPanel, { ThumbnailPanelHandle, ThumbnailPanelScroll } from "../ThumbnailPanel";
-import Slider from "../controls/slider";
+import ThumbnailPanelHeader from "../ThumbnailPanelHeader";
 import { mediaItemThumbnail, shownIndexOf, shownPositions } from "./feed-overview-items";
 import { useActionButtonsBeside } from "./useActionButtonsBeside";
 import "./FeedOverview.scss";
@@ -42,7 +42,7 @@ const SETTLE_DURATION = 220
 const PULL_FOLLOW = 0.45
 /** Thumbnails are about as tall as a widescreen video */
 const THUMBNAIL_ASPECT = 9 / 16
-/** Room at the top of the panel for its header */
+/** Room at the top of the panel for its header, until it's measured (it's taller when it wraps) */
 const HEADER_HEIGHT = 64
 /** The handle takes presses this far above and below its bar */
 const HANDLE_HIT_MARGIN = 8
@@ -207,9 +207,10 @@ const FeedOverview: React.FC = () => {
   // Spread across the panel as it is: while it's pulled about, or settling, the columns stay the same size, centred
   // and evenly spaced
   const panelAcross = Math.max(0, extent - edgeInset - (isFull ? farInset : 0));
+  const [headerHeight, setHeaderHeight] = useState(HEADER_HEIGHT);
   const layout = useMemo(
-    () => spreadAcross(gridLayout(shown.length, layoutAcross, layoutColumns, THUMBNAIL_ASPECT, HEADER_HEIGHT), panelAcross),
-    [shown.length, layoutAcross, layoutColumns, panelAcross]
+    () => spreadAcross(gridLayout(shown.length, layoutAcross, layoutColumns, THUMBNAIL_ASPECT, headerHeight), panelAcross),
+    [shown.length, layoutAcross, layoutColumns, panelAcross, headerHeight]
   );
 
   const panelRef = useRef<ThumbnailPanelHandle>(null);
@@ -410,7 +411,11 @@ const FeedOverview: React.FC = () => {
   const handleShownIndex = jumpTarget ?? (open ? middleIndex : currentShownIndex);
   const jumpTargetEntry = jumpTargetPosition === undefined ? undefined : positions[jumpTargetPosition];
   const currentInView = !visibleRange || (currentShownIndex >= visibleRange[0] && currentShownIndex <= visibleRange[1]);
-  const currentAbove = visibleRange && currentShownIndex < visibleRange[0];
+  // Where what's playing is on the scroll bar: where the thumb would be with it in the middle of the panel
+  const playingMarkerTop = open && scrollable && !currentInView
+    ? (scrollOffsetFor(layout, currentShownIndex, panelScroll.viewport / 2, panelScroll.viewport) / (panelScroll.content - panelScroll.viewport))
+      * (track.height - handleHeight) + handleHeight / 2
+    : undefined;
   const channelName = activeChannel
     ? (({ prefix, name }) => prefix + name)(getChannelName(activeChannel, availableSavedFilters, availableSavedFiltersLoading))
     : undefined;
@@ -449,26 +454,17 @@ const FeedOverview: React.FC = () => {
           className={cx("feed-overview-panel", { full: isFull })}
           onPinch={(factor) => setTvConfig("feedOverviewThumbnailSize", size => clamp(sizeRange[0], size * factor, sizeRange[1]))}
           header={
-            <div className="feed-overview-header">
-              <div className="feed-overview-header-title">
-                <span className="channel-name">{channelName}</span>
-                <span className="position">{(currentShownIndex + 1).toLocaleString()} / {shown.length.toLocaleString()}</span>
-                <CloseButton aria-label="Close" onClick={() => setPanelColumns(0)} />
-              </div>
-              {/* Its own: dragging the slider's knob mustn't pull the panel */}
-              <div className="thumbnail-size" onPointerDown={(event) => event.stopPropagation()}>
-                <span className="size-icon small" aria-hidden />
-                <Slider
-                  min={sizeRange[0]}
-                  max={sizeRange[1]}
-                  step={0.01}
-                  value={[feedOverviewThumbnailSize]}
-                  onValueChange={([value]) => setTvConfig("feedOverviewThumbnailSize", value)}
-                  thumbLabel="Thumbnail size"
-                />
-                <span className="size-icon large" aria-hidden />
-              </div>
-            </div>
+            <ThumbnailPanelHeader
+              title={channelName}
+              info={`${(currentShownIndex + 1).toLocaleString()} / ${shown.length.toLocaleString()}`}
+              size={feedOverviewThumbnailSize}
+              sizeRange={sizeRange}
+              onSizeChange={(value) => setTvConfig("feedOverviewThumbnailSize", value)}
+              sizeLabel="Thumbnail size"
+              onClose={() => setPanelColumns(0)}
+              closeLabel="Close"
+              onHeightChange={setHeaderHeight}
+            />
           }
           {...dragHandlers(false, false)}
         />
@@ -486,16 +482,26 @@ const FeedOverview: React.FC = () => {
           {chevron}
         </button>
       )}
-      {open && !currentInView && (
-        <button
-          type="button"
-          className={cx("btn btn-primary btn-sm playing-chip", currentAbove ? "above" : "below")}
-          onClick={() => panelRef.current?.scrollToIndex(currentShownIndex)}
-        >
-          {currentAbove ? "▲" : "▼"} Playing #{(currentShownIndex + 1).toLocaleString()}
-        </button>
-      )}
-      <div className="feed-track" ref={trackRef}>
+      <div
+        className="feed-track"
+        ref={trackRef}
+        // While the panel's open the handle's its scroll thumb, below its header
+        style={open ? { top: `calc(var(--safe-inset-top) + ${headerHeight}px)` } : undefined}
+      >
+        {playingMarkerTop !== undefined && (
+          // What's playing, when it's scrolled out of view: tapped, it scrolls back to it
+          <button
+            type="button"
+            className="playing-marker"
+            aria-label={`Playing #${(currentShownIndex + 1).toLocaleString()}: scroll to it`}
+            title="Scroll to what's playing"
+            data-testid="FeedOverview--playing-marker"
+            style={{ top: playingMarkerTop }}
+            onClick={() => panelRef.current?.scrollToIndex(currentShownIndex)}
+          >
+            <span className="playing-marker-dot" aria-hidden />
+          </button>
+        )}
         <div
           className={cx("feed-handle", { "not-scrollable": open && !scrollable })}
           role="slider"

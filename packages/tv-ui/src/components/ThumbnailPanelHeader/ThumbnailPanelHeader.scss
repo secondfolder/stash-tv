@@ -1,0 +1,73 @@
+// @see docs/thumbnail-panels.md § "The panel"
+.ThumbnailPanelHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35em 0.75em;
+  padding: 0.5em 0.75em 0.75em;
+  font-size: 0.9em;
+
+  // On the left, and on a line of its own if it's too long to share one, cut short if it's longer than that
+  .panel-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  // On the right, however the line wraps
+  .panel-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.35em 0.75em;
+    margin-left: auto;
+    max-width: 100%;
+  }
+
+  .panel-info {
+    color: rgba(255, 255, 255, 0.65);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .close {
+    color: white;
+    text-shadow: none;
+    opacity: 0.8;
+  }
+
+  .thumbnail-size {
+    display: flex;
+    flex: 0 1 160px;
+    align-items: center;
+    gap: 0.5em;
+    max-width: 160px;
+    min-width: 100px;
+    cursor: default;
+
+    .Slider {
+      flex: 1;
+    }
+
+    .size-icon {
+      flex: none;
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      border-radius: 2px;
+
+      &.small {
+        width: 9px;
+        height: 6px;
+      }
+
+      &.large {
+        width: 15px;
+        height: 10px;
+      }
+    }
+  }
+}
