@@ -193,7 +193,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   // Rows of frames scrolling sideways, between the header and the scroll bar: one (a strip), then more, each the size
   // set, then the grid filling the slide's height above the control bar, as many as fit there
   const rowsExtent = (rows: number) => rowsAcross(rows, tileHeight, headerHeight, SCROLL_BAR_ROOM);
-  const fullExtent = Math.max(rowsExtent(1), playerSize.controlBarTop - 8 - insets.top);
+  const fullExtent = Math.max(rowsExtent(1), playerSize.controlBarTop - insets.top);
   const gridRows = columnsFor(fullExtent - headerHeight - SCROLL_BAR_ROOM, tileHeight);
   // Where it can settle: closed, each number of rows that fits short of the full height (and that there are frames
   // for: always one), and the grid

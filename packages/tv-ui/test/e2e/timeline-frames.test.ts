@@ -182,6 +182,8 @@ test.describe('Timeline frames', () => {
     // Filling the screen, it's inside the panel, hanging from its top, and only closes it
     await expect(expand).toHaveCount(0);
     expect(Math.round((await box(tab)).y)).toBe(Math.round((await box(panel(page))).y));
+    // Right up to the slide's top (no safe area here), no video showing above it
+    expect(Math.round((await box(panel(page))).y)).toBe(Math.round((await box(currentSlide(page))).y));
 
     await collapse.click();
     await expect(panel(page)).toHaveCount(0);
