@@ -113,7 +113,7 @@ Tests: `test/unit/components/hideStaleFramesPlugin.test.ts`, and `test/e2e/marke
 
 When a slide stops being current, `MediaSlide` calls `player.cancelLoading()` (`ScenePlayer/video.js/pause-loading-plugin.ts`) so the rendered slides around it stop downloading. It pauses the video, shows its current frame as the poster, then clears the video's `src`. Playing or seeking it through Video.js loads it again (the plugin's middleware calls `enableLoading()`). The frame stays as the poster until the video is playing and shown again (`videoshown`, see [Hiding the frames shown while loading](#hiding-the-frames-shown-while-loading)), so neither Firefox's first frame nor the black background shows in between.
 
-- ⚠️ **The source is unloaded a moment after `cancelLoading()`**, once the frame is showing as the poster. Enabling loading in the meantime calls the unload off. It used not to, so going back to a slide straight after leaving it unloaded the video while it was current, stopping it.
+- ⚠️ **The source is unloaded a moment after `cancelLoading()`**, once the frame is showing as the poster. Enabling loading in the meantime calls the unload off, and hides the frame poster straight away, as the video still shows the same place. It used not to do either: going back to a slide straight after leaving it unloaded the video while it was current, stopping it, and later the poster (still fading in, and a few frames behind) showed over the playing video for a moment.
 - ⚠️ Calling the `<video>` element's own `play()` bypasses the middleware, so it doesn't load an unloaded video ("The element has no supported sources").
 
 ---

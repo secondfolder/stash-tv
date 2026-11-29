@@ -67,6 +67,8 @@ class PauseLoadingPlugin extends videojs.getPlugin("plugin") {
       const posterElement = player.getChild("posterImage")?.el()
 
       const frame = await getVideoFrameBlob(videoElm)
+      // Loading was enabled again while we waited, so the video still shows where it is
+      if (!_loadingCanceled) return
       if (frame) {
         const frameUrl = URL.createObjectURL(frame)
         if (posterElement && posterElement instanceof HTMLElement) {
@@ -74,13 +76,6 @@ class PauseLoadingPlugin extends videojs.getPlugin("plugin") {
           posterElement.style.display = "block"
         }
         player.poster(frameUrl)
-        // Wait a little bit to ensure poster has been rendered
-        await new Promise(resolve => setTimeout(resolve, 200))
-        const fadeToPosterTime = 0.5 // in seconds
-        if (posterElement && posterElement instanceof HTMLElement) {
-          posterElement.style.opacity = "1"
-          posterElement.style.transition = `opacity ${fadeToPosterTime}s`
-        }
         hideFramePoster = () => {
           hideFramePoster = null
           if (posterElement && posterElement instanceof HTMLElement) {
@@ -95,6 +90,15 @@ class PauseLoadingPlugin extends videojs.getPlugin("plugin") {
               }
             }, 500)
           }
+        }
+        // Wait a little bit to ensure poster has been rendered
+        await new Promise(resolve => setTimeout(resolve, 200))
+        // Loading was enabled again while we waited, which hid the poster
+        if (!hideFramePoster) return
+        const fadeToPosterTime = 0.5 // in seconds
+        if (posterElement && posterElement instanceof HTMLElement) {
+          posterElement.style.opacity = "1"
+          posterElement.style.transition = `opacity ${fadeToPosterTime}s`
         }
         // Once it's playing again, and showing where it left off rather than a frame from while it reloaded (see the
         // hideStaleFrames plugin), so the player's black background doesn't show between the two
@@ -131,10 +135,7 @@ class PauseLoadingPlugin extends videojs.getPlugin("plugin") {
         }
         if (player.isDisposed()) return
         // Loading was enabled again while we waited (e.g. its slide was made current again straight away)
-        if (!_loadingCanceled) {
-          if (!player.paused()) hideFramePoster?.()
-          return
-        }
+        if (!_loadingCanceled) return
         const currentTime = videoElm.currentTime
         videoElm.src = ""; // clear sources to cancel requests
         videoElm.load()
@@ -156,8 +157,13 @@ class PauseLoadingPlugin extends videojs.getPlugin("plugin") {
     player.enableLoading = function() {
       if (!_loadingCanceled) return
       _loadingCanceled = false
-      // Its source hasn't been unloaded yet, and now won't be
-      if (!sourceUnloaded) return
+      // Its source hasn't been unloaded yet, and now won't be. The video still shows where it is, so its frame (maybe
+      // still fading in as the poster) is hidden straight away rather than once it plays, which showed an older frame
+      // over the playing video for a moment
+      if (!sourceUnloaded) {
+        hideFramePoster?.()
+        return
+      }
       sourceUnloaded = false
       if (!unloadedSource) {
         throw Error("unloadedSource not set")
