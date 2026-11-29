@@ -346,6 +346,8 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
     const action = trigger.match(["next", "previous"]);
     logger.debug(`VideoScroller shortcut; source=${trigger.source} action=${action}`);
     if (!action) return;
+    // The feed overview's thumbnails take them while they're showing (see FeedOverview)
+    if (useGlobalState.getState().thumbnailPanel?.kind === "feed") return;
     changeItemHandlerRef.current(prevIndex => prevIndex + (action === "next" ? 1 : -1), { behavior: "instant" });
     trigger.preventDefault();
   }, { capture: true }), []);

@@ -8,6 +8,8 @@ import { useLiveMediaItem } from "../../hooks/useLiveMediaItem";
 import { useUiVisible } from "../../hooks/useUiVisible";
 import { useWindowSize } from "../../hooks/useWindowSize";
 import { useResizeObserver } from "../../hooks/useResizeObserver";
+import { useLatest } from "react-use";
+import { onShortcut } from "../../helpers/shortcut-actions/input";
 import { useMediaItemFilters } from "../../hooks/useMediaItemFilters";
 import { useTvConfig } from "../../store/tvConfig";
 import { useGlobalState } from "../../store/globalState";
@@ -236,6 +238,36 @@ const FeedOverview: React.FC = () => {
     onPointerCancel: (event: React.PointerEvent<HTMLElement>) => endDrag(event, true),
   });
 
+  // The keyboard (or a gamepad): the feed-overview action shows the strip, then the grid, then closes it. While it's
+  // open, the next/previous actions move the selection a row, the seek actions a thumbnail, and play-pause plays it.
+  // The handlers usually taking those stand aside while it's open (VideoScroller, useShortcutSeeking).
+  // @see docs/thumbnail-panels.md § "Keyboard and gamepad"
+  const [selected, setSelected] = useState<number>();
+  useEffect(() => { if (!open) setSelected(undefined) }, [open]);
+  const latest = useLatest({ level, layout, shown, selected, currentShownIndex, visibleRange, playTile });
+  useEffect(() => onShortcut("press", (trigger) => {
+    const { level, layout, shown, selected, currentShownIndex, visibleRange, playTile } = latest.current;
+    if (trigger.match(["feed-overview"])) {
+      if (!trigger.repeat) setLevel(level === "closed" ? "strip" : level === "strip" ? "grid" : "closed");
+      trigger.handled();
+      return;
+    }
+    if (level === "closed") return;
+    const action = trigger.match(["next", "previous", "seek-backwards", "seek-forwards", "play-pause"]);
+    if (!action) return;
+    trigger.handled();
+    const from = selected ?? currentShownIndex;
+    if (action === "play-pause") {
+      lastDragEndRef.current = 0;
+      playTile(from);
+      return;
+    }
+    const step = { "next": layout.columns, "previous": -layout.columns, "seek-forwards": 1, "seek-backwards": -1 }[action];
+    const to = clamp(0, from + step, shown.length - 1);
+    setSelected(to);
+    if (!visibleRange || to < visibleRange[0] || to > visibleRange[1]) panelRef.current?.scrollToIndex(to);
+  }, { capture: true }), []);
+
   const renderTile = useCallback((shownIndex: number, style: React.CSSProperties) => {
     const position = shown[shownIndex];
     return (
@@ -244,11 +276,12 @@ const FeedOverview: React.FC = () => {
         shownIndex={shownIndex}
         entry={positions[position]}
         current={position === currentPosition}
+        selected={shownIndex === selected}
         style={style}
         onPlay={playTile}
       />
     );
-  }, [shown, positions, currentPosition]);
+  }, [shown, positions, currentPosition, selected]);
 
   if (shown.length === 0) return null;
 
@@ -380,10 +413,12 @@ const FeedOverviewTile: React.FC<{
   shownIndex: number;
   entry: FeedEntry | undefined;
   current: boolean;
+  /** Picked with the keyboard or a gamepad */
+  selected: boolean;
   style: React.CSSProperties;
   onPlay: (shownIndex: number) => void;
-}> = React.memo(({ shownIndex, entry, current, style, onPlay }) => {
-  const className = cx("feed-overview-tile", { current, loading: !isLoadedItem(entry) });
+}> = React.memo(({ shownIndex, entry, current, selected, style, onPlay }) => {
+  const className = cx("feed-overview-tile", { current, selected, loading: !isLoadedItem(entry) });
   const common = {
     "data-tile-index": shownIndex,
     "data-testid": "FeedOverview--tile",

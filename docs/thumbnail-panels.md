@@ -61,7 +61,15 @@ Which panel is open, and at which level, is `globalState.thumbnailPanel`: `{ kin
 
 - **Its pointer:** the handle and the edge strip take the pointer (`setPointerCapture`) as soon as they're pressed: they're small, and a quick drag leaves them before it's clear which way it's going. The panel takes it only once a drag across it starts, so a tap on a thumbnail is still the thumbnail's. ⚠️ The click that comes with letting go of a drag lands on whatever's under the pointer, often a thumbnail, so a click within 0.1s of a drag ending is ignored.
 
-Tests: `test/unit/helpers/thumbnail-panel.test.ts` (layout), `test/integration/feed-overview.test.tsx` (the grid's thumbnails, playing one, closing on a channel change), and `test/e2e/feed-overview.test.ts` for the gestures, with real layout. `E2E_SCREENSHOT_DIR=<dir> yarn test:e2e test/e2e/feed-overview.test.ts` also saves screenshots of each level, to check how it looks.
+### Keyboard and gamepad
+
+The `feed-overview` shortcut action (`v` by default, and mappable to a gamepad control like any other) shows the strip, then the grid, then closes it. While it's open:
+
+- `next`/`previous` (↓/↑) move the selection a row (one thumbnail in the strip), and `seek-forwards`/`seek-backwards` (→/←) one thumbnail. The selection starts at what's playing, is outlined white, and is scrolled into view.
+- `play-pause` (Space) plays the selection and closes the panel.
+- The handlers that usually take those actions stand aside (see [keyboard shortcuts](keyboard-shortcuts.md) § "Where shortcuts live"), so the feed doesn't move and the video doesn't seek or pause underneath.
+
+Tests: `test/unit/helpers/thumbnail-panel.test.ts` (layout), `test/integration/feed-overview.test.tsx` (the grid's thumbnails, playing one, closing on a channel change, the shortcut), and `test/e2e/feed-overview.test.ts` for the gestures, with real layout. `E2E_SCREENSHOT_DIR=<dir> yarn test:e2e test/e2e/feed-overview.test.ts` also saves screenshots of each level, to check how it looks.
 
 ## Timeline frames
 

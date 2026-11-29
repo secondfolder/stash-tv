@@ -119,8 +119,11 @@ test.describe('Feed overview', () => {
     const tab = page.getByTestId('FeedOverview--tab');
     await expect(tab).toBeVisible();
     // On the strip's inner edge, in the middle
+    await expect.poll(async () => {
+      const [tabBox, panelBox] = [await box(tab), await box(panel(page))];
+      return Math.round(tabBox.x + tabBox.width - panelBox.x);
+    }).toBe(0);
     const tabBox = await box(tab);
-    await expect.poll(async () => Math.round((await box(tab)).x + tabBox.width)).toBe(Math.round((await box(panel(page))).x));
     expect(Math.abs(tabBox.y + tabBox.height / 2 - viewport.height / 2)).toBeLessThan(2);
 
     await tab.click();

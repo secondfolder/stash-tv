@@ -95,6 +95,17 @@ const HELP_ENTRIES: HelpEntry[] = [
   single("Display", "toggle-fullscreen", "Toggle fullscreen"),
   single("Display", "toggle-landscape", "Toggle forced landscape orientation"),
   single("Display", "toggle-pip", "Toggle picture-in-picture"),
+  {
+    group: "Display",
+    actions: ["feed-overview", "next", "previous", "seek-backwards", "seek-forwards", "play-pause"],
+    rows: ({ keys }) => [
+      [keys("feed-overview"), "Show a strip of the feed's thumbnails, again for a grid of them, and again to close it"],
+      [
+        `${keys("previous")} ${keys("next")} ${keys("seek-backwards")} ${keys("seek-forwards")} with the thumbnails showing`,
+        `Move between the thumbnails, then ${keys("play-pause")} to play the one picked`,
+      ],
+    ],
+  },
   single("Display", "toggle-subtitles", "Toggle subtitles"),
 ];
 

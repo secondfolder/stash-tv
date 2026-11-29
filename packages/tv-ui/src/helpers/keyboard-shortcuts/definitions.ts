@@ -39,6 +39,8 @@ export const KEYBOARD_DEFAULTS = {
   "toggle-landscape": ["o"],
   "toggle-pip": ["p"],
   "toggle-subtitles": ["s"],
+  // For "view"
+  "feed-overview": ["v"],
 } as const satisfies Record<ShortcutActionId, KeyboardDefaults>;
 
 /** Each action's key sequences */

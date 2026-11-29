@@ -153,9 +153,10 @@
       animation: feed-overview-shimmer 1.2s linear infinite;
     }
 
-    &:focus-visible {
-      outline: 2px solid white;
+    &:focus-visible, &.selected {
+      outline: 3px solid white;
       outline-offset: 1px;
+      z-index: 1;
     }
 
     // A long press plays the preview, so it mustn't select or call up the browser's menu

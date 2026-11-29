@@ -4,6 +4,10 @@ import { useLatest } from "react-use";
 import { holdDelay, analogSeekSpeed, toDiscreteSeekSpeed } from "../helpers/seek-speed";
 import { type Seeking } from "./useSeeking";
 import { onAnalogSeek, onShortcut } from "../helpers/shortcut-actions/input";
+import { useGlobalState } from "../store/globalState";
+
+/** The feed overview's thumbnails take the seek and play keys while they're showing, to move between them */
+const feedOverviewOpen = () => useGlobalState.getState().thumbnailPanel?.kind === "feed";
 
 /** How long a seek key has to be held before it seeks rather than skips */
 const keyHoldDelay = 300;
@@ -38,6 +42,7 @@ export function useShortcutSeeking(options: {
     let speed: number | null = null;
 
     const stopPress = onShortcut("press", (trigger) => {
+      if (feedOverviewOpen()) return;
       const { seeking, playerRef } = latest.current;
       const seekAction = trigger.match(["seek-backwards", "seek-forwards"]);
       const speedAction = speed !== null ? trigger.match(["seek-faster", "seek-slower"]) : null;
@@ -107,6 +112,7 @@ export function useShortcutSeeking(options: {
         analogValue = 0;
         return;
       }
+      if (feedOverviewOpen() && !analogSeeking && !analogTimer) return;
       analogValue = value;
       if (analogSeeking) {
         seekAtAnalog();

@@ -88,7 +88,7 @@ The page's scroll bar is hidden (`scrollbar-width: none` and `::-webkit-scrollba
 - **Tiles** read live data with `useLiveMediaItem` (a scene's `paths.screenshot`, a marker's `screenshot`). They show a placeholder until loaded, have the title as their `title` and a hover label, and outline the playing item. The panel requests the visible range, debounced by 150ms so flinging through the grid doesn't fetch every page passed.
 - **Holding a tile** (400ms) plays its preview clip (scene `paths.preview`, marker `preview`) muted in the tile, enlarged, until released. A release after a hold doesn't count as a tap.
 - **The grid pauses the current video.** `MediaSlide` reacts to `globalState.thumbnailPanel`, as it does to the guide overlay, and remembers whether the video was playing. Closing resumes it if the same item is still current.
-- **Keyboard and gamepad:** a `feed-overview` shortcut action (Display group) cycles closed → strip → grid → closed. While it's open, `next`/`previous` move the selection by a row, `seek-backwards`/`seek-forwards` by a column, and `play-pause` plays the selection. The help gets a row.
+- **Keyboard and gamepad:** a `feed-overview` shortcut action (Display group, `v` by default) cycles closed → strip → grid → closed. While it's open, `next`/`previous` move the selection by a row, `seek-backwards`/`seek-forwards` by a column, and `play-pause` plays the selection. The help gets a row.
   - `onShortcut`'s `preventDefault()` doesn't stop other listeners, and does nothing for gamepads. So the existing handlers for those actions (`VideoScroller`'s next and previous, `useShortcutSeeking`'s seeking and play-pause, and analog seeking) return early while a panel is open.
 - **Mirrored** on the left with `leftHandedUi`.
 
