@@ -1,17 +1,31 @@
 import React, { ReactNode, useEffect, useState } from "react";
 import { Spinner } from "react-bootstrap";
 import cx from "classnames";
-import { Building, GeoAltFill, HeartFill, Search, TagFill, XLg } from "react-bootstrap-icons";
+import { Building, Funnel, GeoAltFill, HeartFill, Search, TagFill, XLg } from "react-bootstrap-icons";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import TextUtils from "stash-ui/dist/src/utils/text";
 import TvChannelOutlineIcon from "../../assets/tv-channel-outline.svg?react";
 import { CommandPalette, type CommandPaletteItem } from "../CommandPalette";
 import { useGlobalState } from "../../store/globalState";
 import { useTvConfig } from "../../store/tvConfig";
-import { setActiveChannel, showTemporaryFilter, useMediaItemFilters } from "../../hooks/useMediaItemFilters";
+import {
+  setActiveChannel,
+  showTemporaryFilter,
+  showTemporarySource,
+  useMediaItemFilters,
+} from "../../hooks/useMediaItemFilters";
 import { onShortcut } from "../../helpers/shortcut-actions/input";
 import { useFeedback } from "../FeedbackOverlay";
-import { getChannelName, TEMPORARY_CHANNEL_ID, type ChannelConfig, type TemporaryFilter } from "../channels/channel-config";
+import {
+  channelForTarget,
+  getChannelName,
+  getFiltersNotChannels,
+  getSourceTargetKey,
+  isTemporaryChannel,
+  TEMPORARY_CHANNEL_ID,
+  type ChannelConfig,
+  type TemporaryFilter,
+} from "../channels/channel-config";
 import { makeEntityFilter, makeSearchFilter } from "../channels/temporary-filter";
 import { useSearchResults } from "./useSearchResults";
 import type { SearchPerformer, SearchStudio, SearchTag } from "./search-queries";
@@ -19,8 +33,8 @@ import "./SearchPalette.scss";
 
 /**
  * The search palette: typing into it suggests a search for the text itself (for scenes or markers), and the channels,
- * performers, tags and studios it matches. Picking one shows it in the feed, in the temporary channel (always replacing
- * whatever it showed), except a channel, which the feed switches to. Enter picks the first, searching scenes for the
+ * filters that aren't channels yet, performers, tags and studios it matches. Picking one shows it in the feed, in the
+ * temporary channel (always replacing whatever it showed), except a channel, which the feed switches to. Enter picks the first, searching scenes for the
  * text. Opened by the search action button, or the `search` shortcut (`/`).
  *
  * @see docs/search.md
@@ -60,7 +74,7 @@ export function SearchPalette() {
     status={
       results.errors.length ? <span className="text-danger">Couldn't search: {results.errors[0].message}</span>
       : results.loading ? <span className="search-palette-loading text-muted"><Spinner animation="border" size="sm" /> Searching…</span>
-      : nothingFound ? <span className="text-muted">No channels, performers, tags or studios match.</span>
+      : nothingFound ? <span className="text-muted">No channels, filters, performers, tags or studios match.</span>
       : null
     }
   />;
@@ -144,7 +158,16 @@ function useSearchItems(
     },
   ];
 
+  // What isn't a channel yet. The temporary channel showing one of them is suggested as that, not as a channel, as in the
+  // channel settings.
+  const filtersNotChannels = getFiltersNotChannels(channels, availableSavedFilters);
+  const temporaryChannel = channels.find(isTemporaryChannel);
+  const temporaryTargetKey = temporaryChannel && getSourceTargetKey(temporaryChannel.sources[0]);
+  const isOtherFilter = (channel: ChannelConfig) => isTemporaryChannel(channel)
+    && filtersNotChannels.some(({ target }) => getSourceTargetKey(target) === temporaryTargetKey);
+
   const channelItems = channels
+    .filter((channel) => !isOtherFilter(channel))
     .map((channel) => ({ channel, label: channelLabel(channel) }))
     .filter(({ label }) => label.toLowerCase().includes(text.toLowerCase()))
     .map(({ channel, label }): CommandPaletteItem => {
@@ -158,6 +181,31 @@ function useSearchItems(
         description: channel.id === activeChannel?.id ? "Showing" : undefined,
         onSelect: () => {
           setActiveChannel(channel.id);
+          close();
+          setFeedback(label, { displayDuration: 3000 });
+        },
+      };
+    });
+
+  // Below the channels, as they're what the user chose to keep
+  const otherFilterItems = filtersNotChannels
+    .map(({ target }) => ({ target, label: channelLabel(channelForTarget(target)) }))
+    .filter(({ label }) => label.toLowerCase().includes(text.toLowerCase()))
+    .map(({ target, label }): CommandPaletteItem => {
+      const showing = !!temporaryChannel && temporaryChannel.id === activeChannel?.id
+        && getSourceTargetKey(target) === temporaryTargetKey;
+      return {
+        id: `other-filter-${getSourceTargetKey(target)}`,
+        group: "Other filters",
+        icon: <SuggestionIcon><Funnel /></SuggestionIcon>,
+        label: <SuggestionLabel
+          name={withMatch(label, text)}
+          details={target.type === "stash-saved-filter" ? "Saved filter" : undefined}
+        />,
+        description: showing ? "Showing" : undefined,
+        // In the temporary channel, as clicking it in the channel settings does
+        onSelect: () => {
+          showTemporarySource(target);
           close();
           setFeedback(label, { displayDuration: 3000 });
         },
@@ -205,6 +253,7 @@ function useSearchItems(
   return [
     ...searchItems,
     ...channelItems,
+    ...otherFilterItems,
     ...performerItems,
     ...tags.map((tag) => tagItem(tag, false)),
     ...tags.filter((tag) => tag.scene_marker_count > 0).map((tag) => tagItem(tag, true)),

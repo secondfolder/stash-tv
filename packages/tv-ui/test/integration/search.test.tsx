@@ -1,6 +1,6 @@
 /**
  * The search palette, opened by the search action button or `/`: typing suggests searching for the text, and the
- * channels, performers, tags and studios it matches. Picking one shows it in the temporary channel, always replacing
+ * channels, filters that aren't channels yet, performers, tags and studios it matches. Picking one shows it in the temporary channel, always replacing
  * what that showed, except a channel, which the feed switches to.
  *
  * @see docs/search.md
@@ -142,6 +142,41 @@ describe("Search", () => {
     await app.unmount();
   });
 
+  it("suggests filters that aren't channels below the channels, showing one picked in the temporary channel", async () => {
+    const alphaChannel: ChannelConfig = { id: "alpha", sources: [{ type: "stash-saved-filter", savedFilterId: "2", randomise: false }] };
+    const app = await bootWithTvConfig((config) => {
+      config.set("channels", [alphaChannel]);
+      config.set("lastViewedChannelId", "alpha");
+    }, "Drift Duration");
+    await openSearch(app);
+
+    const listbox = await typeSearch("scenes");
+    await waitFor(() => expect(suggestionsIn(listbox, "Other filters")).toEqual([expect.stringContaining("Scenes: All Scenes")]));
+    expect(suggestionsIn(listbox, "Channels")).toEqual([expect.stringContaining("Scenes: Alpha Scenes")]);
+    // Below the channels
+    const groups = within(listbox).getAllByRole("group");
+    const channelsIndex = groups.indexOf(within(listbox).getByRole("group", { name: "Channels" }));
+    expect(groups.indexOf(within(listbox).getByRole("group", { name: "Other filters" }))).toBeGreaterThan(channelsIndex);
+
+    click(suggestion(listbox, "Other filters", "Scenes: All Scenes"));
+
+    // Fixture filter "1", every scene
+    await feedShows(app, FIRST_SCENE);
+    expect((await tvConfig()).channels).toEqual([
+      alphaChannel,
+      { id: "temporary", sources: [{ type: "stash-saved-filter", savedFilterId: "1", randomise: false }] },
+    ]);
+    expect((await tvConfig()).lastViewedChannelId).toBe("alpha");
+
+    // Suggested as the filter it is, showing, rather than as a temporary channel
+    await openSearch(app);
+    const nextListbox = await typeSearch("scenes");
+    await waitFor(() => expect(suggestion(nextListbox, "Other filters", "Scenes: All Scenes")).toHaveTextContent("Showing"));
+    expect(suggestionsIn(nextListbox, "Channels")).toEqual([expect.stringContaining("Scenes: Alpha Scenes")]);
+
+    await app.unmount();
+  });
+
   it("replaces the temporary channel's filter rather than adding to it", async () => {
     const app = await bootApp(FIRST_SCENE);
     await showTemporaryEntityFilter("performer", { id: "performer-carol", name: "Carol Chase" });
@@ -168,7 +203,7 @@ describe("Search", () => {
       "Scenes matching “zzqx”",
       "Markers matching “zzqx”",
     ]);
-    expect(screen.getByText("No channels, performers, tags or studios match.")).toBeInTheDocument();
+    expect(screen.getByText("No channels, filters, performers, tags or studios match.")).toBeInTheDocument();
 
     await app.unmount();
   });

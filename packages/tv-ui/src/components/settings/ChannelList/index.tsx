@@ -11,10 +11,11 @@ import { ChannelSettingsModal } from "../ChannelSettingsModal";
 import {
   ChannelConfig,
   ChannelSourceTarget,
+  channelForTarget,
   createChannelFromTarget,
   getChannelName,
+  getFiltersNotChannels,
   getSourceTargetKey,
-  getSourceTargetOptions,
   isTemporaryChannel,
   persistedChannels,
 } from "../../channels/channel-config";
@@ -43,13 +44,10 @@ export function ChannelList() {
   const temporaryChannel = channels.find(isTemporaryChannel)
   const temporaryTargetKey = temporaryChannel && getSourceTargetKey(temporaryChannel.sources[0])
 
-  // Everything a channel could show that no saved channel does yet: all scenes, all markers, and Stash's filters
-  const filtersNotChannels = useMemo(() => {
-    const channelTargets = new Set(persistedChannels(channels).map(channel => getSourceTargetKey(channel.sources[0])))
-    return (["scene", "marker"] as const)
-      .flatMap(entityType => getSourceTargetOptions(entityType, availableSavedFilters))
-      .filter(({ target }) => !channelTargets.has(getSourceTargetKey(target)))
-  }, [channels, availableSavedFilters])
+  const filtersNotChannels = useMemo(
+    () => getFiltersNotChannels(channels, availableSavedFilters),
+    [channels, availableSavedFilters],
+  )
 
   // Whether the temporary channel is showing one of those (chosen from them), which is shown as theirs, not as the
   // temporary channel
@@ -165,7 +163,7 @@ export function ChannelList() {
         onClick={() => showTemporarySource(target)}
       >
         {/* Named as the channel it would be */}
-        {renderChannelTitle({ id: getSourceTargetKey(target), sources: [{ ...target, randomise: false }] })}
+        {renderChannelTitle(channelForTarget(target))}
       </Button>}
       controls={<Button
         variant="link"

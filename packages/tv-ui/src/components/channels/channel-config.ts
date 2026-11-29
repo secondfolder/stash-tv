@@ -236,6 +236,23 @@ export function getSourceTargetOptions(
     : savedFilters
 }
 
+/**
+ * Everything a channel could show that no saved channel does yet (all scenes, all markers, and Stash's filters), scenes
+ * then markers, as the channel settings' "Other filters" lists them. The temporary channel doesn't count: it's gone next
+ * time.
+ */
+export function getFiltersNotChannels(channels: ChannelConfig[], availableSavedFilters: AvailableSavedFilter[]) {
+  const channelTargets = new Set(persistedChannels(channels).map(channel => getSourceTargetKey(channel.sources[0])))
+  return (["scene", "marker"] as const)
+    .flatMap(entityType => getSourceTargetOptions(entityType, availableSavedFilters))
+    .filter(({ target }) => !channelTargets.has(getSourceTargetKey(target)))
+}
+
+/** A channel that would show what the source points at, for naming it as one (see `getChannelName`) before it is one */
+export function channelForTarget(target: ChannelSourceTarget): ChannelConfig {
+  return { id: getSourceTargetKey(target), sources: [{ ...target, randomise: false }] }
+}
+
 /** A new channel showing what the source points at */
 export function createChannelFromTarget(target: ChannelSourceTarget): ChannelConfig {
   return {

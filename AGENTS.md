@@ -207,7 +207,7 @@ App.tsx (main entry point)
 Settings & UI Overlays:
 ├── SettingsPanel (a SideDrawer showing one section from SETTINGS_SECTIONS, chosen with SettingsSectionPicker at its top)
 ├── CommandPalette (generic palette: text search with results, or custom input like ShortcutRecorder's keys typed)
-├── SearchPalette (the search: suggests channels, performers, tags and studios, shown in the temporary channel)
+├── SearchPalette (the search: suggests channels, other filters, performers, tags and studios, shown in the temporary channel)
 ├── GuideOverlay (help/tutorial)
 ├── EditTagsContents (tag editing interface)
 ├── SceneInfo (scene metadata panel, user-customisable layout)
@@ -253,7 +253,7 @@ Settings & UI Overlays:
 ## Notable Features
 
 - **Channels**: a user-curated, reorderable list of what the feed shows (every scene/marker or a saved Stash filter), each source with its own randomise option, plus a temporary channel that is never saved ([channels](docs/channels.md))
-- **Search** — the `search` button or `/` opens a palette suggesting a search for what's typed and the channels, performers, tags and studios it matches; picking one shows it in the temporary channel ([search](docs/search.md))
+- **Search** — the `search` button or `/` opens a palette suggesting a search for what's typed and the channels, filters that aren't channels yet, performers, tags and studios it matches; picking one shows it in the temporary channel ([search](docs/search.md))
 - **Feed of scenes/markers**, loading the pages around wherever it is, so it can jump anywhere in a channel ([media loading](docs/media-loading.md))
 - **Feed overview** — a handle on the screen's edge shows where the feed is, in place of the browser's scroll bar (which is hidden). Dragging it jumps through the channel; pulling it into the screen pulls out columns of thumbnails, then a grid ([thumbnail panels](docs/thumbnail-panels.md))
 - **Timeline frames** — dragging up while scrubbing the progress bar raises a strip of frames from the video (its sprite), then rows of them, then a grid, in the same panel as the feed overview's; closing without picking one goes back to where the video was ([thumbnail panels](docs/thumbnail-panels.md) § "Timeline frames")

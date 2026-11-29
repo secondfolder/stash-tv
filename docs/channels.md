@@ -125,6 +125,7 @@ The [search](search.md) palette shows what's picked in the temporary channel, al
 
 - Searching for text: `makeSearchFilter(mode, text)`, a scene or marker filter with just `find_filter.q`, as Stash's own search field sets it, and Stash's default sort. Named after the text in quotes, so the channel is listed as "Scenes: “sunset”". Stash searches a scene's title, details, file paths and markers' titles, and a marker's title, its scene's title and its tags.
 - A performer, tag or studio: `makeEntityFilter()`, as their popovers' "Show scenes with…" makes. A tag's markers: the same, for markers.
+- A filter that isn't a channel yet: the filter itself (`showTemporarySource()`), as clicking it in "Other filters" does.
 - A channel isn't shown in the temporary channel: the feed switches to it.
 
 ## Startup channel
