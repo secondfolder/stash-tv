@@ -154,27 +154,19 @@ export const ToggleAudio: Story = {
   },
 };
 
-export const ToggleLetterboxing: Story = {
+export const ChangeZoom: Story = {
   play: async (context) => {
     const canvas = within(context.canvasElement);
 
     // Run the previous story
     await LoadVideosOnRender.play!(context);
-    const letterboxButton = canvas.getAllByTestId(
-      "MediaSlide--letterboxButton"
-    )[0];
-    const video = canvas.getAllByTestId("MediaSlide--video")[0];
+    const zoomButton = canvas.getAllByRole("button", { name: "Zoom" })[0];
 
-    // Default state should be to fill the screen.
-    await expect(video).not.toHaveClass("cover");
-
-    // Fire a click to change the video to be letterboxed.
-    await userEvent.click(letterboxButton, { delay: 100 });
-    await expect(video).toHaveClass("cover");
-
-    // Fire a second click to change the video back to fill the screen.
-    await userEvent.click(letterboxButton, { delay: 100 });
-    await expect(video).not.toHaveClass("cover");
+    // Choosing a level from the zoom button's panel saves it, shown by its pin
+    await userEvent.click(zoomButton, { delay: 100 });
+    const panel = within(document.querySelector<HTMLElement>(".PopoverPanel")!);
+    await userEvent.click(panel.getByRole("button", { name: /Level 3/ }), { delay: 100 });
+    await expect(panel.getByRole("button", { name: /Level 3/ })).toHaveAttribute("aria-pressed", "true");
   },
 };
 

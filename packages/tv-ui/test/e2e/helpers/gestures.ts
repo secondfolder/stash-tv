@@ -130,10 +130,11 @@ export async function areaPoint(page: Page, area: Area): Promise<Point> {
   if (!box) throw new Error('The current slide has no box');
   const fraction = { left: 0.15, middle: 0.5, right: 0.75 }[area];
   const point = { x: box.x + box.width * fraction, y: box.y + box.height * 0.4 };
-  // Gestures only work on the video (or iOS's stand-in for it), not the buttons or panels over it
+  // Gestures only work on the video (or iOS's stand-in for it, or the backdrop around a video zoomed smaller than the
+  // player), not the buttons or panels over it
   const onGestureTarget = await page.evaluate(({ x, y }) => {
     const element = document.elementFromPoint(x, y);
-    return !!element?.matches('video, .text-selection-on-gesture-workaround') && !!element.closest('[data-current-video="true"]');
+    return !!element?.matches('video, .text-selection-on-gesture-workaround, .gesture-backdrop') && !!element.closest('[data-current-video="true"]');
   }, point);
   expect(onGestureTarget, `the ${area} of the current slide is its video`).toBe(true);
   return point;

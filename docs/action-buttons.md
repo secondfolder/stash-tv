@@ -80,6 +80,7 @@ The presentational shell all buttons render. Props (beyond those above):
 - `sidePanel` — content (node or render prop `{isOpen, close}`) shown in a popover beside the button; used for things like the volume slider or playback-rate options
 - `sideInfo` — small text rendered next to the button (e.g. o-counter count, scene rating)
 - `onClick({toggleSidePanel})` — custom click handling; call `toggleSidePanel()` to open/close the side panel (e.g. o-counter toggles the panel only when active)
+- `holdForSidePanel` — the side panel opens on holding the button for `SIDE_PANEL_HOLD_DELAY` (500ms) instead of on a click, which then only calls `onClick` (the click that ends a hold does nothing). A hold doesn't bring up the browser's own menu or select text. Used by `zoom`
 - `displayOnly` — renders a non-interactive `<div>` instead of a `<button>`
 - `config` — passed through so dynamic titles/icons can read it
 - Inside `ActionButtonFolderContext` it wraps its icon in a `.folder-icon` marked with the button's id, for the folder to animate. With `iconOnly` (the folder's preview) it renders only that icon in an `.ActionButton.icon-only` root, with no button, side panel, side info or title
@@ -138,7 +139,7 @@ Some buttons step through the options of a multi-option setting instead of toggl
 
 ## Per-Button Behaviour
 
-What each remaining button does, as the tests check it. Buttons not listed here simply toggle the setting their title names (`loop`, `letterboxing`, `force-landscape`, `ui-visibility`, `settings`, `fullscreen`, `show-scene-info`). `fullscreen` renders nothing in browsers without the Fullscreen API.
+What each remaining button does, as the tests check it. Buttons not listed here simply toggle the setting their title names (`loop`, `force-landscape`, `ui-visibility`, `settings`, `fullscreen`, `show-scene-info`). `fullscreen` renders nothing in browsers without the Fullscreen API.
 
 - **`o-counter`**: the first click adds an orgasm mark. Once the scene's o-count is above what it was when the slide was shown, the button is active and a click opens a panel with −/+ instead. − removes the latest mark from `o_history` and is disabled at 0. If the count drops below its starting point, the start point moves down with it, so the next click adds a mark again. The count shows beside the button when it's above 0.
 - **`rate-scene`**: opens Stash's rating control (stars, or a number input for Stash's decimal system, focused on open). Choosing the current star rating again clears it. The rating shows beside the button: stars out of 5 (e.g. `3.5`), decimal out of 10. On marker slides it rates the marker's scene.
@@ -149,7 +150,8 @@ What each remaining button does, as the tests check it. Buttons not listed here 
 - **`volume`**: mutes/unmutes (to full volume) by default. With `fullControl` it opens a volume slider instead, except on iOS, where a video's volume can't be set from code. Invalid config falls back to the mute toggle.
 - **`playback-rate`**: a panel of speeds (0.5x–8x) that sets the player's rate. It follows the player's `ratechange`, so the highlighted speed is right wherever the rate was changed. Active while the rate isn't 1x.
 - **`resolution`**: lists the scene's streams grouped by resolution and sets the preferred stream (see [video player](video-player.md) § "Source Selection").
-- **`change-channel`**: opens a panel listing the [channels](channels.md), with the one showing highlighted; choosing one switches the feed to it and closes the panel. With its `cycle` setting, each press instead switches to the next channel (wrapping around, via `getNextOption`) and shows the new channel's name in the `FeedbackOverlay`. Channels are named with `getChannelName()`, the same as in the Settings tab. Invalid config falls back to the panel. It renders nothing while there's only one channel. It's in the default stack (above `letterboxing`), so new users, who start with one channel, only see it once they add a second.
+- **`zoom`**: a tap changes to the next zoom level the video offers; holding it opens a panel listing the five levels, saving the one chosen (see [video player](video-player.md) § "Zoom"). It replaced the `letterboxing` toggle; the v4 config migration renames that button and turns its setting into a level (on → 3, off → 5).
+- **`change-channel`**: opens a panel listing the [channels](channels.md), with the one showing highlighted; choosing one switches the feed to it and closes the panel. With its `cycle` setting, each press instead switches to the next channel (wrapping around, via `getNextOption`) and shows the new channel's name in the `FeedbackOverlay`. Channels are named with `getChannelName()`, the same as in the Settings tab. Invalid config falls back to the panel. It renders nothing while there's only one channel. It's in the default stack (above `zoom`), so new users, who start with one channel, only see it once they add a second.
 - **`search`**: opens the [search](search.md) palette, as `/` does. The palette is rendered once by `FeedPage` (`globalState.searchOpen`), not in the button's side panel, so it's the same from any slide. In the default stack, above `change-channel`.
 - **`subtitles`**: only rendered when the scene has captions in Stash TV's `subtitleLanguage` (Stash plugin config); toggles `showSubtitles`.
 

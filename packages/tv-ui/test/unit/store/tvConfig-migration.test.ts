@@ -5,6 +5,7 @@
  * - v0 → v1: audioMuted → volume conversion, mute button type → volume button type
  * - v1 → v2: actionButtonsConfig → actionButtonStackConfig conversion
  * - v2 → v3: currentFilterId + isRandomised → a single channel
+ * - v3 → v4: the letterboxing toggle → a zoom level, and its button → the zoom button
  *
  * These are real user-upgrade paths — when a user upgrades the plugin, their
  * persisted config should be automatically migrated to the current version.
@@ -13,6 +14,7 @@
  *
  * @see docs/state-and-config.md § "Hybrid Storage"
  * @see docs/channels.md § "Migration"
+ * @see docs/video-player.md § "Zoom"
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
@@ -196,10 +198,49 @@ describe("tvConfig migration", () => {
     });
   });
 
-  describe("current version (v3) remains unchanged", () => {
-    it("loads v3 state without migrating it", async () => {
-      const channels = [{ id: "c1", sources: [{ type: "all", entityType: "marker", randomise: false }] }];
+  describe("v3 → v4 migration", () => {
+    it("turns letterboxing on into the fit zoom level", async () => {
+      seedPersistedState(3, { letterboxing: true });
+
+      const config = await reimportStore();
+
+      expect(config.videoZoomLevel).toBe(3);
+      expect("letterboxing" in config).toBe(false);
+    });
+
+    it("turns letterboxing off into the cover zoom level", async () => {
+      seedPersistedState(3, { letterboxing: false });
+
+      const config = await reimportStore();
+
+      expect(config.videoZoomLevel).toBe(5);
+    });
+
+    it("turns the letterboxing button into the zoom button, in folders too", async () => {
       seedPersistedState(3, {
+        actionButtonStackConfig: [
+          { id: "1", type: "button", buttonType: "letterboxing", pinned: false },
+          { id: "2", type: "folder", pinned: false, contents: [
+            { id: "2.1", type: "button", buttonType: "letterboxing", pinned: false },
+          ] },
+        ],
+      });
+
+      const config = await reimportStore();
+
+      expect(config.actionButtonStackConfig).toEqual([
+        { id: "1", type: "button", buttonType: "zoom", pinned: false },
+        { id: "2", type: "folder", pinned: false, contents: [
+          { id: "2.1", type: "button", buttonType: "zoom", pinned: false },
+        ] },
+      ]);
+    });
+  });
+
+  describe("current version (v4) remains unchanged", () => {
+    it("loads v4 state without migrating it", async () => {
+      const channels = [{ id: "c1", sources: [{ type: "all", entityType: "marker", randomise: false }] }];
+      seedPersistedState(4, {
         volume: 0.5,
         autoPlay: false,
         channels,

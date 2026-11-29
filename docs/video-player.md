@@ -63,7 +63,8 @@ Also note:
 Tapping, holding and dragging on a slide's video plays, skips and seeks through it. Three hooks that `MediaSlide` calls (in `src/hooks/`), over pure helpers in `src/helpers/seek-speed.ts`:
 
 - `useSeeking()`: the seek engine. `seek(speed)` seeks at a speed until `seek(null)`, showing it in the feedback overlay; `isSeeking()`. Used by both inputs below.
-- `useGestureControls()`: pointer input, with `@use-gesture/react`, on the video element, or on iOS on a `div` over it (iOS ignores `user-select: none` on a Video.js video, so a long press there selects text).
+- `useGestureControls()`: pointer input, with `@use-gesture/react`, on the video element, or on iOS on a `div` over it (iOS ignores `user-select: none` on a Video.js video, so a long press there selects text). Elsewhere a `div` under the video (`.gesture-backdrop`) takes gestures too, for the part of the player a video zoomed smaller than it leaves bare. The video stays the target, rather than an overlay as on iOS, so right-clicking it still gives the browser's video menu.
+  - ⚠️ **Which third a press is in goes by the player, not the picture.** The video's scaled by its [zoom](#zoom) about its middle, and a press's `offsetX` on it is in its unscaled coordinates, so it's mapped back through `--video-zoom`. Without that, a press on the right of a covering video landed in the picture's middle third and paused it.
 - `useShortcutSeeking()`: the arrow keys and Space, or a gamepad's controls for them (see [keyboard shortcuts](keyboard-shortcuts.md)), and a gamepad stick direction or trigger bound to seeking, which seeks at a speed set by how far it's pushed or pressed (`analogSeekSpeed()`, see [gamepad](gamepad.md) § "Analog seeking").
 
 - **Tap** (released within 250ms): the left third skips back, the middle plays/pauses, the right third skips forwards (`seekBackwards` / `seekForwards`: about a third of a short video, less for long ones, snapping to a nearby marker). Taps come from `pointerup`, as Video.js stops click events on touch devices. No feedback is shown. ⚠️ While a video is paused its big play button covers the middle third, so taps (and holds) there go to the button, which plays it.
@@ -127,6 +128,30 @@ Moving from one slide to the next should go straight from one video to the other
 - ⚠️ The dimming's selector has `:not(.currentlyScrolling)`, but nothing sets that class: the fade comes from the slide becoming current part way through the scroll.
 
 Tests: `test/e2e/next-slide.test.ts`.
+
+---
+
+## Zoom
+
+How large a slide shows its video: one of five zoom levels. Tapping the `zoom` action button (or the `cycle-zoom` shortcut, `z`) changes to the next level the video offers, wrapping round, and says which in the feedback overlay ("Zoom level 3 - Fits window without cropping", from `useCycleVideoZoom()`); holding the button opens a panel of all five. The level picked is saved (`tvConfig.videoZoomLevel`, in Stash's config with the other settings). Logic in `src/helpers/video-zoom.ts`, measuring in `useVideoZoom()` (`src/hooks/`).
+
+| Level | Size | Offered when |
+| --- | --- | --- |
+| 1 | Actual size: one video pixel to one device pixel | it's at most 85% of the fit size |
+| 2 | Between actual size and fit (their geometric mean) | level 1 is offered and fitting is at least 1.6 times its size |
+| 3 | Fits the player without cropping | covering is at least 1.05 times its size |
+| 4 | Between fit and cover (their geometric mean) | covering is at least 1.6 times the fit size |
+| 5 | Covers the player | always |
+
+- **A level a video doesn't offer isn't used for it, but stays saved.** The video uses the offered level nearest in size to the saved one (`resolveVideoZoomLevel`: by size, then place in the list, then the smaller), and the next video that offers the saved level uses it again. Actual size bigger than fitting counts as fitting when finding the nearest, so a large video saved at level 1 or 2 is fitted rather than covering.
+- **The panel lists all five levels**, like the `resolution` button's: the level the video is shown at is highlighted (`primary`), the saved one has a pin, and those the video doesn't offer are greyed out. Choosing a greyed-out one still saves it, for the videos that offer it. The button is active while the video isn't covering (level 5, the default).
+- **How it's shown:** the video (and its poster, and the screenshot shown before the player loads) is always `object-fit: contain`, then scaled by `--video-zoom`, which `MediaSlide` sets to the level's size relative to fitting. A `clip-path` keeps a scaled-up video within its player. The slide shares its zoom with its buttons through its `mediaItemState` (`videoZoom`, kept in step with the `values` prop).
+- **Sizes:** the video's size is its scene file's until the player loads the stream, then the stream's (`videoWidth`, updated on `resize`), as a transcoded stream can be smaller than the file. It fits in and covers the player (`player.el()`), which can be a little shorter than the slide, not the slide itself. Both are measured with `offsetWidth`/`offsetHeight`, which forced landscape's rotation doesn't change.
+- ⚠️ Before the player's measured, or for a scene file without a size, every level is offered at the fit size.
+
+- Gestures go by where a press is across the player, whatever the zoom (see [Gestures](#gestures)).
+
+Tests: `test/unit/helpers/video-zoom.test.ts`, `test/unit/components/zoomActionButton.test.tsx`, `test/e2e/zoom.test.ts`.
 
 ---
 

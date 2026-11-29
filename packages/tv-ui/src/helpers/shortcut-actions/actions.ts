@@ -53,6 +53,7 @@ export const SHORTCUT_ACTIONS = {
   "delete": { group: "Scene/Marker Actions", title: "Delete scene/marker", shortTitle: "Delete" },
   "edit-tags": { group: "Scene/Marker Actions", title: "Edit tags", shortTitle: "Tags" },
   "toggle-scene-info": { group: "Scene/Marker Actions", title: "Toggle scene info", shortTitle: "Info" },
+  "cycle-zoom": { group: "Display", title: "Change zoom level", shortTitle: "Zoom" },
   "toggle-crt": { group: "Display", title: "Toggle CRT effect", shortTitle: "CRT" },
   "toggle-fullscreen": { group: "Display", title: "Toggle fullscreen", shortTitle: "Fullscreen" },
   "toggle-landscape": { group: "Display", title: "Toggle forced landscape", shortTitle: "Landscape" },

@@ -47,6 +47,10 @@
     --flex-margin: 7px;
     transition: scale 0.1s ease;
     color: inherit;
+    /* Holding a button (e.g. to open its side panel) mustn't select text or bring up the browser's own menu */
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
 
     button& {
       appearance: none;

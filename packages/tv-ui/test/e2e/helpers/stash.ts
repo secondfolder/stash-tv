@@ -20,7 +20,7 @@ export async function graphql(request: APIRequestContext, query: string, variabl
  */
 export async function setTvConfig(request: APIRequestContext, state: Record<string, unknown> | null) {
   const input = state
-    ? { 'app-state': JSON.stringify({ state: { startPosition: 'beginning', ...state, showGuideOverlay: false }, version: 3 }) }
+    ? { 'app-state': JSON.stringify({ state: { startPosition: 'beginning', ...state, showGuideOverlay: false }, version: 4 }) }
     : {};
   await graphql(
     request,

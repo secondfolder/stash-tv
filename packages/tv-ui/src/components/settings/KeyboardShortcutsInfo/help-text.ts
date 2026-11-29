@@ -90,6 +90,7 @@ const HELP_ENTRIES: HelpEntry[] = [
   single("Scene/Marker Actions", "edit-tags", "Edit scene/marker tags"),
   single("Scene/Marker Actions", "toggle-scene-info", "Toggle scene info"),
 
+  single("Display", "cycle-zoom", "Change to the next zoom level this video offers, after the largest going back to the smallest"),
   single("Display", "toggle-crt", "Toggle CRT effect"),
   single("Display", "toggle-fullscreen", "Toggle fullscreen"),
   single("Display", "toggle-landscape", "Toggle forced landscape orientation"),

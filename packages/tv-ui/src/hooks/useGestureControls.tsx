@@ -10,7 +10,7 @@ import { type Seeking } from "./useSeeking";
 type Press = {
   area: GestureArea,
   pointerType: string,
-  /** The width of the element pressed, to tell how far across it a drag has gone */
+  /** The width of the player, to tell how far across it a drag has gone */
   width: number,
   /** How far it's been dragged since it was pressed */
   offsetX: number,
@@ -24,8 +24,10 @@ type Press = {
  * or skips forwards, and a hold seeks until released, faster or slower as it's dragged sideways.
  * @see docs/video-player.md § "Gestures"
  *
- * Returns the element gestures are made on, for iOS, to render over the video. iOS ignores `user-select: none` on a
- * Video.js video, so a long press on it selects text: the element stands in for it.
+ * Returns an element to render in the player, which gestures are also made on. On iOS it goes over the video and
+ * stands in for it: iOS ignores `user-select: none` on a Video.js video, so a long press on it selects text. Elsewhere
+ * it goes under the video, for the part of the player a video zoomed smaller than the player doesn't cover; gestures
+ * stay on the video itself so right-clicking it still gives the browser's video menu.
  */
 export function useGestureControls(options: {
   isCurrentVideo: boolean,
@@ -43,6 +45,7 @@ export function useGestureControls(options: {
 
   const isIos = useMemo(() => !!UAParser().os.name?.includes("iOS"), []);
   const iosTargetRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
 
   function seekHeld(press: Press) {
     const duration = latest.current.playerRef.current?.duration() || 0;
@@ -71,16 +74,22 @@ export function useGestureControls(options: {
     }
   }
 
-  useGesture({
+  const handlers: Parameters<typeof useGesture>[0] = {
     onPointerDown: ({ event }) => {
       if (!(event.target instanceof HTMLElement)) return;
       // Only the primary button (always it for touch and pens): a right-click would otherwise be a tap, and its context
       // menu takes the release, leaving it held
       if (event.button !== 0) return;
       endPress();
+      // The elements pressed on are the player's size, but the video is scaled by its zoom (see docs/video-player.md §
+      // "Zoom") about its middle, so a point on it is mapped back to where it is across the player
       const width = event.target.clientWidth;
+      const zoom = event.target instanceof HTMLVideoElement
+        ? parseFloat(getComputedStyle(event.target).getPropertyValue("--video-zoom")) || 1
+        : 1;
+      const x = width / 2 + (event.offsetX - width / 2) * zoom;
       const press: Press = {
-        area: gestureArea(event.offsetX, width),
+        area: gestureArea(x, width),
         pointerType: event.pointerType,
         width,
         offsetX: 0,
@@ -113,16 +122,18 @@ export function useGestureControls(options: {
         endPress();
       }
     },
-  }, {
-    target: isIos ? iosTargetRef : videoRef,
+  };
+  const config = {
     drag: {
-      from: [0, 0], // Reset offset to 0 on each gesture start
+      from: [0, 0] as [number, number], // Reset offset to 0 on each gesture start
       filterTaps: true,
       preventScroll: true,
       // A drag can be made with the keyboard but a gesture is about where on the video it is
       pointer: { keys: false },
     },
-  });
+  };
+  useGesture(handlers, { ...config, target: isIos ? iosTargetRef : videoRef });
+  useGesture(handlers, { ...config, target: backdropRef });
 
   // A workaround for https://github.com/pmndrs/use-gesture/issues/593
   // Removed on unmount so listeners don't pile up as slides are virtualised in and out
@@ -168,6 +179,8 @@ export function useGestureControls(options: {
   useEffect(() => () => clearTimeout(pressRef.current?.holdTimer), []);
 
   return {
-    gestureTargetElement: isIos ? <div ref={iosTargetRef} className="text-selection-on-gesture-workaround" /> : null,
+    gestureTargetElement: isIos
+      ? <div ref={iosTargetRef} className="text-selection-on-gesture-workaround" />
+      : <div ref={backdropRef} className="gesture-backdrop" />,
   };
 }

@@ -1,4 +1,4 @@
-import React, { useContext } from "react";
+import React, { useContext, useEffect, useRef } from "react";
 import cx from "classnames";
 import "./ActionButtonBase.css";
 import { useTvConfig } from "../../../store/tvConfig";
@@ -8,6 +8,9 @@ import { getLogger } from "@logtape/logtape";
 import { PopoverPanel, PopoverPanelContent } from "../../PopoverPanel";
 
 const logger = getLogger(["stash-tv", "ActionButtonBase"]);
+
+/** How long a button with `holdForSidePanel` must be held to open its side panel */
+export const SIDE_PANEL_HOLD_DELAY = 500;
 
 /**
  * Set for the buttons in a folder (see ActionButtonStack's Folder).
@@ -33,6 +36,11 @@ export type ActionButtonBaseProps<State extends string> = {
   displayOnly?: boolean;
   className?: string;
   onClick?: (props: {toggleSidePanel: () => void}) => void;
+  /**
+   * The side panel opens on holding the button (for `SIDE_PANEL_HOLD_DELAY`) rather than clicking it, so a click can do
+   * something else (`onClick`)
+   */
+  holdForSidePanel?: boolean;
   config?: Record<string, unknown>;
 }
 
@@ -49,6 +57,7 @@ const ActionButtonBase = <State extends string>(props: ActionButtonBaseProps<Sta
     onClick,
     onSidePanelToggle,
     sidePanelClassName,
+    holdForSidePanel,
     config,
   } = props;
   const ButtonElement = displayOnly ? "div" : "button";
@@ -64,9 +73,39 @@ const ActionButtonBase = <State extends string>(props: ActionButtonBaseProps<Sta
     return <div className={cx("ActionButton", "icon-only", className, `state-${state}`)}>{iconElement}</div>
   }
 
+  // A hold opens the side panel; the click that ends it then does nothing
+  const holdTimer = useRef<ReturnType<typeof setTimeout>>()
+  const heldRef = useRef(false)
+  const cancelHold = () => clearTimeout(holdTimer.current)
+  useEffect(() => cancelHold, [])
+  const getHoldHandlers = (sidePanelClick: (event: React.MouseEvent<HTMLElement>) => void) => {
+    if (displayOnly || !holdForSidePanel || !sidePanel) return {};
+    return {
+      onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+        if (event.button !== 0) return
+        heldRef.current = false
+        cancelHold()
+        holdTimer.current = setTimeout(() => {
+          heldRef.current = true
+          sidePanelClick(event)
+        }, SIDE_PANEL_HOLD_DELAY)
+      },
+      onPointerUp: cancelHold,
+      onPointerLeave: cancelHold,
+      onPointerCancel: cancelHold,
+      // Stops a touch hold bringing up the browser's own menu
+      onContextMenu: (event: React.MouseEvent<HTMLElement>) => event.preventDefault(),
+    }
+  }
+
   const getOnClickHandler = (sidePanelClick: (event: React.MouseEvent<HTMLElement>) => void) => {
     if (displayOnly) return;
     return (event: React.MouseEvent<HTMLElement>) => {
+      if (holdForSidePanel && sidePanel) {
+        if (!heldRef.current) onClick?.({toggleSidePanel: () => sidePanelClick(event)})
+        heldRef.current = false
+        return
+      }
       if (onClick) {
         onClick({toggleSidePanel: () => sidePanelClick(event)})
       } else if (sidePanel) {
@@ -95,6 +134,7 @@ const ActionButtonBase = <State extends string>(props: ActionButtonBaseProps<Sta
               className={cx("icon-container", {"button": !displayOnly})}
               type={displayOnly ? undefined : "button"}
               onClick={displayOnly ? undefined : getOnClickHandler(sidePanelClick)}
+              {...getHoldHandlers(sidePanelClick)}
               ref={ref}
             >
               {iconElement}

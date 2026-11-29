@@ -267,3 +267,50 @@ overflow-x to visible. So we hide it instead to avoid horizontal scrollbars appe
     display: none;
   }
 }
+
+.action-button-zoom {
+  .zoom-levels {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2em;
+  }
+
+  .zoom-level {
+    display: flex;
+    gap: 0.6em;
+    /* The name and description are different sizes, so line them up by their text */
+    align-items: baseline;
+    text-align: left;
+    /* Counteract the link variant's default padding so rows stay compact */
+    padding: 0.1em 0.4em;
+
+    &.unavailable {
+      opacity: 0.4;
+    }
+
+    /* Only the level's name is underlined on hover, not its description */
+    &:hover, &:focus {
+      text-decoration: none;
+
+      .zoom-level-name {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .zoom-level-name {
+    /* Inline rather than flex, so its baseline is its text's even with the pin before it */
+    white-space: nowrap;
+    font-weight: bold;
+
+    svg {
+      /* The same gap as the resolution panel's between its pin and label */
+      margin-right: 0.3em;
+    }
+  }
+
+  .zoom-level-description {
+    font-size: 0.85em;
+    opacity: 0.8;
+  }
+}

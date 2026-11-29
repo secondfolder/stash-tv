@@ -41,7 +41,7 @@ describe("Action button folders", () => {
   const twoFolders: ActionButtonStackConfig[] = [
     { id: "a", type: "folder", pinned: false, contents: [
       { id: "a.1", type: "button", buttonType: "loop", pinned: false },
-      { id: "a.2", type: "button", buttonType: "letterboxing", pinned: false },
+      { id: "a.2", type: "button", buttonType: "zoom", pinned: false },
     ] },
     { id: "b", type: "folder", pinned: false, contents: [
       { id: "b.1", type: "button", buttonType: "force-landscape", pinned: false },
@@ -64,7 +64,7 @@ describe("Action button folders", () => {
 
     await userEvent.click(folderButtons()[0]);
 
-    await waitFor(() => expect(openFolderButtonNames()).toEqual(["Loop scene", "Fill screen"]));
+    await waitFor(() => expect(openFolderButtonNames()).toEqual(["Loop scene", "Zoom"]));
   });
 
   it("hides a folder's buttons when it's closed again", async () => {
@@ -80,7 +80,7 @@ describe("Action button folders", () => {
   it("closes the open folder when another one is opened", async () => {
     renderStack(twoFolders);
     await userEvent.click(folderButtons()[0]);
-    await waitFor(() => expect(openFolderButtonNames()).toEqual(["Loop scene", "Fill screen"]));
+    await waitFor(() => expect(openFolderButtonNames()).toEqual(["Loop scene", "Zoom"]));
 
     await userEvent.click(folderButtons()[1]);
 

@@ -33,6 +33,7 @@ export const KEYBOARD_DEFAULTS = {
   "delete": ["d"],
   "edit-tags": ["e"],
   "toggle-scene-info": ["i"],
+  "cycle-zoom": ["z"],
   "toggle-crt": ["c"],
   "toggle-fullscreen": ["f"],
   "toggle-landscape": ["o"],

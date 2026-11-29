@@ -13,12 +13,14 @@ import type { SceneInfoFieldOptionsConfig, SceneInfoLayout } from '../components
 import type { ShortcutBindingOverrides } from '../helpers/keyboard-shortcuts/definitions';
 import type { GamepadMapping } from '../helpers/gamepad/bindings';
 import type { ControllerLayout } from '../helpers/gamepad/controls';
+import { DEFAULT_VIDEO_ZOOM_LEVEL, type VideoZoomLevel } from '../helpers/video-zoom';
 export type DebuggingInfo = "render-debugging" | "onscreen-info" | "virtualizer-debugging";
 
 type TvConfig = {
   volume: number;
   showSubtitles: boolean;
-  letterboxing: boolean;
+  /** The zoom level the user picked, which each video uses if it suits it (see docs/video-player.md § "Zoom") */
+  videoZoomLevel: VideoZoomLevel;
   looping: boolean;
   uiVisible: boolean;
   /** Seconds a mouse user must be idle before the UI fades out (see `useUiAutoHide`). 0 turns it off */
@@ -86,7 +88,7 @@ type AppAction = {
 const defaults = {
   volume: 0,
   showSubtitles: false,
-  letterboxing: false,
+  videoZoomLevel: DEFAULT_VIDEO_ZOOM_LEVEL,
   forceLandscape: false,
   fakeGamepad: null,
   looping: false,
@@ -124,7 +126,7 @@ const defaults = {
     ]},
     {id: "6", type: "button", buttonType: "force-landscape", pinned: false},
     {id: "8", type: "button", buttonType: "volume", pinned: false},
-    {id: "9", type: "button", buttonType: "letterboxing", pinned: false},
+    {id: "9", type: "button", buttonType: "zoom", pinned: false},
     {id: "14", type: "button", buttonType: "change-channel", pinned: false},
     {id: "15", type: "button", buttonType: "search", pinned: false},
     {id: "13", type: "folder", pinned: false, contents: [
@@ -276,7 +278,7 @@ export const useTvConfig = create<TvConfig & AppAction>()(
       onRehydrateStorage: (state) => {
         return () => useGlobalState.setState({tvConfigLoaded: true})
       },
-      version: 3,
+      version: 4,
       migrate: (persistedState, version) => {
         if (version === 0 && persistedState && typeof persistedState === "object") {
           if ('audioMuted' in persistedState) {
@@ -318,6 +320,22 @@ export const useTvConfig = create<TvConfig & AppAction>()(
           }
           delete state.currentFilterId
           delete state.isRandomised
+        }
+        if (version < 4 && persistedState && typeof persistedState === "object") {
+          // The letterboxing toggle became five zoom levels, and its button the zoom button
+          const state = persistedState as Record<string, unknown>
+          if ('letterboxing' in state) {
+            state.videoZoomLevel = state.letterboxing ? 3 : 5
+            delete state.letterboxing
+          }
+          const renameButtons = (items: unknown) => {
+            if (!Array.isArray(items)) return
+            for (const item of items) {
+              if (item?.buttonType === "letterboxing") item.buttonType = "zoom"
+              renameButtons(item?.contents)
+            }
+          }
+          renameButtons(state.actionButtonStackConfig)
         }
         return persistedState
       }

@@ -6,7 +6,6 @@ import userEvent from "@testing-library/user-event"
 import { UiVisibilityActionButton } from "../../../src/components/action-buttons/buttons/UiVisibilityActionButton"
 import { SettingsActionButton } from "../../../src/components/action-buttons/buttons/SettingsActionButton"
 import { ForceLandscapeActionButton } from "../../../src/components/action-buttons/buttons/ForceLandscapeActionButton"
-import { LetterboxingActionButton } from "../../../src/components/action-buttons/buttons/LetterboxingActionButton"
 import { LoopActionButton } from "../../../src/components/action-buttons/buttons/LoopActionButton"
 import { FullscreenActionButton } from "../../../src/components/action-buttons/buttons/FullscreenActionButton"
 import { ShowSceneInfoActionButton } from "../../../src/components/action-buttons/buttons/ShowSceneInfoActionButton"
@@ -29,7 +28,6 @@ beforeEach(() => {
 const tvConfigToggles = [
   { name: "UiVisibilityActionButton", Button: UiVisibilityActionButton, setting: "uiVisible", titles: { on: "Hide UI", off: "Show UI" } },
   { name: "ForceLandscapeActionButton", Button: ForceLandscapeActionButton, setting: "forceLandscape", titles: { on: "Landscape", off: "Portrait" } },
-  { name: "LetterboxingActionButton", Button: LetterboxingActionButton, setting: "letterboxing", titles: { on: "Fit to screen", off: "Fill screen" } },
   { name: "LoopActionButton", Button: LoopActionButton, setting: "looping", titles: { on: "Stop looping scene", off: "Loop scene" } },
 ] as const
 

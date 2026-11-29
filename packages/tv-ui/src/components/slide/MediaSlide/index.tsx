@@ -51,6 +51,7 @@ import { useMediaItemTags } from "../../../hooks/useMediaItemTags";
 import { EditTagsContents } from "../../EditTagsContents";
 import { Modal } from "../../containers/Modal";
 import { useSceneStreamSelection } from "../../../hooks/useSceneStreamSelection";
+import { useCycleVideoZoom, useVideoZoom } from "../../../hooks/useVideoZoom";
 import { useSyncPlayerWithPreferredStream } from "../../../hooks/useSyncPlayerWithPreferredStream";
 import { useFollowPictureInPicture } from "../../../hooks/usePictureInPicture";
 import { isPictureInPictureSupported, togglePictureInPicture } from "../../../helpers/picture-in-picture";
@@ -82,7 +83,6 @@ const mountCount = new Map<string, number>();
 export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   const { isCurrentVideo } = props;
   const {
-    letterboxing,
     forceLandscape,
     volume,
     playbackRate,
@@ -238,6 +238,13 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   }, [noAnimateDurationThreshold, props.changeItemHandler, props.index, isCurrentVideo]);
 
   useFollowPictureInPicture({ playerRef: videojsPlayerRef, isCurrentVideo, playerReady, goToItem });
+
+  const videoZoom = useVideoZoom({
+    slideRef: mediaSlideElementRef,
+    scene,
+    player: playerReady ? videojsPlayerRef.current : null,
+  });
+  const cycleVideoZoom = useCycleVideoZoom(videoZoom);
 
   useEffect(() => {
     if (!isCurrentVideo || !videojsPlayerRef.current) return;
@@ -572,6 +579,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
       "edit-tags": () => setShowTagEditor(true),
       "toggle-mute": () => setTvConfig("volume", (prev) => prev ? 0 : 1),
       "toggle-landscape": () => setTvConfig("forceLandscape", (prev) => !prev),
+      "cycle-zoom": cycleVideoZoom,
       "toggle-looping": () => setTvConfig("looping", (prev) => !prev),
       "toggle-subtitles": () => setTvConfig("showSubtitles", (prev) => !prev),
       "toggle-fullscreen": () => setGlobalState("fullscreen", (prev) => !prev),
@@ -585,7 +593,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
       const action = trigger.match(objectKeys(handlers));
       if (action) handlers[action]();
     });
-  }, [isCurrentVideo, openDeleteConfirmation, sceneInfoOpen, setSceneInfoOpen, setTvConfig, setGlobalState]);
+  }, [isCurrentVideo, openDeleteConfirmation, sceneInfoOpen, setSceneInfoOpen, setTvConfig, setGlobalState, cycleVideoZoom]);
 
   // Every rendered slide calls this but only the current one binds the keys. Markers rate their parent scene.
   useRatingShortcuts(scene, { enabled: isCurrentVideo });
@@ -715,15 +723,17 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
         mediaSlideElementRef,
         preIncrementOCounterValue: scene.o_counter ?? undefined
       }}
+      values={{ videoZoom }}
     >
       <div
-        className={cx("MediaSlide", {'current-video': isCurrentVideo, 'cover': !letterboxing, 'hide-controls': !uiShown, 'ui-idle': uiIdle, 'left-handed': leftHandedUi}, props.className)}
+        className={cx("MediaSlide", {'current-video': isCurrentVideo, 'hide-controls': !uiShown, 'ui-idle': uiIdle, 'left-handed': leftHandedUi}, props.className)}
         data-testid="MediaSlide--container"
         data-index={props.index}
         data-scene-id={scene.id}
         data-current-video={isCurrentVideo}
+        data-zoom-level={videoZoom.level}
         ref={mediaSlideElementRef}
-        style={props.style}
+        style={{ ...props.style, "--video-zoom": videoZoom.scale } as React.CSSProperties}
       >
         <CrtEffect
           enabled={crtEffect}

@@ -12,7 +12,6 @@ import { buttonDefinition as editTagsButtonDefinition } from "./EditTagsActionBu
 import { buttonDefinition as endPositionButtonDefinition } from "./EndPositionActionButton";
 import { buttonDefinition as forceLandscapeButtonDefinition } from "./ForceLandscapeActionButton";
 import { buttonDefinition as fullscreenButtonDefinition } from "./FullscreenActionButton";
-import { buttonDefinition as letterboxingButtonDefinition } from "./LetterboxingActionButton";
 import { buttonDefinition as loopButtonDefinition } from "./LoopActionButton";
 import { buttonDefinition as oCounterButtonDefinition } from "./OCounterActionButton";
 import { buttonDefinition as pictureInPictureButtonDefinition } from "./PictureInPictureActionButton";
@@ -29,6 +28,7 @@ import { buttonDefinition as subtitlesButtonDefinition } from "./SubtitlesAction
 import { buttonDefinition as uiVisibilityButtonDefinition } from "./UiVisibilityActionButton";
 import { unknownActionButtonDefinition } from "./UnknownActionButton";
 import { buttonDefinition as volumeButtonDefinition } from "./VolumeActionButton";
+import { buttonDefinition as zoomButtonDefinition } from "./ZoomActionButton";
 
 type ActionButtonProps = {
   config: Record<string, any>,
@@ -64,7 +64,7 @@ export const allButtonDefinition = [
   editTagsButtonDefinition,
   forceLandscapeButtonDefinition,
   fullscreenButtonDefinition,
-  letterboxingButtonDefinition,
+  zoomButtonDefinition,
   loopButtonDefinition,
   oCounterButtonDefinition,
   quickTagButtonDefinition,

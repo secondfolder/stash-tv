@@ -1,11 +1,14 @@
 import React from "react"
-import { createContext, ReactNode, useContext, useMemo } from 'react';
+import { createContext, ReactNode, useContext, useLayoutEffect, useMemo } from 'react';
 import { createStore, useStore } from 'zustand';
+import type { VideoZoom } from '../hooks/useVideoZoom';
 
 type MediaItemState = {
   openFolderId: string;
   preIncrementOCounterValue: number;
   mediaSlideElementRef: React.RefObject<HTMLDivElement>;
+  /** The zoom the slide shows its video at, or null outside a slide */
+  videoZoom: VideoZoom | null;
 }
 
 type MediaItemStateActions = {
@@ -21,6 +24,7 @@ const defaults = {
   mediaSlideElementRef: {
     current: null
   },
+  videoZoom: null,
 } satisfies MediaItemState;
 
 export type MediaItemStore = ReturnType<typeof createMediaItemStore>;
@@ -52,12 +56,22 @@ export function createMediaItemStore(
 export const MediaItemStateContext = createContext<MediaItemStore | null>(null);
 
 export const MediaItemStateContextProvider = (
-  {children, initialValues}: {children?: ReactNode, initialValues?: Partial<MediaItemState>}
+  {children, initialValues, values}: {
+    children?: ReactNode,
+    initialValues?: Partial<MediaItemState>,
+    /** Values kept in step with the slide, unlike `initialValues` */
+    values?: Partial<MediaItemState>,
+  }
 ) => {
   // Deliberately created once per slide: these are the slide's *starting* values and must not follow later props.
   // For example `preIncrementOCounterValue` is the o-count the slide was shown with, which the o-counter button
   // compares the live count against; syncing it would stop the button ever showing that it was marked.
-  const store = useMemo(() => createMediaItemStore({initialValues}), [])
+  const store = useMemo(() => createMediaItemStore({initialValues: {...initialValues, ...values}}), [])
+  useLayoutEffect(() => {
+    if (!values) return
+    const changed = Object.entries(values).filter(([key, value]) => store.getState()[key as keyof MediaItemState] !== value)
+    if (changed.length) store.setState(Object.fromEntries(changed))
+  })
   return (
     <MediaItemStateContext.Provider value={store}>
       {children}

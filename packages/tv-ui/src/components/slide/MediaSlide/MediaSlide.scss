@@ -9,7 +9,7 @@
     left: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     z-index: 0;
   }
 
@@ -17,21 +17,21 @@
     background-color: greenyellow;
   }
 
-  &.cover {
-    video, img {
-      object-fit: cover;
-    }
-    .vjs-poster {
-      background-size: cover;
-    }
+  /*
+  The video (and its poster, and the screenshot shown before the player loads) always fits in the slide, then is scaled
+  by the zoom level's --video-zoom (see docs/video-player.md § "Zoom"). The clip-path keeps a scaled up video inside the
+  slide: it's in the element's own, unscaled, coordinates so it's the middle 1/scale of it.
+  */
+  video, .vjs-poster img, .loadingDeferredPreview {
+    object-fit: contain;
   }
-  &:not(.cover) {
-    video, img {
-      object-fit: contain;
-    }
-    .vjs-poster {
-      background-size: contain;
-    }
+  .vjs-poster {
+    background-size: contain;
+  }
+  video, .vjs-poster, .loadingDeferredPreview {
+    transform: scale(var(--video-zoom, 1));
+    clip-path: inset(max(0%, calc(50% - 50% / var(--video-zoom, 1))));
+    transition: transform 0.25s ease, clip-path 0.25s ease;
   }
 
   .debugStats {
@@ -299,7 +299,13 @@
       width: 100%;
       height: 100%;
     }
-    > *:not(video):not(.text-selection-on-gesture-workaround) {
+    /* Takes gestures around a video zoomed smaller than the player (see useGestureControls) */
+    .gesture-backdrop {
+      z-index: 0;
+      position: absolute;
+      inset: 0;
+    }
+    > *:not(video):not(.text-selection-on-gesture-workaround):not(.gesture-backdrop) {
       z-index: 3;
     }
   }
