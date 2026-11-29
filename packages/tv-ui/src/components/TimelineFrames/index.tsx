@@ -227,7 +227,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   useEffect(() => {
     if (!progressControl || !player || !isCurrentVideo) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (event.pointerType === "mouse" && event.button !== 0) return;
+      if (event.pointerType !== "touch" && event.button !== 0) return;
       if (animationRef.current) cancelAnimationFrame(animationRef.current);
       // Before Video.js's own (compatibility) mousedown moves the video
       if (extentRef.current === 0) originRef.current = { time: player.currentTime(), playing: !player.paused() };
@@ -283,7 +283,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   // The panel stays while it's resized, even dragged right down: gone, it would never hear the pointer let go
   const [resizing, setResizing] = useState(false);
   const onPanelPointerDown = (event: React.PointerEvent<HTMLDivElement>, fromHeader: boolean) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (event.pointerType !== "touch" && event.button !== 0) return;
     if (!fromHeader && isGrid) return; // The grid scrolls up and down: it's resized by its header
     if ((event.target as HTMLElement).closest("button, .Slider")) return;
     resizeRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, extent: extentRef.current, resizing: false };

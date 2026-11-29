@@ -294,7 +294,7 @@ const FeedOverview: React.FC = () => {
    * going: they keep the pointer from the start. The panel waits, so a tap on a thumbnail is still the thumbnail's.
    */
   const startDrag = (event: React.PointerEvent<HTMLElement>, verticalJumps: boolean, captureAtOnce: boolean, onTap?: () => void) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (event.pointerType !== "touch" && event.button !== 0) return;
     if (animationRef.current) cancelAnimationFrame(animationRef.current);
     animationRef.current = undefined;
     if (captureAtOnce) event.currentTarget.setPointerCapture(event.pointerId);
@@ -569,7 +569,8 @@ const FeedOverview: React.FC = () => {
           <span
             className="handle-hit"
             style={{ clipPath: handleClipPath }}
-            onPointerEnter={(event) => { if (event.pointerType === "mouse") setHandleHovered(true) }}
+            // A mouse or a pen (whose hover, unlike a finger's, comes before it presses)
+            onPointerEnter={(event) => { if (event.pointerType !== "touch") setHandleHovered(true) }}
             onPointerLeave={() => setHandleHovered(false)}
           />
           {open
@@ -639,7 +640,7 @@ const LoadedTile: React.FC<{ mediaItemRef: MediaItemRef; className: string; onCl
   };
   useEffect(() => () => { if (holdRef.current) clearTimeout(holdRef.current.timeout) }, []);
   const onPointerDown = (event: React.PointerEvent) => {
-    if (!thumbnail?.preview || (event.pointerType === "mouse" && event.button !== 0)) return;
+    if (!thumbnail?.preview || (event.pointerType !== "touch" && event.button !== 0)) return;
     heldRef.current = false;
     const timeout = setTimeout(() => {
       heldRef.current = true;

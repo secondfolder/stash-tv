@@ -134,8 +134,8 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
     };
   }, [!!onPinch]);
 
-  // Dragging it with a mouse scrolls it, as a finger does (which the browser handles), carrying on a little when it's
-  // let go moving. The click that comes with letting go isn't a tap on the tile it lands on.
+  // Dragging it with a mouse or a pen scrolls it, as a finger does (which the browser handles), carrying on a little
+  // when it's let go moving. The click that comes with letting go isn't a tap on the tile it lands on.
   const horizontalRef = useRef(layout.axis === "horizontal");
   horizontalRef.current = layout.axis === "horizontal";
   const flingRef = useRef<number>();
@@ -151,7 +151,8 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
     let suppressClick = false;
     const stopFling = () => { if (flingRef.current) cancelAnimationFrame(flingRef.current); flingRef.current = undefined };
     const onPointerDown = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse" || event.button !== 0) return;
+      // A mouse or a pen, which (unlike a finger) the browser doesn't scroll with, and its main button or tip
+      if (event.pointerType === "touch" || event.button !== 0) return;
       stopFling();
       drag = { pointerId: event.pointerId, along: along(event), across: across(event), scroll: scroll(), scrolling: false, samples: [] };
     };
@@ -180,6 +181,8 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
       root.classList.remove("drag-scrolling");
       suppressClick = true;
       setTimeout(() => { suppressClick = false }, 100);
+      // Cancelled, as when the browser takes over to scroll it itself (as Safari does with an Apple Pencil)
+      if (event.type === "pointercancel") return;
       // Flung: carry on at the speed it was let go, slowing down
       const first = samples[0];
       const last = samples[samples.length - 1];

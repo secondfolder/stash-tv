@@ -38,6 +38,26 @@ async function pullTo(page: Page, width: number) {
   await page.mouse.up();
 }
 
+/** A pen (a Wacom tablet's, say), which Playwright's mouse can't be: Chrome's DevTools protocol's mouse events can */
+async function pen(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type: 'mouseMoved' | 'mousePressed' | 'mouseReleased', x: number, y: number) =>
+    cdp.send('Input.dispatchMouseEvent', { type, x, y, pointerType: 'pen', button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+  let at = { x: 0, y: 0 };
+  let pressed = false;
+  return {
+    move: async (x: number, y: number, steps = 1) => {
+      for (let step = 1; step <= steps; step++) {
+        const point = { x: at.x + (x - at.x) * step / steps, y: at.y + (y - at.y) * step / steps };
+        await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point, pointerType: 'pen', button: pressed ? 'left' : 'none', buttons: pressed ? 1 : 0 });
+      }
+      at = { x, y };
+    },
+    down: async () => { pressed = true; await send('mousePressed', at.x, at.y) },
+    up: async () => { pressed = false; await send('mouseReleased', at.x, at.y) },
+  };
+}
+
 /** The panel's width once it's stopped moving */
 async function settledWidth(page: Page) {
   let width = -1;
@@ -92,6 +112,25 @@ test.describe('Feed overview', () => {
 
     await page.mouse.move(x - 200, y + height / 2);
     await expect(shape).toHaveAttribute('data-swell', '0.00');
+  });
+
+  test('hovering over the handle with a pen swells it out too', async ({ page }) => {
+    const shape = handle(page).locator('.handle-bar-shape');
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error('No viewport');
+    // The UI shows for the pen, as for a mouse
+    const tablet = await pen(page);
+    await tablet.move(viewport.width / 2, viewport.height / 2);
+    await expect(handle(page)).toHaveCSS('opacity', '1');
+    const { x, y, width, height } = await box(handle(page));
+    // Chrome follows the protocol's pen hover with a mouse one, which a real tablet doesn't: only the pen's count
+    await page.evaluate(() => {
+      for (const type of ['pointerover', 'pointerenter', 'pointerout', 'pointerleave']) {
+        window.addEventListener(type, event => { if ((event as PointerEvent).pointerType === 'mouse') event.stopImmediatePropagation() }, true);
+      }
+    });
+    await tablet.move(x + width / 2, y + height / 2, 4);
+    await expect(shape).toHaveAttribute('data-swell', '1.00');
   });
 
   test('where the handle\'s level with an action button, the button can still be pressed right to its edge', async ({ page }) => {
@@ -383,6 +422,21 @@ test.describe('Feed overview', () => {
 
     await collapse.click();
     await expect(panel(page)).toHaveCount(0);
+  });
+
+  test('dragged with a pen, the thumbnails scroll, as with a mouse', async ({ page }) => {
+    await pullTo(page, 140);
+    await settledWidth(page);
+    const scroller = panel(page).locator('.thumbnail-panel-scroll');
+    const third = await box(tiles(page).nth(2));
+    const tablet = await pen(page);
+    await tablet.move(third.x + third.width / 2, third.y + third.height / 2);
+    await tablet.down();
+    await tablet.move(third.x + third.width / 2, third.y + third.height / 2 - 150, 10);
+    expect(await scroller.evaluate(element => element.scrollTop)).toBeGreaterThan(100);
+    await tablet.up();
+    await page.waitForTimeout(300);
+    expect(await currentIndex(page)).toBe(0);
   });
 
   test('dragged with a mouse, the thumbnails scroll, and letting go over one doesn\'t play it', async ({ page }) => {
