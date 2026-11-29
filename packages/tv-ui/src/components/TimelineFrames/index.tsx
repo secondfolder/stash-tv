@@ -37,9 +37,9 @@ const HEADER_HEIGHT = 64
 const SCROLL_BAR_ROOM = 20
 /**
  * The frames' width's range, in px: the same on every device, as what matters is being able to make them out (sized by
- * the screen, a phone's were half a desktop's)
+ * the screen, a phone's were half a desktop's). Up to what a desktop window about 1000px tall had
  */
-export const TIMELINE_FRAME_WIDTH_RANGE = [70, 110] as const
+export const TIMELINE_FRAME_WIDTH_RANGE = [100, 150] as const
 /** The most frames a step skips: every tenth frame shown */
 export const TIMELINE_FRAME_STEP_MAX = 10
 

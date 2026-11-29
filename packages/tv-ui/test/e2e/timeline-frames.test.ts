@@ -330,7 +330,7 @@ test.describe('Timeline frames', () => {
   });
 
   test('more rows run down each column, then on to the top of the next, each row leaning further along, still scrolling sideways', async ({ page, request }) => {
-    await bootFeed(page, request, { timelineFrameWidth: 86 });
+    await bootFeed(page, request, { timelineFrameWidth: 100 });
     await seekCurrentVideo(page, 2);
     await scrubThenDragUp(page, 0.2, 0.2, 250);
     await page.mouse.up();

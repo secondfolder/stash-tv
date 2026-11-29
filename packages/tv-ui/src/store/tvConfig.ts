@@ -109,7 +109,7 @@ const defaults = {
   uiVisible: true,
   uiAutoHideDelay: 3,
   feedOverviewThumbnailSize: 0.28,
-  timelineFrameWidth: 86,
+  timelineFrameWidth: 120,
   timelineFrameStep: 1,
   crtEffect: false,
   crtEffectStrength: 1,
