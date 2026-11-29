@@ -53,6 +53,22 @@ test.describe('Feed overview', () => {
     expect((await box(handle(page))).y).toBeGreaterThan(before.y);
   });
 
+  test('the handle is shorter the more items there are: an eighth of the way for 8 is about a third of its track', async ({ page }) => {
+    const track = await box(page.locator('.feed-track'));
+    const bar = await box(handle(page).locator('.handle-bar'));
+    // Half the track for 2 items, then shorter on a log scale: 2 / (1 + log2(8)) of the way from the minimum to half
+    expect(bar.height).toBeGreaterThan(track.height / 4);
+    expect(bar.height).toBeLessThan(track.height / 2);
+  });
+
+  test('hovering over the handle slides it out with a chevron pointing in', async ({ page }) => {
+    const before = await box(handle(page).locator('.handle-bar'));
+    const { x, y, width, height } = await box(handle(page));
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await expect.poll(async () => (await box(handle(page).locator('.handle-bar'))).width).toBeGreaterThan(before.width + 10);
+    await expect(handle(page).locator('.handle-bar svg')).toHaveCSS('opacity', '1');
+  });
+
   test('dragging the handle down shows where it would go, then jumps there, loaded or not', async ({ page }) => {
     const viewport = page.viewportSize();
     if (!viewport) throw new Error('No viewport');
@@ -94,6 +110,22 @@ test.describe('Feed overview', () => {
     await dragHandle(page, -300, 0);
     await expect.poll(async () => tiles(page).evaluateAll(elements => new Set(elements.map(element => Math.round(element.getBoundingClientRect().left))).size)).toBe(2);
     await page.mouse.up();
+  });
+
+  test('the tab on the strip\'s edge opens the grid when tapped', async ({ page }) => {
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error('No viewport');
+    await pullTo(page, 140);
+    const tab = page.getByTestId('FeedOverview--tab');
+    await expect(tab).toBeVisible();
+    // On the strip's inner edge, in the middle
+    const tabBox = await box(tab);
+    await expect.poll(async () => Math.round((await box(tab)).x + tabBox.width)).toBe(Math.round((await box(panel(page))).x));
+    expect(Math.abs(tabBox.y + tabBox.height / 2 - viewport.height / 2)).toBeLessThan(2);
+
+    await tab.click();
+    await expect.poll(async () => (await box(panel(page))).width).toBe(viewport.width);
+    await expect(tab).toHaveCount(0);
   });
 
   test('tapping a thumbnail plays it and closes the panel', async ({ page }) => {

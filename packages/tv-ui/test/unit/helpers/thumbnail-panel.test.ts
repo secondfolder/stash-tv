@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   PANEL_GAP,
   PANEL_PADDING,
+  HANDLE_MIN_LENGTH,
   columnsFor,
   contentLength,
+  handleLength,
   gridLayout,
   scrollOffsetFor,
   snapLevel,
@@ -62,5 +64,24 @@ describe("scrollOffsetFor", () => {
   it("can't scroll before the start or past the end", () => {
     expect(scrollOffsetFor(layout, 0, 200, 400)).toBe(0);
     expect(scrollOffsetFor(layout, 99, 0, 400)).toBe(contentLength(layout) - 400);
+  });
+});
+
+/** @see docs/thumbnail-panels.md § "The handle" */
+describe("handleLength", () => {
+  it("fills the track for one item, and half of it for two", () => {
+    expect(handleLength(600, 1)).toBe(600);
+    expect(handleLength(600, 2)).toBe(300);
+  });
+
+  it("gets shorter as the channel grows, towards its minimum without reaching it", () => {
+    const lengths = [4, 16, 256, 100_000].map(count => handleLength(600, count));
+    expect(lengths).toEqual([...lengths].sort((a, b) => b - a));
+    expect(lengths.at(-1)).toBeGreaterThan(HANDLE_MIN_LENGTH);
+    expect(lengths.at(-1)).toBeLessThan(HANDLE_MIN_LENGTH + 40);
+  });
+
+  it("is never shorter than its minimum on a short track", () => {
+    expect(handleLength(80, 50)).toBe(HANDLE_MIN_LENGTH);
   });
 });

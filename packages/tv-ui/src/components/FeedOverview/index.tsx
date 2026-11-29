@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import cx from "classnames";
 import { CloseButton } from "react-bootstrap";
+import { ChevronLeft, ChevronRight } from "react-bootstrap-icons";
 import { useMediaItems, useCurrentFeedPosition, useFeedSourceKey, jumpToPosition, type MediaItemRef, type FeedEntry } from "../../hooks/useMediaItems";
 import { isLoadedItem } from "../../helpers/feed-positions";
 import { useLiveMediaItem } from "../../hooks/useLiveMediaItem";
 import { useUiVisible } from "../../hooks/useUiVisible";
 import { useWindowSize } from "../../hooks/useWindowSize";
+import { useResizeObserver } from "../../hooks/useResizeObserver";
 import { useMediaItemFilters } from "../../hooks/useMediaItemFilters";
 import { useTvConfig } from "../../store/tvConfig";
 import { useGlobalState } from "../../store/globalState";
@@ -14,6 +16,7 @@ import {
   PANEL_PADDING,
   PanelLevel,
   columnsFor,
+  handleLength,
   gridLayout,
   levelExtent,
   snapLevel,
@@ -47,6 +50,8 @@ type Drag = {
   mode: "undecided" | "pull" | "jump" | "scroll";
   /** Whether a vertical drag jumps (from the handle) or is left to scroll (from the edge or the panel) */
   verticalJumps: boolean;
+  /** What a press that doesn't move does */
+  onTap?: () => void;
 }
 
 /**
@@ -153,8 +158,11 @@ const FeedOverview: React.FC = () => {
     return () => clearTimeout(timeout);
   }, [open, jumpTargetPosition, positions, requestMediaItems]);
 
+  // The handle's as long as the channel is short: the whole track for one item, half for two, then towards a minimum
   const trackRef = useRef<HTMLDivElement>(null);
-  const handleHeight = open ? 26 : 38;
+  const [trackHeight, setTrackHeight] = useState(0);
+  useResizeObserver(() => trackRef.current, () => setTrackHeight(trackRef.current?.offsetHeight ?? 0), { deps: [shown.length > 0] });
+  const handleHeight = handleLength(trackHeight, shown.length);
   const shownIndexAt = useCallback((clientY: number) => {
     const track = trackRef.current;
     if (!track || shown.length < 2) return 0;
@@ -166,11 +174,11 @@ const FeedOverview: React.FC = () => {
    * `captureAtOnce`: the handle and the edge are small, so a quick drag leaves them before it's decided which way it's
    * going: they keep the pointer from the start. The panel waits, so a tap on a thumbnail is still the thumbnail's.
    */
-  const startDrag = (event: React.PointerEvent<HTMLElement>, verticalJumps: boolean, captureAtOnce: boolean) => {
+  const startDrag = (event: React.PointerEvent<HTMLElement>, verticalJumps: boolean, captureAtOnce: boolean, onTap?: () => void) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     if (animationRef.current) cancelAnimationFrame(animationRef.current);
     if (captureAtOnce) event.currentTarget.setPointerCapture(event.pointerId);
-    dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, extent: extentRef.current, mode: "undecided", verticalJumps };
+    dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, extent: extentRef.current, mode: "undecided", verticalJumps, onTap };
   };
   const moveDrag = (event: React.PointerEvent<HTMLElement>) => {
     const drag = dragRef.current;
@@ -208,9 +216,8 @@ const FeedOverview: React.FC = () => {
     } else if (drag.mode === "jump" && !cancelled && !open) {
       const target = shown[shownIndexAt(event.clientY)];
       if (target !== undefined) jumpToPosition(target);
-    } else if (drag.mode === "undecided" && !cancelled && !open && drag.verticalJumps) {
-      // A tap on the handle opens the strip
-      setLevel("strip");
+    } else if (drag.mode === "undecided" && !cancelled) {
+      drag.onTap?.();
     }
   };
   const lastDragEndRef = useRef(0);
@@ -222,8 +229,8 @@ const FeedOverview: React.FC = () => {
     setLevel("closed");
   };
 
-  const dragHandlers = (verticalJumps: boolean, captureAtOnce: boolean) => ({
-    onPointerDown: (event: React.PointerEvent<HTMLElement>) => startDrag(event, verticalJumps, captureAtOnce),
+  const dragHandlers = (verticalJumps: boolean, captureAtOnce: boolean, onTap?: () => void) => ({
+    onPointerDown: (event: React.PointerEvent<HTMLElement>) => startDrag(event, verticalJumps, captureAtOnce, onTap),
     onPointerMove: moveDrag,
     onPointerUp: (event: React.PointerEvent<HTMLElement>) => endDrag(event, false),
     onPointerCancel: (event: React.PointerEvent<HTMLElement>) => endDrag(event, true),
@@ -308,6 +315,19 @@ const FeedOverview: React.FC = () => {
           {...dragHandlers(false, false)}
         />
       )}
+      {open && !isFull && (
+        // A tab on the strip's inner edge: tapped it opens the grid, dragged it pulls the panel like the handle
+        <button
+          type="button"
+          className="feed-overview-tab"
+          aria-label="Show the grid"
+          data-testid="FeedOverview--tab"
+          style={{ [edge]: extent }}
+          {...dragHandlers(false, true, () => setLevel("grid"))}
+        >
+          {edge === "right" ? <ChevronLeft aria-hidden /> : <ChevronRight aria-hidden />}
+        </button>
+      )}
       {open && !currentInView && (
         <button
           type="button"
@@ -331,9 +351,13 @@ const FeedOverview: React.FC = () => {
           aria-valuemax={shown.length}
           aria-valuenow={handleShownIndex + 1}
           data-testid="FeedOverview--handle"
-          style={{ "--handle-fraction": handleFraction } as React.CSSProperties}
-          {...dragHandlers(true, true)}
+          style={{ "--handle-fraction": handleFraction, "--handle-height": `${handleHeight}px` } as React.CSSProperties}
+          // A tap on the handle opens the strip
+          {...dragHandlers(true, true, open ? undefined : () => setLevel("strip"))}
         >
+          <span className="handle-bar">
+            {!open && (edge === "right" ? <ChevronLeft aria-hidden /> : <ChevronRight aria-hidden />)}
+          </span>
           {jumpTarget !== undefined && !open && (
             <div className="jump-bubble" data-testid="FeedOverview--jump-bubble">
               {isLoadedItem(jumpTargetEntry)

@@ -11,6 +11,23 @@ export const PANEL_GAP = 5
 
 export type PanelLevel = "closed" | "strip" | "grid"
 
+/** The shortest the feed overview's handle gets, however many items there are: big enough for a finger */
+export const HANDLE_MIN_LENGTH = 48
+
+/**
+ * How long the feed overview's handle is on a track `trackLength` long, for a channel of `count` items: the whole track
+ * for one, half for two, then shrinking towards `HANDLE_MIN_LENGTH` as the channel grows, on a log scale so it never
+ * gets there.
+ *
+ * @see docs/thumbnail-panels.md § "The handle"
+ */
+export function handleLength(trackLength: number, count: number, minLength = HANDLE_MIN_LENGTH): number {
+  if (count <= 1 || trackLength <= minLength) return trackLength
+  const half = trackLength / 2
+  if (half <= minLength) return Math.max(minLength, trackLength / count)
+  return minLength + (half - minLength) * 2 / (1 + Math.log2(count))
+}
+
 /** How many tiles about `size` wide fit across `across` px: a column is added whenever another fits */
 export function columnsFor(across: number, size: number): number {
   return Math.max(1, Math.round((across - 2 * PANEL_PADDING + PANEL_GAP) / (size + PANEL_GAP)))
