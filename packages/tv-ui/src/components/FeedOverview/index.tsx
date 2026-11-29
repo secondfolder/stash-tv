@@ -227,8 +227,8 @@ const FeedOverview: React.FC = () => {
     const hitHeight = handleHeight + 2 * HANDLE_HIT_MARGIN;
     const top = clamp(0, buttonsBeside.top - hitTop, hitHeight);
     const bottom = clamp(0, buttonsBeside.bottom - hitTop, hitHeight);
-    // From the track's edge (which is inside the safe area) to the buttons
-    const reach = Math.max(0, buttonsBeside.reach - edgeInset);
+    // From the screen's edge, where the hit area reaches out to over the safe area, to the buttons
+    const { reach } = buttonsBeside;
     if (bottom <= top) return undefined;
     return edge === "right"
       ? `polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 ${bottom}px, calc(100% - ${reach}px) ${bottom}px, calc(100% - ${reach}px) ${top}px, 0 ${top}px)`

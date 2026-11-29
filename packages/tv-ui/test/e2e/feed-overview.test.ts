@@ -136,6 +136,22 @@ test.describe('Feed overview', () => {
     await expect(shape).toHaveAttribute('data-swell', '1.00');
   });
 
+  test('the handle takes presses 48px in from the edge of the safe area, and out over the safe area to the screen\'s edge', async ({ page }) => {
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error('No viewport');
+    // A safe area on the handle's side, as in landscape on a phone with a notch
+    await page.addStyleTag({ content: ':root { --safe-inset-right: 30px !important; }' });
+    await expect.poll(async () => Math.round((await box(page.locator('.feed-track'))).x + (await box(page.locator('.feed-track'))).width)).toBe(viewport.width - 30);
+    const handleBox = await box(handle(page));
+    const y = handleBox.y + handleBox.height / 2;
+    const takes = (x: number) => page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.feed-handle'), { x, y });
+    const safeEdge = viewport.width - 30;
+    expect(await takes(viewport.width - 1)).toBe(true);
+    expect(await takes(safeEdge + 15)).toBe(true);
+    expect(await takes(safeEdge - 46)).toBe(true);
+    expect(await takes(safeEdge - 52)).toBe(false);
+  });
+
   test('where the handle\'s level with an action button, the button can still be pressed right to its edge', async ({ page }) => {
     // At the end of the channel the handle's at the bottom of the track, beside the action buttons
     const viewport = page.viewportSize();

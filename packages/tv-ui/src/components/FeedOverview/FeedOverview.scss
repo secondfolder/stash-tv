@@ -1,7 +1,8 @@
 // @see docs/thumbnail-panels.md § "Feed overview"
 .FeedOverview {
-  // Touch-friendly: the handle takes presses well beyond the bar drawn
-  --handle-hit-width: 36px;
+  // Touch-friendly: the handle takes presses well beyond the bar drawn, inwards (this wide) and out over the safe area
+  // to the screen's edge
+  --handle-hit-width: 48px;
   --handle-bar-width: 8px;
 
   position: fixed;
@@ -33,7 +34,7 @@
 
     .handle-hit {
       position: absolute;
-      inset: 0;
+      inset: 0 calc(-1 * var(--safe-inset-right)) 0 0;
       pointer-events: auto;
       touch-action: none;
       cursor: grab;
@@ -400,6 +401,10 @@
     .feed-handle {
       right: auto;
       left: 0;
+
+      .handle-hit {
+        inset: 0 0 0 calc(-1 * var(--safe-inset-left));
+      }
 
       .handle-bar {
         right: auto;
