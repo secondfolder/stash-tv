@@ -49,7 +49,7 @@ const THUMBNAIL_ASPECT = 9 / 16
 const HEADER_HEIGHT = 64
 /**
  * How wide the tab on the panel's edge is, and how long for some buttons: 44px each, and 14px either side. Its sides
- * curve out over longer than that, so its corners are gentle, the buttons reaching a little into them
+ * curve out over longer than that, so its corners are gentle. The buttons share all of it, curves and all
  */
 const TAB_WIDTH = 28
 const TAB_BUTTON_LENGTH = 44
@@ -512,7 +512,8 @@ const FeedOverview: React.FC = () => {
           swellWidth={TAB_WIDTH}
           swellLength={tabLength(isFull ? 1 : 2)}
           curveLength={TAB_CURVE_LENGTH}
-          contentLength={(isFull ? 1 : 2) * TAB_BUTTON_LENGTH}
+          // Its buttons share all of it, curved ends included, so a button's hover fills its half of the shape
+          contentLength={tabLength(isFull ? 1 : 2)}
           outlined
           style={{ [edge]: isFull ? extent - farInset - TAB_WIDTH : extent }}
         >
