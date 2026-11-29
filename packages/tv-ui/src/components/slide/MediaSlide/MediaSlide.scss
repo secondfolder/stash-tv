@@ -35,7 +35,13 @@
   video, .vjs-poster, .loadingDeferredPreview {
     transform: scale(var(--video-zoom, 1));
     clip-path: inset(max(0%, calc(50% - 50% / var(--video-zoom, 1))));
-    transition: transform 0.25s ease, clip-path 0.25s ease;
+  }
+  /* Only while the user's picked a level (useAnimateVideoZoom()): easing into every new size as the window's resized
+  made the video lag behind it */
+  &.zoom-animating {
+    video, .vjs-poster, .loadingDeferredPreview {
+      transition: transform 0.25s ease, clip-path 0.25s ease;
+    }
   }
 
   .debugStats {

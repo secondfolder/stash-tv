@@ -89,6 +89,34 @@ export function useVideoZoom({ slideRef, scene, player }: {
   }, [frameSize?.width, frameSize?.height, videoSize?.width, videoSize?.height, savedLevel]);
 }
 
+/** How long the video takes to grow or shrink to a level the user picks: `.zoom-animating`'s transition in MediaSlide.scss */
+const ZOOM_ANIMATION_MS = 250;
+
+/**
+ * Whether a slide's video should animate to its new zoom: only for a moment after the user picks a level. Any other
+ * change in scale, such as the window being resized, is shown straight away, as easing into each new size while the
+ * window's being dragged larger made the video lag behind it.
+ *
+ * @see docs/video-player.md § "Zoom"
+ */
+export function useAnimateVideoZoom(): boolean {
+  const savedLevel = useTvConfig((state) => state.videoZoomLevel);
+  // Noticed while rendering rather than in an effect, so the transition's on in the same render as the new scale: a
+  // render later, it would already have changed without it
+  const [previousLevel, setPreviousLevel] = useState(savedLevel);
+  const [animatingTo, setAnimatingTo] = useState<VideoZoomLevel | null>(null);
+  if (previousLevel !== savedLevel) {
+    setPreviousLevel(savedLevel);
+    setAnimatingTo(savedLevel);
+  }
+  useEffect(() => {
+    if (animatingTo === null) return;
+    const timeoutId = setTimeout(() => setAnimatingTo(null), ZOOM_ANIMATION_MS);
+    return () => clearTimeout(timeoutId);
+  }, [animatingTo]);
+  return animatingTo !== null;
+}
+
 /**
  * Change to the next level the video offers (wrapping round), saving it, and say which it is in the feedback overlay.
  * What tapping the zoom button and the `cycle-zoom` shortcut do.

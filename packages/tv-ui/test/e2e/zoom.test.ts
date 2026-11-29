@@ -134,6 +134,46 @@ test("doesn't let a zoomed slide make the page scroll sideways while the feed mo
   expect(await page.evaluate(() => (window as Window & { widestOverflow?: number }).widestOverflow)).toBe(0);
 });
 
+/**
+ * What the current video is transitioning, as `act` makes its slide's zoom change. Looked at as soon as the slide's
+ * `--video-zoom` changes, since a transition would be over a quarter of a second later.
+ */
+async function transitionsOnZoomChange(page: Page, act: () => Promise<void>): Promise<string[]> {
+  type Watched = Window & { zoomChangeTransitions?: Promise<string[]> };
+  // Watching starts before `act`, so the change can't be missed
+  await currentSlide(page).evaluate((slide) => {
+    (window as Watched).zoomChangeTransitions = new Promise<string[]>((resolve) => {
+      const zoom = () => slide.style.getPropertyValue('--video-zoom');
+      const before = zoom();
+      const observer = new MutationObserver(() => {
+        if (zoom() === before) return;
+        observer.disconnect();
+        const video = slide.querySelector('video')!;
+        resolve(video.getAnimations().map((animation) => animation instanceof CSSTransition ? animation.transitionProperty : 'other'));
+      });
+      observer.observe(slide, { attributes: true, attributeFilter: ['style'] });
+    });
+  });
+  await act();
+  return page.evaluate(() => (window as Watched).zoomChangeTransitions!);
+}
+
+test('follows the window being resized straight away rather than easing into the new size', async ({ page, request }) => {
+  await bootFeed(page, request, { videoZoomLevel: 5 });
+  await expectFirstFixtureVideo(page);
+  await expect.poll(() => shownAs(page)).toBe('cover');
+
+  expect(await transitionsOnZoomChange(page, () => page.setViewportSize({ width: 600, height: 800 }))).toEqual([]);
+});
+
+test('eases into a level the user picks', async ({ page, request }) => {
+  await bootFeed(page, request, { videoZoomLevel: 5 });
+  await expectFirstFixtureVideo(page);
+  await expect.poll(() => shownAs(page)).toBe('cover');
+
+  expect(await transitionsOnZoomChange(page, () => page.keyboard.press('z'))).toContain('transform');
+});
+
 test('changes to the next level the video offers with the zoom shortcut', async ({ page, request }) => {
   await bootFeed(page, request, { videoZoomLevel: 2 });
   await expectFirstFixtureVideo(page);

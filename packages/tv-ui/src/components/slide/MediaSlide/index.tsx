@@ -51,7 +51,7 @@ import { useMediaItemTags } from "../../../hooks/useMediaItemTags";
 import { EditTagsContents } from "../../EditTagsContents";
 import { Modal } from "../../containers/Modal";
 import { useSceneStreamSelection } from "../../../hooks/useSceneStreamSelection";
-import { useCycleVideoZoom, useVideoZoom } from "../../../hooks/useVideoZoom";
+import { useAnimateVideoZoom, useCycleVideoZoom, useVideoZoom } from "../../../hooks/useVideoZoom";
 import { useSyncPlayerWithPreferredStream } from "../../../hooks/useSyncPlayerWithPreferredStream";
 import { useFollowPictureInPicture } from "../../../hooks/usePictureInPicture";
 import { isPictureInPictureSupported, togglePictureInPicture } from "../../../helpers/picture-in-picture";
@@ -245,6 +245,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     player: playerReady ? videojsPlayerRef.current : null,
   });
   const cycleVideoZoom = useCycleVideoZoom(videoZoom);
+  const animateVideoZoom = useAnimateVideoZoom();
 
   useEffect(() => {
     if (!isCurrentVideo || !videojsPlayerRef.current) return;
@@ -726,7 +727,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
       values={{ videoZoom }}
     >
       <div
-        className={cx("MediaSlide", {'current-video': isCurrentVideo, 'hide-controls': !uiShown, 'ui-idle': uiIdle, 'left-handed': leftHandedUi}, props.className)}
+        className={cx("MediaSlide", {'current-video': isCurrentVideo, 'hide-controls': !uiShown, 'ui-idle': uiIdle, 'left-handed': leftHandedUi, 'zoom-animating': animateVideoZoom}, props.className)}
         data-testid="MediaSlide--container"
         data-index={props.index}
         data-scene-id={scene.id}
