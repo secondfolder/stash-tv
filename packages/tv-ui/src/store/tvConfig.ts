@@ -30,8 +30,8 @@ type TvConfig = {
    * syncs to (see docs/thumbnail-panels.md § "Feed overview")
    */
   feedOverviewThumbnailSize: number;
-  /** How big the timeline's frames are, the same way (see docs/thumbnail-panels.md § "Timeline frames") */
-  timelineFrameSize: number;
+  /** How wide the timeline's frames are, in px, the same on every device (see docs/thumbnail-panels.md § "Timeline frames") */
+  timelineFrameWidth: number;
   /** How many of the video's frames the timeline shows: all (1), or one for every two, three... */
   timelineFrameStep: number;
   crtEffect: boolean;
@@ -109,7 +109,7 @@ const defaults = {
   uiVisible: true,
   uiAutoHideDelay: 3,
   feedOverviewThumbnailSize: 0.28,
-  timelineFrameSize: 0.12,
+  timelineFrameWidth: 86,
   timelineFrameStep: 1,
   crtEffect: false,
   crtEffectStrength: 1,

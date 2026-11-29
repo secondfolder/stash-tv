@@ -35,8 +35,11 @@ const DRAG_THRESHOLD = 5
 const HEADER_HEIGHT = 64
 /** Room at the bottom of the panel, between the frames and the progress bar, for its scroll bar */
 const SCROLL_BAR_ROOM = 20
-/** The frame size's range, as a fraction of the screen's shorter side */
-export const TIMELINE_FRAME_SIZE_RANGE = [0.1, 0.15] as const
+/**
+ * The frames' width's range, in px: the same on every device, as what matters is being able to make them out (sized by
+ * the screen, a phone's were half a desktop's)
+ */
+export const TIMELINE_FRAME_WIDTH_RANGE = [70, 110] as const
 /** The most frames a step skips: every tenth frame shown */
 export const TIMELINE_FRAME_STEP_MAX = 10
 
@@ -102,12 +105,12 @@ export type TimelineFramesProps = {
  * @see docs/thumbnail-panels.md § "Timeline frames"
  */
 const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, scene, isCurrentVideo, clip, playedRange, onOpenChange }) => {
-  const { timelineFrameSize: savedFrameSize, timelineFrameStep: savedFrameStep, set: setTvConfig } = useTvConfig();
-  // Shown as they're dragged or pinched, saved once they're still. The size's kept within its range: one saved before
+  const { timelineFrameWidth: savedFrameWidth, timelineFrameStep: savedFrameStep, set: setTvConfig } = useTvConfig();
+  // Shown as they're dragged or pinched, saved once they're still. The width's kept within its range: one saved before
   // the range last changed may be outside it
-  const [timelineFrameSize, setFrameSize] = useDraftValue(
-    clamp(TIMELINE_FRAME_SIZE_RANGE[0], savedFrameSize, TIMELINE_FRAME_SIZE_RANGE[1]),
-    size => setTvConfig("timelineFrameSize", size),
+  const [frameWidth, setFrameWidth] = useDraftValue(
+    clamp(TIMELINE_FRAME_WIDTH_RANGE[0], savedFrameWidth, TIMELINE_FRAME_WIDTH_RANGE[1]),
+    width => setTvConfig("timelineFrameWidth", width),
   );
   const [timelineFrameStep, setFrameStep] = useDraftValue(savedFrameStep, step => setTvConfig("timelineFrameStep", step));
   const thumbnailPanel = useGlobalState(state => state.thumbnailPanel);
@@ -155,9 +158,8 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   }, [slideElement, controlBar, playerElement]);
   // Inside the safe area
   const insets = useSafeInsets();
-  const tileWidth = timelineFrameSize * Math.min(window.innerWidth, window.innerHeight);
   const aspect = frames[0] ? frames[0].height / frames[0].width : 9 / 16;
-  const tileHeight = tileWidth * aspect;
+  const tileHeight = frameWidth * aspect;
   const [headerHeight, setHeaderHeight] = useState(HEADER_HEIGHT);
   // Rows of frames scrolling sideways, between the header and the scroll bar: one (a strip), then more, each the size
   // set, resting on the control bar, as many as fit above it. Then the grid, filling all of the slide's height, over
@@ -466,7 +468,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
         followFocus
         renderTile={renderTile}
         className="timeline-frames-panel"
-        onPinch={(factor) => setFrameSize(size => clamp(TIMELINE_FRAME_SIZE_RANGE[0], size * factor, TIMELINE_FRAME_SIZE_RANGE[1]))}
+        onPinch={(factor) => setFrameWidth(width => clamp(TIMELINE_FRAME_WIDTH_RANGE[0], width * factor, TIMELINE_FRAME_WIDTH_RANGE[1]))}
         // Over the slide above the video's control bar, so the progress bar stays in view below it, until it's pulled
         // past its rows towards the grid, which covers the bar too
         frameClassName="timeline-frames-frame"
@@ -477,9 +479,10 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
             <ThumbnailPanelHeader
               title={scene.title || "Frames"}
               info={`${formatTime(time)} / ${formatTime(duration)}`}
-              size={timelineFrameSize}
-              sizeRange={TIMELINE_FRAME_SIZE_RANGE}
-              onSizeChange={setFrameSize}
+              size={frameWidth}
+              sizeRange={TIMELINE_FRAME_WIDTH_RANGE}
+              sizeStep={1}
+              onSizeChange={setFrameWidth}
               sizeLabel="Frame size"
               controls={<>
                 {frameStepChoices.length > 1 && (

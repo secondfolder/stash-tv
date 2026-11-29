@@ -41,6 +41,18 @@ async function narrowScreen(page: Page) {
   await page.waitForTimeout(300);
 }
 
+/** The screen's top safe area, in px (`--safe-inset-top`, measured as the app's `useSafeInsets()` does: off padding) */
+async function safeInsetTop(page: Page) {
+  return page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position: fixed; visibility: hidden; padding-top: var(--safe-inset-top)';
+    document.body.append(probe);
+    const top = parseFloat(getComputedStyle(probe).paddingTop) || 0;
+    probe.remove();
+    return top;
+  });
+}
+
 async function currentTime(page: Page) {
   return currentSlide(page).locator('video').evaluate((video: HTMLVideoElement) => video.currentTime);
 }
@@ -229,10 +241,10 @@ test.describe('Timeline frames', () => {
     // Filling the screen, it's inside the panel, hanging from its top, and only closes it
     await expect(expand).toHaveCount(0);
     expect(Math.round((await box(tab)).y)).toBe(Math.round((await box(panel(page))).y));
-    // All of the slide (no safe area here), from its top to its bottom, over the control bar: with the video covered,
+    // All of the slide, from its top (inside the safe area) to its bottom, over the control bar: with the video covered,
     // there's nothing to scrub to
     const [gridBox, slideBox, barBox] = [await box(panel(page)), await box(currentSlide(page)), await box(progressBar(page))];
-    expect(Math.round(gridBox.y)).toBe(Math.round(slideBox.y));
+    expect(Math.round(gridBox.y)).toBe(Math.round(slideBox.y + await safeInsetTop(page)));
     expect(Math.round(gridBox.y + gridBox.height)).toBe(Math.round(slideBox.y + slideBox.height));
     expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.ThumbnailPanel'),
       [barBox.x + barBox.width / 2, barBox.y + barBox.height / 2])).toBe(true);
@@ -318,7 +330,7 @@ test.describe('Timeline frames', () => {
   });
 
   test('more rows run down each column, then on to the top of the next, each row leaning further along, still scrolling sideways', async ({ page, request }) => {
-    await bootFeed(page, request, { timelineFrameSize: 0.12 });
+    await bootFeed(page, request, { timelineFrameWidth: 86 });
     await seekCurrentVideo(page, 2);
     await scrubThenDragUp(page, 0.2, 0.2, 250);
     await page.mouse.up();
@@ -434,7 +446,8 @@ test.describe('Timeline frames', () => {
     await page.mouse.up();
     // Settled on the grid, filling the slide (before then, a frame cut off by the panel's edge would be scrolled into
     // view, moving the feed)
-    await expect.poll(async () => Math.round((await box(panel(page))).height)).toBe(Math.round((await box(currentSlide(page))).height));
+    const gridHeight = (await box(currentSlide(page))).height - await safeInsetTop(page);
+    await expect.poll(async () => Math.round((await box(panel(page))).height)).toBe(Math.round(gridHeight));
 
     await currentSlide(page).getByRole('button', { name: /^0:09/ }).click();
 

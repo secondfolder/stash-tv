@@ -44,6 +44,8 @@ export type ThumbnailPanelHeaderProps = {
   info: React.ReactNode
   size: number
   sizeRange: readonly [number, number]
+  /** How far a step of the size slider moves it (by default 0.01, for a fraction of the screen) */
+  sizeStep?: number
   onSizeChange: (size: number) => void
   sizeLabel: string
   /** More controls, on the right before the size (`ThumbnailPanelHeaderSlider`s) */
@@ -58,7 +60,7 @@ export type ThumbnailPanelHeaderProps = {
  *
  * @see docs/thumbnail-panels.md § "The panel"
  */
-const ThumbnailPanelHeader: React.FC<ThumbnailPanelHeaderProps> = ({ title, info, size, sizeRange, onSizeChange, sizeLabel, controls, onHeightChange }) => {
+const ThumbnailPanelHeader: React.FC<ThumbnailPanelHeaderProps> = ({ title, info, size, sizeRange, sizeStep, onSizeChange, sizeLabel, controls, onHeightChange }) => {
   const ref = useRef<HTMLDivElement>(null);
   useResizeObserver(() => ref.current, () => { if (ref.current?.offsetHeight) onHeightChange?.(ref.current.offsetHeight) });
   return (
@@ -73,6 +75,7 @@ const ThumbnailPanelHeader: React.FC<ThumbnailPanelHeaderProps> = ({ title, info
           className="thumbnail-size"
           value={size}
           range={sizeRange}
+          step={sizeStep}
           onChange={onSizeChange}
           label={sizeLabel}
           startIcon={<span className="size-icon small" aria-hidden />}
