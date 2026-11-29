@@ -51,11 +51,36 @@ test.describe('Timeline frames', () => {
     // A strip: one row
     const tops = await frames(page).evaluateAll(elements => new Set(elements.map(element => Math.round(element.getBoundingClientRect().top))).size);
     expect(tops).toBe(1);
-    await expect(currentSlide(page).locator('.timeline-frame.current')).toContainText(/^0:0\d$/);
+    // Where the video was before the scrub, as it's no longer a scrub
+    await expect(currentSlide(page).locator('.timeline-frame.current')).toContainText(/^0:02$/);
     await page.mouse.up();
 
     await page.waitForTimeout(500);
     await expect(panel(page)).toBeVisible();
+    expect((await videoState(currentSlide(page))).paused).toBe(true);
+  });
+
+  test('once the drag pulls up the strip it\'s no longer a scrub: the video goes back to where it was, and moving about doesn\'t move it', async ({ page }) => {
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error('No viewport');
+    const progress = () => currentSlide(page).locator('.vjs-play-progress').evaluate(element => element.getBoundingClientRect().width);
+    const knobAt = async () => (await progress()) / (await box(currentSlide(page).locator('.vjs-progress-holder'))).width;
+    const playedAt = () => currentSlide(page).locator('video').evaluate((video: HTMLVideoElement) => video.currentTime / video.duration);
+    // Scrubbed well along, then up: back where it was (2s in), the knob too
+    await scrubThenDragUp(page, 0.2, 0.8, 250);
+    await expect.poll(() => currentTime(page)).toBeLessThan(3);
+    await expect.poll(async () => Math.abs(await knobAt() - await playedAt())).toBeLessThan(0.02);
+    const knob = await progress();
+
+    // Moving along, still held, moves neither the video nor the knob
+    const bar = await box(progressBar(page));
+    await page.mouse.move(bar.x + bar.width * 0.95, bar.y - 250, { steps: 8 });
+    await page.waitForTimeout(200);
+    expect(await currentTime(page)).toBeLessThan(3);
+    expect(Math.abs(await progress() - knob)).toBeLessThan(2);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    expect(await currentTime(page)).toBeLessThan(3);
     expect((await videoState(currentSlide(page))).paused).toBe(true);
   });
 

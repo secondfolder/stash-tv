@@ -220,19 +220,21 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   }, [thumbnailPanel?.kind]);
 
   // The gesture: pressing the progress bar scrubs as always (Video.js's seek bar handles that). Dragging up from it
-  // pulls the panel up, held to each stop by a rubber band. MediaSlide stops `pointermove` leaving the progress
-  // control, so it takes the pointer and listens there itself.
-  const scrubRef = useRef<{ pointerId: number, y: number, extent: number, pulling: boolean }>();
-  const latest = useRef({ frames, fullExtent, pull, endPull, startPull, stopAnimation, setPanelRows });
-  latest.current = { frames, fullExtent, pull, endPull, startPull, stopAnimation, setPanelRows };
+  // (or, with the panel open, up or down) pulls the panel, held to each stop by a rubber band, and that's no longer a
+  // scrub: the video goes back to where it was when the press started, and moving about doesn't move it. MediaSlide
+  // stops `pointermove` leaving the progress control, so it takes the pointer and listens there itself.
+  const scrubRef = useRef<{ pointerId: number, y: number, extent: number, time: number, pulling: boolean }>();
+  const latest = useRef({ frames, fullExtent, pull, endPull, startPull, stopAnimation, setPanelRows, close });
+  latest.current = { frames, fullExtent, pull, endPull, startPull, stopAnimation, setPanelRows, close };
   useEffect(() => {
     if (!progressControl || !player || !isCurrentVideo) return;
     const onPointerDown = (event: PointerEvent) => {
       if (event.pointerType !== "touch" && event.button !== 0) return;
       latest.current.stopAnimation();
       // Before Video.js's own (compatibility) mousedown moves the video
-      if (extentRef.current === 0) originRef.current = { time: player.currentTime(), playing: !player.paused() };
-      scrubRef.current = { pointerId: event.pointerId, y: event.clientY, extent: extentRef.current, pulling: false };
+      const time = player.currentTime();
+      if (extentRef.current === 0) originRef.current = { time, playing: !player.paused() };
+      scrubRef.current = { pointerId: event.pointerId, y: event.clientY, extent: extentRef.current, time, pulling: false };
       progressControl.setPointerCapture(event.pointerId);
     };
     const onPointerMove = (event: PointerEvent) => {
@@ -240,17 +242,35 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
       // With no frames (none generated, or not loaded yet) it's just a scrub
       if (!scrub || scrub.pointerId !== event.pointerId || !latest.current.frames.length) return;
       const up = scrub.y - event.clientY;
-      const pulled = clamp(0, scrub.extent + (scrub.extent === 0 ? Math.max(0, up - RISE_THRESHOLD) : up), latest.current.fullExtent);
+      // It's a pull once it's gone far enough up (or with the panel open, down), and from there it follows the pointer
+      const beyond = scrub.extent === 0 ? Math.max(0, up - RISE_THRESHOLD) : Math.sign(up) * Math.max(0, Math.abs(up) - RISE_THRESHOLD);
       if (!scrub.pulling) {
-        if (pulled === 0) return;
+        if (beyond === 0) return;
         scrub.pulling = true;
+        endScrub(scrub.time);
         latest.current.startPull();
         if (extentRef.current === 0) {
           setGlobalState("thumbnailPanel", { kind: "timeline" });
           setOriginTime(originRef.current?.time);
         }
       }
-      latest.current.pull(pulled);
+      latest.current.pull(clamp(0, scrub.extent + beyond, latest.current.fullExtent));
+    };
+    /**
+     * Stops Video.js's scrub, as if the pointer had been let go, without it playing the video (as it would if it was
+     * playing when the scrub started), and puts the video back at `time`, where it was when the press started. Its
+     * listeners for the pointer moving and being let go go with it, so the rest of the drag doesn't scrub
+     */
+    const endScrub = (time: number) => {
+      const progress = player.getChild("ControlBar")?.getChild("ProgressControl") as
+        (ReturnType<VideoJsPlayer["getChild"]> & { removeListenersAddedOnMousedownAndTouchstart?: () => void }) | undefined;
+      const seekBar = progress?.getChild("SeekBar") as { videoWasPlaying?: boolean, handleMouseUp?: () => void } | undefined;
+      if (seekBar) {
+        seekBar.videoWasPlaying = false;
+        seekBar.handleMouseUp?.();
+      }
+      progress?.removeListenersAddedOnMousedownAndTouchstart?.();
+      player.currentTime(time);
     };
     const onPointerUp = (event: PointerEvent) => {
       const scrub = scrubRef.current;
@@ -258,18 +278,9 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
       scrubRef.current = undefined;
       if (!scrub.pulling) return;
       const { lines } = latest.current.endPull();
-      if (lines === 0) {
-        // An ordinary scrub: the video plays from where it was let go, as Video.js does
-        originRef.current = undefined;
-        setOriginTime(undefined);
-        latest.current.setPanelRows(0);
-        return;
-      }
-      latest.current.setPanelRows(lines);
-      // Left open: the video stays paused. Video.js plays it on mouseup if it was playing when the scrub started,
-      // which comes after this, so it's told it wasn't
-      const seekBar = player.getChild("ControlBar")?.getChild("ProgressControl")?.getChild("SeekBar") as { videoWasPlaying?: boolean } | undefined;
-      if (seekBar) seekBar.videoWasPlaying = false;
+      // Let go closed, it goes back to where the video was before the frames were opened, as closing them does
+      if (lines === 0) latest.current.close(true);
+      else latest.current.setPanelRows(lines);
     };
     progressControl.addEventListener("pointerdown", onPointerDown);
     progressControl.addEventListener("pointermove", onPointerMove);

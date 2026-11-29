@@ -87,7 +87,7 @@ Tests: `test/e2e/gesture-controls*.test.ts` and `test/e2e/keyboard-seeking.test.
 
 ## Timeline frames
 
-Dragging up while scrubbing the progress bar raises a strip of frames from the video, then a grid. It hooks into Video.js's seek bar in two ways: it listens on the progress control with pointer capture (as `MediaSlide` stops `pointermove` leaving it), and it clears the seek bar's `videoWasPlaying` so Video.js doesn't play the video when a scrub that left the frames open ends. See [thumbnail panels](thumbnail-panels.md) § "Timeline frames".
+Dragging up while scrubbing the progress bar raises a strip of frames from the video, then a grid. It hooks into Video.js's seek bar in two ways: it listens on the progress control with pointer capture (as `MediaSlide` stops `pointermove` leaving it), and once the drag pulls up the frames it ends the seek bar's scrub itself (with `videoWasPlaying` cleared, so Video.js doesn't play the video), so the rest of the drag doesn't move the video. See [thumbnail panels](thumbnail-panels.md) § "Timeline frames".
 
 ---
 
