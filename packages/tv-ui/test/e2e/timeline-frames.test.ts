@@ -219,15 +219,21 @@ test.describe('Timeline frames', () => {
     await expect(panel(page)).toBeVisible();
     await expect.poll(() => currentTime(page)).toBeGreaterThan(4);
 
-    // Closing, it slides back down out of the slide, rather than vanishing (slowed down, to catch it on its way)
+    // Closing, it slides back up into the panel, rather than vanishing (slowed down, to catch it on its way): what's
+    // painted moves, cut off at its top
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Animation.enable');
     await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.1 });
     await currentSlide(page).getByTestId('TimelineFrames--collapse').click();
     await page.waitForTimeout(300);
-    const sliding = await box(under);
-    expect(sliding.y).toBeGreaterThan(underBox.y + 1);
-    expect(sliding.y).toBeLessThan(slideBox.y + slideBox.height - 1);
+    const paintedTop = () => under.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      const offset = new DOMMatrix(getComputedStyle(element, '::before').transform).m42;
+      return { offset, height: box.height };
+    });
+    const sliding = await paintedTop();
+    expect(sliding.offset).toBeLessThan(-1);
+    expect(sliding.offset).toBeGreaterThan(-sliding.height + 1);
     await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
     await expect(under).toBeHidden();
   });

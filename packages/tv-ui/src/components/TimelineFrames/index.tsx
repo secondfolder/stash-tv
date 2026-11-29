@@ -461,8 +461,8 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     )}
     {/* The panel's background carries on under the control bar to the slide's bottom, so the bar's on the panel, not
         the video. In the player, between the video and its controls: the player's in a stacking context of its own (the
-        CRT effect's), so nothing outside it can be under its controls and over its video. It slides up as the panel
-        comes out, and back down as soon as it's closing (always there, so it can slide). Its presses are its own, as the
+        CRT effect's), so nothing outside it can be under its controls and over its video. It slides down out of the
+        panel as it comes out, and back up as soon as it's closing (always there, so it can slide). Its presses are its own, as the
         panel's are */}
     {playerElement && createPortal(
       <div
