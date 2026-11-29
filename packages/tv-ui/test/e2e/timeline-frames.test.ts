@@ -182,8 +182,13 @@ test.describe('Timeline frames', () => {
     // Filling the screen, it's inside the panel, hanging from its top, and only closes it
     await expect(expand).toHaveCount(0);
     expect(Math.round((await box(tab)).y)).toBe(Math.round((await box(panel(page))).y));
-    // Right up to the slide's top (no safe area here), no video showing above it
-    expect(Math.round((await box(panel(page))).y)).toBe(Math.round((await box(currentSlide(page))).y));
+    // All of the slide (no safe area here), from its top to its bottom, over the control bar: with the video covered,
+    // there's nothing to scrub to
+    const [gridBox, slideBox, barBox] = [await box(panel(page)), await box(currentSlide(page)), await box(progressBar(page))];
+    expect(Math.round(gridBox.y)).toBe(Math.round(slideBox.y));
+    expect(Math.round(gridBox.y + gridBox.height)).toBe(Math.round(slideBox.y + slideBox.height));
+    expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.ThumbnailPanel'),
+      [barBox.x + barBox.width / 2, barBox.y + barBox.height / 2])).toBe(true);
 
     await collapse.click();
     await expect(panel(page)).toHaveCount(0);
