@@ -81,6 +81,17 @@ function groupRuns(items: CommandPaletteItem[]) {
   return runs;
 }
 
+/**
+ * Keeps the end of a transition inside the palette (e.g. its input's focus ring fading as a click outside blurs it)
+ * from reaching the modal around it. react-bootstrap removes the modal, backdrop and all, once its own transition ends,
+ * and the palette has none, so it waits on a timer that any `transitionend` bubbling up cancels: one arriving as it
+ * closed left it on screen, unseen but blocking every click, behind a backdrop that stayed blurring the page. A native
+ * listener, as React's own (on the portal's container) only sees the event once it's passed the modal.
+ */
+function stopTransitionEndsLeaving(element: HTMLElement | null) {
+  element?.addEventListener("transitionend", (event) => event.stopPropagation());
+}
+
 const isEmpty = (content: ReactNode) =>
   content === null || content === undefined || content === false || content === "" || (Array.isArray(content) && content.length === 0);
 
@@ -219,6 +230,7 @@ export function CommandPalette({
     keyboard={false}
   >
     <div
+      ref={stopTransitionEndsLeaving}
       className="command-palette"
       onKeyDown={(event) => {
         if (event.defaultPrevented) return;

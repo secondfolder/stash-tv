@@ -139,6 +139,7 @@ The settings accordion is controlled by `globalState.settingsSection` (Channels 
 - ⚠️ **It handles Escape itself, by `event.key`**, with the modal's `keyboard` off. react-bootstrap only recognises Escape by the legacy `keyCode`, which userEvent leaves at 0 in tests.
 
 ## Help text
+- ⚠️ **No `transitionend` from inside it may reach the modal.** react-bootstrap removes a closing modal (backdrop and all) once the modal's own transition ends. The palette has none, so react-bootstrap waits on a 5ms fallback timer, and any `transitionend` bubbling up from inside cancels that timer. When one did (e.g. the input's focus ring fading as a click outside blurred it), the palette stayed open, unseen, blocking every click behind a backdrop that still blurred the page. A native listener on `.command-palette` stops them (React's `stopPropagation` runs too late, after the event has passed the modal); `test/e2e/command-palette.test.ts` covers it.
 
 The shortcut list (`?`, or Settings → Help / Info → "Show Keyboard Shortcuts") is generated from the user's bindings. `shortcutHelpMarkdown()` (`src/components/settings/KeyboardShortcutsInfo/help-text.ts`) writes a markdown table per group, like Stash's own `KeyboardShortcuts.md` manual page:
 - It works from `HELP_ENTRIES`, each about one or more actions.
