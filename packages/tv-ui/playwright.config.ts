@@ -22,6 +22,9 @@ const stashVersion = process.env.E2E_STASH_VERSION || 'latest-release';
 // mock-stash logs every operation the tests send it here, and test/e2e/check-operations.ts fails the run if one has no
 // conformance case. On the process, so Playwright's workers (which evaluate this config again) keep the same file.
 process.env.MOCK_STASH_OPERATIONS_LOG ??= path.join(os.tmpdir(), `stash-tv-e2e-operations-${process.pid}.jsonl`);
+// Worked out once, from the cores free when the run starts: Playwright's workers evaluate this config again, by when the
+// run itself is keeping the machine busy. On the process, so they inherit it.
+process.env.E2E_WORKERS ??= String(e2eWorkers());
 const devServerPort = resolveE2ePort('E2E_DEV_SERVER_PORT', 8888, 'the tv-ui dev server');
 // 127.0.0.1 rather than localhost: Node (which the tests' `request` fixture uses) took ~300ms to connect to `localhost`
 // for every request to the dev server, against ~4ms for 127.0.0.1, and tests make a few such requests each to set up.
@@ -36,7 +39,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   // Most of the machine but not all of it (see docs/testing.md § "Parallelism")
-  workers: process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : e2eWorkers(),
+  workers: Number(process.env.E2E_WORKERS),
   reporter: 'html',
   globalSetup: './test/e2e/check-operations.ts',
   use: {

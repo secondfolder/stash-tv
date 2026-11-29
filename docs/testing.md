@@ -47,11 +47,13 @@ E2E_STASH_VERSION=previous-release yarn test:e2e  # E2E tests against another St
 
 ## Parallelism
 
-Each suite works out how many workers to run from the machine's cores (`packages/mock-stash/src/test-workers.ts`), so a run uses most of the machine but leaves some headroom. A fully saturated machine slows the app and the mock server enough that the timing-sensitive tests (the E2E gestures above all) fail for reasons unrelated to the code.
+Each suite works out how many workers to run from the cores free when it starts (`packages/mock-stash/src/test-workers.ts`), so a run uses most of what's free but leaves some headroom. A fully saturated machine slows the app and the mock server enough that the timing-sensitive tests (the E2E gestures above all) fail for reasons unrelated to the code.
 
 - **Cores counted:** on Apple silicon the performance cores, plus half for each efficiency core (`sysctl hw.perflevel0.physicalcpu` / `hw.perflevel1.physicalcpu`). The efficiency cores are far slower, and a test that lands on one runs late: 8 performance + 2 efficiency cores count as 9, and 6 + 4 as 8. Everywhere else (Linux, Intel Macs), every core Node can use (`os.availableParallelism()`).
-- **Vitest** (every package's suite): four workers for every five cores, e.g. 7 for 9 cores, 6 for 8. `--maxWorkers=<n>` overrides it.
-- **E2E:** a worker for about every three cores, e.g. 3 for 8 or 9, as each worker runs a Chromium decoding video and they share the dev server. `E2E_WORKERS=<n>` overrides it, as CI does.
+- **Free cores:** those cores, less the share of the CPU kept busy by something else. On macOS that's an estimate of the last minute, from `ps`, needing no waiting: each process counts for the smaller of its CPU use now and its lifetime average, and one younger than a minute only for the share of it that it's been running. So a brief spike counts for little, and a suite that's just finished not at all, its processes having exited. ⚠️ A build of many short-lived processes (a compiler per file) is undercounted. Elsewhere it's the CPU use when the suite starts, sampled over a quarter of a second.
+  - ⚠️ Not the load average: on macOS it counts runnable threads of every priority, not CPU time, and reads far higher than the CPU use (about 6 cores' worth with 10 cores 77% idle). Nor `%cpu` alone: on macOS it follows a process within a second or two, though `man ps` says up to a minute. macOS keeps CPU time only as totals since boot, which need two readings some time apart.
+- **Vitest** (every package's suite): four workers for every five free cores, e.g. 7 for 9, 6 for 8. `--maxWorkers=<n>` overrides it.
+- **E2E:** a worker for about every three free cores, e.g. 3 for 8 or 9, as each worker runs a Chromium decoding video and they share the dev server. `E2E_WORKERS=<n>` overrides it, as CI does. Worked out once when the run starts, as Playwright's workers evaluate its config again.
 - Run the Vitest and E2E suites one after the other, not at once: each sizes itself as if it had the machine to itself.
 
 ## Standards (binding for all tests)
