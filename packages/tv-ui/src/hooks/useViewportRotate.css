@@ -16,7 +16,6 @@ html {
   --safe-inset-left-min: var(--safe-inset-left);
   scroll-snap-type: y mandatory;
   scroll-behavior: auto;
-  container: viewport/size;
 
   body {
     min-height: calc(100 * var(--y-unit-large));

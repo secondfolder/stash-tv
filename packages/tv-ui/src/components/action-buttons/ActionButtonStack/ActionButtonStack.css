@@ -144,16 +144,6 @@ overflow-x to visible. So we hide it instead to avoid horizontal scrollbars appe
       margin-bottom: 10px;
     }
   }
-
-  .ActionButton {
-    /* Rotate icon if device is landscape to reflect device */
-    @container viewport (min-aspect-ratio: 1/1) {
-      /* width >= height */
-      &.letterboxing svg {
-        transform: rotate(90deg);
-      }
-    }
-  }
 }
 
 /* These live inside popover elements which are rendered as children of body */

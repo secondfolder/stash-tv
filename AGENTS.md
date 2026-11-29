@@ -334,15 +334,19 @@ Conventional Commits (Commitlint-enforced); Semantic Release automates versionin
 
 ⚠️ **In a `PluginApi.patch.instead`, take `Original` with `originalFrom(args)`, never as the third parameter.** Stash passes it after the component's arguments, and another plugin's `before` patch can change how many of those there are. AI Overhaul's on `MainNavBar.MenuItems` returns only the props, so a fixed `(props, _, Original)` got `undefined` and blanked all of Stash's UI (issue #9). Its type in `stashPlugin.d.ts` (`InsteadArgs`) only promises that `Original` is last.
 
-### 4. Type Imports
+### 4. Older iOS
+
+⚠️ **Never give `<html>` size containment** (`container: … / size` or `container-type: size`). On iOS 17 and earlier it stops the page growing past the viewport, so the feed can't be scrolled and only the first video ever plays. It was there for one `@container viewport` query. Use a media query, or `html.force-landscape` for forced landscape's rotated viewport, instead.
+
+### 5. Type Imports
 
 ⚠️ **Always import types from `stash-ui/dist/src/core/generated-graphql` for Stash API types.** Do not redefine or copy types.
 
-### 5. Module Resolution
+### 6. Module Resolution
 
 TypeScript configured to use `moduleResolution: bundler`. Paths like `stash-ui/dist/src/...` work because of workspace setup.
 
-### 6. Version at Build Time
+### 7. Version at Build Time
 
 The plugin version is injected at build time via `VITE_STASH_TV_VERSION` environment variable. Always ensure `package.json` version is correct before building.
 
