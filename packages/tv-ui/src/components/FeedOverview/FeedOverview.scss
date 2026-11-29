@@ -52,6 +52,19 @@
       right: 0;
       top: 8px;
 
+      // Legible over any video, a white one too: the action buttons' shadow (ActionButtonBase.css's .ActionButtonIcon),
+      // smaller, for a bar this thin
+      .edge-tab-shape {
+        --shadow-offset: 1.5px;
+        --shadow-blur: 2.5px;
+        --shadow-layer-opacity: 0.25;
+        filter:
+          drop-shadow(calc(var(--shadow-offset) * 1)  calc(var(--shadow-offset) * 1)  var(--shadow-blur) rgba(0, 0, 0, var(--shadow-layer-opacity)))
+          drop-shadow(calc(var(--shadow-offset) * -1) calc(var(--shadow-offset) * -1) var(--shadow-blur) rgba(0, 0, 0, var(--shadow-layer-opacity)))
+          drop-shadow(calc(var(--shadow-offset) * 1)  calc(var(--shadow-offset) * -1) var(--shadow-blur) rgba(0, 0, 0, var(--shadow-layer-opacity)))
+          drop-shadow(calc(var(--shadow-offset) * -1) calc(var(--shadow-offset) * 1)  var(--shadow-blur) rgba(0, 0, 0, var(--shadow-layer-opacity)));
+      }
+
       .edge-tab-fill {
         fill: rgba(255, 255, 255, calc(0.55 + 0.35 * var(--swell, 0)));
       }
