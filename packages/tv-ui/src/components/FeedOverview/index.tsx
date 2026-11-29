@@ -458,7 +458,8 @@ const FeedOverview: React.FC = () => {
         // A pull can start anywhere along the edge, even with the UI hidden. Vertical swipes here still scroll the feed
         <div className="feed-edge" data-testid="FeedOverview--edge" {...dragHandlers(false, true)} />
       )}
-      {open && (
+      {(open || dragging) && (
+        // Kept while it's dragged, even right back into the edge: gone, it would never hear the pointer let go
         <ThumbnailPanel
           ref={panelRef}
           edge={edge}
@@ -478,8 +479,6 @@ const FeedOverview: React.FC = () => {
               sizeRange={sizeRange}
               onSizeChange={setThumbnailSize}
               sizeLabel="Thumbnail size"
-              onClose={() => setPanelColumns(0)}
-              closeLabel="Close"
               onHeightChange={setHeaderHeight}
             />
           }

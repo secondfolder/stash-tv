@@ -233,17 +233,20 @@ test.describe('Feed overview', () => {
 
   test('a column has the grid\'s header too, its size slider changing the thumbnails\' size', async ({ page }) => {
     await pullTo(page, 140);
-    await expect(panel(page).getByRole('button', { name: 'Close' })).toBeVisible();
+    await expect(panel(page).locator('.panel-title')).toHaveText('All scenes');
     const slider = page.getByRole('slider', { name: 'Thumbnail size' });
     await expect(slider).toBeVisible();
-    // The channel's on the left, the size and × on the right, wrapping as it needs to, inside the column
+    // The channel and the position on the left, the size on the right, wrapping as it needs to, inside the column
     const header = await box(panel(page).locator('.ThumbnailPanelHeader'));
     const title = await box(panel(page).locator('.panel-title'));
-    const controls = await box(panel(page).locator('.panel-controls'));
+    const position = await box(panel(page).locator('.panel-info'));
+    const size = await box(panel(page).locator('.thumbnail-size'));
     expect(title.x - header.x).toBeLessThan(20);
-    expect(header.x + header.width - (controls.x + controls.width)).toBeLessThan(20);
-    expect((await box(panel(page).locator('.thumbnail-size'))).width).toBeLessThanOrEqual(160);
-    expect(controls.x + controls.width).toBeLessThanOrEqual(header.x + header.width);
+    expect(position.x - header.x).toBeLessThan(title.width + 40);
+    expect(header.x + header.width - (size.x + size.width)).toBeLessThan(20);
+    expect(size.width).toBeLessThanOrEqual(160);
+    // No ×: it closes by dragging it back, tapping beside it, or a thumbnail
+    await expect(panel(page).getByRole('button', { name: 'Close' })).toHaveCount(0);
     const before = (await box(currentTile(page))).width;
 
     // Dragging its knob changes the size, and doesn't pull the panel
@@ -422,7 +425,13 @@ test.describe('Feed overview', () => {
     await pullTo(page, viewport.width - 20);
     await expect.poll(async () => (await videoState(currentSlide(page))).paused).toBe(true);
 
-    await panel(page).getByRole('button', { name: 'Close' }).click();
+    // Dragged back into the edge, by its header
+    const title = await box(panel(page).locator('.panel-title'));
+    await page.mouse.move(title.x + 10, title.y + title.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(viewport.width, title.y + title.height / 2, { steps: 12 });
+    await page.mouse.up();
+    await expect(panel(page)).toHaveCount(0);
     await expect.poll(async () => (await videoState(currentSlide(page))).paused).toBe(false);
   });
 

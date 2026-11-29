@@ -280,6 +280,8 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
 
   // Resizing from the panel itself: dragging the strip up or down, or the grid's header
   const resizeRef = useRef<{ pointerId: number, y: number, x: number, extent: number, resizing: boolean }>();
+  // The panel stays while it's resized, even dragged right down: gone, it would never hear the pointer let go
+  const [resizing, setResizing] = useState(false);
   const onPanelPointerDown = (event: React.PointerEvent<HTMLDivElement>, fromHeader: boolean) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     if (!fromHeader && isGrid) return; // The grid scrolls up and down: it's resized by its header
@@ -298,6 +300,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
         return;
       }
       resize.resizing = true;
+      setResizing(true);
       event.currentTarget.setPointerCapture(event.pointerId);
       if (animationRef.current) cancelAnimationFrame(animationRef.current);
     }
@@ -309,6 +312,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     if (!resize || resize.pointerId !== event.pointerId) return;
     resizeRef.current = undefined;
     if (!resize.resizing) return;
+    setResizing(false);
     lastResizeEndRef.current = performance.now();
     const level = snapLevel(extentRef.current, stripExtent, fullExtent);
     if (level === "closed") close(true);
@@ -367,7 +371,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
       <div className="timeline-origin-tick" style={{ left: `${(originTime / duration) * 100}%` }} title="Where the video was" />,
       progressControl,
     )}
-    {open && slideElement && createPortal(
+    {(open || resizing) && slideElement && createPortal(
       <ThumbnailPanel
         edge="bottom"
         extent={extent}
@@ -396,8 +400,6 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
                 sizeRange={TIMELINE_FRAME_SIZE_RANGE}
                 onSizeChange={setFrameSize}
                 sizeLabel="Frame size"
-                onClose={() => close(true)}
-                closeLabel="Close and go back"
                 onHeightChange={(height) => setHeaderHeight(height + HEADER_GRIP_HEIGHT)}
               />
             )}

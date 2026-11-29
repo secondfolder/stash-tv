@@ -76,7 +76,14 @@ test.describe('Timeline frames', () => {
     // Where the video was is marked on the progress bar
     await expect(progressBar(page).locator('.timeline-origin-tick')).toBeVisible();
 
-    await currentSlide(page).getByRole('button', { name: 'Close and go back' }).click();
+    // Dragged back down, by its header, once it's settled at the top
+    await expect.poll(async () => (await box(panel(page))).height).toBeGreaterThan(viewport.height / 2);
+    await page.waitForTimeout(300);
+    const grip = await box(panel(page).locator('.timeline-frames-header'));
+    await page.mouse.move(grip.x + 20, grip.y + 6);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + 20, viewport.height, { steps: 12 });
+    await page.mouse.up();
 
     await expect(panel(page)).toHaveCount(0);
     await expect.poll(async () => (await videoState(currentSlide(page))).paused).toBe(false);

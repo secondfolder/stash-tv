@@ -7,9 +7,19 @@
   padding: 0.5em 0.75em 0.75em;
   font-size: 0.9em;
 
-  // On the left, and on a line of its own if it's too long to share one, cut short if it's longer than that
-  .panel-title {
+  // On the left: the title, then where in it, side by side or, when there isn't room, the title above, cut short if
+  // it's too long for a line of its own
+  .panel-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.75em;
     flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .panel-title {
     min-width: 0;
     max-width: 100%;
     font-weight: 500;
@@ -18,32 +28,17 @@
     text-overflow: ellipsis;
   }
 
-  // On the right, however the line wraps
-  .panel-controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.35em 0.75em;
-    margin-left: auto;
-    max-width: 100%;
-  }
-
   .panel-info {
     color: rgba(255, 255, 255, 0.65);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
-  .close {
-    color: white;
-    text-shadow: none;
-    opacity: 0.8;
-  }
-
+  // On the right, however the line wraps
   .thumbnail-size {
     display: flex;
     flex: 0 1 160px;
+    margin-left: auto;
     align-items: center;
     gap: 0.5em;
     max-width: 160px;
