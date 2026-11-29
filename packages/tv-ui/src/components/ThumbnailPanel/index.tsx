@@ -1,4 +1,4 @@
-import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef } from "react";
+import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import cx from "classnames";
 import { observeElementRect, useVirtualizer } from "@tanstack/react-virtual";
 import {
@@ -11,12 +11,15 @@ import {
   tilePosition,
 } from "../../helpers/thumbnail-panel";
 import ThumbnailPanelTab, { TAB_WIDTH, type ThumbnailPanelTabProps } from "../ThumbnailPanelTab";
+import { useResizeObserver } from "../../hooks/useResizeObserver";
 import "./ThumbnailPanel.scss";
 
 /** How long tiles take to move to their places in a new layout */
 const MORPH_DURATION = 240
 /** How long scrolling to a tile takes */
 const SCROLL_DURATION = 300
+/** The shortest the scroll bar's thumb gets, however much there is to scroll: big enough for a finger */
+const SCROLL_THUMB_MIN_LENGTH = 48
 /** How far a mouse press must move along the scroll axis before it scrolls the panel */
 const DRAG_SCROLL_THRESHOLD = 5
 /** How much of a flung scroll's speed is kept each frame (at 60fps) */
@@ -62,6 +65,12 @@ export type ThumbnailPanelProps = {
   /** Called as the panel scrolls, or its size or layout changes (for a scroll thumb) */
   onScrollChange?: (scroll: ThumbnailPanelScroll) => void
   /**
+   * For a layout scrolling sideways, a scroll bar of its own along its bottom, in the room the layout leaves below the
+   * tiles (`crossEnd`): a thumb as long as the part in view is of the whole, dragged to scroll it, and gone if it all
+   * fits
+   */
+  scrollBar?: boolean
+  /**
    * A backdrop over what's beside the panel, as the settings' has: its opacity (as the panel comes out), and what
    * tapping it does (closing the panel)
    */
@@ -98,6 +107,7 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
   onVisibleRangeChange,
   onPinch,
   onScrollChange,
+  scrollBar = false,
   backdrop,
   tab,
   className,
@@ -270,7 +280,7 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
   });
   useEffect(() => {
     virtualizer.measure();
-  }, [layout.axis, layout.columns, layout.tileWidth, layout.leadingSpace]);
+  }, [layout.axis, layout.perLine, layout.tileWidth, layout.leadingSpace]);
 
   /**
    * Where a tile's middle is on screen, along both axes, for a given placement. Measured from the edge the panel pulls
@@ -321,10 +331,13 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
 
   const onScrollChangeRef = useRef(onScrollChange);
   onScrollChangeRef.current = onScrollChange;
+  const [scroll, setScrollState] = useState<ThumbnailPanelScroll>();
   const reportScroll = () => {
     const element = scrollRef.current;
     if (!element) return;
-    onScrollChangeRef.current?.({ scroll: scrollOf(element), viewport: viewportLength(), content: contentLength(layout) });
+    const now = { scroll: scrollOf(element), viewport: viewportLength(), content: contentLength(layout) };
+    onScrollChangeRef.current?.(now);
+    if (scrollBar) setScrollState(previous => previous?.scroll === now.scroll && previous.viewport === now.viewport && previous.content === now.content ? previous : now);
   };
 
   // Keep the placement current as the user scrolls, so the next change starts from where the tiles really are
@@ -349,8 +362,7 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
   const middleOf = (placement: Placement) => {
     const step = lineStep(placement.layout);
     const line = Math.floor((placement.scroll + lengthAlong(placement) / 2 - placement.layout.leadingSpace) / step);
-    const columns = placement.layout.axis === "horizontal" ? 1 : placement.layout.columns;
-    return Math.min(placement.layout.count - 1, Math.max(0, line * columns));
+    return Math.min(placement.layout.count - 1, Math.max(0, line * placement.layout.perLine));
   };
 
   // Tiles moving to a new layout, animated from where the old layout had them. Tiles rendered for the first time
@@ -424,7 +436,7 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
   }), [layout, extent]);
 
   const virtualLines = virtualizer.getVirtualItems();
-  const tilesPerLine = horizontal ? 1 : layout.columns;
+  const tilesPerLine = layout.perLine;
   const firstIndex = virtualLines.length ? virtualLines[0].index * tilesPerLine : 0;
   const lastIndex = virtualLines.length
     ? Math.min(layout.count - 1, (virtualLines[virtualLines.length - 1].index + 1) * tilesPerLine - 1)
@@ -452,6 +464,45 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
   }
 
   const length = contentLength(layout);
+  // The scroll bar: its thumb as long as the part in view is of the whole, where it's scrolled to, and dragged, scrolling
+  // it as far as the thumb's moved
+  const [trackLength, setTrackLength] = useState(0);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const hasScrollBar = scrollBar && horizontal;
+  useResizeObserver(() => trackRef.current, () => setTrackLength(trackRef.current?.clientWidth ?? 0), { enabled: hasScrollBar, deps: [hasScrollBar] });
+  const scrollable = !!scroll && scroll.content > scroll.viewport + 1;
+  const thumbLength = scrollable
+    ? Math.min(trackLength, Math.max(Math.min(SCROLL_THUMB_MIN_LENGTH, trackLength), trackLength * scroll.viewport / scroll.content))
+    : 0;
+  const thumbAt = scrollable ? (scroll.scroll / (scroll.content - scroll.viewport)) * (trackLength - thumbLength) : 0;
+  const thumbDragRef = useRef<{ pointerId: number, at: number, fraction: number }>();
+  const thumbHandlers = {
+    onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+      // Its own: not a pull of the panel
+      event.stopPropagation();
+      if (!scroll || (event.pointerType !== "touch" && event.button !== 0)) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      const fraction = scroll.content > scroll.viewport ? scroll.scroll / (scroll.content - scroll.viewport) : 0;
+      thumbDragRef.current = { pointerId: event.pointerId, at: event.clientX, fraction };
+    },
+    onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
+      const drag = thumbDragRef.current;
+      const element = scrollRef.current;
+      if (!drag || drag.pointerId !== event.pointerId || !element) return;
+      event.stopPropagation();
+      const fraction = drag.fraction + (event.clientX - drag.at) / Math.max(1, trackLength - thumbLength);
+      setScroll(element, Math.max(0, Math.min(1, fraction)) * Math.max(0, contentLength(layout) - viewportLength()));
+    },
+    onPointerUp: (event: React.PointerEvent<HTMLElement>) => {
+      event.stopPropagation();
+      if (thumbDragRef.current?.pointerId === event.pointerId) thumbDragRef.current = undefined;
+    },
+    onPointerCancel: (event: React.PointerEvent<HTMLElement>) => {
+      event.stopPropagation();
+      thumbDragRef.current = undefined;
+    },
+  };
+
   /** The tab's on the panel's inner edge, in the middle, or inside it against its far edge */
   const renderTab = ({ farInset = 0, ...tabProps }: NonNullable<ThumbnailPanelProps["tab"]>) => (
     <ThumbnailPanelTab {...tabProps} edge={edge} style={{
@@ -492,6 +543,23 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
             {tiles}
           </div>
         </div>
+        {hasScrollBar && (
+          <div className="thumbnail-panel-scroll-bar" ref={trackRef} style={{ height: layout.crossEnd }}>
+            {scrollable && (
+              <div
+                className="scroll-thumb"
+                role="scrollbar"
+                aria-orientation="horizontal"
+                aria-valuenow={Math.round(100 * scroll.scroll / Math.max(1, scroll.content - scroll.viewport))}
+                data-testid="ThumbnailPanel--scroll-thumb"
+                style={{ left: thumbAt, width: thumbLength }}
+                {...thumbHandlers}
+              >
+                <span className="scroll-thumb-bar" />
+              </div>
+            )}
+          </div>
+        )}
       </div>
       {tab && renderTab(tab)}
     </div>

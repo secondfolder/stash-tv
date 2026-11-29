@@ -13,11 +13,10 @@ import { clamp } from "../../helpers";
 import {
   PanelLines,
   PanelStop,
-  acrossFor,
   columnsFor,
-  gridLayout,
+  rowsAcross,
+  rowsLayout,
   spreadAcross,
-  stripLayout,
 } from "../../helpers/thumbnail-panel";
 import { SpriteFrame, frameIndexAt, parseThumbnailsVtt, spriteSize } from "../../helpers/thumbnails-vtt";
 import ThumbnailPanel from "../ThumbnailPanel";
@@ -33,6 +32,8 @@ const RISE_THRESHOLD = 12
 const DRAG_THRESHOLD = 5
 /** Room at the top of the panel for its header, until it's measured (it's taller when it wraps) */
 const HEADER_HEIGHT = 64
+/** Room at the bottom of the panel, between the frames and the progress bar, for its scroll bar */
+const SCROLL_BAR_ROOM = 20
 /** The frame size's range, as a fraction of the screen's shorter side */
 export const TIMELINE_FRAME_SIZE_RANGE = [0.14, 0.5] as const
 
@@ -137,28 +138,27 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   }, [slideElement, controlBar]);
   // Inside the safe area
   const insets = useSafeInsets();
-  const across = Math.max(1, playerSize.width - insets.left - insets.right);
   const tileWidth = timelineFrameSize * Math.min(window.innerWidth, window.innerHeight);
   const aspect = frames[0] ? frames[0].height / frames[0].width : 9 / 16;
-  const columns = columnsFor(across, tileWidth);
+  const tileHeight = tileWidth * aspect;
   const [headerHeight, setHeaderHeight] = useState(HEADER_HEIGHT);
-  // A strip of frames, one row of them scrolling along below the header, or a grid of them filling the panel's width
-  const strip = useMemo(() => stripLayout(frames.length, tileWidth, aspect, headerHeight), [frames.length, tileWidth, aspect, headerHeight]);
-  const grid = useMemo(() => gridLayout(frames.length, across, columns, aspect, headerHeight), [frames.length, across, columns, aspect, headerHeight]);
-  const fullExtent = Math.max(strip.across, playerSize.controlBarTop - 8 - insets.top);
-  // Where it can settle: closed, the strip, each number of the grid's rows that fits short of the full height (and that
-  // there are frames for), and the grid filling the screen
+  // Rows of frames scrolling sideways, between the header and the scroll bar: one (a strip), then more, each the size
+  // set, then the grid filling the slide's height above the control bar, as many as fit there
+  const rowsExtent = (rows: number) => rowsAcross(rows, tileHeight, headerHeight, SCROLL_BAR_ROOM);
+  const fullExtent = Math.max(rowsExtent(1), playerSize.controlBarTop - 8 - insets.top);
+  const gridRows = Math.min(Math.max(1, frames.length), columnsFor(fullExtent - headerHeight - SCROLL_BAR_ROOM, tileHeight));
+  // Where it can settle: closed, each number of rows that fits short of the full height (and that there are frames
+  // for), and the grid
   const stops = useMemo(() => {
     const list: PanelStop[] = [{ lines: 0, extent: 0 }];
-    if (strip.across < fullExtent) list.push({ lines: 1, extent: strip.across });
-    for (let rows = 2; rows <= Math.ceil(frames.length / columns); rows++) {
-      const extent = acrossFor(rows, grid.tileHeight, headerHeight);
+    for (let rows = 1; rows < gridRows; rows++) {
+      const extent = rowsExtent(rows);
       if (extent >= fullExtent) break;
       list.push({ lines: rows, extent });
     }
     list.push({ lines: "grid", extent: fullExtent });
     return list;
-  }, [strip.across, grid.tileHeight, headerHeight, columns, frames.length, fullExtent]);
+  }, [tileHeight, headerHeight, gridRows, fullExtent]);
 
   // How many rows it shows. It's open (in global state) from when it's first pulled up, so the feed overview hides
   const [panelRows, setPanelRowsState] = useState<PanelLines>(0);
@@ -170,7 +170,6 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   const { extent, extentRef, layoutStop, pulling, startPull, pull, endPull, stopAnimation } = usePanelPull(stops, panelRows);
   const open = extent > 0;
   const isFull = extent >= fullExtent - 1;
-  const isStrip = layoutStop.lines === 1;
 
   useEffect(() => { onOpenChange?.(open) }, [open]);
   // The progress bar's own preview thumbnail would show over the frames
@@ -298,21 +297,19 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     };
   }, [progressControl, player, isCurrentVideo, setGlobalState]);
 
-  // Pulling it up or down from the panel itself: the strip (which scrolls sideways), and anywhere by its header or its
-  // tab. Letting it go closed goes back to where the video was
+  // Pulling it up or down from the panel itself (which scrolls sideways), its header or its tab. Letting it go closed
+  // goes back to where the video was
   const dragRef = useRef<{ pointerId: number, x: number, y: number, extent: number, mode: "undecided" | "pull", onTap?: () => void }>();
   // The panel stays while it's pulled, even right down: gone, it would never hear the pointer let go
   const [dragging, setDragging] = useState(false);
   const lastDragEndRef = useRef(0);
   /**
-   * `always`: the header and the tab pull it however it's laid out; the grid's tiles scroll up and down. `captureAtOnce`:
-   * the tab's small, so a quick drag leaves it before it's decided which way it's going. `onTap`: what a press that
-   * doesn't move does
+   * `captureAtOnce`: the tab and the header are small, so a quick drag leaves them before it's decided which way it's
+   * going. `onTap`: what a press that doesn't move does
    */
-  const dragHandlers = (always: boolean, captureAtOnce: boolean, onTap?: () => void) => ({
+  const dragHandlers = (captureAtOnce: boolean, onTap?: () => void) => ({
     onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
       if (event.pointerType !== "touch" && event.button !== 0) return;
-      if (!always && !isStrip) return;
       event.stopPropagation();
       if (captureAtOnce) event.currentTarget.setPointerCapture(event.pointerId);
       dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, extent: extentRef.current, mode: "undecided", onTap };
@@ -325,7 +322,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
         const dx = event.clientX - drag.x;
         if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
         if (Math.abs(dx) > Math.abs(dy)) {
-          dragRef.current = undefined; // Scrolling along the strip
+          dragRef.current = undefined; // Scrolling along the frames
           return;
         }
         drag.mode = "pull";
@@ -357,13 +354,15 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   const focusIndex = Math.min(frames.length - 1, Math.max(0, frameIndexAt(frames.map(frame => ({ ...frame, start: frame.time })), time)));
   // Filling the screen, the tab's inside the panel, hanging from its top, so the header leaves room for it
   const tabRoom = isFull ? TAB_WIDTH : 0;
-  const layout = useMemo(
-    () => isStrip
-      // The strip's row centred between the header and the bottom, as it's pulled about
-      ? spreadAcross(strip, extent)
-      : tabRoom ? { ...grid, leadingSpace: grid.leadingSpace + tabRoom } : grid,
-    [isStrip, strip, grid, extent, tabRoom]
-  );
+  // The rows laid out: those of the level a pull is nearest, or the one it's at or settling on, the size set (the
+  // grid's stretched to fill it), spread across the panel as it is: while it's pulled about they stay the same size,
+  // centred and evenly spaced
+  const layoutRows = layoutStop.lines === "grid" ? gridRows : Math.max(1, layoutStop.lines);
+  const layoutExtent = layoutStop.lines === "grid" ? fullExtent : rowsExtent(layoutRows);
+  const layout = useMemo(() => {
+    const rows = rowsLayout(frames.length, layoutExtent, layoutRows, aspect, headerHeight, SCROLL_BAR_ROOM);
+    return spreadAcross(tabRoom ? { ...rows, crossStart: rows.crossStart + tabRoom, across: rows.across + tabRoom } : rows, extent);
+  }, [frames.length, layoutExtent, layoutRows, aspect, headerHeight, tabRoom, extent]);
 
   const markerAt = (frame: TimelineFrame) => scene.scene_markers.find(marker => marker.seconds >= frame.start && marker.seconds < frame.end);
   const outsidePlayed = (frame: TimelineFrame) => !!playedRange
@@ -421,7 +420,8 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
         frameClassName="timeline-frames-frame"
         frameStyle={{ bottom: playerSize.slideHeight - playerSize.controlBarTop }}
         header={
-          <div className="timeline-frames-header" style={{ paddingTop: tabRoom }} {...dragHandlers(true, false)}>
+          // Taking the pointer at once, as the tab does: a quick drag would leave it before it's decided which way it's going
+          <div className="timeline-frames-header" style={{ paddingTop: tabRoom }} {...dragHandlers(true)}>
             <ThumbnailPanelHeader
               title={scene.title || "Frames"}
               info={`${formatTime(time)} / ${formatTime(duration)}`}
@@ -445,10 +445,11 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
           inside: isFull,
           className: "timeline-frames-tab",
           "data-testid": "TimelineFrames--tab",
-          expand: { "data-testid": "TimelineFrames--expand", ...dragHandlers(true, true, () => setPanelRows("grid")) },
-          collapse: { "data-testid": "TimelineFrames--collapse", ...dragHandlers(true, true, () => close(true)) },
+          expand: { "data-testid": "TimelineFrames--expand", ...dragHandlers(true, () => setPanelRows("grid")) },
+          collapse: { "data-testid": "TimelineFrames--collapse", ...dragHandlers(true, () => close(true)) },
         } : undefined}
-        {...dragHandlers(false, false)}
+        scrollBar
+        {...dragHandlers(false)}
       />,
       slideElement,
     )}

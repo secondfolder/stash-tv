@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  COLUMN_LEAN,
   PANEL_GAP,
   PANEL_PADDING,
   HANDLE_MIN_LENGTH,
@@ -12,8 +13,9 @@ import {
   rubberBandToWhole,
   scrollOffsetFor,
   spreadAcross,
+  rowsAcross,
+  rowsLayout,
   stopIndexOf,
-  stripLayout,
   tilePosition,
 } from "../../../src/helpers/thumbnail-panel";
 
@@ -61,15 +63,25 @@ describe("tilePosition", () => {
     expect(tilePosition(layout, 4)).toEqual({ x: PANEL_PADDING + 100 + PANEL_GAP, y: 50 + 50 + PANEL_GAP });
   });
 
-  it("lays a strip out along one row", () => {
-    const layout = stripLayout(10, 100, 0.5);
-    expect(tilePosition(layout, 2)).toEqual({ x: PANEL_PADDING + 2 * (100 + PANEL_GAP), y: PANEL_PADDING });
+  it("lays a strip out along one row, below the room left for its header", () => {
+    const layout = rowsLayout(10, rowsAcross(1, 50, 40, 20), 1, 0.5, 40, 20);
+    expect(layout.tileWidth).toBeCloseTo(100);
+    expect(tilePosition(layout, 2)).toEqual({ x: PANEL_PADDING + 2 * (100 + PANEL_GAP), y: 40 + PANEL_PADDING });
   });
 
-  it("lays a strip's row out below the room left for its header", () => {
-    const layout = stripLayout(10, 100, 0.5, 40);
-    expect(tilePosition(layout, 0).y).toBe(40);
-    expect(layout.across).toBe(40 + 50 + PANEL_PADDING);
+  it("lays rows out down each column, then on to the top of the next, each row leaning a little further along", () => {
+    const layout = rowsLayout(10, rowsAcross(3, 50), 3, 0.5);
+    const step = 100 + PANEL_GAP;
+    const at = (index: number) => tilePosition(layout, index);
+    // Down the first column
+    expect(at(1).y).toBeCloseTo(at(0).y + 50 + PANEL_GAP);
+    expect(at(2).y).toBeCloseTo(at(1).y + 50 + PANEL_GAP);
+    // Then the top of the next
+    expect(at(3)).toEqual({ x: at(0).x + step, y: at(0).y });
+    // The last row a third of the way to the next column
+    expect(at(2).x - at(0).x).toBeCloseTo(step * COLUMN_LEAN);
+    // So every frame is further along than the one before
+    for (let index = 1; index < 10; index++) expect(at(index).x).toBeGreaterThan(at(index - 1).x);
   });
 });
 
@@ -189,10 +201,12 @@ describe("spreadAcross", () => {
     expect(gap).toBeCloseTo(PANEL_GAP + 10);
   });
 
-  it("centres a strip's row in the room it has, below its header", () => {
-    const strip = stripLayout(10, 100, 0.5, 40);
-    expect(tilePosition(spreadAcross(strip, strip.across + 20), 0).y).toBe(50);
-    expect(tilePosition(spreadAcross(strip, strip.across - 20), 0).y).toBe(30);
+  it("spreads a horizontal layout's rows down the room it has, leaving its header's and scroll bar's room", () => {
+    const rows = rowsLayout(10, rowsAcross(2, 50, 40, 20), 2, 0.5, 40, 20);
+    const spread = spreadAcross(rows, rows.across + 30);
+    expect(spread.tileHeight).toBe(50);
+    expect(tilePosition(spread, 0).y).toBeCloseTo(40 + PANEL_PADDING + 10);
+    expect(tilePosition(spread, 1).y - tilePosition(spread, 0).y).toBeCloseTo(50 + PANEL_GAP + 10);
   });
 
   it("centres the columns when there's no room for spaces, cutting off the outer ones equally", () => {

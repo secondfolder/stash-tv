@@ -100,83 +100,117 @@ export function rubberBandToWhole(value: number, direction = 0): number {
 }
 
 /**
- * Where tiles go. Every layout scrolls along one axis: a grid (or the feed's columns) down its rows, a
- * horizontal strip along its one row. Positions are in the scrolled content, from its start.
+ * How far along the scroll axis the last row of a column of a horizontal layout is from its first, as a fraction of
+ * the distance from one column to the next: each row leans a little further along, so the first in a column reads as
+ * coming first. Less than one, so every tile is further along than the one before it
+ */
+export const COLUMN_LEAN = 1 / 3
+
+/**
+ * Where tiles go. Every layout scrolls along one axis, in lines across it: a grid (or the feed's columns) down its rows,
+ * a horizontal layout (the timeline's) along its columns, each running down its rows and then on to the top of the
+ * next. Positions are in the scrolled content, from its start.
  */
 export type TileLayout = {
   axis: "vertical" | "horizontal"
-  columns: number
+  /** How many tiles each line holds across the scroll axis: a vertical layout's columns, a horizontal one's rows */
+  perLine: number
   tileWidth: number
   tileHeight: number
-  /** Space before the first tile along the scroll axis (room for a header) */
+  /** Space before the first line along the scroll axis (room for a header) */
   leadingSpace: number
   /** How many tiles there are */
   count: number
-  /** How wide the tiles are laid out across the scroll axis, padding included */
+  /** How far the tiles are laid out across the scroll axis, with the padding and the room either side included */
   across: number
-  /** The space before the first column, and between columns (a vertical layout's), or before its row (a strip's) */
+  /** Room across the scroll axis before and after the tiles (a header, a scroll bar), kept as the tiles are spread */
+  crossStart: number
+  crossEnd: number
+  /** The space across the scroll axis before the first tile in a line (after `crossStart`), and between them */
   sideSpace: number
-  columnGap: number
+  crossGap: number
+  /** How much further along the scroll axis each tile in a line is than the one before it (see `COLUMN_LEAN`) */
+  stagger: number
 }
 
 /** A grid of `count` tiles filling `across` px, `columns` wide, each `aspect` times as tall as it is wide */
 export function gridLayout(count: number, across: number, columns: number, aspect: number, leadingSpace = PANEL_PADDING): TileLayout {
   const tileWidth = Math.max(1, (across - 2 * PANEL_PADDING - (columns - 1) * PANEL_GAP) / columns)
-  return { axis: "vertical", columns, tileWidth, tileHeight: tileWidth * aspect, leadingSpace, count, across, sideSpace: PANEL_PADDING, columnGap: PANEL_GAP }
+  return {
+    axis: "vertical", perLine: columns, tileWidth, tileHeight: tileWidth * aspect, leadingSpace, count, across,
+    crossStart: 0, crossEnd: 0, sideSpace: PANEL_PADDING, crossGap: PANEL_GAP, stagger: 0,
+  }
 }
 
 /**
- * `layout`'s columns, the same size, spread evenly across `across` px: the room it has more or less than the layout
- * shared between the spaces either side and between them. With too little room for any space they're centred, the
- * outer ones cut off equally.
+ * How tall `rows` rows of tiles `tileHeight` tall are laid out in a horizontal layout, with `crossStart` and
+ * `crossEnd` px of room above and below them
+ */
+export function rowsAcross(rows: number, tileHeight: number, crossStart = 0, crossEnd = 0): number {
+  return crossStart + acrossFor(rows, tileHeight) + crossEnd
+}
+
+/**
+ * `count` tiles in `rows` rows filling `across` px (`crossStart` and `crossEnd` of it left for a header and a scroll
+ * bar), each `aspect` times as tall as it is wide, scrolling sideways: down each column, then on to the top of the
+ * next, each row leaning a little further along than the one above (`COLUMN_LEAN`)
+ */
+export function rowsLayout(count: number, across: number, rows: number, aspect: number, crossStart = 0, crossEnd = 0): TileLayout {
+  const tileHeight = Math.max(1, (across - crossStart - crossEnd - 2 * PANEL_PADDING - (rows - 1) * PANEL_GAP) / rows)
+  const tileWidth = tileHeight / aspect
+  return {
+    axis: "horizontal", perLine: rows, tileWidth, tileHeight, leadingSpace: PANEL_PADDING, count, across,
+    crossStart, crossEnd, sideSpace: PANEL_PADDING, crossGap: PANEL_GAP,
+    stagger: rows > 1 ? (tileWidth + PANEL_GAP) * COLUMN_LEAN / (rows - 1) : 0,
+  }
+}
+
+/**
+ * `layout`'s lines across the scroll axis (the feed's columns, the timeline's rows), the same size, spread evenly
+ * across `across` px: the room it has more or less than the layout shared between the spaces either side and between
+ * them. With too little room for any space they're centred, the outer ones cut off equally. The room kept for a header
+ * or a scroll bar stays as it is.
  *
  * @see docs/thumbnail-panels.md § "Layout"
  */
 export function spreadAcross(layout: TileLayout, across: number): TileLayout {
   if (across === layout.across) return layout
-  // A strip's one row, centred in the room it has
-  if (layout.axis === "horizontal") return { ...layout, across, sideSpace: layout.sideSpace + (across - layout.across) / 2 }
-  const spaces = layout.columns + 1
+  const spaces = layout.perLine + 1
   const share = (across - layout.across) / spaces
-  if (layout.columnGap + share >= 0) {
-    return { ...layout, across, sideSpace: layout.sideSpace + share, columnGap: layout.columnGap + share }
+  if (layout.crossGap + share >= 0) {
+    return { ...layout, across, sideSpace: layout.sideSpace + share, crossGap: layout.crossGap + share }
   }
-  return { ...layout, across, sideSpace: (across - layout.columns * layout.tileWidth) / 2, columnGap: 0 }
+  const tileAcross = layout.axis === "vertical" ? layout.tileWidth : layout.tileHeight
+  return { ...layout, across, sideSpace: (across - layout.crossStart - layout.crossEnd - layout.perLine * tileAcross) / 2, crossGap: 0 }
 }
 
-/** One row of `count` tiles, `tileWidth` wide, scrolling sideways, below `headerSpace` px of room for a header */
-export function stripLayout(count: number, tileWidth: number, aspect: number, headerSpace = PANEL_PADDING): TileLayout {
-  const tileHeight = tileWidth * aspect
-  return { axis: "horizontal", columns: count, tileWidth, tileHeight, leadingSpace: PANEL_PADDING, count, across: acrossFor(1, tileHeight, headerSpace), sideSpace: headerSpace, columnGap: PANEL_GAP }
-}
-
-/** How far apart the lines (rows, or a strip's tiles) are along the scroll axis */
+/** How far apart the lines (a grid's rows, a horizontal layout's columns) are along the scroll axis */
 export function lineStep(layout: TileLayout): number {
   return (layout.axis === "vertical" ? layout.tileHeight : layout.tileWidth) + PANEL_GAP
 }
 
-/** How many lines (rows, or a strip's tiles) the layout has along the scroll axis */
+/** How many lines (a grid's rows, a horizontal layout's columns) the layout has along the scroll axis */
 export function lineCount(layout: TileLayout): number {
-  return layout.axis === "vertical" ? Math.ceil(layout.count / layout.columns) : layout.count
+  return Math.ceil(layout.count / layout.perLine)
 }
 
 /** The tile's top left corner in the scrolled content */
 export function tilePosition(layout: TileLayout, index: number): { x: number, y: number } {
+  const line = Math.floor(index / layout.perLine)
+  const inLine = index % layout.perLine
+  const along = layout.leadingSpace + line * lineStep(layout) + inLine * layout.stagger
   if (layout.axis === "horizontal") {
-    return { x: layout.leadingSpace + index * lineStep(layout), y: layout.sideSpace }
+    return { x: along, y: layout.crossStart + layout.sideSpace + inLine * (layout.tileHeight + layout.crossGap) }
   }
-  const column = index % layout.columns
-  const row = Math.floor(index / layout.columns)
-  return {
-    x: layout.sideSpace + column * (layout.tileWidth + layout.columnGap),
-    y: layout.leadingSpace + row * lineStep(layout),
-  }
+  return { x: layout.crossStart + layout.sideSpace + inLine * (layout.tileWidth + layout.crossGap), y: along }
 }
 
 /** The scrolled content's length along the scroll axis */
 export function contentLength(layout: TileLayout): number {
   const lines = lineCount(layout)
-  return layout.leadingSpace + Math.max(0, lines * lineStep(layout) - PANEL_GAP) + PANEL_PADDING
+  // The last tile in a line leans furthest along
+  const lean = Math.max(0, Math.min(layout.count, layout.perLine) - 1) * layout.stagger
+  return layout.leadingSpace + Math.max(0, lines * lineStep(layout) - PANEL_GAP) + lean + PANEL_PADDING
 }
 
 /**
@@ -192,5 +226,5 @@ export function scrollOffsetFor(layout: TileLayout, index: number, offsetInView:
 
 /** Whether two layouts put tiles in different places (rather than just being longer or shorter) */
 export function layoutChanged(a: TileLayout, b: TileLayout): boolean {
-  return a.axis !== b.axis || a.columns !== b.columns
+  return a.axis !== b.axis || a.perLine !== b.perLine
 }

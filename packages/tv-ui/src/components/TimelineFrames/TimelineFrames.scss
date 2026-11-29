@@ -6,7 +6,7 @@
 
 .timeline-frames-panel {
   // Inside the safe area: its full height stops short of the top's (see `index.tsx`)
-  .thumbnail-panel-scroll, .thumbnail-panel-header {
+  .thumbnail-panel-scroll, .thumbnail-panel-header, .thumbnail-panel-scroll-bar {
     left: var(--safe-inset-left);
     right: var(--safe-inset-right);
   }

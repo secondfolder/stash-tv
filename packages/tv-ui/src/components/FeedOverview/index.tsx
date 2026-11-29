@@ -315,7 +315,7 @@ const FeedOverview: React.FC = () => {
       playTile(from);
       return;
     }
-    const step = { "next": layout.columns, "previous": -layout.columns, "seek-forwards": 1, "seek-backwards": -1 }[action];
+    const step = { "next": layout.perLine, "previous": -layout.perLine, "seek-forwards": 1, "seek-backwards": -1 }[action];
     const to = clamp(0, from + step, shown.length - 1);
     setSelected(to);
     if (!visibleRange || to < visibleRange[0] || to > visibleRange[1]) panelRef.current?.scrollToIndex(to);

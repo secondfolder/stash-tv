@@ -86,6 +86,38 @@
     left: 0;
   }
 
+  // Along the bottom of a panel scrolling sideways, below its tiles (see `index.tsx`): only its thumb takes the pointer
+  .thumbnail-panel-scroll-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    pointer-events: none;
+
+    // Taking presses well beyond the bar drawn, as the feed overview's handle does, centred on the room it has
+    .scroll-thumb {
+      position: absolute;
+      bottom: calc(50% - 14px);
+      height: 28px;
+      pointer-events: auto;
+      touch-action: none;
+      cursor: grab;
+
+      .scroll-thumb-bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 8px;
+        margin-top: -4px;
+        border-radius: 4px;
+        // As the feed overview's scroll thumb
+        background-color: rgba(255, 255, 255, 0.8);
+      }
+    }
+  }
+
   .thumbnail-panel-header {
     position: absolute;
     top: 0;

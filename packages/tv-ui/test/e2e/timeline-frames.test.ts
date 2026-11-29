@@ -203,6 +203,53 @@ test.describe('Timeline frames', () => {
     expect(await currentTime(page)).toBeLessThan(4);
   });
 
+  test('below the strip, above the progress bar, a scroll bar\'s thumb scrolls it when dragged', async ({ page }) => {
+    await scrubThenDragUp(page, 0.2, 0.2, 250);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    const thumb = currentSlide(page).getByTestId('ThumbnailPanel--scroll-thumb');
+    const [thumbBox, panelBox, frameBox, barBox] = [await box(thumb), await box(panel(page)), await box(frames(page).first()), await box(progressBar(page))];
+    // Between the frames and the progress bar, as long as the part in view is of the whole
+    expect(thumbBox.y + thumbBox.height / 2).toBeGreaterThan(frameBox.y + frameBox.height);
+    expect(thumbBox.y + thumbBox.height / 2).toBeLessThan(barBox.y);
+    expect(thumbBox.width).toBeLessThan(panelBox.width * 0.9);
+
+    const scroller = panel(page).locator('.thumbnail-panel-scroll');
+    const before = await scroller.evaluate(element => element.scrollLeft);
+    await page.mouse.move(thumbBox.x + thumbBox.width / 2, thumbBox.y + thumbBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(thumbBox.x + thumbBox.width / 2 + 100, thumbBox.y + thumbBox.height / 2, { steps: 6 });
+    await page.mouse.up();
+    expect(await scroller.evaluate(element => element.scrollLeft)).toBeGreaterThan(before + 50);
+    // A scroll, not a pull
+    expect(Math.round((await box(panel(page))).height)).toBe(Math.round(panelBox.height));
+  });
+
+  test('more rows run down each column, then on to the top of the next, each row leaning further along, still scrolling sideways', async ({ page, request }) => {
+    await bootFeed(page, request, { timelineFrameSize: 0.12 });
+    await seekCurrentVideo(page, 2);
+    await scrubThenDragUp(page, 0.2, 0.2, 250);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    await currentSlide(page).getByTestId('TimelineFrames--expand').click();
+    await page.waitForTimeout(600);
+    const places = (await frames(page).evaluateAll(elements => elements
+      .map(element => ({ index: Number((element as HTMLElement).dataset.tileIndex), ...element.getBoundingClientRect().toJSON() as DOMRect }))
+      .sort((a, b) => a.index - b.index)));
+    const rows = new Set(places.map(place => Math.round(place.top))).size;
+    expect(rows).toBeGreaterThan(1);
+    // Down the first column
+    for (let index = 1; index < rows; index++) expect(places[index].top).toBeGreaterThan(places[index - 1].top);
+    // Then the top of the next
+    expect(Math.round(places[rows].top)).toBe(Math.round(places[0].top));
+    // Every frame further along than the one before, a row leaning only a little
+    for (let index = 1; index < places.length; index++) expect(places[index].left).toBeGreaterThan(places[index - 1].left);
+    expect(places[1].left - places[0].left).toBeLessThan(places[0].width / 2);
+    await expect(panel(page).locator('.thumbnail-panel-scroll.horizontal')).toHaveCount(1);
+    // They all fit: no scroll bar
+    await expect(currentSlide(page).getByTestId('ThumbnailPanel--scroll-thumb')).toHaveCount(0);
+  });
+
   test('picking a frame plays from it', async ({ page }) => {
     const viewport = page.viewportSize();
     if (!viewport) throw new Error('No viewport');
