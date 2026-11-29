@@ -6,6 +6,7 @@ import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { getLogger } from "@logtape/logtape";
 import { useTvConfig } from "../../store/tvConfig";
 import { useGlobalState } from "../../store/globalState";
+import { useMediaItemState } from "../../store/mediaItemState";
 import { useSafeInsets } from "../../hooks/useSafeInsets";
 import { useDraftValue } from "../../hooks/useDraftValue";
 import { usePanelPull } from "../../hooks/usePanelPull";
@@ -23,6 +24,7 @@ import { SpriteFrame, everyNthFrame, frameIndexAt, frameStepFor, frameSteps, par
 import ThumbnailPanel from "../ThumbnailPanel";
 import ThumbnailPanelHeader, { ThumbnailPanelHeaderSlider } from "../ThumbnailPanelHeader";
 import { TAB_WIDTH } from "../ThumbnailPanelTab";
+import { useFeedback } from "../FeedbackOverlay";
 import "./TimelineFrames.scss";
 
 const logger = getLogger(["stash-tv", "TimelineFrames"]);
@@ -253,6 +255,32 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     player.currentTime(frame.time);
     void player.play();
   };
+
+  // Opened by the `timeline-frames` button: a strip, as dragging up from the progress bar gives, with the video paused
+  // where it was, to go back to on closing
+  const { setFeedback } = useFeedback();
+  const show = () => {
+    if (!player || player.isDisposed() || extentRef.current > 0) return;
+    if (!frames.length) {
+      setFeedback("No frames for this video");
+      return;
+    }
+    originRef.current = { time: player.currentTime(), playing: !player.paused() };
+    setOriginTime(originRef.current.time);
+    player.pause();
+    setPanelRows(stops[1]?.lines ?? "grid");
+  };
+  const latestShowClose = useRef({ show, close });
+  latestShowClose.current = { show, close };
+  const { set: setMediaItemState } = useMediaItemState();
+  useEffect(() => {
+    setMediaItemState("timelineFrames", {
+      open,
+      show: () => latestShowClose.current.show(),
+      close: () => latestShowClose.current.close(true),
+    });
+  }, [open, setMediaItemState]);
+  useEffect(() => () => setMediaItemState("timelineFrames", null), [setMediaItemState]);
 
   // Closes without going back when the slide stops being current, or the feed overview opens
   useEffect(() => {

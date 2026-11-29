@@ -114,7 +114,8 @@ Tests: `test/unit/helpers/thumbnail-panel.test.ts` (layout and rubber banding), 
 
 `TimelineFrames` (`src/components/TimelineFrames/`), rendered by each `MediaSlide` (it does nothing unless its slide is current). Left out for preview-only items, whose preview has no sprite.
 
-- **Opening:** while scrubbing the progress bar, dragging up more than 12px pulls up a strip of frames from the bar, held by a rubber band (see "Levels"). From then on it's no longer a scrub: the video (and the bar's knob) goes back to where it was when the press started, and moving about doesn't move it, so the strip's centred on that frame. Dragging further up adds rows, then fills the slide with the grid: the outlined frame stays where it was on screen along the scroll, the frames moving to their new places. It only opens from a scrub.
+- **Opening:** while scrubbing the progress bar, dragging up more than 12px pulls up a strip of frames from the bar, held by a rubber band (see "Levels"). From then on it's no longer a scrub: the video (and the bar's knob) goes back to where it was when the press started, and moving about doesn't move it, so the strip's centred on that frame. Dragging further up adds rows, then fills the slide with the grid: the outlined frame stays where it was on screen along the scroll, the frames moving to their new places. It also opens from the `timeline-frames` action button (see below).
+- **The `timeline-frames` action button** opens it as a strip, as dragging up from the bar would, with the video paused where it was (`show()`, which `TimelineFrames` gives the slide's `mediaItemState` as `timelineFrames`). Closing it goes back there, playing again if it was playing, as after a scrub. While the frames are open, pressing it (or any action button) closes them as tapping the backdrop does: the backdrop stops at the control bar, and the action buttons beside it would otherwise still take presses (see [action buttons](action-buttons.md) § "Rendering (`ActionButtonStack`)"). With no frames, it says so in the `FeedbackOverlay` and doesn't open. See [action buttons](action-buttons.md) § "Per-Button Behaviour".
 - **With it open, pressing the bar** only ever scrubs, the strip sliding under the outlined frame (`followFocus`): dragging up or down doesn't pull the panel, which is pulled from itself, its header or its tab.
 - **Letting go** settles on the nearest level. A press that never pulled the panel was an ordinary scrub: the video plays from where it was let go. Open, it stays open and the video stays paused. Let go closed, it goes back to where the video was, as closing it does.
 - **Pulling it about once it's open:** up or down anywhere on it (it scrolls sideways), its header or its tab, but not from the bar (see above). The header and the tab take the pointer as soon as they're pressed, as a quick drag would leave them before it's clear which way it's going.
@@ -139,7 +140,7 @@ How it hooks into the progress bar:
 - **While it's open, `MediaSlide`'s end-timestamp check is off**, so a video paused past the slide's end timestamp doesn't move the feed on.
 - The feed overview's handle hides while it's open, as it would cover the grid header's size slider.
 
-Tests: `test/unit/helpers/thumbnails-vtt.test.ts`, and `test/e2e/timeline-frames.test.ts` for the gesture, the header, the rubber band, the tab and the backdrop, going back, picking a frame and an ordinary scrub.
+Tests: `test/unit/helpers/thumbnails-vtt.test.ts`, and `test/e2e/timeline-frames.test.ts` for the gesture, the header, the rubber band, the tab and the backdrop, going back, picking a frame, an ordinary scrub and opening it from the action button.
 
 ## Related docs
 

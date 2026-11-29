@@ -152,6 +152,7 @@ const defaults = {
       {id: "13.3", type: "button", buttonType: "subtitles", pinned: false},
       {id: "13.4", type: "button", buttonType: "fullscreen", pinned: false},
       {id: "13.5", type: "button", buttonType: "resolution", pinned: false},
+      {id: "13.6", type: "button", buttonType: "timeline-frames", pinned: false},
     ]}
   ],
   sceneInfoLayout: defaultSceneInfoLayout,

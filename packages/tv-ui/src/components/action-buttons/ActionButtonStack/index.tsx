@@ -47,6 +47,19 @@ export function ActionButtonStack({mediaItem, sceneInfoOpen, setSceneInfoOpen, p
 
   const scene = mediaItem.entityType === "scene" ? mediaItem.entity : mediaItem.entity.scene;
 
+  // While the slide's timeline frames are open their backdrop covers the stack, but not the buttons beside the control
+  // bar, which it stops at to leave the progress bar pressable. So a press on any button is the backdrop's: it closes
+  // them, going back to where the video was, and never reaches the button
+  const { timelineFrames } = useMediaItemState();
+  const behindTimelineFrames = timelineFrames?.open ? {
+    onPointerDownCapture: (event: React.PointerEvent) => event.stopPropagation(),
+    onClickCapture: (event: React.MouseEvent) => {
+      event.stopPropagation();
+      event.preventDefault();
+      timelineFrames.close();
+    },
+  } : {};
+
   const stackElmRef = useRef<HTMLDivElement>(null);
   const stackScrollClasses = useOverflowIndicators(stackElmRef);
 
@@ -92,6 +105,7 @@ export function ActionButtonStack({mediaItem, sceneInfoOpen, setSceneInfoOpen, p
     <div
       className={cx("ActionButtonStack", {'active': uiShown, 'left-handed': leftHandedUi})}
       data-testid="MediaSlide--toggleableUi"
+      {...behindTimelineFrames}
     >
       <div className={cx("stack", ...stackScrollClasses)} ref={stackElmRef}>
         {actionButtonStackConfig

@@ -25,6 +25,7 @@ import { buttonDefinition as settingsButtonDefinition } from "./SettingsActionBu
 import { buttonDefinition as showSceneInfoButtonDefinition } from "./ShowSceneInfoActionButton";
 import { buttonDefinition as startPositionButtonDefinition } from "./StartPositionActionButton";
 import { buttonDefinition as subtitlesButtonDefinition } from "./SubtitlesActionButton";
+import { buttonDefinition as timelineFramesButtonDefinition } from "./TimelineFramesActionButton";
 import { buttonDefinition as uiVisibilityButtonDefinition } from "./UiVisibilityActionButton";
 import { unknownActionButtonDefinition } from "./UnknownActionButton";
 import { buttonDefinition as volumeButtonDefinition } from "./VolumeActionButton";
@@ -81,6 +82,7 @@ export const allButtonDefinition = [
   endPositionButtonDefinition,
   pictureInPictureButtonDefinition,
   searchButtonDefinition,
+  timelineFramesButtonDefinition,
 ] as const
 
 export type ActionButtonDefinition = typeof allButtonDefinition[number]

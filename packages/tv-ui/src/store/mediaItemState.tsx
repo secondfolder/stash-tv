@@ -9,6 +9,12 @@ type MediaItemState = {
   mediaSlideElementRef: React.RefObject<HTMLDivElement>;
   /** The zoom the slide shows its video at, or null outside a slide */
   videoZoom: VideoZoom | null;
+  /**
+   * The slide's timeline frames: whether they're open, opening them as dragging up from the progress bar does (the
+   * `timeline-frames` button), and closing them, going back to where the video was, as tapping their backdrop does
+   * (any action button, while they're open). Null where the slide has none (a preview, which has no sprite)
+   */
+  timelineFrames: { open: boolean, show: () => void, close: () => void } | null;
 }
 
 type MediaItemStateActions = {
@@ -25,6 +31,7 @@ const defaults = {
     current: null
   },
   videoZoom: null,
+  timelineFrames: null,
 } satisfies MediaItemState;
 
 export type MediaItemStore = ReturnType<typeof createMediaItemStore>;

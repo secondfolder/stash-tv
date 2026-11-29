@@ -53,6 +53,16 @@ async function safeInsetTop(page: Page) {
   });
 }
 
+/** Open the strip with the `timeline-frames` action button, once the frames have loaded (when the slide's current) */
+async function openFromButton(page: Page) {
+  const button = currentSlide(page).getByRole('button', { name: 'Show frames from the video' });
+  await expect(async () => {
+    if (await panel(page).count() === 0) await button.click();
+    await expect(panel(page)).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await page.waitForTimeout(400);
+}
+
 async function currentTime(page: Page) {
   return currentSlide(page).locator('video').evaluate((video: HTMLVideoElement) => video.currentTime);
 }
@@ -281,6 +291,48 @@ test.describe('Timeline frames', () => {
     // Settled, it's at the grid, or a level of rows with its tab clear of the safe area
     const settledTop = (await box(panel(page))).y;
     if (await expand.count()) expect(settledTop - 28).toBeGreaterThanOrEqual(safeTop - 1);
+  });
+
+  test('the timeline-frames action button opens the strip, pausing the video, and pressing it again closes it, going back and playing on', async ({ page, request }) => {
+    await bootFeed(page, request, {
+      actionButtonStackConfig: [
+        { id: 'timeline-frames', type: 'button', buttonType: 'timeline-frames', pinned: true },
+      ],
+    });
+    await seekCurrentVideo(page, 2);
+    const button = currentSlide(page).getByRole('button', { name: 'Show frames from the video' });
+    await openFromButton(page);
+    // A strip: one row
+    const tops = await frames(page).evaluateAll(elements => new Set(elements.map(element => Math.round(element.getBoundingClientRect().top))).size);
+    expect(tops).toBe(1);
+    expect((await videoState(currentSlide(page))).paused).toBe(true);
+    await expect(progressBar(page).locator('.timeline-origin-tick')).toBeVisible();
+
+    // Pinned, it's beside the control bar, below the backdrop, which leaves the progress bar pressable
+    const pressAt = await box(button);
+    await page.mouse.click(pressAt.x + pressAt.width / 2, pressAt.y + pressAt.height / 2);
+    await expect(panel(page)).toHaveCount(0);
+    await expect.poll(async () => (await videoState(currentSlide(page))).paused).toBe(false);
+    expect(await currentTime(page)).toBeLessThan(4);
+  });
+
+  test('while it\'s open, pressing any action button closes it, as the backdrop does, and doesn\'t press the button', async ({ page, request }) => {
+    await bootFeed(page, request, {
+      actionButtonStackConfig: [
+        { id: 'loop', type: 'button', buttonType: 'loop', pinned: true },
+        { id: 'timeline-frames', type: 'button', buttonType: 'timeline-frames', pinned: false },
+      ],
+    });
+    await seekCurrentVideo(page, 2);
+    await openFromButton(page);
+
+    const loop = currentSlide(page).getByRole('button', { name: 'Loop scene' });
+    const pressAt = await box(loop);
+    await page.mouse.click(pressAt.x + pressAt.width / 2, pressAt.y + pressAt.height / 2);
+    await expect(panel(page)).toHaveCount(0);
+    await expect.poll(async () => (await videoState(currentSlide(page))).paused).toBe(false);
+    // Still not looping
+    await expect(loop).toBeVisible();
   });
 
   test('tapping above the panel closes it, going back, and the backdrop there darkens as it comes up', async ({ page }) => {
