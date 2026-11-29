@@ -4,6 +4,7 @@ import os from "node:os";
 import svgr from "vite-plugin-svgr";
 // Not from "mock-stash" itself, which would load the whole server into the config
 import { testedStashVersions } from "mock-stash/src/stash-versions";
+import { vitestWorkers } from "mock-stash/src/test-workers";
 
 // mock-stash logs every operation the integration tests send it here, and test/check-operations.ts fails the run if
 // one has no conformance case. Set on the process, so the test workers (and their mock-stash) inherit it.
@@ -57,6 +58,8 @@ export default defineConfig({
   resolve: sharedResolve,
   test: {
     globalSetup: ["./test/check-operations.ts"],
+    // Most of the machine but not all of it (see docs/testing.md § "Parallelism")
+    maxWorkers: vitestWorkers(),
     // Suppress console logs unless the test fails
     silent: 'passed-only',
     coverage: {

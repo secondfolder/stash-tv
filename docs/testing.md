@@ -45,6 +45,15 @@ E2E_STASH_VERSION=previous-release yarn test:e2e  # E2E tests against another St
 - **E2E tests** go in `test/e2e/`.
 - **mock-stash's tests** go in `packages/mock-stash/test/`, including any test that only exercises mock-stash (see [mock-stash tests](testing-mock-stash.md)).
 
+## Parallelism
+
+Each suite works out how many workers to run from the machine's cores (`packages/mock-stash/src/test-workers.ts`), so a run uses most of the machine but leaves some headroom. A fully saturated machine slows the app and the mock server enough that the timing-sensitive tests (the E2E gestures above all) fail for reasons unrelated to the code.
+
+- **Cores counted:** on Apple silicon the performance cores, plus half for each efficiency core (`sysctl hw.perflevel0.physicalcpu` / `hw.perflevel1.physicalcpu`). The efficiency cores are far slower, and a test that lands on one runs late: 8 performance + 2 efficiency cores count as 9, and 6 + 4 as 8. Everywhere else (Linux, Intel Macs), every core Node can use (`os.availableParallelism()`).
+- **Vitest** (every package's suite): four workers for every five cores, e.g. 7 for 9 cores, 6 for 8. `--maxWorkers=<n>` overrides it.
+- **E2E:** a worker for about every three cores, e.g. 3 for 8 or 9, as each worker runs a Chromium decoding video and they share the dev server. `E2E_WORKERS=<n>` overrides it, as CI does.
+- Run the Vitest and E2E suites one after the other, not at once: each sizes itself as if it had the machine to itself.
+
 ## Standards (binding for all tests)
 
 - **Test behavior, not implementation.** Every test must state an observable behavior: a guard firing, persistence landing in the right backend, a computed output, a conditional render, a callback receiving the right arguments. Heuristic: if you can describe the test as "when X happens, Y is the observable result", keep it; if you can only describe it as "the code contains X", delete it. Explicitly excluded: default-value restatements, `set(x); expect(get(x))` round-trips, `typeof` assertions, class-name-existence checks.

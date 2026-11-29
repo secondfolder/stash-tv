@@ -1,8 +1,11 @@
 import { defineConfig } from "vitest/config";
+import { vitestWorkers } from "../mock-stash/src/test-workers";
 
 export default defineConfig({
   test: {
     globals: true,
+    // Most of the machine but not all of it (see docs/testing.md § "Parallelism")
+    maxWorkers: vitestWorkers(),
     include: ["test/**/*.test.ts"],
     exclude: [
       "node_modules",

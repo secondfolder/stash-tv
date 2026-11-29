@@ -34,8 +34,8 @@ ports are cached in `E2E_MOCK_STASH_PORT` / `E2E_DEV_SERVER_PORT` because
 Playwright re-evaluates its config in every worker. Run standalone,
 `test:e2e-server` does the same fallback itself.
 
-E2E tests run in parallel, 4 workers by default (`E2E_WORKERS=<n>` to change
-it), each test file's tests spread across them (`fullyParallel`). They share
+E2E tests run in parallel, with as many workers as the machine has room for
+([testing](testing.md) § "Parallelism"; `E2E_WORKERS=<n>` to change it), each test file's tests spread across them (`fullyParallel`). They share
 one mock-stash and one dev server, but each worker has mock-stash state of its
 own: a *tenant*, named in a `mock-stash-tenant` cookie on the page's requests
 and an `x-mock-stash-tenant` header on the `request` fixture's

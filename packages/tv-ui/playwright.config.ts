@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import os from 'node:os';
 import path from 'node:path';
 import { resolveE2ePort } from './test/e2e/helpers/ports';
+import { e2eWorkers } from '../mock-stash/src/test-workers';
 
 /**
  * Playwright E2E test configuration for stash-tv
@@ -34,7 +35,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : 4,
+  // Most of the machine but not all of it (see docs/testing.md § "Parallelism")
+  workers: process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : e2eWorkers(),
   reporter: 'html',
   globalSetup: './test/e2e/check-operations.ts',
   use: {
