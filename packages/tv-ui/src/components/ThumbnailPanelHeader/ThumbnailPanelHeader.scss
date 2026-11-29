@@ -5,7 +5,8 @@
   align-items: center;
   gap: 0.35em 0.75em;
   padding: 0.5em 0.75em 0.75em;
-  font-size: 0.9em;
+  // About 16px, on the page's 14px
+  font-size: 1.15em;
 
   // On the left: the title, then where in it, side by side or, when there isn't room, the title above, cut short if
   // it's too long for a line of its own
