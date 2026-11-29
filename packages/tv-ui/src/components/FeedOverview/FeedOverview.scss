@@ -35,45 +35,45 @@
       cursor: grab;
     }
 
-    .handle-bar, .handle-grip {
+    .handle-bar {
       position: absolute;
       right: 0;
-      border-radius: 4px 0 0 4px;
-      background-color: rgba(255, 255, 255, 0.55);
-    }
-
-    .handle-bar {
       top: 8px;
       bottom: 8px;
       width: var(--handle-bar-width);
+      border-radius: 4px 0 0 4px;
+      background-color: rgba(255, 255, 255, 0.55);
       transition: background-color 0.15s;
     }
 
-    // The middle of the handle, which hovering slides out with a chevron pointing in, to show it opens something. As
-    // long as the handle, if that's shorter
-    .handle-grip {
-      top: 50%;
-      height: min(var(--handle-height), 56px);
-      transform: translateY(-50%);
-      width: var(--handle-bar-width);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      color: #111;
-      opacity: 0;
-      transition: width 0.15s ease-out, opacity 0.15s;
+    // Closed, the bar's drawn (HandleBar.tsx): its middle swells out with the pointer over it, brightening, and shows a
+    // chevron
+    .handle-bar-shape {
+      position: absolute;
+      right: 0;
+      top: 8px;
+      bottom: 8px;
+      width: 22px;
 
-      svg {
-        flex: none;
+      .handle-bar-outline {
+        position: absolute;
+        right: 0;
+        top: 0;
+        overflow: visible;
+
+        path {
+          fill: rgba(255, 255, 255, calc(0.55 + 0.35 * var(--swell, 0)));
+        }
       }
-    }
 
-    @media (hover: hover) {
-      &:hover .handle-grip {
-        width: 22px;
-        opacity: 1;
-        background-color: rgba(255, 255, 255, 0.9);
+      .handle-chevron {
+        position: absolute;
+        top: 50%;
+        width: 14px;
+        height: 14px;
+        margin-top: -7px;
+        color: #111;
+        pointer-events: none;
       }
     }
   }
@@ -82,12 +82,8 @@
   &.jumping .feed-handle {
     transition: opacity var(--ui-toggle-transition-duration) ease-in-out, top 0.12s ease-out;
 
-    .handle-bar {
-      background-color: var(--primary, #137cbd);
-    }
-
-    .handle-grip {
-      opacity: 0;
+    .handle-bar-outline path {
+      fill: var(--primary, #137cbd);
     }
   }
 
@@ -419,10 +415,20 @@
       right: auto;
       left: 0;
 
-      .handle-bar, .handle-grip {
+      .handle-bar {
         right: auto;
         left: 0;
         border-radius: 0 4px 4px 0;
+      }
+
+      .handle-bar-shape {
+        right: auto;
+        left: 0;
+
+        .handle-bar-outline {
+          right: auto;
+          left: 0;
+        }
       }
     }
 

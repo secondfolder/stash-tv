@@ -31,6 +31,7 @@ import ThumbnailPanel, { ThumbnailPanelHandle, ThumbnailPanelScroll } from "../T
 import ThumbnailPanelHeader from "../ThumbnailPanelHeader";
 import { mediaItemThumbnail, shownIndexOf, shownPositions } from "./feed-overview-items";
 import { useActionButtonsBeside } from "./useActionButtonsBeside";
+import HandleBar from "./HandleBar";
 import "./FeedOverview.scss";
 
 /** How far a press must move before it counts as a drag, and which way */
@@ -241,6 +242,7 @@ const FeedOverview: React.FC = () => {
   // Where the handle's being dragged to while the panel's closed: the shown index it'll jump to, and where it's shown,
   // held to that index by a rubber band
   const [jump, setJump] = useState<{ target: number, shownAt: number }>();
+  const [handleHovered, setHandleHovered] = useState(false);
   const jumpTarget = jump?.target;
   const jumpTargetPosition = jumpTarget === undefined ? undefined : shown[jumpTarget];
   useEffect(() => {
@@ -564,12 +566,16 @@ const FeedOverview: React.FC = () => {
         >
           {/* What takes presses: notched where it's beside the action buttons. The handle's own pointer events come
           from it, leaving what it shows (the tab slid out on hover) free to go over the buttons, unclipped */}
-          <span className="handle-hit" style={{ clipPath: handleClipPath }} />
-          <span className="handle-bar" />
-          {!open && (
-            // With a mouse, hovering slides out the middle of the handle, with a chevron pointing in
-            <span className="handle-grip">{chevronIn}</span>
-          )}
+          <span
+            className="handle-hit"
+            style={{ clipPath: handleClipPath }}
+            onPointerEnter={(event) => { if (event.pointerType === "mouse") setHandleHovered(true) }}
+            onPointerLeave={() => setHandleHovered(false)}
+          />
+          {open
+            ? <span className="handle-bar" />
+            // With a mouse, hovering swells out the middle of the handle, revealing a chevron pointing in
+            : <HandleBar height={handleHeight} edge={edge} swollen={handleHovered && !dragging} />}
           {jumpTarget !== undefined && !open && (
             <div className="jump-bubble" data-testid="FeedOverview--jump-bubble">
               {isLoadedItem(jumpTargetEntry)

@@ -68,23 +68,30 @@ test.describe('Feed overview', () => {
 
   test('the handle is shorter the more items there are: an eighth of the way for 8 is about a third of its track', async ({ page }) => {
     const track = await box(page.locator('.feed-track'));
-    const bar = await box(handle(page).locator('.handle-bar'));
+    const bar = await box(handle(page).locator('.handle-bar-shape'));
     // Half the track for 2 items, then shorter on a log scale: 2 / (1 + log2(8)) of the way from the minimum to half
     expect(bar.height).toBeGreaterThan(track.height / 4);
     expect(bar.height).toBeLessThan(track.height / 2);
   });
 
-  test('hovering over the handle slides out its middle, with a chevron pointing in', async ({ page }) => {
-    const bar = await box(handle(page).locator('.handle-bar'));
+  test('hovering over the handle swells out its middle, revealing a chevron pointing in', async ({ page }) => {
+    const shape = handle(page).locator('.handle-bar-shape');
+    const pathBox = () => shape.locator('.handle-bar-outline path').evaluate((path: SVGPathElement) => {
+      const { width, height } = path.getBBox();
+      return { width, height };
+    });
+    const before = await pathBox();
+    expect(before.width).toBeCloseTo(8, 0);
     const { x, y, width, height } = await box(handle(page));
     await page.mouse.move(x + width / 2, y + height / 2);
-    const grip = handle(page).locator('.handle-grip');
-    await expect.poll(async () => (await box(grip)).width).toBeGreaterThan(bar.width + 10);
-    await expect(grip).toHaveCSS('opacity', '1');
-    await expect(grip.locator('svg')).toBeVisible();
-    // Only the middle: the rest of the handle stays as it was
-    expect((await box(grip)).height).toBeLessThan(bar.height);
-    expect((await box(handle(page).locator('.handle-bar'))).width).toBe(bar.width);
+    await expect(shape).toHaveAttribute('data-swell', '1.00');
+    expect((await pathBox()).width).toBeCloseTo(22, 0);
+    await expect(shape.locator('.handle-chevron')).toHaveCSS('opacity', '1');
+    // Out of one shape with the bar, the same length as it was: it's the bar's middle that swells, not a tab over it
+    expect((await pathBox()).height).toBeCloseTo(before.height, 0);
+
+    await page.mouse.move(x - 200, y + height / 2);
+    await expect(shape).toHaveAttribute('data-swell', '0.00');
   });
 
   test('where the handle\'s level with an action button, the button can still be pressed right to its edge', async ({ page }) => {
@@ -110,9 +117,12 @@ test.describe('Feed overview', () => {
     }
     expect(beside.length).toBeGreaterThan(0);
     await expect.poll(() => page.evaluate(points => points.every(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.ActionButton')), beside)).toBe(true);
-    // Beside them, the handle still takes presses
-    const bar = await box(handle(page).locator('.handle-bar'));
-    const atBar = await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.feed-handle'), { x: bar.x + bar.width / 2, y: beside[0].y });
+    // Beside them, the handle still takes presses (with the UI shown: moving the mouse wakes it, if it's gone idle)
+    await page.mouse.move(viewport.width / 2, viewport.height / 3);
+    await expect(page.getByTestId('FeedOverview')).not.toHaveClass(/ui-hidden/);
+    const bar = await box(handle(page).locator('.handle-bar-shape'));
+    // (the bar's the outer 8px of its shape, on the screen's edge)
+    const atBar = await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.feed-handle'), { x: bar.x + bar.width - 4, y: beside[0].y });
     expect(atBar).toBe(true);
   });
 
@@ -120,7 +130,7 @@ test.describe('Feed overview', () => {
     const track = await box(page.locator('.feed-track'));
     const before = await box(handle(page));
     // An eighth of the way to the next of 8 items: not there yet, but it moves
-    const step = (track.height - (await box(handle(page).locator('.handle-bar'))).height) / 7;
+    const step = (track.height - (await box(handle(page).locator('.handle-bar-shape'))).height) / 7;
     await dragHandle(page, 0, step / 4);
     await expect(page.getByTestId('FeedOverview--jump-bubble')).toContainText('1 of 8');
     await expect.poll(async () => (await box(handle(page))).y - before.y).toBeGreaterThan(1);
