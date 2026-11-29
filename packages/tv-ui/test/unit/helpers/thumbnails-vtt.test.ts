@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { everyNthFrame, frameIndexAt, frameStepFor, frameSteps, parseThumbnailsVtt, spriteSize } from "../../../src/helpers/thumbnails-vtt";
+import { frameIndexAt, frameStepFor, frameSteps, parseThumbnailsVtt, spriteSize } from "../../../src/helpers/thumbnails-vtt";
 
 const vtt = `WEBVTT
 
@@ -67,17 +67,5 @@ describe("frameStepFor", () => {
     expect(frameStepFor(frameSteps(81, 10), 81, 10)).toBe(9);
     expect(frameStepFor(frameSteps(12, 10), 12, 5)).toBe(4);
     expect(frameStepFor(frameSteps(12, 10), 12, 2)).toBe(2);
-  });
-});
-
-describe("everyNthFrame", () => {
-  const frames = [0, 1, 2, 3, 4].map(start => ({ start, end: start + 1, image: "sprite.jpg", x: start * 10, y: 0, width: 10, height: 10 }));
-
-  it("keeps every step'th frame, each lasting until the last one it skips ends", () => {
-    expect(everyNthFrame(frames, 2).map(frame => [frame.start, frame.end, frame.x])).toEqual([[0, 2, 0], [2, 4, 20], [4, 5, 40]]);
-  });
-
-  it("keeps them all with a step of one", () => {
-    expect(everyNthFrame(frames, 1)).toEqual(frames);
   });
 });

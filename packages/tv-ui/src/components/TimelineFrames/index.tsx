@@ -18,7 +18,9 @@ import {
   rowsLayout,
   spreadAcross,
 } from "../../helpers/thumbnail-panel";
-import { SpriteFrame, everyNthFrame, frameIndexAt, frameStepFor, frameSteps, parseThumbnailsVtt, spriteSize } from "../../helpers/thumbnails-vtt";
+import { SpriteFrame, frameIndexAt, frameStepFor, frameSteps, parseThumbnailsVtt, spriteSize } from "../../helpers/thumbnails-vtt";
+import { FrameSignature, SCENE_DIFFERENCE, frameDifferences, frameSignatures, framesStartingRuns, mostDistinctRuns, sceneRuns } from "../../helpers/frame-similarity";
+import { Button, ButtonGroup } from "react-bootstrap";
 import ThumbnailPanel from "../ThumbnailPanel";
 import ThumbnailPanelHeader, { ThumbnailPanelHeaderSlider } from "../ThumbnailPanelHeader";
 import { TAB_WIDTH } from "../ThumbnailPanelTab";
@@ -39,8 +41,8 @@ export const TIMELINE_FRAME_SIZE_RANGE = [0.14, 0.5] as const
 /** The most frames a step skips: every tenth frame shown */
 export const TIMELINE_FRAME_STEP_MAX = 10
 
-/** A frame as the timeline shows it: in the player's time, which for a marker is its clip's */
-type TimelineFrame = SpriteFrame & { time: number }
+/** A frame as the timeline shows it: in the player's time, which for a marker is its clip's, and which of the scene's it is */
+type TimelineFrame = SpriteFrame & { time: number, sceneIndex: number }
 
 const frameCache = new Map<string, Promise<SpriteFrame[]>>()
 /** A scene's sprite frames. Stash gives `paths.vtt` even with no sprite generated: then there are none */
@@ -58,6 +60,20 @@ function loadFrames(vttUrl: string): Promise<SpriteFrame[]> {
     frameCache.set(vttUrl, frames)
   }
   return frames
+}
+
+const signatureCache = new Map<string, Promise<FrameSignature[] | undefined>>()
+/** How a scene's sprite frames look, to compare them, or nothing if the sprite can't be read */
+function loadSignatures(vttUrl: string, frames: readonly SpriteFrame[]): Promise<FrameSignature[] | undefined> {
+  let signatures = signatureCache.get(vttUrl)
+  if (!signatures) {
+    signatures = frameSignatures(frames).catch(error => {
+      logger.warn("Couldn't compare the scene's frames {*}", { vttUrl, error })
+      return undefined
+    })
+    signatureCache.set(vttUrl, signatures)
+  }
+  return signatures
 }
 
 function formatTime(seconds: number) {
@@ -101,7 +117,7 @@ export type TimelineFramesProps = {
  * @see docs/thumbnail-panels.md § "Timeline frames"
  */
 const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, scene, isCurrentVideo, clip, playedRange, onOpenChange }) => {
-  const { timelineFrameSize: savedFrameSize, timelineFrameStep: savedFrameStep, set: setTvConfig } = useTvConfig();
+  const { timelineFrameSize: savedFrameSize, timelineFrameStep: savedFrameStep, timelineFrameMode, set: setTvConfig } = useTvConfig();
   // Shown as they're dragged or pinched, saved once they're still
   const [timelineFrameSize, setFrameSize] = useDraftValue(savedFrameSize, size => setTvConfig("timelineFrameSize", size));
   const [timelineFrameStep, setFrameStep] = useDraftValue(savedFrameStep, step => setTvConfig("timelineFrameStep", step));
@@ -109,23 +125,43 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   const setGlobalState = useGlobalState(state => state.set);
 
   const [sceneFrames, setSceneFrames] = useState<SpriteFrame[]>([]);
+  // How they look, once the sprite's been read, to show the most distinct of them, or its scenes
+  const [signatures, setSignatures] = useState<FrameSignature[]>();
   const vttUrl = scene.paths.vtt;
   useEffect(() => {
     if (!isCurrentVideo || !vttUrl) return;
     let cancelled = false;
-    loadFrames(vttUrl).then(frames => { if (!cancelled) setSceneFrames(frames) });
+    loadFrames(vttUrl).then(frames => {
+      if (cancelled) return;
+      setSceneFrames(frames);
+      void loadSignatures(vttUrl, frames).then(read => { if (!cancelled) setSignatures(read) });
+    });
     return () => { cancelled = true };
   }, [isCurrentVideo, vttUrl]);
   const allFrames = useMemo((): TimelineFrame[] => {
-    if (!clip) return sceneFrames.map(frame => ({ ...frame, time: frame.start }));
-    return sceneFrames
+    const indexed = sceneFrames.map((frame, sceneIndex) => ({ ...frame, sceneIndex }));
+    if (!clip) return indexed.map(frame => ({ ...frame, time: frame.start }));
+    return indexed
       .filter(frame => frame.end > clip.start && frame.start < clip.end)
       .map(frame => ({ ...frame, time: Math.max(0, frame.start - clip.start) }));
   }, [sceneFrames, clip?.start, clip?.end]);
-  // Every `step`th frame, of the steps that show a different number of this video's frames
+  const differences = useMemo(
+    () => signatures && signatures.length === sceneFrames.length ? frameDifferences(allFrames.map(frame => signatures[frame.sceneIndex])) : undefined,
+    [signatures, allFrames]
+  );
+  // As many as a step shows (of the steps that show a different number of this video's frames): the most distinct of
+  // them, or until they've been compared (or if they can't be), every `step`th. Or the scenes they fall into. Each
+  // stands for the frames after it, up to the next
   const frameStepChoices = useMemo(() => frameSteps(allFrames.length, TIMELINE_FRAME_STEP_MAX), [allFrames.length]);
   const frameStep = frameStepFor(frameStepChoices, allFrames.length, Math.max(1, Math.round(timelineFrameStep)));
-  const frames = useMemo(() => everyNthFrame(allFrames, frameStep), [allFrames, frameStep]);
+  const showingScenes = timelineFrameMode === "scenes";
+  const frames = useMemo(() => {
+    let starts: number[];
+    if (differences && showingScenes) starts = sceneRuns(differences, SCENE_DIFFERENCE);
+    else if (differences) starts = mostDistinctRuns(differences, Math.ceil(allFrames.length / frameStep));
+    else starts = allFrames.map((_, index) => index).filter(index => index % (showingScenes ? 1 : frameStep) === 0);
+    return framesStartingRuns(allFrames, starts);
+  }, [allFrames, differences, frameStep, showingScenes]);
   // From all of its frames, not only those shown, which may leave out the sheet's last column or row
   const sprite = useMemo(() => spriteSize(sceneFrames), [sceneFrames]);
 
@@ -154,19 +190,19 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   // set, then the grid filling the slide's height above the control bar, as many as fit there
   const rowsExtent = (rows: number) => rowsAcross(rows, tileHeight, headerHeight, SCROLL_BAR_ROOM);
   const fullExtent = Math.max(rowsExtent(1), playerSize.controlBarTop - 8 - insets.top);
-  const gridRows = Math.min(Math.max(1, frames.length), columnsFor(fullExtent - headerHeight - SCROLL_BAR_ROOM, tileHeight));
+  const gridRows = columnsFor(fullExtent - headerHeight - SCROLL_BAR_ROOM, tileHeight);
   // Where it can settle: closed, each number of rows that fits short of the full height (and that there are frames
-  // for), and the grid
+  // for: always one), and the grid
   const stops = useMemo(() => {
     const list: PanelStop[] = [{ lines: 0, extent: 0 }];
-    for (let rows = 1; rows < gridRows; rows++) {
+    for (let rows = 1; rows < gridRows && rows <= Math.max(1, frames.length); rows++) {
       const extent = rowsExtent(rows);
       if (extent >= fullExtent) break;
       list.push({ lines: rows, extent });
     }
     list.push({ lines: "grid", extent: fullExtent });
     return list;
-  }, [tileHeight, headerHeight, gridRows, fullExtent]);
+  }, [tileHeight, headerHeight, gridRows, fullExtent, frames.length]);
 
   // How many rows it shows. It's open (in global state) from when it's first pulled up, so the feed overview hides
   const [panelRows, setPanelRowsState] = useState<PanelLines>(0);
@@ -437,10 +473,10 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
               sizeRange={TIMELINE_FRAME_SIZE_RANGE}
               onSizeChange={setFrameSize}
               sizeLabel="Frame size"
-              controls={frameStepChoices.length > 1 && (
-                // How many of the video's frames it shows: every one at the right, skipping more of them to the left,
-                // a position for each step showing a different number of them. It fills from the left as the size
-                // does, full with every frame
+              controls={<>
+                {frameStepChoices.length > 1 && !showingScenes && (
+                // How many of the video's frames it shows: every one at the right, fewer to the left, a position for
+                // each number it can show. It fills from the left as the size does, full with every frame
                 <ThumbnailPanelHeaderSlider
                   className="frame-step"
                   value={frameStepChoices.length - 1 - frameStepChoices.indexOf(frameStep)}
@@ -451,7 +487,22 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
                   startIcon={<span className="step-icon sparse" aria-hidden />}
                   endIcon={<span className="step-icon dense" aria-hidden />}
                 />
-              )}
+                )}
+                {/* The video's frames, or its scenes. Its own presses: they mustn't pull the panel */}
+                <ButtonGroup size="sm" className="frame-mode" aria-label="Show" onPointerDown={(event: React.PointerEvent) => event.stopPropagation()}>
+                  {(["frames", "scenes"] as const).map(mode => (
+                    <Button
+                      key={mode}
+                      variant="secondary"
+                      active={timelineFrameMode === mode}
+                      aria-pressed={timelineFrameMode === mode}
+                      onClick={() => setTvConfig("timelineFrameMode", mode)}
+                    >
+                      {mode === "frames" ? "Frames" : "Scenes"}
+                    </Button>
+                  ))}
+                </ButtonGroup>
+              </>}
               onHeightChange={setHeaderHeight}
             />
           </div>

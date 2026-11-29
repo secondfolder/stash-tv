@@ -282,6 +282,33 @@ test.describe('Timeline frames', () => {
     await expect.poll(times).toEqual(['0:00', '0:06']);
   });
 
+  test('between the sliders, frames or scenes: scenes shows what looks like one scene once, without the frames slider', async ({ page }) => {
+    await scrubThenDragUp(page, 0.2, 0.2, 250);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    const [step, size] = [panel(page).getByRole('slider', { name: 'Frames shown' }), panel(page).getByRole('slider', { name: 'Frame size' })];
+    const scenes = panel(page).getByRole('button', { name: 'Scenes' });
+    const framesButton = panel(page).getByRole('button', { name: 'Frames' });
+    await expect(framesButton).toHaveAttribute('aria-pressed', 'true');
+    // Between the two sliders
+    const [stepBox, scenesBox, sizeBox] = [await box(step), await box(scenes), await box(size)];
+    expect(stepBox.x).toBeLessThan(scenesBox.x);
+    expect(scenesBox.x).toBeLessThan(sizeBox.x);
+
+    await scenes.click();
+    await expect(scenes).toHaveAttribute('aria-pressed', 'true');
+    await expect(step).toHaveCount(0);
+    // The mock's frames all look the same (its sprite is one picture): one scene, the whole video
+    await expect(frames(page)).toHaveCount(1);
+    await expect(frames(page)).toHaveAccessibleName('0:00');
+    // A press on them isn't a pull of the panel
+    expect(Math.round((await box(panel(page))).height)).toBeGreaterThan(100);
+
+    await framesButton.click();
+    await expect(step).toBeVisible();
+    await expect.poll(() => frames(page).count()).toBeGreaterThan(1);
+  });
+
   test('the scroll bar\'s thumb moves and grows or shrinks to its new place as the frames\' size changes', async ({ page }) => {
     await scrubThenDragUp(page, 0.2, 0.2, 250);
     await page.mouse.up();
