@@ -312,6 +312,41 @@ test.describe('Feed overview', () => {
     expect(Math.round(await settledWidth(page) - panelWidth)).toBe(Math.round(grown));
   });
 
+  test('with more than one channel, its name in the header is a menu of them, choosing one showing it', async ({ page, request }) => {
+    await bootFeed(page, request, {
+      channels: [
+        { id: 'all-scenes', sources: [{ type: 'all', entityType: 'scene', randomise: false }] },
+        { id: 'all-markers', sources: [{ type: 'all', entityType: 'marker', randomise: false }] },
+      ],
+      lastViewedChannelId: 'all-scenes',
+    });
+    await pullTo(page, 140);
+    const toggle = panel(page).getByRole('button', { name: /Choose a channel/ });
+    await expect(toggle).toHaveText(/^All scenes/);
+    const list = panel(page).getByRole('list', { name: 'Channels' });
+    await expect(list).toBeHidden();
+
+    await toggle.click();
+    await expect(list).toBeVisible();
+    await expect(list.getByRole('button')).toHaveText(['All scenes', 'All markers']);
+    await expect(list.getByRole('button', { name: 'All scenes' })).toHaveAttribute('aria-current', 'true');
+    // Over the thumbnails, inside the panel
+    const [listBox, panelBox] = [await box(list), await box(panel(page))];
+    expect(listBox.x).toBeGreaterThanOrEqual(panelBox.x - 1);
+    expect(listBox.x + listBox.width).toBeLessThanOrEqual(panelBox.x + panelBox.width + 1);
+
+    // Escape collapses it, leaving the panel open
+    await page.keyboard.press('Escape');
+    await expect(list).toBeHidden();
+    await expect(panel(page)).toBeVisible();
+
+    await toggle.click();
+    await list.getByRole('button', { name: 'All markers' }).click();
+    await expect(panel(page)).toHaveCount(0);
+    await pullTo(page, 140);
+    await expect(panel(page).getByRole('button', { name: /Choose a channel/ })).toHaveText(/^All markers/);
+  });
+
   test('tapping beside the panel closes it, and the backdrop there darkens with the panel, not with the thumbnails\' size', async ({ page }) => {
     await pullTo(page, 140);
     const backdrop = page.getByTestId('FeedOverview--backdrop');

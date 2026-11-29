@@ -28,14 +28,14 @@ test('the list of sections opens over the settings, shows the one chosen, and co
 
   await expandSectionPicker(page);
 
-  const list = page.locator('.section-picker-list');
+  const list = page.locator('.title-picker-list');
   await stoppedMoving(list);
   // Over the settings, which haven't moved
   expect((await box(settingBefore)).y).toBe(settingY);
   const listBox = await box(list);
   expect(listBox.y + listBox.height).toBeGreaterThan(settingY);
   // What's at the setting's place is the list, not the setting
-  const covering = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('.section-picker-list') !== null, {
+  const covering = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('.title-picker-list') !== null, {
     x: listBox.x + listBox.width / 2,
     y: settingY + 2,
   });
@@ -51,7 +51,7 @@ test('the list of sections opens over the settings, shows the one chosen, and co
 
 test('pressing the backdrop over the settings collapses the list, leaving the section as it was', async ({ page }) => {
   await expandSectionPicker(page);
-  const backdrop = page.locator('.section-picker-backdrop');
+  const backdrop = page.locator('.title-picker-backdrop');
   await expect(backdrop).toHaveCSS('opacity', '1');
 
   // Below the list, over the settings
@@ -61,7 +61,7 @@ test('pressing the backdrop over the settings collapses the list, leaving the se
   await expect(sectionPickerToggle(page)).toHaveAttribute('aria-expanded', 'false');
   await expect(sectionPickerToggle(page)).toContainText('Channels');
   await expect(backdrop).toHaveCSS('opacity', '0');
-  await expect(page.locator('.section-picker-list')).toBeHidden();
+  await expect(page.locator('.title-picker-list')).toBeHidden();
 });
 
 test('a section opened from the keyboard: Enter expands the list, arrows move through it, Escape collapses it', async ({ page }) => {

@@ -408,7 +408,10 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     return spreadAcross(tabRoom ? { ...rows, crossStart: rows.crossStart + tabRoom, across: rows.across + tabRoom } : rows, extent);
   }, [frames.length, layoutExtent, layoutRows, aspect, headerHeight, tabRoom, extent]);
 
-  const markerAt = (frame: TimelineFrame) => scene.scene_markers.find(marker => marker.seconds >= frame.start && marker.seconds < frame.end);
+  /** The scene's markers in a frame (from its start up to its end), by name: a marker's title, or its tag's */
+  const markersIn = (frame: TimelineFrame) => scene.scene_markers
+    .filter(marker => marker.seconds >= frame.start && marker.seconds < frame.end)
+    .map(marker => marker.title || marker.primary_tag.name);
   const outsidePlayed = (frame: TimelineFrame) => !!playedRange
     && (frame.time + (frame.end - frame.start) <= playedRange.start || (playedRange.end !== undefined && frame.time > playedRange.end));
 
@@ -416,17 +419,17 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     const frame = frames[index];
     if (!frame) return null;
     const scale = Number(style.width) / frame.width;
-    const marker = markerAt(frame);
+    const markers = markersIn(frame);
     const dimmed = outsidePlayed(frame);
     const label = formatTime(frame.time);
     return (
       <button
         key={index}
         type="button"
-        className={cx("timeline-frame", { current: index === focusIndex, marker: !!marker, dimmed })}
+        className={cx("timeline-frame", { current: index === focusIndex, dimmed })}
         data-tile-index={index}
         data-testid="TimelineFrames--frame"
-        aria-label={marker ? `${label}, ${marker.title || marker.primary_tag.name}` : label}
+        aria-label={[label, ...markers].join(", ")}
         disabled={dimmed}
         onClick={() => { if (performance.now() - lastDragEndRef.current > 100) pick(frame) }}
         style={{
@@ -436,10 +439,13 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
           backgroundPosition: `${-frame.x * scale}px ${-frame.y * scale}px`,
         }}
       >
-        <span className="frame-time" aria-hidden>
-          {label}
-          {marker && <span className="frame-marker"> · {marker.title || marker.primary_tag.name}</span>}
-        </span>
+        {/* Its markers, always shown, at its top */}
+        {markers.length > 0 && (
+          <span className="frame-markers" aria-hidden>
+            {markers.map((name, markerIndex) => <span className="frame-marker" key={markerIndex}>{name}</span>)}
+          </span>
+        )}
+        <span className="frame-time" aria-hidden>{label}</span>
       </button>
     );
   };

@@ -533,7 +533,13 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
           className="thumbnail-panel-backdrop"
           data-testid={backdrop["data-testid"]}
           style={{ opacity: backdrop.opacity }}
-          onClick={backdrop.onClick}
+          // Its presses are its own: nothing underneath (the video's tap to play or pause) gets them
+          onPointerDown={(event) => event.stopPropagation()}
+          onPointerUp={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation();
+            backdrop.onClick();
+          }}
         />
       )}
       <div

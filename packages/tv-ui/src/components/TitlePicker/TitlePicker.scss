@@ -1,0 +1,131 @@
+// @see docs/settings-panel.md § "Section picker"
+// How it behaves and looks wherever it is. Where its backdrop and list go (and the bar's background) are up to
+// whoever uses it: they're positioned against its nearest positioned ancestor
+.TitlePicker {
+  --transition-duration: 0.2s;
+
+  // Only there to be pressed while expanded
+  .title-picker-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--transition-duration) ease;
+  }
+
+  &.expanded .title-picker-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .title-picker-bar {
+    position: relative;
+    z-index: 3;
+  }
+
+  // A button that looks like a title
+  .title-picker-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--link-color);
+    text-align: left;
+
+    .title-picker-title {
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .title-picker-chevron {
+      flex: 0 0 auto;
+      font-size: 0.6em;
+      transition: rotate var(--transition-duration) ease;
+    }
+
+    &:focus {
+      outline: none;
+    }
+    &:focus-visible {
+      outline: 1px dotted currentColor;
+      outline-offset: 2px;
+    }
+  }
+
+  &.expanded .title-picker-chevron {
+    rotate: 180deg;
+  }
+
+  // Just below the title. Always laid out at full size, and uncovered from the top down by its clip-path, so its
+  // background and items are revealed together and nothing in it moves. (Growing its height instead, through a grid
+  // row, revealed the background ahead of the items, and scrolled the items, which then slid into place at the end.)
+  // Hidden once collapsed, so its items can't be tabbed to or read out
+  .title-picker-list {
+    position: absolute;
+    top: 100%;
+    background: var(--body-bg);
+    box-shadow: 0 0.5em 1em rgba(0, 0, 0, 0.3);
+    clip-path: inset(0 0 100% 0);
+    visibility: hidden;
+    transition:
+      clip-path var(--transition-duration) ease,
+      visibility 0s var(--transition-duration);
+
+    > ul {
+      list-style: none;
+      margin: 0;
+      padding: 0.4em 0 0.8em;
+    }
+  }
+
+  &.expanded .title-picker-list {
+    // Out past its sides and bottom, to show its shadow
+    clip-path: inset(0 -2em -2em -2em);
+    visibility: visible;
+    transition:
+      clip-path var(--transition-duration) ease,
+      visibility 0s;
+  }
+
+  .title-picker-item {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0.3em 0;
+    border: none;
+    background: none;
+    color: var(--text-color);
+    text-align: left;
+    transition: color var(--transition-duration) ease, opacity var(--transition-duration) ease;
+
+    // A faint version of the chosen item's blue. Only where there's really a pointer hovering, or a tapped item would
+    // stay half blue on a touch screen.
+    @media (hover: hover) {
+      &:hover:not(.active) {
+        color: var(--link-color);
+        opacity: 0.6;
+      }
+    }
+
+    &.active {
+      color: var(--link-color);
+    }
+
+    &:focus {
+      box-shadow: none;
+      outline: none;
+    }
+    &:focus-visible {
+      outline: 1px dotted currentColor;
+      outline-offset: 2px;
+    }
+  }
+}

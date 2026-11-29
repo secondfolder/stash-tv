@@ -8,19 +8,19 @@ import { act, fireEvent, screen } from "@testing-library/react";
 
 /** The button showing the open section's title, which expands the list of sections */
 export function sectionPickerToggle() {
-  const toggle = document.querySelector<HTMLElement>(".section-picker-toggle");
+  const toggle = document.querySelector<HTMLElement>(".title-picker-toggle");
   if (!toggle) throw new Error("The settings panel's section picker isn't shown");
   return toggle;
 }
 
 /** A section's item in the section picker's list */
 export function sectionItem(title: string) {
-  return screen.getByText(title, { selector: ".section-picker-item" });
+  return screen.getByText(title, { selector: ".title-picker-item" });
 }
 
 /** The sections listed in the section picker, as their titles */
 export function listedSections() {
-  return [...document.querySelectorAll(".section-picker-item")].map((item) => item.textContent);
+  return [...document.querySelectorAll(".title-picker-item")].map((item) => item.textContent);
 }
 
 /**

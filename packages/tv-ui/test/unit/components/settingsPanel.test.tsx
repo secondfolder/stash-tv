@@ -74,7 +74,7 @@ describe("Settings panel", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
 
     await userEvent.click(toggle);
-    const backdrop = document.querySelector<HTMLElement>(".section-picker-backdrop");
+    const backdrop = document.querySelector<HTMLElement>(".title-picker-backdrop");
     if (!backdrop) throw new Error("No backdrop");
     await userEvent.click(backdrop);
     expect(toggle).toHaveAttribute("aria-expanded", "false");

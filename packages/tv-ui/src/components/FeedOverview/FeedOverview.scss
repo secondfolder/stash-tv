@@ -82,10 +82,6 @@
   // Dragged, it's held to each item by a rubber band, then eases over to the next
   &.jumping .feed-handle {
     transition: opacity var(--ui-toggle-transition-duration) ease-in-out, top 0.12s ease-out;
-
-    .handle-bar-shape .edge-tab-fill {
-      fill: var(--primary, #137cbd);
-    }
   }
 
   // While the panel's open the handle is its scroll thumb, below its header (see `index.tsx`), and gone if the panel
@@ -119,6 +115,41 @@
   // Inside the safe area: from the edge it's pulled out of, and once it fills the screen, the other too
   .feed-overview-panel {
     pointer-events: auto;
+
+    // The channel's name, a menu of the channels (a TitlePicker, as the settings' section is). Its list drops from
+    // the bottom of the header, the panel's width (placed against the header rather than the title), over the
+    // thumbnails, and the backdrop dims the whole screen
+    .channel-picker-wrap {
+      display: block;
+      min-width: 0;
+    }
+
+    .channel-picker {
+      .title-picker-backdrop {
+        position: fixed;
+      }
+
+      .title-picker-bar {
+        position: static;
+      }
+
+      .title-picker-toggle {
+        position: relative;
+        z-index: 3;
+        font-weight: inherit;
+      }
+
+      .title-picker-list {
+        z-index: 3;
+        left: 0;
+        right: 0;
+        max-height: 60vh;
+        overflow-y: auto;
+        padding-inline: 0.75em;
+        // The panel's, a little more solid
+        background: rgba(9, 10, 12, 0.98);
+      }
+    }
 
     .thumbnail-panel-scroll, .thumbnail-panel-header {
       top: var(--safe-inset-top);

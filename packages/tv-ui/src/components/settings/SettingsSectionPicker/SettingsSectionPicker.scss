@@ -1,27 +1,8 @@
+// @see docs/settings-panel.md § "Section picker"
+// A TitlePicker over the whole drawer: its backdrop and list are positioned against SideDrawer's .content
 .SettingsSectionPicker {
-  --transition-duration: 0.2s;
-
-  // Over the whole drawer (the nearest positioned ancestor is SideDrawer's .content), dimming the settings, below the
-  // bar. Only there to be pressed while expanded
-  .section-picker-backdrop {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    background: rgba(0, 0, 0, 0.5);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--transition-duration) ease;
-  }
-
-  &.expanded .section-picker-backdrop {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  .section-picker-bar {
-    position: relative;
-    z-index: 3;
-
+  // Over the whole drawer, dimming the settings, below the bar
+  .title-picker-bar {
     // The menu's background, from the top of the drawer (out through the header's padding) to the list below it, so
     // the title and list are one panel above the backdrop
     &::before {
@@ -38,103 +19,14 @@
     }
   }
 
-  .section-picker-toggle {
-    // The size the section titles were (.h3), as a button that looks like a title
-    display: flex;
-    align-items: center;
-    gap: 0.4em;
-    margin: 0;
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--link-color);
-    text-align: left;
-
-    .section-picker-chevron {
-      flex: 0 0 auto;
-      font-size: 0.6em;
-      transition: rotate var(--transition-duration) ease;
-    }
-
-    &:focus {
-      outline: none;
-    }
-    &:focus-visible {
-      outline: 1px dotted currentColor;
-      outline-offset: 2px;
-    }
-  }
-
-  &.expanded .section-picker-chevron {
-    rotate: 180deg;
-  }
-
-  // Over the settings, just below the title, the drawer's full width. Always laid out at full size, and uncovered from
-  // the top down by its clip-path, so its background and items are revealed together and nothing in it moves. (Growing
-  // its height instead, through a grid row, revealed the background ahead of the items, and scrolled the items, which
-  // then slid into place at the end.) Hidden once collapsed, so its items can't be tabbed to or read out
-  .section-picker-list {
-    position: absolute;
-    top: 100%;
+  // Over the settings, just below the title, the drawer's full width
+  .title-picker-list {
     left: calc(var(--content-padding) * -1);
     right: calc(var(--content-padding) * -1);
     padding-inline: var(--content-padding);
-    background: var(--body-bg);
-    box-shadow: 0 0.5em 1em rgba(0, 0, 0, 0.3);
-    clip-path: inset(0 0 100% 0);
-    visibility: hidden;
-    transition:
-      clip-path var(--transition-duration) ease,
-      visibility 0s var(--transition-duration);
-
-    > ul {
-      list-style: none;
-      margin: 0;
-      padding: 0.4em 0 0.8em;
-    }
   }
 
-  &.expanded .section-picker-list {
-    // Out past its sides and bottom, to show its shadow
-    clip-path: inset(0 -2em -2em -2em);
-    visibility: visible;
-    transition:
-      clip-path var(--transition-duration) ease,
-      visibility 0s;
-  }
-
-  .section-picker-item {
-    display: block;
-    width: 100%;
-    margin: 0;
-    padding: 0.3em 0;
-    border: none;
-    background: none;
-    color: var(--text-color);
+  .title-picker-item {
     font-size: 1.3rem;
-    text-align: left;
-    transition: color var(--transition-duration) ease, opacity var(--transition-duration) ease;
-
-    // A faint version of the open section's blue. Only where there's really a pointer hovering, or a tapped item
-    // would stay half blue on a touch screen.
-    @media (hover: hover) {
-      &:hover:not(.active) {
-        color: var(--link-color);
-        opacity: 0.6;
-      }
-    }
-
-    &.active {
-      color: var(--link-color);
-    }
-
-    &:focus {
-      box-shadow: none;
-      outline: none;
-    }
-    &:focus-visible {
-      outline: 1px dotted currentColor;
-      outline-offset: 2px;
-    }
   }
 }

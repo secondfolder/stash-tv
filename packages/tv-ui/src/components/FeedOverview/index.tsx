@@ -28,6 +28,7 @@ import {
   spreadAcross,
 } from "../../helpers/thumbnail-panel";
 import { getChannelName } from "../channels/channel-config";
+import TitlePicker from "../TitlePicker";
 import ThumbnailPanel, { ThumbnailPanelHandle, ThumbnailPanelScroll } from "../ThumbnailPanel";
 import ThumbnailPanelHeader from "../ThumbnailPanelHeader";
 import { mediaItemThumbnail, shownIndexOf, shownPositions } from "./feed-overview-items";
@@ -78,7 +79,7 @@ const FeedOverview: React.FC = () => {
   const { positions, requestMediaItems } = useMediaItems();
   const currentPosition = useCurrentFeedPosition();
   const { shown: uiShown, uiIdle } = useUiVisible();
-  const { leftHandedUi, forceLandscape, feedOverviewThumbnailSize: savedThumbnailSize, set: setTvConfig } = useTvConfig();
+  const { leftHandedUi, forceLandscape, channels, feedOverviewThumbnailSize: savedThumbnailSize, set: setTvConfig } = useTvConfig();
   // Shown as it's dragged or pinched, saved once it's still
   const [feedOverviewThumbnailSize, setThumbnailSize] = useDraftValue(savedThumbnailSize, size => setTvConfig("feedOverviewThumbnailSize", size));
   const thumbnailPanel = useGlobalState(state => state.thumbnailPanel);
@@ -121,7 +122,7 @@ const FeedOverview: React.FC = () => {
   const [dragging, setDragging] = useState(false);
 
   // Close it when the channel or its filter changes
-  const { activeChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
+  const { activeChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
   const feedSourceKey = useFeedSourceKey();
   const previousSourceKeyRef = useRef(feedSourceKey);
   useEffect(() => {
@@ -348,9 +349,9 @@ const FeedOverview: React.FC = () => {
     ? (scrollOffsetFor(layout, currentShownIndex, panelScroll.viewport / 2, panelScroll.viewport) / (panelScroll.content - panelScroll.viewport))
       * (track.height - handleHeight) + handleHeight / 2
     : undefined;
-  const channelName = activeChannel
-    ? (({ prefix, name }) => prefix + name)(getChannelName(activeChannel, availableSavedFilters, availableSavedFiltersLoading))
-    : undefined;
+  const nameOf = (channel: typeof channels[number]) =>
+    (({ prefix, name }) => prefix + name)(getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading));
+  const channelName = activeChannel ? nameOf(activeChannel) : undefined;
   const sizeRange = FEED_OVERVIEW_SIZE_RANGE;
 
   return (
@@ -386,7 +387,22 @@ const FeedOverview: React.FC = () => {
           onPinch={(factor) => setThumbnailSize(size => clamp(sizeRange[0], size * factor, sizeRange[1]))}
           header={
             <ThumbnailPanelHeader
-              title={channelName}
+              // With more than one channel, its name is a menu of them, as the settings' section is: choosing one shows
+              // it (closing the panel, as the feed starts again)
+              title={channels.length > 1
+                ? <span className="channel-picker-wrap" onPointerDown={(event) => event.stopPropagation()}>
+                  <TitlePicker
+                    className="channel-picker"
+                    items={channels.map(channel => ({ id: channel.id, title: nameOf(channel) }))}
+                    activeId={activeChannel?.id}
+                    onSelect={setActiveChannel}
+                    title={channelName}
+                    toggleLabel="Choose a channel"
+                    listLabel="Channels"
+                    collapseKey={open}
+                  />
+                </span>
+                : channelName}
               info={`${(currentShownIndex + 1).toLocaleString()} / ${shown.length.toLocaleString()}`}
               size={feedOverviewThumbnailSize}
               sizeRange={sizeRange}

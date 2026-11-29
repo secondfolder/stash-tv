@@ -323,6 +323,26 @@ test.describe('Timeline frames', () => {
     expect((await box(thumb)).width).toBeLessThan(before - 5);
   });
 
+  test('a frame with markers in it always shows their names, with no coloured edge', async ({ page }) => {
+    // On to a scene with markers ("Intro" at 1s and "Finale" at 8s)
+    for (let index = 0; index < 8 && !(await currentSlide(page).getByText('Intro', { exact: true }).count()); index++) {
+      await page.keyboard.press('ArrowDown');
+      await page.waitForTimeout(500);
+      await scrubThenDragUp(page, 0.2, 0.2, 250);
+      await page.mouse.up();
+      await page.waitForTimeout(400);
+      if (await currentSlide(page).locator('.frame-marker').count()) break;
+      await currentSlide(page).getByTestId('TimelineFrames--collapse').click();
+      await expect(panel(page)).toHaveCount(0);
+    }
+    const marked = currentSlide(page).locator('.timeline-frame').filter({ has: page.locator('.frame-marker') }).first();
+    // Shown without hovering
+    await page.mouse.move(0, 0);
+    await expect(marked.locator('.frame-marker').first()).toBeVisible();
+    await expect(marked).toHaveAccessibleName(/^0:0\d, (Intro|Finale|Highlight|Opening|Peak)/);
+    expect(await marked.evaluate(element => getComputedStyle(element).boxShadow)).toBe('none');
+  });
+
   test('picking a frame plays from it', async ({ page }) => {
     const viewport = page.viewportSize();
     if (!viewport) throw new Error('No viewport');
