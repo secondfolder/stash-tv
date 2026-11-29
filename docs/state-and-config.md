@@ -51,6 +51,8 @@ useTvConfig.setState({ volume: 0.5 });
 
 ⚠️ The temporary channel in `channels` isn't persisted at all: tvConfig's `partialize` leaves it out of what's stored (see [channels](channels.md) § "Temporary channel").
 
+⚠️ **Every `set` writes the whole config to Stash**, and re-renders everything reading tvConfig (every slide, through `useTvConfig()`). For a setting changed continuously (a slider dragged, a pinch), keep a local draft and save it once it's still with `useDraftValue()` (`src/hooks/`), as the thumbnail panels' sizes do: setting it on every step made the panel jerk.
+
 ⚠️ **Not all config keys persist to the same backend.** Check `localStorageKeys` before assuming where a key lives. Changing which backend an existing key uses can affect users' saved settings — ask first.
 
 ## Adding a New Configuration Option

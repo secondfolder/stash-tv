@@ -8,6 +8,7 @@ import { useUiVisible } from "../../hooks/useUiVisible";
 import { useWindowSize } from "../../hooks/useWindowSize";
 import { useResizeObserver } from "../../hooks/useResizeObserver";
 import { useSafeInsets } from "../../hooks/useSafeInsets";
+import { useDraftValue } from "../../hooks/useDraftValue";
 import { useLatest } from "react-use";
 import { onShortcut } from "../../helpers/shortcut-actions/input";
 import { useMediaItemFilters } from "../../hooks/useMediaItemFilters";
@@ -86,7 +87,9 @@ const FeedOverview: React.FC = () => {
   const { positions, requestMediaItems } = useMediaItems();
   const currentPosition = useCurrentFeedPosition();
   const { shown: uiShown, uiIdle } = useUiVisible();
-  const { leftHandedUi, forceLandscape, feedOverviewThumbnailSize, set: setTvConfig } = useTvConfig();
+  const { leftHandedUi, forceLandscape, feedOverviewThumbnailSize: savedThumbnailSize, set: setTvConfig } = useTvConfig();
+  // Shown as it's dragged or pinched, saved once it's still
+  const [feedOverviewThumbnailSize, setThumbnailSize] = useDraftValue(savedThumbnailSize, size => setTvConfig("feedOverviewThumbnailSize", size));
   const thumbnailPanel = useGlobalState(state => state.thumbnailPanel);
   const setGlobalState = useGlobalState(state => state.set);
   const { width: viewportWidth, height: viewportHeight } = useWindowSize();
@@ -171,11 +174,16 @@ const FeedOverview: React.FC = () => {
     animationRef.current = requestAnimationFrame(step);
   }, []);
   useEffect(() => () => { if (animationRef.current) cancelAnimationFrame(animationRef.current) }, []);
-  // Follow the columns when they're set from elsewhere (closing, the shortcut, another panel opening, the size changing)
+  // Follow the columns when they're set from elsewhere (closing, the shortcut, another panel opening), easing there. A
+  // change of size keeps the columns, and follows it straight away, as it's dragged
+  const settledColumnsRef = useRef(panelColumns);
   useLayoutEffect(() => {
     if (dragRef.current?.mode === "pull") return;
-    settleTo(stateStop.extent);
-  }, [stateStop.extent]);
+    const sameColumns = settledColumnsRef.current === panelColumns && !animationRef.current && extentRef.current > 0;
+    settledColumnsRef.current = panelColumns;
+    if (sameColumns) setExtent(stateStop.extent);
+    else settleTo(stateStop.extent);
+  }, [stateStop.extent, panelColumns]);
 
   // Close it when the channel or its filter changes
   const { activeChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
@@ -436,7 +444,15 @@ const FeedOverview: React.FC = () => {
       })}
       data-testid="FeedOverview"
     >
-      {open && <div className="feed-overview-dim" style={{ opacity: Math.min(0.7, (extent / fullExtent) * 1.3) }} />}
+      {open && (
+        // As the settings' (SideDrawer): darkening as the first column comes out, and closing the panel when tapped
+        <div
+          className="feed-overview-backdrop"
+          data-testid="FeedOverview--backdrop"
+          style={{ opacity: 0.2 * Math.min(1, extent / (stops[1]?.extent || fullExtent)) }}
+          onClick={() => setPanelColumns(0)}
+        />
+      )}
       {!open && !forceLandscape && (
         // A pull can start anywhere along the edge, even with the UI hidden. Vertical swipes here still scroll the feed
         <div className="feed-edge" data-testid="FeedOverview--edge" {...dragHandlers(false, true)} />
@@ -452,14 +468,14 @@ const FeedOverview: React.FC = () => {
           onVisibleRangeChange={(first, last) => setVisibleRange(range => range?.[0] === first && range?.[1] === last ? range : [first, last])}
           onScrollChange={(scroll) => setPanelScroll(previous => previous?.scroll === scroll.scroll && previous.viewport === scroll.viewport && previous.content === scroll.content ? previous : scroll)}
           className={cx("feed-overview-panel", { full: isFull })}
-          onPinch={(factor) => setTvConfig("feedOverviewThumbnailSize", size => clamp(sizeRange[0], size * factor, sizeRange[1]))}
+          onPinch={(factor) => setThumbnailSize(size => clamp(sizeRange[0], size * factor, sizeRange[1]))}
           header={
             <ThumbnailPanelHeader
               title={channelName}
               info={`${(currentShownIndex + 1).toLocaleString()} / ${shown.length.toLocaleString()}`}
               size={feedOverviewThumbnailSize}
               sizeRange={sizeRange}
-              onSizeChange={(value) => setTvConfig("feedOverviewThumbnailSize", value)}
+              onSizeChange={setThumbnailSize}
               sizeLabel="Thumbnail size"
               onClose={() => setPanelColumns(0)}
               closeLabel="Close"

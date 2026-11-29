@@ -7,6 +7,7 @@ import { getLogger } from "@logtape/logtape";
 import { useTvConfig } from "../../store/tvConfig";
 import { useGlobalState } from "../../store/globalState";
 import { useSafeInsets } from "../../hooks/useSafeInsets";
+import { useDraftValue } from "../../hooks/useDraftValue";
 import { clamp } from "../../helpers";
 import {
   PanelLevel,
@@ -97,7 +98,9 @@ export type TimelineFramesProps = {
  * @see docs/thumbnail-panels.md § "Timeline frames"
  */
 const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, scene, isCurrentVideo, clip, playedRange, onOpenChange }) => {
-  const { timelineFrameSize, set: setTvConfig } = useTvConfig();
+  const { timelineFrameSize: savedFrameSize, set: setTvConfig } = useTvConfig();
+  // Shown as it's dragged or pinched, saved once it's still
+  const [timelineFrameSize, setFrameSize] = useDraftValue(savedFrameSize, size => setTvConfig("timelineFrameSize", size));
   const thumbnailPanel = useGlobalState(state => state.thumbnailPanel);
   const setGlobalState = useGlobalState(state => state.set);
 
@@ -373,7 +376,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
         followFocus
         renderTile={renderTile}
         className="timeline-frames-panel"
-        onPinch={(factor) => setTvConfig("timelineFrameSize", size => clamp(TIMELINE_FRAME_SIZE_RANGE[0], size * factor, TIMELINE_FRAME_SIZE_RANGE[1]))}
+        onPinch={(factor) => setFrameSize(size => clamp(TIMELINE_FRAME_SIZE_RANGE[0], size * factor, TIMELINE_FRAME_SIZE_RANGE[1]))}
         style={{ bottom: playerSize.slideHeight - playerSize.controlBarTop }}
         onPointerDown={(event) => onPanelPointerDown(event, false)}
         onPointerMove={onPanelPointerMove}
@@ -391,7 +394,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
                 info={`${formatTime(time)} / ${formatTime(duration)}`}
                 size={timelineFrameSize}
                 sizeRange={TIMELINE_FRAME_SIZE_RANGE}
-                onSizeChange={(value) => setTvConfig("timelineFrameSize", value)}
+                onSizeChange={setFrameSize}
                 sizeLabel="Frame size"
                 onClose={() => close(true)}
                 closeLabel="Close and go back"

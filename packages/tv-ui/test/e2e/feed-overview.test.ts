@@ -260,6 +260,46 @@ test.describe('Feed overview', () => {
     expect(Math.round(await settledWidth(page) - panelWidth)).toBe(Math.round(grown));
   });
 
+  test('tapping beside the panel closes it, and the backdrop there darkens with the panel, not with the thumbnails\' size', async ({ page }) => {
+    await pullTo(page, 140);
+    const backdrop = page.getByTestId('FeedOverview--backdrop');
+    await settledWidth(page);
+    const opacity = await backdrop.evaluate(element => getComputedStyle(element).opacity);
+
+    const slider = page.getByRole('slider', { name: 'Thumbnail size' });
+    await slider.focus();
+    await page.keyboard.press('PageUp');
+    await settledWidth(page);
+    expect(await backdrop.evaluate(element => getComputedStyle(element).opacity)).toBe(opacity);
+
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error('No viewport');
+    await page.mouse.click(viewport.width / 4, viewport.height / 2);
+    await expect(panel(page)).toHaveCount(0);
+  });
+
+  test('dragging the size slider resizes the thumbnails as it goes, saving the size once, when it stops', async ({ page }) => {
+    await pullTo(page, 140);
+    await settledWidth(page);
+    const saves: string[] = [];
+    page.on('request', request => { if (request.postData()?.includes('ConfigurePlugin')) saves.push(request.url()) });
+    const before = (await box(currentTile(page))).width;
+
+    const knob = await box(page.getByRole('slider', { name: 'Thumbnail size' }));
+    await page.mouse.move(knob.x + knob.width / 2, knob.y + knob.height / 2);
+    await page.mouse.down();
+    for (let step = 1; step <= 10; step++) {
+      await page.mouse.move(knob.x + knob.width / 2 + step * 4, knob.y + knob.height / 2);
+    }
+    await expect.poll(async () => (await box(currentTile(page))).width).toBeGreaterThan(before);
+    expect(saves).toHaveLength(0);
+    await page.mouse.up();
+
+    await expect.poll(() => saves.length).toBe(1);
+    await page.waitForTimeout(600);
+    expect(saves).toHaveLength(1);
+  });
+
   test('a marker on the scroll bar shows where what\'s playing is once it\'s scrolled out of view, and scrolls back to it', async ({ page }) => {
     await pullTo(page, 140);
     await expect(currentTile(page)).toBeVisible();

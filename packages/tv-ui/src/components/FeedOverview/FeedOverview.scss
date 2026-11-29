@@ -145,11 +145,15 @@
     touch-action: pan-y;
   }
 
-  .feed-overview-dim {
+  // As the settings' backdrop (SideDrawer's .settings-overlay): its opacity (set inline) is how far the first column's
+  // out, never how big the thumbnails are
+  .feed-overview-backdrop {
     position: absolute;
     inset: 0;
-    background-color: black;
-    pointer-events: none;
+    background-color: rgba(0, 0, 0, 0.5);
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: none;
   }
 
   // Inside the safe area: from the edge it's pulled out of, and once it fills the screen, the other too
