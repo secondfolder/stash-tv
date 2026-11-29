@@ -143,6 +143,15 @@
     button + button {
       border-top: 1px solid rgba(255, 255, 255, 0.12);
     }
+
+    // Its chevron centred on the straight part of its half, not counting the curved end
+    button:first-child {
+      padding-top: var(--tab-curve);
+    }
+
+    button:last-child {
+      padding-bottom: var(--tab-curve);
+    }
   }
 
   // A pull can start anywhere along the edge. It stops short of the control bar so it doesn't cover the progress bar

@@ -515,7 +515,7 @@ const FeedOverview: React.FC = () => {
           // Its buttons share all of it, curved ends included, so a button's hover fills its half of the shape
           contentLength={tabLength(isFull ? 1 : 2)}
           outlined
-          style={{ [edge]: isFull ? extent - farInset - TAB_WIDTH : extent }}
+          style={{ [edge]: isFull ? extent - farInset - TAB_WIDTH : extent, "--tab-curve": `${TAB_CURVE_LENGTH}px` } as React.CSSProperties}
         >
           {!isFull && (
             <button
