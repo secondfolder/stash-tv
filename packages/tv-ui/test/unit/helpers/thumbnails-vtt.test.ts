@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { frameIndexAt, parseThumbnailsVtt, spriteSize } from "../../../src/helpers/thumbnails-vtt";
+import { everyNthFrame, frameIndexAt, frameStepFor, frameSteps, parseThumbnailsVtt, spriteSize } from "../../../src/helpers/thumbnails-vtt";
 
 const vtt = `WEBVTT
 
@@ -44,5 +44,40 @@ describe("frameIndexAt", () => {
     const frames = parseThumbnailsVtt(vtt, "http://stash/x.vtt");
     expect(frameIndexAt(frames, 20)).toBe(1);
     expect(frameIndexAt(frames, 0)).toBe(0);
+  });
+});
+
+/** @see docs/thumbnail-panels.md § "Timeline frames" */
+describe("frameSteps", () => {
+  it("only has steps showing a different number of frames, the smallest for each", () => {
+    // Every ninth and every tenth of 81 frames are 9 either way
+    expect(frameSteps(81, 10)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    // Of 12: 12, 6, 4, 3 (every fourth or fifth), 2 (every sixth up to every tenth)
+    expect(frameSteps(12, 10)).toEqual([1, 2, 3, 4, 6]);
+  });
+
+  it("is only every frame with one or none", () => {
+    expect(frameSteps(1, 10)).toEqual([1]);
+    expect(frameSteps(0, 10)).toEqual([1]);
+  });
+});
+
+describe("frameStepFor", () => {
+  it("is the step showing as many frames as the one saved", () => {
+    expect(frameStepFor(frameSteps(81, 10), 81, 10)).toBe(9);
+    expect(frameStepFor(frameSteps(12, 10), 12, 5)).toBe(4);
+    expect(frameStepFor(frameSteps(12, 10), 12, 2)).toBe(2);
+  });
+});
+
+describe("everyNthFrame", () => {
+  const frames = [0, 1, 2, 3, 4].map(start => ({ start, end: start + 1, image: "sprite.jpg", x: start * 10, y: 0, width: 10, height: 10 }));
+
+  it("keeps every step'th frame, each lasting until the last one it skips ends", () => {
+    expect(everyNthFrame(frames, 2).map(frame => [frame.start, frame.end, frame.x])).toEqual([[0, 2, 0], [2, 4, 20], [4, 5, 40]]);
+  });
+
+  it("keeps them all with a step of one", () => {
+    expect(everyNthFrame(frames, 1)).toEqual(frames);
   });
 });

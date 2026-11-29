@@ -475,6 +475,22 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
     ? Math.min(trackLength, Math.max(Math.min(SCROLL_THUMB_MIN_LENGTH, trackLength), trackLength * scroll.viewport / scroll.content))
     : 0;
   const thumbAt = scrollable ? (scroll.scroll / (scroll.content - scroll.viewport)) * (trackLength - thumbLength) : 0;
+  // When there's more or less to scroll (the tiles' size or number, or the rows, changing), the thumb moves and grows
+  // or shrinks to its new place, rather than jumping there, as the tiles move to theirs. Scrolling moves it at once
+  const thumbRef = useRef<HTMLDivElement>(null);
+  const previousThumbRef = useRef<{ at: number, length: number, content: number }>();
+  useLayoutEffect(() => {
+    const previous = previousThumbRef.current;
+    previousThumbRef.current = scrollable ? { at: thumbAt, length: thumbLength, content: scroll.content } : undefined;
+    const thumb = thumbRef.current;
+    if (!previous || !scrollable || !thumb || previous.content === scroll.content) return;
+    if (previous.at === thumbAt && previous.length === thumbLength) return;
+    if (prefersReducedMotion() || typeof thumb.animate !== "function") return;
+    thumb.animate(
+      [{ left: `${previous.at}px`, width: `${previous.length}px` }, { left: `${thumbAt}px`, width: `${thumbLength}px` }],
+      { duration: MORPH_DURATION, easing: "cubic-bezier(0.3, 0.7, 0.3, 1)" },
+    );
+  }, [thumbAt, thumbLength, scroll?.content]);
   const thumbDragRef = useRef<{ pointerId: number, at: number, fraction: number }>();
   const thumbHandlers = {
     onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
@@ -547,6 +563,7 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
           <div className="thumbnail-panel-scroll-bar" ref={trackRef} style={{ height: layout.crossEnd }}>
             {scrollable && (
               <div
+                ref={thumbRef}
                 className="scroll-thumb"
                 role="scrollbar"
                 aria-orientation="horizontal"

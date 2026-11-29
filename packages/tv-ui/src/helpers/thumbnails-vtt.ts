@@ -60,3 +60,41 @@ export function frameIndexAt(frames: readonly SpriteFrame[], time: number): numb
   frames.forEach((frame, index) => { if (frame.start <= time) found = index })
   return found
 }
+
+/**
+ * The steps through `count` frames (showing every one, every second...) up to `maxStep` that each show a different
+ * number of them: the smallest step for each number, from every frame (1) up. Showing every ninth or every tenth of 81
+ * frames shows 9 either way, so only every ninth is one.
+ *
+ * @see docs/thumbnail-panels.md § "Timeline frames"
+ */
+export function frameSteps(count: number, maxStep: number): number[] {
+  const steps: number[] = []
+  let shown = Infinity
+  for (let step = 1; step <= maxStep; step++) {
+    const showing = Math.ceil(Math.max(1, count) / step)
+    if (showing < shown) steps.push(step)
+    shown = showing
+  }
+  return steps
+}
+
+/**
+ * The step of `steps` (from `frameSteps()`) that shows as many frames of `count` as `step` does, or the nearest it
+ * can: a saved step may show the same number as a smaller one, for this video
+ */
+export function frameStepFor(steps: readonly number[], count: number, step: number): number {
+  const showing = Math.ceil(Math.max(1, count) / step)
+  return steps.find(candidate => Math.ceil(Math.max(1, count) / candidate) <= showing) ?? steps[steps.length - 1] ?? 1
+}
+
+/** Every `step`th frame, each standing for those it skips: from its start to the last one's end */
+export function everyNthFrame<Frame extends SpriteFrame>(frames: readonly Frame[], step: number): Frame[] {
+  if (step <= 1) return [...frames]
+  const shown: Frame[] = []
+  for (let index = 0; index < frames.length; index += step) {
+    const last = frames[Math.min(frames.length, index + step) - 1]
+    shown.push({ ...frames[index], end: last.end })
+  }
+  return shown
+}

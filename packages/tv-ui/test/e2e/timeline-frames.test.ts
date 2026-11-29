@@ -250,7 +250,7 @@ test.describe('Timeline frames', () => {
     await expect(currentSlide(page).getByTestId('ThumbnailPanel--scroll-thumb')).toHaveCount(0);
   });
 
-  test('a slider beside the frame size shows every frame at its right, skipping more of them to the left', async ({ page }) => {
+  test('a slider beside the frame size shows every frame at its right, skipping more of them to the left, each position showing a different number', async ({ page }) => {
     await scrubThenDragUp(page, 0.2, 0.2, 250);
     await page.mouse.up();
     await page.waitForTimeout(400);
@@ -265,6 +265,9 @@ test.describe('Timeline frames', () => {
     expect(Math.abs(stepBox.y - sizeBox.y)).toBeLessThan(4);
     expect(stepBox.x).toBeLessThan(sizeBox.x);
     expect((await times()).slice(0, 4)).toEqual(['0:00', '0:01', '0:02', '0:03']);
+    // Of 12 frames: every one, every second, third, fourth or sixth (every fifth would show 3, as every fourth does)
+    await expect(step).toHaveAttribute('aria-valuemax', '4');
+    await expect(step).toHaveAttribute('aria-valuenow', '4');
 
     // Moved left a step: every second frame
     await step.focus();
@@ -274,6 +277,23 @@ test.describe('Timeline frames', () => {
     // Right back: every one again
     await page.keyboard.press('ArrowRight');
     await expect.poll(async () => (await times()).length).toBe(12);
+    // Right to the left: every sixth, two of them
+    await page.keyboard.press('Home');
+    await expect.poll(times).toEqual(['0:00', '0:06']);
+  });
+
+  test('the scroll bar\'s thumb moves and grows or shrinks to its new place as the frames\' size changes', async ({ page }) => {
+    await scrubThenDragUp(page, 0.2, 0.2, 250);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    const thumb = currentSlide(page).getByTestId('ThumbnailPanel--scroll-thumb');
+    const before = (await box(thumb)).width;
+    await panel(page).getByRole('slider', { name: 'Frame size' }).focus();
+    await page.keyboard.press('PageUp');
+    // Animating there, then there
+    await expect.poll(() => thumb.evaluate(element => element.getAnimations().length)).toBeGreaterThan(0);
+    await expect.poll(() => thumb.evaluate(element => element.getAnimations().length)).toBe(0);
+    expect((await box(thumb)).width).toBeLessThan(before - 5);
   });
 
   test('picking a frame plays from it', async ({ page }) => {
