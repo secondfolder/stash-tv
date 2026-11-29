@@ -45,6 +45,8 @@ const PULL_FOLLOW = 0.45
 const THUMBNAIL_ASPECT = 9 / 16
 /** Room at the top of the panel for its header, until it's measured (it's taller when it wraps) */
 const HEADER_HEIGHT = 64
+/** How wide the tab on the panel's edge is */
+const TAB_WIDTH = 28
 /** The handle takes presses this far above and below its bar */
 const HANDLE_HIT_MARGIN = 8
 /** The thumbnail size's range, as a fraction of the screen's shorter side */
@@ -353,6 +355,11 @@ const FeedOverview: React.FC = () => {
     }
   };
   const lastDragEndRef = useRef(0);
+  /** Add a column (`1`), or take one away (`-1`): the next stop out or in */
+  const stepColumns = (step: 1 | -1) => {
+    const index = clamp(0, stopIndexFor(panelColumns) + step, stops.length - 1);
+    setPanelColumns(stops[index].columns);
+  };
   const playTile = (shownIndex: number) => {
     if (performance.now() - lastDragEndRef.current < 100) return;
     const position = shown[shownIndex];
@@ -429,7 +436,9 @@ const FeedOverview: React.FC = () => {
     ? (({ prefix, name }) => prefix + name)(getChannelName(activeChannel, availableSavedFilters, availableSavedFiltersLoading))
     : undefined;
   const sizeRange = FEED_OVERVIEW_SIZE_RANGE;
-  const chevron = edge === "right" ? <ChevronLeft aria-hidden /> : <ChevronRight aria-hidden />;
+  // Pointing into the screen, and back out to the edge the panel comes from
+  const chevronIn = edge === "right" ? <ChevronLeft aria-hidden /> : <ChevronRight aria-hidden />;
+  const chevronOut = edge === "right" ? <ChevronRight aria-hidden /> : <ChevronLeft aria-hidden />;
 
   return (
     <div
@@ -485,18 +494,36 @@ const FeedOverview: React.FC = () => {
           {...dragHandlers(false, false)}
         />
       )}
-      {open && !isFull && (
-        // A tab on the panel's inner edge: tapped it opens the grid, dragged it pulls the panel like the handle
-        <button
-          type="button"
-          className="feed-overview-tab"
-          aria-label="Show the grid"
+      {open && (
+        // A tab on the panel's inner edge: tapped, its halves add a column (up to the grid) or take one away (down to
+        // closed), and dragged, either pulls the panel like the handle. With the grid filling the screen it's inside
+        // the panel, against the screen's other edge, with only the half taking a column away
+        <div
+          className={cx("feed-overview-tab", { inside: isFull })}
           data-testid="FeedOverview--tab"
-          style={{ [edge]: extent }}
-          {...dragHandlers(false, true, () => setPanelColumns("grid"))}
+          style={{ [edge]: isFull ? extent - farInset - TAB_WIDTH : extent }}
         >
-          {chevron}
-        </button>
+          {!isFull && (
+            <button
+              type="button"
+              className="tab-expand"
+              aria-label="Show more columns"
+              data-testid="FeedOverview--expand"
+              {...dragHandlers(false, true, () => stepColumns(1))}
+            >
+              {chevronIn}
+            </button>
+          )}
+          <button
+            type="button"
+            className="tab-collapse"
+            aria-label="Show fewer columns"
+            data-testid="FeedOverview--collapse"
+            {...dragHandlers(false, true, () => stepColumns(-1))}
+          >
+            {chevronOut}
+          </button>
+        </div>
       )}
       <div
         className="feed-track"
@@ -546,7 +573,7 @@ const FeedOverview: React.FC = () => {
           <span className="handle-bar" />
           {!open && (
             // With a mouse, hovering slides out the middle of the handle, with a chevron pointing in
-            <span className="handle-grip">{chevron}</span>
+            <span className="handle-grip">{chevronIn}</span>
           )}
           {jumpTarget !== undefined && !open && (
             <div className="jump-bubble" data-testid="FeedOverview--jump-bubble">

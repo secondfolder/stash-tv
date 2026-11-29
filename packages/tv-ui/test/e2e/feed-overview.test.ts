@@ -344,29 +344,51 @@ test.describe('Feed overview', () => {
     await page.mouse.up();
     expect(await panel(page).locator('.thumbnail-panel-scroll').evaluate(element => element.scrollTop)).toBeGreaterThan(before);
 
-    // The grid fits all 8, so there's nothing to scroll
-    await page.getByTestId('FeedOverview--tab').click();
+    // The grid fits all 8, so there's nothing to scroll (the shortcut goes from a column to the grid)
+    await page.keyboard.press('v');
     await expect.poll(async () => (await box(panel(page))).width).toBe(viewport.width);
     await expect(handle(page)).toBeHidden();
   });
 
-  test('the tab on the strip\'s edge opens the grid when tapped', async ({ page }) => {
+  test('the tab on the panel\'s edge adds a column or takes one away, and inside the grid only takes one away', async ({ page }) => {
     const viewport = page.viewportSize();
     if (!viewport) throw new Error('No viewport');
     await pullTo(page, 140);
+    await expect.poll(() => columnCount(page)).toBe(1);
     const tab = page.getByTestId('FeedOverview--tab');
-    await expect(tab).toBeVisible();
-    // On the strip's inner edge, in the middle
-    await expect.poll(async () => {
-      const [tabBox, panelBox] = [await box(tab), await box(panel(page))];
-      return Math.round(tabBox.x + tabBox.width - panelBox.x);
-    }).toBe(0);
-    const tabBox = await box(tab);
+    const expand = page.getByTestId('FeedOverview--expand');
+    const collapse = page.getByTestId('FeedOverview--collapse');
+    // On the panel's inner edge, sticking out of it, in the middle
+    await settledWidth(page);
+    const [tabBox, panelBox] = [await box(tab), await box(panel(page))];
+    expect(Math.round(tabBox.x + tabBox.width - panelBox.x)).toBe(0);
     expect(Math.abs(tabBox.y + tabBox.height / 2 - viewport.height / 2)).toBeLessThan(2);
 
-    await tab.click();
+    await expand.click();
+    await expect.poll(() => columnCount(page)).toBe(2);
+    await settledWidth(page);
+    await collapse.click();
+    await expect.poll(() => columnCount(page)).toBe(1);
+
+    // Filling the screen, it's inside the panel, against the other edge, and only takes a column away
+    await page.keyboard.press('v');
     await expect.poll(async () => (await box(panel(page))).width).toBe(viewport.width);
-    await expect(tab).toHaveCount(0);
+    await expect(expand).toHaveCount(0);
+    await expect(collapse).toBeVisible();
+    expect(Math.round((await box(tab)).x)).toBe(0);
+    const columns = await columnCount(page);
+    await collapse.click();
+    await expect.poll(async () => (await box(panel(page))).width).toBeLessThan(viewport.width);
+    await expect.poll(() => columnCount(page)).toBeLessThan(columns);
+
+    // From one column, taking it away closes the panel
+    await page.keyboard.press('v');
+    await page.keyboard.press('v');
+    await page.keyboard.press('v');
+    await expect.poll(() => columnCount(page)).toBe(1);
+    await settledWidth(page);
+    await collapse.click();
+    await expect(panel(page)).toHaveCount(0);
   });
 
   test('pinching the grid makes the thumbnails bigger, fitting fewer columns', async ({ page }) => {

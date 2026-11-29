@@ -107,29 +107,56 @@
     }
   }
 
-  // On the panel's inner edge, in the middle: tapped it opens the grid, dragged it pulls the panel
+  // On the panel's inner edge, in the middle: a half adding a column, and a half taking one away. With the grid
+  // filling the screen, inside it against the screen's other edge, with only the half taking one away
   .feed-overview-tab {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
-    width: 28px;
-    height: 72px;
+    width: 28px; // TAB_WIDTH
     display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
+    flex-direction: column;
+    overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-right: none;
     border-radius: 0.6em 0 0 0.6em;
     background-color: rgba(9, 10, 12, 0.92);
-    color: white;
-    font-size: 1.1em;
     pointer-events: auto;
-    touch-action: none;
-    cursor: grab;
 
-    &:focus-visible {
-      outline: 2px solid white;
+    button {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: none;
+      background: none;
+      color: white;
+      font-size: 1.1em;
+      touch-action: none;
+      cursor: grab;
+
+      &:focus-visible {
+        outline: 2px solid white;
+        outline-offset: -2px;
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          background-color: rgba(255, 255, 255, 0.1);
+        }
+      }
+    }
+
+    button + button {
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    &.inside {
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      border-left: none;
+      border-radius: 0 0.6em 0.6em 0;
+      z-index: 1;
     }
   }
 
@@ -408,6 +435,12 @@
       border-right: 1px solid rgba(255, 255, 255, 0.12);
       border-left: none;
       border-radius: 0 0.6em 0.6em 0;
+
+      &.inside {
+        border-left: 1px solid rgba(255, 255, 255, 0.12);
+        border-right: none;
+        border-radius: 0.6em 0 0 0.6em;
+      }
     }
 
     .jump-bubble {
