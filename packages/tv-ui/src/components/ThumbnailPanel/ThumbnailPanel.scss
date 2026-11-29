@@ -15,20 +15,21 @@
     top: 0;
     bottom: 0;
     right: 0;
-    border-left: 1px solid rgba(255, 255, 255, 0.12);
+    // Outside it, so the line takes no room from the tiles, which are laid out to its width
+    box-shadow: -1px 0 0 rgba(255, 255, 255, 0.12);
   }
 
   &.edge-left {
     top: 0;
     bottom: 0;
     left: 0;
-    border-right: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 1px 0 0 rgba(255, 255, 255, 0.12);
   }
 
   &.edge-bottom {
     left: 0;
     right: 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.12);
   }
 
   .thumbnail-panel-scroll {

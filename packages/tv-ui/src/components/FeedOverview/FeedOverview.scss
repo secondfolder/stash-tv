@@ -22,10 +22,18 @@
     position: absolute;
     right: 0;
     width: var(--handle-hit-width);
-    pointer-events: auto;
+    // Only its hit area takes the pointer (see `index.tsx`)
+    pointer-events: none;
     touch-action: none;
-    cursor: grab;
     transition: opacity var(--ui-toggle-transition-duration) ease-in-out;
+
+    .handle-hit {
+      position: absolute;
+      inset: 0;
+      pointer-events: auto;
+      touch-action: none;
+      cursor: grab;
+    }
 
     .handle-bar, .handle-grip {
       position: absolute;
@@ -342,7 +350,10 @@
 
   &.ui-hidden .feed-handle {
     opacity: 0;
-    pointer-events: none;
+
+    .handle-hit {
+      pointer-events: none;
+    }
   }
 
   &.ui-idle {

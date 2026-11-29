@@ -5,9 +5,9 @@
  * @see docs/thumbnail-panels.md § "Layout"
  */
 
-/** Space around the tiles and between them, in px */
+/** Space around the tiles and between them, in px: the same, so they're evenly spaced */
 export const PANEL_PADDING = 6
-export const PANEL_GAP = 5
+export const PANEL_GAP = 6
 
 export type PanelLevel = "closed" | "strip" | "grid"
 
@@ -52,11 +52,13 @@ const RUBBER_BAND_GIVE = 0.45
 
 /**
  * A drag at `value` held to the nearest of `stops` (sorted, ascending) by a rubber band: the stop it's nearest, and
- * where it's shown, moving less the further it's pulled from that stop, until it's nearer the next one.
+ * where it's shown, moving less the further it's pulled from that stop, until it's nearer the next one. Then it goes
+ * all the way to that one: while it's heading towards a stop (`direction`, the way it's moving, 1 or -1), it's shown
+ * at it, and held back only once it's carried on past it.
  *
  * @see docs/thumbnail-panels.md § "Rubber banding"
  */
-export function rubberBandBetween(stops: readonly number[], value: number): { index: number, shown: number } {
+export function rubberBandBetween(stops: readonly number[], value: number, direction = 0): { index: number, shown: number } {
   if (!stops.length) return { index: -1, shown: value }
   let index = 0
   for (let i = 1; i < stops.length; i++) {
@@ -64,6 +66,7 @@ export function rubberBandBetween(stops: readonly number[], value: number): { in
   }
   const stop = stops[index]
   const offset = value - stop
+  if (direction && Math.sign(offset) === -Math.sign(direction)) return { index, shown: stop }
   const neighbour = offset >= 0 ? stops[index + 1] : stops[index - 1]
   // Past the first or last stop, it's held back as if there were another stop as far beyond it as the one before
   const other = offset >= 0 ? stops[index - 1] : stops[index + 1]
@@ -72,9 +75,11 @@ export function rubberBandBetween(stops: readonly number[], value: number): { in
 }
 
 /** `value` held to the nearest whole number by a rubber band, as `rubberBandBetween()` holds it to stops one apart */
-export function rubberBandToWhole(value: number): number {
+export function rubberBandToWhole(value: number, direction = 0): number {
   const whole = Math.round(value)
-  return whole + rubberBand(value - whole, RUBBER_BAND_GIVE / 2)
+  const offset = value - whole
+  if (direction && Math.sign(offset) === -Math.sign(direction)) return whole
+  return whole + rubberBand(offset, RUBBER_BAND_GIVE / 2)
 }
 
 /** The panel's extent (width or height) that holds one strip of tiles `tileExtent` across */
@@ -111,18 +116,38 @@ export type TileLayout = {
   count: number
   /** How wide the tiles are laid out across the scroll axis, padding included */
   across: number
+  /** The space before the first column, and between columns (a vertical layout's) */
+  sideSpace: number
+  columnGap: number
 }
 
 /** A grid of `count` tiles filling `across` px, `columns` wide, each `aspect` times as tall as it is wide */
 export function gridLayout(count: number, across: number, columns: number, aspect: number, leadingSpace = PANEL_PADDING): TileLayout {
   const tileWidth = Math.max(1, (across - 2 * PANEL_PADDING - (columns - 1) * PANEL_GAP) / columns)
-  return { axis: "vertical", columns, tileWidth, tileHeight: tileWidth * aspect, leadingSpace, count, across }
+  return { axis: "vertical", columns, tileWidth, tileHeight: tileWidth * aspect, leadingSpace, count, across, sideSpace: PANEL_PADDING, columnGap: PANEL_GAP }
+}
+
+/**
+ * `layout`'s columns, the same size, spread evenly across `across` px: the room it has more or less than the layout
+ * shared between the spaces either side and between them. With too little room for any space they're centred, the
+ * outer ones cut off equally.
+ *
+ * @see docs/thumbnail-panels.md § "Layout"
+ */
+export function spreadAcross(layout: TileLayout, across: number): TileLayout {
+  if (layout.axis !== "vertical" || across === layout.across) return layout
+  const spaces = layout.columns + 1
+  const share = (across - layout.across) / spaces
+  if (layout.columnGap + share >= 0) {
+    return { ...layout, across, sideSpace: layout.sideSpace + share, columnGap: layout.columnGap + share }
+  }
+  return { ...layout, across, sideSpace: (across - layout.columns * layout.tileWidth) / 2, columnGap: 0 }
 }
 
 /** One row of `count` tiles, `tileWidth` wide, scrolling sideways */
 export function stripLayout(count: number, tileWidth: number, aspect: number): TileLayout {
   const tileHeight = tileWidth * aspect
-  return { axis: "horizontal", columns: count, tileWidth, tileHeight, leadingSpace: PANEL_PADDING, count, across: tileHeight + 2 * PANEL_PADDING }
+  return { axis: "horizontal", columns: count, tileWidth, tileHeight, leadingSpace: PANEL_PADDING, count, across: tileHeight + 2 * PANEL_PADDING, sideSpace: PANEL_PADDING, columnGap: PANEL_GAP }
 }
 
 /** How far apart the lines (rows, or a strip's tiles) are along the scroll axis */
@@ -143,7 +168,7 @@ export function tilePosition(layout: TileLayout, index: number): { x: number, y:
   const column = index % layout.columns
   const row = Math.floor(index / layout.columns)
   return {
-    x: PANEL_PADDING + column * (layout.tileWidth + PANEL_GAP),
+    x: layout.sideSpace + column * (layout.tileWidth + layout.columnGap),
     y: layout.leadingSpace + row * lineStep(layout),
   }
 }

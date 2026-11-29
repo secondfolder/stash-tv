@@ -12,6 +12,7 @@ import {
   rubberBandToWhole,
   scrollOffsetFor,
   snapLevel,
+  spreadAcross,
   stripExtentFor,
   stripLayout,
   tilePosition,
@@ -115,6 +116,15 @@ describe("rubberBandBetween", () => {
     expect(after.shown).toBeGreaterThan(150);
   });
 
+  it("once it's given way, goes all the way to the stop it's heading for, held back only past it", () => {
+    expect(rubberBandBetween(stops, 151, 1)).toEqual({ index: 2, shown: 200 });
+    expect(rubberBandBetween(stops, 210, 1).shown).toBeGreaterThan(200);
+    // Heading back the other way from there, it's held back towards the stop it's leaving
+    expect(rubberBandBetween(stops, 190, -1).shown).toBeLessThan(200);
+    expect(rubberBandBetween(stops, 190, -1).shown).toBeGreaterThan(190);
+    expect(rubberBandBetween(stops, 149, -1)).toEqual({ index: 1, shown: 100 });
+  });
+
   it("is held back past the last stop as it is before it", () => {
     expect(rubberBandBetween(stops, 220).shown - 200).toBeCloseTo(200 - rubberBandBetween(stops, 180).shown);
   });
@@ -128,6 +138,12 @@ describe("rubberBandToWhole", () => {
     expect(rubberBandToWhole(3.7)).toBeLessThan(4);
     expect(rubberBandToWhole(3.7)).toBeGreaterThan(3.7);
   });
+
+  it("goes all the way to the whole number it's heading for", () => {
+    expect(rubberBandToWhole(3.7, 1)).toBe(4);
+    expect(rubberBandToWhole(3.3, -1)).toBe(3);
+    expect(rubberBandToWhole(3.3, 1)).toBeGreaterThan(3);
+  });
 });
 
 describe("acrossFor", () => {
@@ -135,5 +151,32 @@ describe("acrossFor", () => {
     const across = acrossFor(3, 100);
     expect(gridLayout(9, across, 3, 0.5).tileWidth).toBeCloseTo(100);
     expect(columnsFor(across, 100)).toBe(3);
+  });
+});
+
+/** @see docs/thumbnail-panels.md § "Layout" */
+describe("spreadAcross", () => {
+  const layout = gridLayout(9, acrossFor(3, 100), 3, 0.5);
+  const lefts = (spread: ReturnType<typeof spreadAcross>) => [0, 1, 2].map(index => tilePosition(spread, index).x);
+
+  it("leaves the layout as it is with the room it was made for", () => {
+    expect(spreadAcross(layout, layout.across)).toBe(layout);
+  });
+
+  it("keeps the columns' size, sharing out the room between the spaces either side and between them", () => {
+    const spread = spreadAcross(layout, layout.across + 40);
+    expect(spread.tileWidth).toBe(100);
+    const [a, b, c] = lefts(spread);
+    const gap = b - a - 100;
+    expect(c - b - 100).toBeCloseTo(gap);
+    expect(a).toBeCloseTo(PANEL_PADDING + 10);
+    expect(gap).toBeCloseTo(PANEL_GAP + 10);
+  });
+
+  it("centres the columns when there's no room for spaces, cutting off the outer ones equally", () => {
+    const spread = spreadAcross(layout, 240);
+    const [a, , c] = lefts(spread);
+    expect(a).toBeCloseTo(-30);
+    expect(240 - (c + 100)).toBeCloseTo(-30);
   });
 });

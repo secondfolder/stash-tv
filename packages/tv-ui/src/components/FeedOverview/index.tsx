@@ -23,6 +23,7 @@ import {
   gridLayout,
   rubberBandBetween,
   rubberBandToWhole,
+  spreadAcross,
 } from "../../helpers/thumbnail-panel";
 import { getChannelName } from "../channels/channel-config";
 import ThumbnailPanel, { ThumbnailPanelHandle, ThumbnailPanelScroll } from "../ThumbnailPanel";
@@ -66,6 +67,10 @@ type Drag = {
   grabOffset: number;
   /** The stop a pull is nearest */
   stop?: number;
+  /** Which way it was last moving (along x for a pull, y for a jump), and where it was then: a rubber band gives way
+   * all the way to the stop it's heading for */
+  direction: number;
+  lastAt: number;
   /** What a press that doesn't move does */
   onTap?: () => void;
 }
@@ -96,6 +101,7 @@ const FeedOverview: React.FC = () => {
   // screen, inside its safe area
   const tileSize = feedOverviewThumbnailSize * Math.min(viewportWidth, viewportHeight);
   const edgeInset = leftHandedUi ? insets.left : insets.right;
+  const farInset = leftHandedUi ? insets.right : insets.left;
   const fullExtent = viewportWidth;
   const fullAcross = Math.max(1, fullExtent - insets.left - insets.right);
   const gridColumns = columnsFor(fullAcross, tileSize);
@@ -198,9 +204,12 @@ const FeedOverview: React.FC = () => {
   lastOpenStopRef.current = layoutStop;
   const layoutColumns = layoutStop.columns === "grid" ? gridColumns : Math.max(1, layoutStop.columns);
   const layoutAcross = layoutStop.columns === "grid" ? fullAcross : acrossFor(layoutColumns, tileSize);
+  // Spread across the panel as it is: while it's pulled about, or settling, the columns stay the same size, centred
+  // and evenly spaced
+  const panelAcross = Math.max(0, extent - edgeInset - (isFull ? farInset : 0));
   const layout = useMemo(
-    () => gridLayout(shown.length, layoutAcross, layoutColumns, THUMBNAIL_ASPECT, HEADER_HEIGHT),
-    [shown.length, layoutAcross, layoutColumns]
+    () => spreadAcross(gridLayout(shown.length, layoutAcross, layoutColumns, THUMBNAIL_ASPECT, HEADER_HEIGHT), panelAcross),
+    [shown.length, layoutAcross, layoutColumns, panelAcross]
   );
 
   const panelRef = useRef<ThumbnailPanelHandle>(null);
@@ -251,7 +260,7 @@ const FeedOverview: React.FC = () => {
     clamp(0, (clientY - track.top - grabOffset) / Math.max(1, track.height - handleHeight), 1);
 
   // Where the handle's level with the current slide's action buttons, its hit area stops short of them, so they
-  // can still be pressed all the way to their edge
+  // can still be pressed all the way to their edge. What it shows isn't cut off: the tab slid out on hover goes over them
   const buttonsBeside = useActionButtonsBeside(edge, !open && uiShown && !dragging, [currentPosition, leftHandedUi]);
   const handleClipPath = (() => {
     if (!buttonsBeside || open || dragging) return undefined;
@@ -277,7 +286,7 @@ const FeedOverview: React.FC = () => {
     animationRef.current = undefined;
     if (captureAtOnce) event.currentTarget.setPointerCapture(event.pointerId);
     const grabOffset = clamp(0, event.clientY - (track.top + handleTop), handleHeight);
-    dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, extent: extentRef.current, mode: "undecided", verticalJumps, grabOffset, onTap };
+    dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, extent: extentRef.current, mode: "undecided", verticalJumps, grabOffset, onTap, direction: 0, lastAt: 0 };
   };
   const moveDrag = (event: React.PointerEvent<HTMLElement>) => {
     const drag = dragRef.current;
@@ -291,11 +300,18 @@ const FeedOverview: React.FC = () => {
       // Keep the pointer once it's ours, so a pull or jump carries on wherever it goes
       if (!event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.setPointerCapture(event.pointerId);
       setDragging(true);
+      drag.lastAt = drag.mode === "pull" ? drag.x * inwards : drag.y;
+    }
+    // Which way it's heading, ignoring a pixel's wobble
+    const at = drag.mode === "pull" ? event.clientX * inwards : event.clientY;
+    if (Math.abs(at - drag.lastAt) >= 1) {
+      drag.direction = Math.sign(at - drag.lastAt);
+      drag.lastAt = at;
     }
     if (drag.mode === "pull") {
       // Held to the nearest stop by a rubber band, until it's nearer the next
       const pulled = clamp(0, drag.extent + (event.clientX - drag.x) * inwards, fullExtent);
-      const { index, shown: shownAt } = rubberBandBetween(stops.map(stop => stop.extent), pulled);
+      const { index, shown: shownAt } = rubberBandBetween(stops.map(stop => stop.extent), pulled, drag.direction);
       drag.stop = index;
       setPullStop(index);
       followTo(shownAt);
@@ -303,8 +319,8 @@ const FeedOverview: React.FC = () => {
       panelRef.current?.scrollToFraction(trackFractionAt(event.clientY, drag.grabOffset));
     } else if (drag.mode === "jump") {
       // Held to the nearest item by a rubber band, so it moves as it's dragged rather than sitting still, then jumping
-      const at = trackFractionAt(event.clientY) * Math.max(0, shown.length - 1);
-      setJump({ target: Math.round(at), shownAt: rubberBandToWhole(at) });
+      const along = trackFractionAt(event.clientY) * Math.max(0, shown.length - 1);
+      setJump({ target: Math.round(along), shownAt: rubberBandToWhole(along, drag.direction) });
     }
   };
   const endDrag = (event: React.PointerEvent<HTMLElement>, cancelled: boolean) => {
@@ -439,7 +455,8 @@ const FeedOverview: React.FC = () => {
                 <span className="position">{(currentShownIndex + 1).toLocaleString()} / {shown.length.toLocaleString()}</span>
                 <CloseButton aria-label="Close" onClick={() => setPanelColumns(0)} />
               </div>
-              <div className="thumbnail-size">
+              {/* Its own: dragging the slider's knob mustn't pull the panel */}
+              <div className="thumbnail-size" onPointerDown={(event) => event.stopPropagation()}>
                 <span className="size-icon small" aria-hidden />
                 <Slider
                   min={sizeRange[0]}
@@ -490,12 +507,14 @@ const FeedOverview: React.FC = () => {
           style={{
             top: handleTop - HANDLE_HIT_MARGIN,
             height: handleHeight + 2 * HANDLE_HIT_MARGIN,
-            clipPath: handleClipPath,
             "--handle-height": `${handleHeight}px`,
           } as React.CSSProperties}
           // A tap on the handle opens a column
           {...dragHandlers(true, true, open ? undefined : () => setPanelColumns(1))}
         >
+          {/* What takes presses: notched where it's beside the action buttons. The handle's own pointer events come
+          from it, leaving what it shows (the tab slid out on hover) free to go over the buttons, unclipped */}
+          <span className="handle-hit" style={{ clipPath: handleClipPath }} />
           <span className="handle-bar" />
           {!open && (
             // With a mouse, hovering slides out the middle of the handle, with a chevron pointing in

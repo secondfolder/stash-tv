@@ -175,7 +175,7 @@ test.describe('Feed overview', () => {
     await dragHandle(page, -230, 0);
     await expect.poll(() => columnCount(page)).toBe(2);
     await page.mouse.up();
-    expect(Math.round(await settledWidth(page) - oneColumn)).toBe(Math.round(thumbnailWidth + 5));
+    expect(Math.round(await settledWidth(page) - oneColumn)).toBe(Math.round(thumbnailWidth + 6));
     expect((await box(currentTile(page))).width).toBeCloseTo(thumbnailWidth, 0);
   });
 
@@ -194,6 +194,43 @@ test.describe('Feed overview', () => {
     await expect.poll(async () => (await box(panel(page))).width).toBe(settled);
   });
 
+  test('pulled past half way to the next number of columns, it goes all the way there', async ({ page }) => {
+    await pullTo(page, 140);
+    await expect.poll(() => columnCount(page)).toBe(1);
+    const oneColumn = await settledWidth(page);
+    const columnWidth = (await box(currentTile(page))).width + 6;
+
+    // Three fifths of the way to two columns, still held
+    await dragHandle(page, -columnWidth * 0.6, 0);
+    expect(Math.round(await settledWidth(page) - oneColumn)).toBe(Math.round(columnWidth));
+    await page.mouse.up();
+  });
+
+  test('while it\'s pulled about the thumbnails stay centred and evenly spaced', async ({ page }) => {
+    await pullTo(page, 140);
+    await dragHandle(page, -230, 0);
+    await expect.poll(() => columnCount(page)).toBe(2);
+    await page.mouse.up();
+    await settledWidth(page);
+
+    // Pulled a little further by its tab (two columns of 8 fit, so there's no scroll thumb), held short of three
+    const tab = await box(page.getByTestId('FeedOverview--tab'));
+    await page.mouse.move(tab.x + tab.width / 2, tab.y + tab.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(tab.x + tab.width / 2 - 40, tab.y + tab.height / 2, { steps: 8 });
+    await settledWidth(page);
+    const panelBox = await box(panel(page).locator('.thumbnail-panel-scroll'));
+    const lefts = [...new Set(await tiles(page).evaluateAll(elements => elements.map(element => {
+      const { left, right } = element.getBoundingClientRect();
+      return JSON.stringify([left, right]);
+    })))].map(json => JSON.parse(json) as [number, number]).sort((a, b) => a[0] - b[0]);
+    const spaces = [lefts[0][0] - panelBox.x, lefts[1][0] - lefts[0][1], panelBox.x + panelBox.width - lefts[1][1]];
+    expect(spaces[0]).toBeGreaterThan(8);
+    expect(spaces[1]).toBeCloseTo(spaces[0], 0);
+    expect(spaces[2]).toBeCloseTo(spaces[0], 0);
+    await page.mouse.up();
+  });
+
   test('a column has the grid\'s header too, its size slider changing the thumbnails\' size', async ({ page }) => {
     await pullTo(page, 140);
     await expect(panel(page).getByRole('button', { name: 'Close' })).toBeVisible();
@@ -201,11 +238,18 @@ test.describe('Feed overview', () => {
     await expect(slider).toBeVisible();
     const before = (await box(currentTile(page))).width;
 
-    await slider.focus();
-    await page.keyboard.press('PageUp');
+    // Dragging its knob changes the size, and doesn't pull the panel
+    const panelWidth = await settledWidth(page);
+    const knob = await box(slider);
+    await page.mouse.move(knob.x + knob.width / 2, knob.y + knob.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(knob.x + knob.width / 2 + 30, knob.y + knob.height / 2, { steps: 6 });
+    await page.mouse.up();
     await expect.poll(async () => (await box(currentTile(page))).width).toBeGreaterThan(before);
-    // Still one column, wider
+    // Still one column, wider by as much as the thumbnail
     expect(await columnCount(page)).toBe(1);
+    const grown = (await box(currentTile(page))).width - before;
+    expect(Math.round(await settledWidth(page) - panelWidth)).toBe(Math.round(grown));
   });
 
   test('open, the handle is the panel\'s scroll thumb, as long as the part in view, and gone when it all fits', async ({ page }) => {
