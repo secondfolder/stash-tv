@@ -37,9 +37,9 @@ const HEADER_HEIGHT = 64
 const SCROLL_BAR_ROOM = 20
 /**
  * The frames' width's range, in px: the same on every device, as what matters is being able to make them out (sized by
- * the screen, a phone's were half a desktop's). Up to what a desktop window about 1000px tall had
+ * the screen, a phone's were half a desktop's)
  */
-export const TIMELINE_FRAME_WIDTH_RANGE = [100, 150] as const
+export const TIMELINE_FRAME_WIDTH_RANGE = [100, 160] as const
 /** The most frames a step skips: every tenth frame shown */
 export const TIMELINE_FRAME_STEP_MAX = 10
 
@@ -171,13 +171,13 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   const fullExtent = Math.max(rowsExtent(1), aboveControlBar + belowControlBar);
   const gridCrossEnd = SCROLL_BAR_ROOM + insets.bottom;
   const gridRows = columnsFor(fullExtent - headerHeight - gridCrossEnd, tileHeight);
-  // Where it can settle: closed, each number of rows that fits above the control bar (and that there are frames for:
-  // always one), and the grid
+  // Where it can settle: closed, each number of rows that fits above the control bar with its tab clear of the top's
+  // safe area (and that there are frames for: always one), and the grid
   const stops = useMemo(() => {
     const list: PanelStop[] = [{ lines: 0, extent: 0 }];
     for (let rows = 1; rows < gridRows && rows <= Math.max(1, frames.length); rows++) {
       const extent = rowsExtent(rows);
-      if (extent >= aboveControlBar) break;
+      if (extent + TAB_WIDTH > aboveControlBar) break;
       list.push({ lines: rows, extent });
     }
     list.push({ lines: "grid", extent: fullExtent });
@@ -193,12 +193,27 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   }, [setGlobalState]);
   const { extent, extentRef, layoutStop, pulling, startPull, pull, endPull, stopAnimation } = usePanelPull(stops, panelRows);
   const open = extent > 0;
-  const isFull = extent >= fullExtent - 1;
   // The panel rests on the control bar, until it's past its last level of rows (the most that fit above the bar): then
   // its bottom moves down with it, reaching the slide's bottom as it reaches the grid, its top rising all the while
   const lastRowsExtent = stops.length > 2 ? stops[stops.length - 2].extent : 0;
-  const towardsGrid = clamp(0, (extent - lastRowsExtent) / Math.max(1, fullExtent - lastRowsExtent), 1);
-  const panelBottom = belowControlBar * (1 - towardsGrid);
+  const panelBottomFor = (panelExtent: number) =>
+    belowControlBar * (1 - clamp(0, (panelExtent - lastRowsExtent) / Math.max(1, fullExtent - lastRowsExtent), 1));
+  const panelBottom = panelBottomFor(extent);
+  /** Where the panel's top is in the slide with it `panelExtent` tall */
+  const panelTopFor = (panelExtent: number) => playerSize.slideHeight - panelBottomFor(panelExtent) - panelExtent;
+  /**
+   * How tall the panel is with its top at `top` in the slide: a pull follows the pointer with the panel's top, so
+   * pulling it to the top of the screen reaches the grid, its bottom moving down as it goes
+   */
+  const extentForPanelTop = (top: number) => {
+    const restingTop = playerSize.controlBarTop - lastRowsExtent;
+    if (top >= restingTop) return clamp(0, playerSize.controlBarTop - top, lastRowsExtent);
+    const towardsGrid = clamp(0, (restingTop - top) / Math.max(1, restingTop - insets.top), 1);
+    return lastRowsExtent + towardsGrid * (fullExtent - lastRowsExtent);
+  };
+  // Full (its tab inside it, hanging from its top) once its tab would cross into the top's safe area, on its way to the
+  // grid, or at it
+  const isFull = open && panelTopFor(extent) - TAB_WIDTH < insets.top;
 
   useEffect(() => { onOpenChange?.(open) }, [open]);
   // The progress bar's own preview thumbnail would show over the frames
@@ -253,8 +268,8 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   // ever a scrub. MediaSlide stops `pointermove` leaving the progress control, so it takes the pointer and listens there
   // itself.
   const scrubRef = useRef<{ pointerId: number, y: number, extent: number, time: number, pulling: boolean }>();
-  const latest = useRef({ frames, fullExtent, pull, endPull, startPull, stopAnimation, setPanelRows, close });
-  latest.current = { frames, fullExtent, pull, endPull, startPull, stopAnimation, setPanelRows, close };
+  const latest = useRef({ frames, extentForPanelTop, controlBarTop: playerSize.controlBarTop, pull, endPull, startPull, stopAnimation, setPanelRows, close });
+  latest.current = { frames, extentForPanelTop, controlBarTop: playerSize.controlBarTop, pull, endPull, startPull, stopAnimation, setPanelRows, close };
   useEffect(() => {
     if (!progressControl || !player || !isCurrentVideo) return;
     const onPointerDown = (event: PointerEvent) => {
@@ -280,7 +295,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
         setGlobalState("thumbnailPanel", { kind: "timeline" });
         setOriginTime(originRef.current?.time);
       }
-      latest.current.pull(Math.min(beyond, latest.current.fullExtent));
+      latest.current.pull(latest.current.extentForPanelTop(latest.current.controlBarTop - beyond));
     };
     /**
      * Stops Video.js's scrub, as if the pointer had been let go, without it playing the video (as it would if it was
@@ -357,7 +372,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
         if (!event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.setPointerCapture(event.pointerId);
         startPull();
       }
-      pull(clamp(0, drag.extent - dy, fullExtent));
+      pull(extentForPanelTop(panelTopFor(drag.extent) + dy));
     },
     onPointerUp: (event: React.PointerEvent<HTMLElement>) => endDrag(event, false),
     onPointerCancel: (event: React.PointerEvent<HTMLElement>) => endDrag(event, true),
@@ -379,7 +394,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   };
 
   const focusIndex = Math.min(frames.length - 1, Math.max(0, frameIndexAt(frames.map(frame => ({ ...frame, start: frame.time })), time)));
-  // Filling the screen, the tab's inside the panel, hanging from its top, so the header leaves room for it
+  // Full, the tab's inside the panel, hanging from its top, so the header leaves room for it
   const tabRoom = isFull ? TAB_WIDTH : 0;
   // The rows laid out: those of the level a pull is nearest, or the one it's at or settling on, the size set (the
   // grid's stretched to fill it), spread across the panel as it is: while it's pulled about they stay the same size,

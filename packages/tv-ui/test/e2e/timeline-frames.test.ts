@@ -255,6 +255,34 @@ test.describe('Timeline frames', () => {
     expect(await currentTime(page)).toBeLessThan(4);
   });
 
+  test('its tab goes inside, hanging from its top, as soon as it would cross into the top\'s safe area', async ({ page }) => {
+    await scrubThenDragUp(page, 0.2, 0.2, 250);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    const safeTop = (await box(currentSlide(page))).y + await safeInsetTop(page);
+    const expand = currentSlide(page).getByTestId('TimelineFrames--expand');
+    const grip = await box(currentSlide(page).getByTestId('TimelineFrames--grip'));
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    let sawInside = false;
+    for (let y = grip.y; y > 0; y -= 15) {
+      await page.mouse.move(grip.x + grip.width / 2, y);
+      await page.waitForTimeout(60);
+      // Where its tab would be, out of the panel's top, and whether it's inside
+      const panelTop = (await box(panel(page))).y;
+      const inside = await expand.count() === 0;
+      if (panelTop - 28 < safeTop - 1) expect(inside).toBe(true);
+      if (panelTop - 28 > safeTop + 1) expect(inside).toBe(false);
+      sawInside ||= inside;
+    }
+    expect(sawInside).toBe(true);
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    // Settled, it's at the grid, or a level of rows with its tab clear of the safe area
+    const settledTop = (await box(panel(page))).y;
+    if (await expand.count()) expect(settledTop - 28).toBeGreaterThanOrEqual(safeTop - 1);
+  });
+
   test('tapping above the panel closes it, going back, and the backdrop there darkens as it comes up', async ({ page }) => {
     const viewport = page.viewportSize();
     if (!viewport) throw new Error('No viewport');
