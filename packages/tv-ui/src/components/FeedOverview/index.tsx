@@ -1,6 +1,5 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import cx from "classnames";
-import { ChevronLeft, ChevronRight } from "react-bootstrap-icons";
 import { useMediaItems, useCurrentFeedPosition, useFeedSourceKey, jumpToPosition, type MediaItemRef, type FeedEntry } from "../../hooks/useMediaItems";
 import { isLoadedItem } from "../../helpers/feed-positions";
 import { useLiveMediaItem } from "../../hooks/useLiveMediaItem";
@@ -9,6 +8,7 @@ import { useWindowSize } from "../../hooks/useWindowSize";
 import { useResizeObserver } from "../../hooks/useResizeObserver";
 import { useSafeInsets } from "../../hooks/useSafeInsets";
 import { useDraftValue } from "../../hooks/useDraftValue";
+import { usePanelPull } from "../../hooks/usePanelPull";
 import { useLatest } from "react-use";
 import { onShortcut } from "../../helpers/shortcut-actions/input";
 import { useMediaItemFilters } from "../../hooks/useMediaItemFilters";
@@ -17,11 +17,12 @@ import { useGlobalState } from "../../store/globalState";
 import { clamp } from "../../helpers";
 import {
   HANDLE_MIN_LENGTH,
+  PanelLines,
+  PanelStop,
   acrossFor,
   columnsFor,
   handleLength,
   gridLayout,
-  rubberBandBetween,
   rubberBandToWhole,
   scrollOffsetFor,
   spreadAcross,
@@ -32,38 +33,20 @@ import ThumbnailPanelHeader from "../ThumbnailPanelHeader";
 import { mediaItemThumbnail, shownIndexOf, shownPositions } from "./feed-overview-items";
 import { useActionButtonsBeside } from "./useActionButtonsBeside";
 import HandleBar from "./HandleBar";
-import EdgeTab from "../EdgeTab";
 import "./FeedOverview.scss";
 
 /** How far a press must move before it counts as a drag, and which way */
 const DRAG_THRESHOLD = 5
 /** How long what's shown waits for the pointer or the panel to settle before fetching it */
 const FETCH_DELAY = 150
-/** How long the panel takes to settle on a level when let go */
-const SETTLE_DURATION = 220
-/** How much of the way to where a pull has it the panel moves each frame, so it eases over a rubber band's give */
-const PULL_FOLLOW = 0.45
 /** Thumbnails are about as tall as a widescreen video */
 const THUMBNAIL_ASPECT = 9 / 16
 /** Room at the top of the panel for its header, until it's measured (it's taller when it wraps) */
 const HEADER_HEIGHT = 64
-/**
- * How wide the tab on the panel's edge is, and how long for some buttons: 44px each, and 14px either side. Its sides
- * curve out over longer than that, so its corners are gentle. The buttons share all of it, curves and all
- */
-const TAB_WIDTH = 28
-const TAB_BUTTON_LENGTH = 44
-const TAB_CURVE_LENGTH = 22
-const tabLength = (buttons: number) => buttons * TAB_BUTTON_LENGTH + 2 * 14
 /** The handle takes presses this far above and below its bar */
 const HANDLE_HIT_MARGIN = 8
 /** The thumbnail size's range, as a fraction of the screen's shorter side */
 export const FEED_OVERVIEW_SIZE_RANGE = [0.14, 0.5] as const
-
-/** How many columns the panel shows: none (closed), a number of them, or the grid filling the screen */
-type PanelColumns = number | "grid"
-/** Where a pull can settle: closed, each number of columns that fits, and the grid */
-type Stop = { columns: PanelColumns, extent: number }
 
 type Drag = {
   pointerId: number;
@@ -76,10 +59,8 @@ type Drag = {
   verticalJumps: boolean;
   /** Where on the handle it was pressed, from its top: dragging the open panel's scroll thumb keeps that spot under the pointer */
   grabOffset: number;
-  /** The stop a pull is nearest */
-  stop?: number;
-  /** Which way it was last moving (along x for a pull, y for a jump), and where it was then: a rubber band gives way
-   * all the way to the stop it's heading for */
+  /** Which way a jump was last moving, and where it was then: a rubber band gives way all the way to the item it's
+   * heading for */
   direction: number;
   lastAt: number;
   /** What a press that doesn't move does */
@@ -119,81 +100,25 @@ const FeedOverview: React.FC = () => {
   const fullAcross = Math.max(1, fullExtent - insets.left - insets.right);
   const gridColumns = columnsFor(fullAcross, tileSize);
   const stops = useMemo(() => {
-    const list: Stop[] = [{ columns: 0, extent: 0 }];
+    const list: PanelStop[] = [{ lines: 0, extent: 0 }];
     for (let columns = 1; columns < gridColumns; columns++) {
       const extent = acrossFor(columns, tileSize) + edgeInset;
       if (extent >= fullExtent) break;
-      list.push({ columns, extent });
+      list.push({ lines: columns, extent });
     }
-    list.push({ columns: "grid", extent: fullExtent });
+    list.push({ lines: "grid", extent: fullExtent });
     return list;
   }, [gridColumns, tileSize, edgeInset, fullExtent]);
-  const stopIndexFor = (columns: PanelColumns) => {
-    if (columns === 0) return 0;
-    const index = stops.findIndex(stop => stop.columns === columns);
-    return index === -1 ? stops.length - 1 : index;
-  };
 
-  const panelColumns: PanelColumns = thumbnailPanel?.kind === "feed" ? thumbnailPanel.columns : 0;
-  const setPanelColumns = useCallback((columns: PanelColumns) => {
+  const panelColumns: PanelLines = thumbnailPanel?.kind === "feed" ? thumbnailPanel.columns : 0;
+  const setPanelColumns = useCallback((columns: PanelLines) => {
     setGlobalState("thumbnailPanel", columns === 0 ? null : { kind: "feed", columns });
   }, [setGlobalState]);
-  const stateStop = stops[stopIndexFor(panelColumns)];
 
-  // How far the panel is pulled out: its stop's extent, or where a pull has it, easing between them
-  const [extent, setExtent] = useState(0);
-  const extentRef = useRef(0);
-  extentRef.current = extent;
+  // How far the panel is pulled out: its columns' extent, or where a pull has it, easing between them
+  const { extent, extentRef, layoutStop, stopAnimation, startPull, pull, endPull } = usePanelPull(stops, panelColumns);
   const dragRef = useRef<Drag>();
   const [dragging, setDragging] = useState(false);
-  const animationRef = useRef<number>();
-  const settleTo = useCallback((target: number) => {
-    if (animationRef.current) cancelAnimationFrame(animationRef.current);
-    animationRef.current = undefined;
-    const from = extentRef.current;
-    if (from === target) return;
-    if (prefersReducedMotion()) {
-      setExtent(target);
-      return;
-    }
-    const start = performance.now();
-    const step = (now: number) => {
-      const progress = Math.min(1, (now - start) / SETTLE_DURATION);
-      setExtent(from + (target - from) * (1 - Math.pow(1 - progress, 3)));
-      animationRef.current = progress < 1 ? requestAnimationFrame(step) : undefined;
-    };
-    animationRef.current = requestAnimationFrame(step);
-  }, []);
-  // A pull's panel follows the pointer, easing over the jump when the rubber band gives and it moves to the next stop
-  const followTargetRef = useRef(0);
-  const followTo = useCallback((target: number) => {
-    followTargetRef.current = target;
-    if (prefersReducedMotion()) {
-      setExtent(target);
-      return;
-    }
-    if (animationRef.current) return;
-    const step = () => {
-      const from = extentRef.current;
-      const to = followTargetRef.current;
-      const next = Math.abs(to - from) < 0.5 ? to : from + (to - from) * PULL_FOLLOW;
-      extentRef.current = next;
-      setExtent(next);
-      animationRef.current = next === to ? undefined : requestAnimationFrame(step);
-    };
-    animationRef.current = requestAnimationFrame(step);
-  }, []);
-  useEffect(() => () => { if (animationRef.current) cancelAnimationFrame(animationRef.current) }, []);
-  // Follow the columns when they're set from elsewhere (closing, the shortcut, another panel opening), easing there. A
-  // change of size keeps the columns, and follows it straight away, as it's dragged
-  const settledColumnsRef = useRef(panelColumns);
-  useLayoutEffect(() => {
-    if (dragRef.current?.mode === "pull") return;
-    const sameColumns = settledColumnsRef.current === panelColumns && !animationRef.current && extentRef.current > 0;
-    settledColumnsRef.current = panelColumns;
-    if (sameColumns) setExtent(stateStop.extent);
-    else settleTo(stateStop.extent);
-  }, [stateStop.extent, panelColumns]);
 
   // Close it when the channel or its filter changes
   const { activeChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
@@ -212,16 +137,9 @@ const FeedOverview: React.FC = () => {
 
   const open = extent > 0;
   const isFull = extent >= fullExtent - 1;
-  // The columns laid out: the stop a pull is nearest (one column while it's nearest closed, peeking), otherwise the
-  // stop it's at or settling on. Closing keeps the columns it had while it slides away.
-  const [pullStop, setPullStop] = useState<number>();
-  const lastOpenStopRef = useRef<Stop>();
-  const layoutStop = pullStop !== undefined
-    ? (pullStop === 0 ? stops[Math.min(1, stops.length - 1)] : stops[pullStop])
-    : stateStop.columns !== 0 ? stateStop : lastOpenStopRef.current ?? stops[1];
-  lastOpenStopRef.current = layoutStop;
-  const layoutColumns = layoutStop.columns === "grid" ? gridColumns : Math.max(1, layoutStop.columns);
-  const layoutAcross = layoutStop.columns === "grid" ? fullAcross : acrossFor(layoutColumns, tileSize);
+  // The columns laid out: the stop a pull is nearest, or the one it's at or settling on (see usePanelPull)
+  const layoutColumns = layoutStop.lines === "grid" ? gridColumns : Math.max(1, layoutStop.lines);
+  const layoutAcross = layoutStop.lines === "grid" ? fullAcross : acrossFor(layoutColumns, tileSize);
   // Spread across the panel as it is: while it's pulled about, or settling, the columns stay the same size, centred
   // and evenly spaced
   const panelAcross = Math.max(0, extent - edgeInset - (isFull ? farInset : 0));
@@ -302,8 +220,7 @@ const FeedOverview: React.FC = () => {
    */
   const startDrag = (event: React.PointerEvent<HTMLElement>, verticalJumps: boolean, captureAtOnce: boolean, onTap?: () => void) => {
     if (event.pointerType !== "touch" && event.button !== 0) return;
-    if (animationRef.current) cancelAnimationFrame(animationRef.current);
-    animationRef.current = undefined;
+    stopAnimation();
     if (captureAtOnce) event.currentTarget.setPointerCapture(event.pointerId);
     const grabOffset = clamp(0, event.clientY - (track.top + handleTop), handleHeight);
     dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, extent: extentRef.current, mode: "undecided", verticalJumps, grabOffset, onTap, direction: 0, lastAt: 0 };
@@ -320,22 +237,20 @@ const FeedOverview: React.FC = () => {
       // Keep the pointer once it's ours, so a pull or jump carries on wherever it goes
       if (!event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.setPointerCapture(event.pointerId);
       setDragging(true);
-      drag.lastAt = drag.mode === "pull" ? drag.x * inwards : drag.y;
-    }
-    // Which way it's heading, ignoring a pixel's wobble
-    const at = drag.mode === "pull" ? event.clientX * inwards : event.clientY;
-    if (Math.abs(at - drag.lastAt) >= 1) {
-      drag.direction = Math.sign(at - drag.lastAt);
-      drag.lastAt = at;
+      drag.lastAt = drag.y;
+      if (drag.mode === "pull") startPull();
     }
     if (drag.mode === "pull") {
       // Held to the nearest stop by a rubber band, until it's nearer the next
-      const pulled = clamp(0, drag.extent + (event.clientX - drag.x) * inwards, fullExtent);
-      const { index, shown: shownAt } = rubberBandBetween(stops.map(stop => stop.extent), pulled, drag.direction);
-      drag.stop = index;
-      setPullStop(index);
-      followTo(shownAt);
-    } else if (drag.mode === "jump" && open) {
+      pull(clamp(0, drag.extent + (event.clientX - drag.x) * inwards, fullExtent));
+      return;
+    }
+    // Which way it's heading, ignoring a pixel's wobble
+    if (Math.abs(event.clientY - drag.lastAt) >= 1) {
+      drag.direction = Math.sign(event.clientY - drag.lastAt);
+      drag.lastAt = event.clientY;
+    }
+    if (drag.mode === "jump" && open) {
       panelRef.current?.scrollToFraction(trackFractionAt(event.clientY, drag.grabOffset));
     } else if (drag.mode === "jump") {
       // Held to the nearest item by a rubber band, so it moves as it's dragged rather than sitting still, then jumping
@@ -349,13 +264,10 @@ const FeedOverview: React.FC = () => {
     dragRef.current = undefined;
     setDragging(false);
     setJump(undefined);
-    setPullStop(undefined);
     // The click that comes with letting go mustn't play the thumbnail it lands on
     if (drag.mode !== "undecided") lastDragEndRef.current = performance.now();
     if (drag.mode === "pull") {
-      const stop = stops[cancelled || drag.stop === undefined ? stopIndexFor(panelColumns) : drag.stop];
-      setPanelColumns(stop.columns);
-      settleTo(stop.extent);
+      setPanelColumns(endPull(cancelled).lines);
     } else if (drag.mode === "jump" && !cancelled && !open) {
       const target = shown[Math.round(trackFractionAt(event.clientY) * Math.max(0, shown.length - 1))];
       if (target !== undefined) jumpToPosition(target);
@@ -440,9 +352,6 @@ const FeedOverview: React.FC = () => {
     ? (({ prefix, name }) => prefix + name)(getChannelName(activeChannel, availableSavedFilters, availableSavedFiltersLoading))
     : undefined;
   const sizeRange = FEED_OVERVIEW_SIZE_RANGE;
-  // Pointing into the screen, and back out to the edge the panel comes from
-  const chevronIn = edge === "right" ? <ChevronLeft aria-hidden /> : <ChevronRight aria-hidden />;
-  const chevronOut = edge === "right" ? <ChevronRight aria-hidden /> : <ChevronLeft aria-hidden />;
 
   return (
     <div
@@ -458,15 +367,6 @@ const FeedOverview: React.FC = () => {
       })}
       data-testid="FeedOverview"
     >
-      {open && (
-        // As the settings' (SideDrawer): darkening as the first column comes out, and closing the panel when tapped
-        <div
-          className="feed-overview-backdrop"
-          data-testid="FeedOverview--backdrop"
-          style={{ opacity: 0.2 * Math.min(1, extent / (stops[1]?.extent || fullExtent)) }}
-          onClick={() => setPanelColumns(0)}
-        />
-      )}
       {!open && !forceLandscape && (
         // A pull can start anywhere along the edge, even with the UI hidden. Vertical swipes here still scroll the feed
         <div className="feed-edge" data-testid="FeedOverview--edge" {...dragHandlers(false, true)} />
@@ -495,49 +395,24 @@ const FeedOverview: React.FC = () => {
               onHeightChange={setHeaderHeight}
             />
           }
+          // As the settings' (SideDrawer): darkening as the first column comes out, and closing the panel when tapped
+          backdrop={open ? {
+            opacity: 0.2 * Math.min(1, extent / (stops[1]?.extent || fullExtent)),
+            onClick: () => setPanelColumns(0),
+            "data-testid": "FeedOverview--backdrop",
+          } : undefined}
+          // Tapped, its halves open the panel right out to the grid or close it, and dragged, either pulls the panel
+          // like the handle (a column at a time)
+          tab={open ? {
+            inside: isFull,
+            farInset,
+            className: "feed-overview-tab",
+            "data-testid": "FeedOverview--tab",
+            expand: { "data-testid": "FeedOverview--expand", ...dragHandlers(false, true, () => setPanelColumns("grid")) },
+            collapse: { "data-testid": "FeedOverview--collapse", ...dragHandlers(false, true, () => setPanelColumns(0)) },
+          } : undefined}
           {...dragHandlers(false, false)}
         />
-      )}
-      {open && (
-        // A tab on the panel's inner edge: tapped, its halves open the panel right out to the grid or close it, and
-        // dragged, either pulls the panel like the handle (a column at a time). With the grid filling the screen it's
-        // inside the panel, against the screen's other edge, with only the half closing it
-        <EdgeTab
-          className={cx("feed-overview-tab", { inside: isFull })}
-          data-testid="FeedOverview--tab"
-          // The shape of the handle's swell, out of the panel's edge, or inside the grid, the screen's other edge
-          edge={isFull ? (edge === "right" ? "left" : "right") : edge}
-          length={tabLength(isFull ? 1 : 2)}
-          baseWidth={0}
-          swellWidth={TAB_WIDTH}
-          swellLength={tabLength(isFull ? 1 : 2)}
-          curveLength={TAB_CURVE_LENGTH}
-          // Its buttons share all of it, curved ends included, so a button's hover fills its half of the shape
-          contentLength={tabLength(isFull ? 1 : 2)}
-          outlined
-          style={{ [edge]: isFull ? extent - farInset - TAB_WIDTH : extent, "--tab-curve": `${TAB_CURVE_LENGTH}px` } as React.CSSProperties}
-        >
-          {!isFull && (
-            <button
-              type="button"
-              className="tab-expand"
-              aria-label="Show the grid"
-              data-testid="FeedOverview--expand"
-              {...dragHandlers(false, true, () => setPanelColumns("grid"))}
-            >
-              {chevronIn}
-            </button>
-          )}
-          <button
-            type="button"
-            className="tab-collapse"
-            aria-label="Close"
-            data-testid="FeedOverview--collapse"
-            {...dragHandlers(false, true, () => setPanelColumns(0))}
-          >
-            {chevronOut}
-          </button>
-        </EdgeTab>
       )}
       <div
         className="feed-track"
@@ -611,10 +486,6 @@ const FeedOverview: React.FC = () => {
     </div>
   );
 };
-
-function prefersReducedMotion() {
-  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-}
 
 const FeedOverviewTile: React.FC<{
   shownIndex: number;

@@ -59,9 +59,11 @@ export function edgeTabPath(shape: EdgeTabShape, outline = false, at: (x: number
   ].join(" ");
 }
 
+export type EdgeTabEdge = "left" | "right" | "top" | "bottom"
+
 export type EdgeTabProps = EdgeTabShape & Omit<React.HTMLAttributes<HTMLSpanElement>, "children"> & {
   /** Which side of it the edge is on: it swells away from it */
-  edge: "left" | "right"
+  edge: EdgeTabEdge
   /** Draw a line along its outer side (not along the edge) */
   outlined?: boolean
   /** Shown over the swell, centred on it */
@@ -69,39 +71,37 @@ export type EdgeTabProps = EdgeTabShape & Omit<React.HTMLAttributes<HTMLSpanElem
 }
 
 /**
- * The shape of the feed overview's handle and the tab on its panel: a swell out of an edge, its sides curving out of
- * it. Its fill and outline are styled by whoever uses it (`.edge-tab-fill`, `.edge-tab-outline`).
+ * The shape of the feed overview's handle and the thumbnail panels' tab: a swell out of an edge, its sides curving out
+ * of it. Its fill and outline are styled by whoever uses it (`.edge-tab-fill`, `.edge-tab-outline`).
  *
  * @see docs/thumbnail-panels.md § "The handle"
  */
 const EdgeTab: React.FC<EdgeTabProps> = ({ edge, outlined = false, className, style, children, length, baseWidth, swellWidth, swellLength, curveLength, contentLength, ...props }) => {
   const shape = { length, baseWidth, swellWidth, swellLength, curveLength };
-  const width = Math.max(shape.baseWidth, shape.swellWidth);
+  const thickness = Math.max(shape.baseWidth, shape.swellWidth);
+  // Along a side edge it's upright; along the top or bottom, lying down
+  const upright = edge === "left" || edge === "right";
+  const width = upright ? thickness : length;
+  const height = upright ? length : thickness;
+  /** Where a point `x` out from the edge and `y` along it is in the box */
+  const at = (x: number, y: number) => ({ left: `${x} ${y}`, right: `${thickness - x} ${y}`, top: `${y} ${x}`, bottom: `${y} ${thickness - x}` })[edge];
   // Over the swell's straight middle, between its curved sides, unless it's told how long it is
   const { top, bottom, blend } = swellBounds(shape);
-  const contentHeight = contentLength ?? Math.max(0, bottom - top - 2 * blend);
-  const contentTop = (shape.length - contentHeight) / 2;
+  const contentSpan = contentLength ?? Math.max(0, bottom - top - 2 * blend);
+  const contentStart = (shape.length - contentSpan) / 2;
   return (
-    <span className={cx("EdgeTab", `edge-${edge}`, className)} style={{ width, height: shape.length, ...style }} {...props}>
-      <svg
-        className="edge-tab-shape"
-        width={width}
-        height={shape.length}
-        viewBox={`0 0 ${width} ${shape.length}`}
-        // Drawn out from the left: flipped to come out from an edge on the right
-        style={edge === "right" ? { transform: "scaleX(-1)" } : undefined}
-        aria-hidden
-      >
-        <path className="edge-tab-fill" d={edgeTabPath(shape)} />
-        {outlined && <path className="edge-tab-outline" d={edgeTabPath(shape, true)} />}
+    <span className={cx("EdgeTab", `edge-${edge}`, className)} style={{ width, height, ...style }} {...props}>
+      <svg className="edge-tab-shape" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden>
+        <path className="edge-tab-fill" d={edgeTabPath(shape, false, at)} />
+        {outlined && <path className="edge-tab-outline" d={edgeTabPath(shape, true, at)} />}
       </svg>
       {children && (
         <span className="edge-tab-content" style={{
-          width,
-          top: contentTop,
-          height: contentHeight,
+          ...(upright
+            ? { top: contentStart, width: thickness, height: contentSpan }
+            : { left: contentStart, width: contentSpan, height: thickness }),
           // Cut to the shape, so what it holds (a button's hover, say) doesn't poke out past its curves
-          clipPath: `path("${edgeTabPath(shape, false, (x, y) => `${edge === "right" ? width - x : x} ${y - contentTop}`)}")`,
+          clipPath: `path("${edgeTabPath(shape, false, (x, y) => at(x, y - contentStart))}")`,
         }}>
           {children}
         </span>

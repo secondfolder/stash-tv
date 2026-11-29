@@ -11,9 +11,8 @@ import {
   rubberBandBetween,
   rubberBandToWhole,
   scrollOffsetFor,
-  snapLevel,
   spreadAcross,
-  stripExtentFor,
+  stopIndexOf,
   stripLayout,
   tilePosition,
 } from "../../../src/helpers/thumbnail-panel";
@@ -21,7 +20,7 @@ import {
 /** @see docs/thumbnail-panels.md § "Layout" */
 describe("columnsFor", () => {
   it("fits one column in a strip one thumbnail wide", () => {
-    expect(columnsFor(stripExtentFor(100), 100)).toBe(1);
+    expect(columnsFor(acrossFor(1, 100), 100)).toBe(1);
   });
 
   it("adds a column once another thumbnail fits, more or less", () => {
@@ -35,12 +34,23 @@ describe("columnsFor", () => {
 });
 
 /** @see docs/thumbnail-panels.md § "Levels" */
-describe("snapLevel", () => {
-  it("settles on the nearest level", () => {
-    expect(snapLevel(40, 100, 1000)).toBe("closed");
-    expect(snapLevel(60, 100, 1000)).toBe("strip");
-    expect(snapLevel(540, 100, 1000)).toBe("strip");
-    expect(snapLevel(560, 100, 1000)).toBe("grid");
+describe("stopIndexOf", () => {
+  const stops = [{ lines: 0, extent: 0 }, { lines: 1, extent: 100 }, { lines: 2, extent: 200 }, { lines: "grid" as const, extent: 1000 }];
+
+  it("finds the stop for a number of lines, or the grid", () => {
+    expect(stopIndexOf(stops, 0)).toBe(0);
+    expect(stopIndexOf(stops, 2)).toBe(2);
+    expect(stopIndexOf(stops, "grid")).toBe(3);
+  });
+
+  it("is the grid for more lines than fit, as when the tiles have grown", () => {
+    expect(stopIndexOf(stops, 5)).toBe(3);
+  });
+});
+
+describe("acrossFor", () => {
+  it("leaves the room asked for before the first line, for a header", () => {
+    expect(acrossFor(2, 100, 50)).toBe(50 + 2 * 100 + PANEL_GAP + PANEL_PADDING);
   });
 });
 
@@ -54,6 +64,12 @@ describe("tilePosition", () => {
   it("lays a strip out along one row", () => {
     const layout = stripLayout(10, 100, 0.5);
     expect(tilePosition(layout, 2)).toEqual({ x: PANEL_PADDING + 2 * (100 + PANEL_GAP), y: PANEL_PADDING });
+  });
+
+  it("lays a strip's row out below the room left for its header", () => {
+    const layout = stripLayout(10, 100, 0.5, 40);
+    expect(tilePosition(layout, 0).y).toBe(40);
+    expect(layout.across).toBe(40 + 50 + PANEL_PADDING);
   });
 });
 
@@ -171,6 +187,12 @@ describe("spreadAcross", () => {
     expect(c - b - 100).toBeCloseTo(gap);
     expect(a).toBeCloseTo(PANEL_PADDING + 10);
     expect(gap).toBeCloseTo(PANEL_GAP + 10);
+  });
+
+  it("centres a strip's row in the room it has, below its header", () => {
+    const strip = stripLayout(10, 100, 0.5, 40);
+    expect(tilePosition(spreadAcross(strip, strip.across + 20), 0).y).toBe(50);
+    expect(tilePosition(spreadAcross(strip, strip.across - 20), 0).y).toBe(30);
   });
 
   it("centres the columns when there's no room for spaces, cutting off the outer ones equally", () => {

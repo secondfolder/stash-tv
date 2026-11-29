@@ -91,73 +91,6 @@
     }
   }
 
-  // On the panel's inner edge, in the middle: a half adding a column, and a half taking one away. With the grid
-  // filling the screen, inside it against the screen's other edge, with only the half taking one away
-  // Its shape is the handle's swell (an EdgeTab), out of the panel's edge
-  .feed-overview-tab {
-    top: 50%;
-    transform: translateY(-50%);
-    pointer-events: none;
-
-    .edge-tab-fill {
-      fill: rgba(9, 10, 12, 0.92);
-    }
-
-    .edge-tab-outline {
-      stroke: rgba(255, 255, 255, 0.12);
-      stroke-width: 1;
-    }
-
-    &.inside {
-      z-index: 1;
-    }
-
-    // Sharing the tab's length between them, its curved ends included
-    button {
-      width: 100%;
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
-      border: none;
-      background: none;
-      color: white;
-      font-size: 1.1em;
-      pointer-events: auto;
-      touch-action: none;
-      cursor: grab;
-
-      &:focus-visible {
-        outline: 2px solid white;
-        outline-offset: -2px;
-      }
-
-      @media (hover: hover) {
-        &:hover {
-          background-color: rgba(255, 255, 255, 0.1);
-        }
-      }
-    }
-
-    button + button {
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    // When centering the chevron only count part of the tab's curved end as contributing to its height
-    button {
-      --tab-curve-height-to-not-count: calc(var(--tab-curve) * 0.66);
-
-      &:first-child {
-        padding-top: var(--tab-curve-height-to-not-count)
-      }
-
-      &:last-child {
-        padding-bottom: var(--tab-curve-height-to-not-count);
-      }
-    }
-  }
-
   // A pull can start anywhere along the edge. It stops short of the control bar so it doesn't cover the progress bar
   .feed-edge {
     position: absolute;
@@ -168,17 +101,6 @@
     pointer-events: auto;
     // Vertical swipes still scroll the feed: only horizontal drags reach us
     touch-action: pan-y;
-  }
-
-  // As the settings' backdrop (SideDrawer's .settings-overlay): its opacity (set inline) is how far the first column's
-  // out, never how big the thumbnails are
-  .feed-overview-backdrop {
-    position: absolute;
-    inset: 0;
-    background-color: rgba(0, 0, 0, 0.5);
-    pointer-events: auto;
-    cursor: pointer;
-    touch-action: none;
   }
 
   // Inside the safe area: from the edge it's pulled out of, and once it fills the screen, the other too

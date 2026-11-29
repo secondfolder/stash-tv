@@ -1,6 +1,24 @@
 // @see docs/thumbnail-panels.md § "The panel"
+// What the panel comes out into: its backdrop, the panel and its tab. Only they take the pointer
+.thumbnail-panel-frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+// As the settings' backdrop (SideDrawer's .settings-overlay): its opacity is set inline, as the panel comes out
+.thumbnail-panel-backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: none;
+}
+
 .ThumbnailPanel {
   position: absolute;
+  pointer-events: auto;
   overflow: hidden;
   background-color: rgba(9, 10, 12, 0.92);
   color: white;
@@ -29,6 +47,7 @@
   &.edge-bottom {
     left: 0;
     right: 0;
+    bottom: 0;
     box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.12);
   }
 

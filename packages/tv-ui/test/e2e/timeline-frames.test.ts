@@ -105,6 +105,76 @@ test.describe('Timeline frames', () => {
     expect(await currentTime(page)).toBeLessThan(4);
   });
 
+  test('the strip has the grid\'s header: the video\'s title, the time and the frame size', async ({ page }) => {
+    await scrubThenDragUp(page, 0.2, 0.6, 250);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    await expect(panel(page).locator('.panel-title')).toHaveText(/\S/);
+    await expect(panel(page).locator('.panel-info')).toHaveText(/^0:0\d \/ 0:\d\d$/);
+    await expect(panel(page).getByRole('slider', { name: 'Frame size' })).toBeVisible();
+    // The frames below it
+    const header = await box(panel(page).locator('.ThumbnailPanelHeader'));
+    expect((await box(frames(page).first())).y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+  });
+
+  test('pulled a little further, the strip is held back by a rubber band, and settles back when let go', async ({ page }) => {
+    await scrubThenDragUp(page, 0.2, 0.6, 250);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    const height = (await box(panel(page))).height;
+    const header = await box(panel(page).locator('.timeline-frames-header'));
+    await page.mouse.move(header.x + 20, header.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(header.x + 20, header.y + 8 - 60, { steps: 8 });
+    await page.waitForTimeout(200);
+    const pulled = (await box(panel(page))).height - height;
+    expect(pulled).toBeGreaterThan(5);
+    expect(pulled).toBeLessThan(50);
+    await page.mouse.up();
+    await expect.poll(async () => Math.round((await box(panel(page))).height)).toBe(Math.round(height));
+  });
+
+  test('the tab on the panel\'s top edge opens it right up to the grid, or closes it, going back, and inside the grid only closes it', async ({ page }) => {
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error('No viewport');
+    await scrubThenDragUp(page, 0.2, 0.7, 250);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    const tab = currentSlide(page).getByTestId('TimelineFrames--tab');
+    const expand = currentSlide(page).getByTestId('TimelineFrames--expand');
+    const collapse = currentSlide(page).getByTestId('TimelineFrames--collapse');
+    // On the panel's top edge, sticking out of it, in the middle
+    const [tabBox, panelBox] = [await box(tab), await box(panel(page))];
+    expect(Math.round(tabBox.y + tabBox.height - panelBox.y)).toBe(0);
+    expect(Math.abs(tabBox.x + tabBox.width / 2 - viewport.width / 2)).toBeLessThan(2);
+
+    await expand.click();
+    await expect.poll(async () => (await box(panel(page))).height).toBeGreaterThan(viewport.height / 2);
+    await page.waitForTimeout(300);
+    // Filling the screen, it's inside the panel, hanging from its top, and only closes it
+    await expect(expand).toHaveCount(0);
+    expect(Math.round((await box(tab)).y)).toBe(Math.round((await box(panel(page))).y));
+
+    await collapse.click();
+    await expect(panel(page)).toHaveCount(0);
+    await expect.poll(async () => (await videoState(currentSlide(page))).paused).toBe(false);
+    expect(await currentTime(page)).toBeLessThan(4);
+  });
+
+  test('tapping above the panel closes it, going back, and the backdrop there darkens as it comes up', async ({ page }) => {
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error('No viewport');
+    await scrubThenDragUp(page, 0.2, 0.7, 250);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    await expect(currentSlide(page).getByTestId('TimelineFrames--backdrop')).toHaveCSS('opacity', '0.2');
+
+    await page.mouse.click(viewport.width / 4, 40);
+    await expect(panel(page)).toHaveCount(0);
+    await expect.poll(async () => (await videoState(currentSlide(page))).paused).toBe(false);
+    expect(await currentTime(page)).toBeLessThan(4);
+  });
+
   test('picking a frame plays from it', async ({ page }) => {
     const viewport = page.viewportSize();
     if (!viewport) throw new Error('No viewport');

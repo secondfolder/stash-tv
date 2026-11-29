@@ -10,6 +10,7 @@ import {
   scrollOffsetFor,
   tilePosition,
 } from "../../helpers/thumbnail-panel";
+import ThumbnailPanelTab, { TAB_WIDTH, type ThumbnailPanelTabProps } from "../ThumbnailPanelTab";
 import "./ThumbnailPanel.scss";
 
 /** How long tiles take to move to their places in a new layout */
@@ -60,8 +61,21 @@ export type ThumbnailPanelProps = {
   onPinch?: (factor: number) => void
   /** Called as the panel scrolls, or its size or layout changes (for a scroll thumb) */
   onScrollChange?: (scroll: ThumbnailPanelScroll) => void
+  /**
+   * A backdrop over what's beside the panel, as the settings' has: its opacity (as the panel comes out), and what
+   * tapping it does (closing the panel)
+   */
+  backdrop?: { opacity: number, onClick: () => void, "data-testid"?: string }
+  /**
+   * The tab on the panel's inner edge (see `ThumbnailPanelTab`). Inside the panel it's `farInset` px from its far edge
+   * (the screen's safe area)
+   */
+  tab?: Omit<ThumbnailPanelTabProps, "edge" | "style"> & { farInset?: number }
   className?: string
   style?: React.CSSProperties
+  /** The area the panel comes out into, its backdrop covers and its tab's placed in (by default, all its container) */
+  frameClassName?: string
+  frameStyle?: React.CSSProperties
 } & Pick<React.HTMLAttributes<HTMLDivElement>, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onWheel">
 
 type Placement = { layout: TileLayout; extent: number; scroll: number }
@@ -69,7 +83,7 @@ type Placement = { layout: TileLayout; extent: number; scroll: number }
 /**
  * The panel the feed overview and the timeline frames pull out: a scrolling, virtualised layout of tiles that keeps the
  * focused tile where it is on screen as the panel is resized or its layout changes, moving the other tiles to their new
- * places. The gestures that open and resize it belong to each feature.
+ * places, with a backdrop beside it and a tab on its edge. The gestures that open and resize it belong to each feature.
  *
  * @see docs/thumbnail-panels.md § "The panel"
  */
@@ -84,8 +98,12 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
   onVisibleRangeChange,
   onPinch,
   onScrollChange,
+  backdrop,
+  tab,
   className,
   style,
+  frameClassName,
+  frameStyle,
   ...pointerHandlers
 }, ref) => {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -434,30 +452,48 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
   }
 
   const length = contentLength(layout);
+  /** The tab's on the panel's inner edge, in the middle, or inside it against its far edge */
+  const renderTab = ({ farInset = 0, ...tabProps }: NonNullable<ThumbnailPanelProps["tab"]>) => (
+    <ThumbnailPanelTab {...tabProps} edge={edge} style={{
+      [edge]: tabProps.inside ? extent - farInset - TAB_WIDTH : extent,
+      ...(edge === "bottom" ? { left: "50%", transform: "translateX(-50%)" } : { top: "50%", transform: "translateY(-50%)" }),
+    }} />
+  );
   return (
-    <div
-      ref={rootRef}
-      className={cx("ThumbnailPanel", `edge-${edge}`, className)}
-      style={{ ...style, [edge === "bottom" ? "height" : "width"]: extent }}
-      data-testid="ThumbnailPanel"
-      {...pointerHandlers}
-    >
-      {header && <div className="thumbnail-panel-header">{header}</div>}
-      <div
-        className={cx("thumbnail-panel-scroll", { horizontal })}
-        ref={scrollRef}
-        onScroll={() => { onScroll(); reportVisibleRange(); }}
-      >
+    <div className={cx("thumbnail-panel-frame", frameClassName)} style={frameStyle}>
+      {backdrop && (
         <div
-          className="thumbnail-panel-content"
-          ref={contentRef}
-          // Laid out from the edge the panel pulls out of, so tiles keep their size as it's pulled about: an inner column
-          // is cut off as it closes, rather than every tile shrinking
-          style={horizontal ? { width: length, height: "100%" } : { height: length, width: layout.across, ...(edge === "right" ? { left: "auto", right: 0 } : {}) }}
+          className="thumbnail-panel-backdrop"
+          data-testid={backdrop["data-testid"]}
+          style={{ opacity: backdrop.opacity }}
+          onClick={backdrop.onClick}
+        />
+      )}
+      <div
+        ref={rootRef}
+        className={cx("ThumbnailPanel", `edge-${edge}`, className)}
+        style={{ ...style, [edge === "bottom" ? "height" : "width"]: extent }}
+        data-testid="ThumbnailPanel"
+        {...pointerHandlers}
+      >
+        {header && <div className="thumbnail-panel-header">{header}</div>}
+        <div
+          className={cx("thumbnail-panel-scroll", { horizontal })}
+          ref={scrollRef}
+          onScroll={() => { onScroll(); reportVisibleRange(); }}
         >
-          {tiles}
+          <div
+            className="thumbnail-panel-content"
+            ref={contentRef}
+            // Laid out from the edge the panel pulls out of, so tiles keep their size as it's pulled about: an inner column
+            // is cut off as it closes, rather than every tile shrinking
+            style={horizontal ? { width: length, height: "100%" } : { height: length, width: layout.across, ...(edge === "right" ? { left: "auto", right: 0 } : {}) }}
+          >
+            {tiles}
+          </div>
         </div>
       </div>
+      {tab && renderTab(tab)}
     </div>
   );
 });

@@ -1,6 +1,6 @@
 /**
  * Layout for the thumbnail panels that pull out of the feed's edge and the progress bar: how many columns fit, where
- * each tile goes, and which level a panel settles on when let go.
+ * each tile goes, and where a panel can settle.
  *
  * @see docs/thumbnail-panels.md § "Layout"
  */
@@ -9,7 +9,21 @@
 export const PANEL_PADDING = 6
 export const PANEL_GAP = 6
 
-export type PanelLevel = "closed" | "strip" | "grid"
+/**
+ * How many lines of tiles a panel shows: none (closed), a number of them (the feed overview's columns, the timeline's
+ * rows), or the grid filling the screen
+ */
+export type PanelLines = number | "grid"
+
+/** Where a panel can settle: closed (always the first), each number of lines that fits, and the grid */
+export type PanelStop = { lines: PanelLines, extent: number }
+
+/** Which of `stops` `lines` is: the grid (the last) if that many no longer fit, as when the tiles grow */
+export function stopIndexOf(stops: readonly PanelStop[], lines: PanelLines): number {
+  if (lines === 0) return 0
+  const index = stops.findIndex(stop => stop.lines === lines)
+  return index === -1 ? stops.length - 1 : index
+}
 
 /** The shortest the feed overview's handle gets, however many items there are: big enough for a finger */
 export const HANDLE_MIN_LENGTH = 48
@@ -33,9 +47,12 @@ export function columnsFor(across: number, size: number): number {
   return Math.max(1, Math.round((across - 2 * PANEL_PADDING + PANEL_GAP) / (size + PANEL_GAP)))
 }
 
-/** How wide `columns` tiles `tileWidth` wide are laid out, with the padding around them and the gaps between */
-export function acrossFor(columns: number, tileWidth: number): number {
-  return 2 * PANEL_PADDING + columns * tileWidth + (columns - 1) * PANEL_GAP
+/**
+ * How far `lines` lines of tiles `size` across take, with the padding around them and the gaps between: the feed
+ * overview's columns' width, or the timeline's rows' height. `leadingSpace` is the room before the first (for a header)
+ */
+export function acrossFor(lines: number, size: number, leadingSpace = PANEL_PADDING): number {
+  return leadingSpace + lines * size + (lines - 1) * PANEL_GAP + PANEL_PADDING
 }
 
 /**
@@ -82,25 +99,6 @@ export function rubberBandToWhole(value: number, direction = 0): number {
   return whole + rubberBand(offset, RUBBER_BAND_GIVE / 2)
 }
 
-/** The panel's extent (width or height) that holds one strip of tiles `tileExtent` across */
-export function stripExtentFor(tileExtent: number): number {
-  return Math.round(tileExtent + 2 * PANEL_PADDING)
-}
-
-/**
- * The level a panel `extent` long settles on when let go: the nearest of closed, a strip `stripExtent` long and the
- * grid `fullExtent` long.
- */
-export function snapLevel(extent: number, stripExtent: number, fullExtent: number): PanelLevel {
-  if (extent < stripExtent / 2) return "closed"
-  if (extent < (stripExtent + fullExtent) / 2) return "strip"
-  return "grid"
-}
-
-export function levelExtent(level: PanelLevel, stripExtent: number, fullExtent: number): number {
-  return level === "closed" ? 0 : level === "strip" ? stripExtent : fullExtent
-}
-
 /**
  * Where tiles go. Every layout scrolls along one axis: a grid (or the feed's columns) down its rows, a
  * horizontal strip along its one row. Positions are in the scrolled content, from its start.
@@ -116,7 +114,7 @@ export type TileLayout = {
   count: number
   /** How wide the tiles are laid out across the scroll axis, padding included */
   across: number
-  /** The space before the first column, and between columns (a vertical layout's) */
+  /** The space before the first column, and between columns (a vertical layout's), or before its row (a strip's) */
   sideSpace: number
   columnGap: number
 }
@@ -135,7 +133,9 @@ export function gridLayout(count: number, across: number, columns: number, aspec
  * @see docs/thumbnail-panels.md § "Layout"
  */
 export function spreadAcross(layout: TileLayout, across: number): TileLayout {
-  if (layout.axis !== "vertical" || across === layout.across) return layout
+  if (across === layout.across) return layout
+  // A strip's one row, centred in the room it has
+  if (layout.axis === "horizontal") return { ...layout, across, sideSpace: layout.sideSpace + (across - layout.across) / 2 }
   const spaces = layout.columns + 1
   const share = (across - layout.across) / spaces
   if (layout.columnGap + share >= 0) {
@@ -144,10 +144,10 @@ export function spreadAcross(layout: TileLayout, across: number): TileLayout {
   return { ...layout, across, sideSpace: (across - layout.columns * layout.tileWidth) / 2, columnGap: 0 }
 }
 
-/** One row of `count` tiles, `tileWidth` wide, scrolling sideways */
-export function stripLayout(count: number, tileWidth: number, aspect: number): TileLayout {
+/** One row of `count` tiles, `tileWidth` wide, scrolling sideways, below `headerSpace` px of room for a header */
+export function stripLayout(count: number, tileWidth: number, aspect: number, headerSpace = PANEL_PADDING): TileLayout {
   const tileHeight = tileWidth * aspect
-  return { axis: "horizontal", columns: count, tileWidth, tileHeight, leadingSpace: PANEL_PADDING, count, across: tileHeight + 2 * PANEL_PADDING, sideSpace: PANEL_PADDING, columnGap: PANEL_GAP }
+  return { axis: "horizontal", columns: count, tileWidth, tileHeight, leadingSpace: PANEL_PADDING, count, across: acrossFor(1, tileHeight, headerSpace), sideSpace: headerSpace, columnGap: PANEL_GAP }
 }
 
 /** How far apart the lines (rows, or a strip's tiles) are along the scroll axis */
@@ -163,7 +163,7 @@ export function lineCount(layout: TileLayout): number {
 /** The tile's top left corner in the scrolled content */
 export function tilePosition(layout: TileLayout, index: number): { x: number, y: number } {
   if (layout.axis === "horizontal") {
-    return { x: layout.leadingSpace + index * lineStep(layout), y: PANEL_PADDING }
+    return { x: layout.leadingSpace + index * lineStep(layout), y: layout.sideSpace }
   }
   const column = index % layout.columns
   const row = Math.floor(index / layout.columns)

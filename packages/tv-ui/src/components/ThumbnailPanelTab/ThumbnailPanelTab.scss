@@ -1,0 +1,89 @@
+// @see docs/thumbnail-panels.md § "The tab"
+// Its shape is the feed overview handle's swell (an EdgeTab), out of the panel's edge. Placed by ThumbnailPanel
+.ThumbnailPanelTab {
+  pointer-events: none;
+
+  .edge-tab-fill {
+    fill: rgba(9, 10, 12, 0.92);
+  }
+
+  .edge-tab-outline {
+    stroke: rgba(255, 255, 255, 0.12);
+    stroke-width: 1;
+  }
+
+  // Inside the panel: over its tiles and its header (which is over them)
+  &.inside {
+    z-index: 3;
+  }
+
+  // Sharing the tab's length between them, its curved ends included
+  button {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    background: none;
+    color: white;
+    font-size: 1.1em;
+    pointer-events: auto;
+    touch-action: none;
+    cursor: grab;
+
+    &:focus-visible {
+      outline: 2px solid white;
+      outline-offset: -2px;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.1);
+      }
+    }
+  }
+
+  // When centering the chevron only count part of the tab's curved end as contributing to its length
+  button {
+    --tab-curve-length-to-not-count: calc(var(--tab-curve) * 0.66);
+  }
+
+  // Upright, on a side edge: its halves one above the other
+  &.edge-left, &.edge-right {
+    button {
+      width: 100%;
+
+      &:first-child {
+        padding-top: var(--tab-curve-length-to-not-count);
+      }
+
+      &:last-child {
+        padding-bottom: var(--tab-curve-length-to-not-count);
+      }
+    }
+
+    button + button {
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+  }
+
+  // Lying along the top or bottom: its halves side by side
+  &.edge-top, &.edge-bottom {
+    button {
+      height: 100%;
+
+      &:first-child {
+        padding-left: var(--tab-curve-length-to-not-count);
+      }
+
+      &:last-child {
+        padding-right: var(--tab-curve-length-to-not-count);
+      }
+    }
+
+    button + button {
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+    }
+  }
+}

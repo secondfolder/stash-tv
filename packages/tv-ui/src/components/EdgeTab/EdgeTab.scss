@@ -6,6 +6,7 @@
   .edge-tab-shape {
     position: absolute;
     top: 0;
+    left: 0;
     overflow: visible;
   }
 
@@ -21,15 +22,17 @@
     justify-content: center;
   }
 
-  &.edge-right {
-    .edge-tab-shape, .edge-tab-content {
-      right: 0;
+  &.edge-left, &.edge-right {
+    .edge-tab-content {
+      left: 0;
     }
   }
 
-  &.edge-left {
-    .edge-tab-shape, .edge-tab-content {
-      left: 0;
+  // Lying along the top or bottom, what it holds runs along it
+  &.edge-top, &.edge-bottom {
+    .edge-tab-content {
+      top: 0;
+      flex-direction: row;
     }
   }
 }
