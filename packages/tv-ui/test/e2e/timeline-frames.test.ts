@@ -72,12 +72,15 @@ test.describe('Timeline frames', () => {
     await expect.poll(async () => Math.abs(await knobAt() - await playedAt())).toBeLessThan(0.02);
     const knob = await progress();
 
-    // Moving along, still held, moves neither the video nor the knob
+    // Moving along, still held, moves neither the video nor the knob: the one following the pointer is hidden, and the
+    // one where the video is shown
     const bar = await box(progressBar(page));
     await page.mouse.move(bar.x + bar.width * 0.95, bar.y - 250, { steps: 8 });
     await page.waitForTimeout(200);
     expect(await currentTime(page)).toBeLessThan(3);
     expect(Math.abs(await progress() - knob)).toBeLessThan(2);
+    await expect(currentSlide(page).locator('.vjs-mouse-display')).toBeHidden();
+    expect(await currentSlide(page).locator('.vjs-play-progress').evaluate(element => getComputedStyle(element, '::before').color)).toBe('rgb(255, 255, 255)');
     await page.mouse.up();
     await page.waitForTimeout(400);
     expect(await currentTime(page)).toBeLessThan(3);

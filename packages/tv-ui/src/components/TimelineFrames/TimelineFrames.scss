@@ -97,3 +97,16 @@
 .video-js.timeline-frames-open .vjs-vtt-thumbnail-display {
   display: none;
 }
+
+// Once a drag from the progress bar pulls the panel it's no longer a scrub: the bar's knob, which MediaSlide draws where
+// the pointer is (`.vjs-mouse-display`), would follow the pointer about, so it shows where the video is instead (the
+// play position's handle, which MediaSlide otherwise hides), until it's let go
+.MediaSlide .video-js.timeline-frames-pulling .vjs-control-bar .vjs-progress-control .vjs-progress-holder {
+  .vjs-mouse-display {
+    display: none;
+  }
+
+  .vjs-play-progress::before {
+    color: white;
+  }
+}

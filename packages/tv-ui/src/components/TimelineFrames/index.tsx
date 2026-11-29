@@ -259,7 +259,8 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     /**
      * Stops Video.js's scrub, as if the pointer had been let go, without it playing the video (as it would if it was
      * playing when the scrub started), and puts the video back at `time`, where it was when the press started. Its
-     * listeners for the pointer moving and being let go go with it, so the rest of the drag doesn't scrub
+     * listeners for the pointer moving and being let go go with it, so the rest of the drag doesn't scrub. The bar's
+     * knob, which follows the pointer, is swapped for one where the video is until it's let go (`timeline-frames-pulling`)
      */
     const endScrub = (time: number) => {
       const progress = player.getChild("ControlBar")?.getChild("ProgressControl") as
@@ -271,12 +272,14 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
       }
       progress?.removeListenersAddedOnMousedownAndTouchstart?.();
       player.currentTime(time);
+      player.addClass("timeline-frames-pulling");
     };
     const onPointerUp = (event: PointerEvent) => {
       const scrub = scrubRef.current;
       if (!scrub || scrub.pointerId !== event.pointerId) return;
       scrubRef.current = undefined;
       if (!scrub.pulling) return;
+      player.removeClass("timeline-frames-pulling");
       const { lines } = latest.current.endPull();
       // Let go closed, it goes back to where the video was before the frames were opened, as closing them does
       if (lines === 0) latest.current.close(true);
@@ -291,6 +294,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
       progressControl.removeEventListener("pointermove", onPointerMove);
       progressControl.removeEventListener("pointerup", onPointerUp);
       progressControl.removeEventListener("pointercancel", onPointerUp);
+      if (!player.isDisposed()) player.removeClass("timeline-frames-pulling");
     };
   }, [progressControl, player, isCurrentVideo, setGlobalState]);
 
