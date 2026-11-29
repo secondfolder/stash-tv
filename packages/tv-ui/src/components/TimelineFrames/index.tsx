@@ -241,11 +241,11 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     if (thumbnailPanel?.kind === "feed" && extentRef.current > 0) close(false);
   }, [thumbnailPanel?.kind]);
 
-  // The gesture: pressing the progress bar scrubs as always (Video.js's seek bar handles that). Dragging up from it
-  // (or, with the panel open, up or down) pulls the panel, held to each stop by a rubber band, and that's no longer a
-  // scrub: moving about doesn't move the video. Opening the panel, the video goes back to where it was when the press
-  // started; with it open already, the press was a scrub, so it stays where it was scrubbed to. MediaSlide stops
-  // `pointermove` leaving the progress control, so it takes the pointer and listens there itself.
+  // The gesture: pressing the progress bar scrubs as always (Video.js's seek bar handles that). With the panel closed,
+  // dragging up from it pulls the panel up, held to each stop by a rubber band, and that's no longer a scrub: the video
+  // goes back to where it was when the press started, and moving about doesn't move it. With the panel open, it's only
+  // ever a scrub. MediaSlide stops `pointermove` leaving the progress control, so it takes the pointer and listens there
+  // itself.
   const scrubRef = useRef<{ pointerId: number, y: number, extent: number, time: number, pulling: boolean }>();
   const latest = useRef({ frames, fullExtent, pull, endPull, startPull, stopAnimation, setPanelRows, close });
   latest.current = { frames, fullExtent, pull, endPull, startPull, stopAnimation, setPanelRows, close };
@@ -262,31 +262,27 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     };
     const onPointerMove = (event: PointerEvent) => {
       const scrub = scrubRef.current;
-      // With no frames (none generated, or not loaded yet) it's just a scrub
-      if (!scrub || scrub.pointerId !== event.pointerId || !latest.current.frames.length) return;
-      const up = scrub.y - event.clientY;
-      // It's a pull once it's gone far enough up (or with the panel open, down), and from there it follows the pointer
-      const beyond = scrub.extent === 0 ? Math.max(0, up - RISE_THRESHOLD) : Math.sign(up) * Math.max(0, Math.abs(up) - RISE_THRESHOLD);
+      // With no frames (none generated, or not loaded yet), or with the panel open already, it's just a scrub
+      if (!scrub || scrub.pointerId !== event.pointerId || !latest.current.frames.length || scrub.extent > 0) return;
+      // It's a pull once it's gone far enough up, and from there it follows the pointer
+      const beyond = Math.max(0, scrub.y - event.clientY - RISE_THRESHOLD);
       if (!scrub.pulling) {
         if (beyond === 0) return;
         scrub.pulling = true;
-        endScrub(scrub.extent === 0 ? scrub.time : undefined);
+        endScrub(scrub.time);
         latest.current.startPull();
-        if (extentRef.current === 0) {
-          setGlobalState("thumbnailPanel", { kind: "timeline" });
-          setOriginTime(originRef.current?.time);
-        }
+        setGlobalState("thumbnailPanel", { kind: "timeline" });
+        setOriginTime(originRef.current?.time);
       }
-      latest.current.pull(clamp(0, scrub.extent + beyond, latest.current.fullExtent));
+      latest.current.pull(Math.min(beyond, latest.current.fullExtent));
     };
     /**
      * Stops Video.js's scrub, as if the pointer had been let go, without it playing the video (as it would if it was
-     * playing when the scrub started), and puts the video back at `time` if it's given, where it was when the press
-     * started. Its listeners for the pointer moving and being let go go with it, so the rest of the drag doesn't scrub.
-     * The bar's knob, which follows the pointer, is swapped for one where the video is until it's let go
-     * (`timeline-frames-pulling`)
+     * playing when the scrub started), and puts the video back at `time`, where it was when the press started. Its
+     * listeners for the pointer moving and being let go go with it, so the rest of the drag doesn't scrub. The bar's
+     * knob, which follows the pointer, is swapped for one where the video is until it's let go (`timeline-frames-pulling`)
      */
-    const endScrub = (time?: number) => {
+    const endScrub = (time: number) => {
       const progress = player.getChild("ControlBar")?.getChild("ProgressControl") as
         (ReturnType<VideoJsPlayer["getChild"]> & { removeListenersAddedOnMousedownAndTouchstart?: () => void }) | undefined;
       const seekBar = progress?.getChild("SeekBar") as { videoWasPlaying?: boolean, handleMouseUp?: () => void } | undefined;
@@ -295,7 +291,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
         seekBar.handleMouseUp?.();
       }
       progress?.removeListenersAddedOnMousedownAndTouchstart?.();
-      if (time !== undefined) player.currentTime(time);
+      player.currentTime(time);
       player.addClass("timeline-frames-pulling");
     };
     const onPointerUp = (event: PointerEvent) => {

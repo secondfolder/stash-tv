@@ -87,27 +87,29 @@ test.describe('Timeline frames', () => {
     expect((await videoState(currentSlide(page))).paused).toBe(true);
   });
 
-  test('with it open, a drag on the progress bar scrubs, and pulling the panel from there leaves the video where it was scrubbed to', async ({ page }) => {
+  test('with it open, a drag on the progress bar only scrubs: dragging up or down doesn\'t pull the panel', async ({ page }) => {
     await scrubThenDragUp(page, 0.2, 0.2, 250);
     await page.mouse.up();
     await page.waitForTimeout(400);
+    const height = (await box(panel(page))).height;
     const bar = await box(progressBar(page));
     const y = bar.y + bar.height / 2;
     await page.mouse.move(bar.x + bar.width * 0.5, y);
     await page.mouse.down();
     await page.mouse.move(bar.x + bar.width * 0.8, y, { steps: 5 });
     await expect.poll(() => currentTime(page)).toBeGreaterThan(8);
-    const scrubbedTo = await currentTime(page);
 
-    // Pulling the panel: it's no longer a scrub, but the video isn't put back
-    await page.mouse.move(bar.x + bar.width * 0.8, y - 80, { steps: 8 });
-    await page.mouse.move(bar.x + bar.width * 0.3, y - 80, { steps: 8 });
+    // Up, then down: the panel stays as it is, and moving along still scrubs
+    await page.mouse.move(bar.x + bar.width * 0.8, y - 120, { steps: 8 });
     await page.waitForTimeout(200);
-    expect(Math.abs(await currentTime(page) - scrubbedTo)).toBeLessThan(0.5);
+    expect(Math.abs((await box(panel(page))).height - height)).toBeLessThan(1);
+    await page.mouse.move(bar.x + bar.width * 0.3, y + 40, { steps: 8 });
+    await page.waitForTimeout(200);
+    expect(Math.abs((await box(panel(page))).height - height)).toBeLessThan(1);
+    await expect.poll(() => currentTime(page)).toBeLessThan(5);
     await page.mouse.up();
     await page.waitForTimeout(400);
-    await expect(panel(page)).toBeVisible();
-    expect(Math.abs(await currentTime(page) - scrubbedTo)).toBeLessThan(0.5);
+    expect(Math.abs((await box(panel(page))).height - height)).toBeLessThan(1);
   });
 
   test('dragged along with a mouse, the strip scrolls', async ({ page }) => {
