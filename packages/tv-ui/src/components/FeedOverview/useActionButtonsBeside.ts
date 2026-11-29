@@ -15,7 +15,10 @@ function screenBox(element: HTMLElement) {
 function measure(side: "left" | "right"): ActionButtonsBeside | undefined {
   const stack = document.querySelector<HTMLElement>(".MediaSlide.current-video .ActionButtonStack.active");
   if (!stack) return;
-  const screenWidth = document.documentElement.clientWidth;
+  // The page's own box rather than the viewport's width (`clientWidth`): the buttons' boxes are measured from it, and
+  // forced landscape on an iPhone makes it wider than the screen by the status bar, which it reaches up under
+  const { left: pageLeft, width: pageWidth } = screenBox(document.documentElement);
+  const screenWidth = pageLeft + pageWidth;
   // The stack scrolls its buttons: only the part of it in view counts
   const scrollArea = stack.querySelector<HTMLElement>(".stack");
   const scrollAreaBox = scrollArea && screenBox(scrollArea);
@@ -31,7 +34,7 @@ function measure(side: "left" | "right"): ActionButtonsBeside | undefined {
       bottom = Math.min(bottom, scrollAreaBox.top + scrollAreaBox.height);
     }
     if (bottom <= top || box.width === 0) continue;
-    const reach = side === "right" ? screenWidth - (box.left + box.width) : box.left;
+    const reach = Math.max(0, side === "right" ? screenWidth - (box.left + box.width) : box.left - pageLeft);
     found = found
       ? { top: Math.min(found.top, top), bottom: Math.max(found.bottom, bottom), reach: Math.min(found.reach, reach) }
       : { top, bottom, reach };

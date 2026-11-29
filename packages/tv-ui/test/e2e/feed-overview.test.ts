@@ -152,6 +152,33 @@ test.describe('Feed overview', () => {
     expect(await takes(safeEdge - 52)).toBe(false);
   });
 
+  test('with forced landscape on an iPhone (the page wider than the screen by its status bar), the handle beside the action buttons still takes presses', async ({ page, request }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('app-state-local', JSON.stringify({ state: { forceLandscape: true }, version: 4 }));
+    });
+    // The page is as wide as the screen plus the status bar's inset (`env(safe-area-inset-top)`, 0 in Chromium), and
+    // moved down half that: as `useViewportRotate.css` places it on an iPhone
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('style');
+      style.textContent = `
+        html.force-landscape, html.force-landscape body { width: calc(100svh + 50px) !important; }
+        html.force-landscape { top: calc(50% + 25px) !important; }
+      `;
+      document.head.append(style);
+    }));
+    await page.setViewportSize({ width: 400, height: 700 });
+    await bootFeed(page, request, { pageSize: 2 });
+    // The handle's at the top of the track (the rotated page's right edge, along the top of the screen), beside the
+    // buttons. Its bar, where it's drawn, takes presses
+    const bar = handle(page).locator('.handle-bar-shape');
+    await expect.poll(async () => {
+      const shape = await bar.boundingBox();
+      if (!shape) return false;
+      // Physical coordinates: the rotated page's right edge is the screen's top, its top the screen's left
+      return page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.feed-handle'), { x: shape.x + shape.width * 0.8, y: shape.y + 4 });
+    }).toBe(true);
+  });
+
   test('where the handle\'s level with an action button, the button can still be pressed right to its edge', async ({ page }) => {
     // At the end of the channel the handle's at the bottom of the track, beside the action buttons
     const viewport = page.viewportSize();
