@@ -6,6 +6,7 @@ import { useTvConfig } from "../../store/tvConfig";
 import { useVirtualizer, useWindowVirtualizer, windowScroll, elementScroll } from "@tanstack/react-virtual";
 import throttle from 'throttleit';
 import { clamp } from "../../helpers";
+import { getMostVisibleIndex } from "../../helpers/mostVisibleIndex";
 import { useMediaItems } from "../../hooks/useMediaItems";
 import { useWindowSize } from "../../hooks/useWindowSize";
 import hashObject from 'object-hash';
@@ -285,29 +286,13 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   useEffect(() => {
     observerRef.current = new IntersectionObserver(
       (entries) => {
-        // Find the most visible entry
-        let maxVisibility = 0;
-        let mostVisibleIndex = currentIndexRef.current;
-
-        entries.forEach((entry) => {
-          const index = observedElementsRef.current.get(entry.target);
-          if (index === undefined) return;
-
-          // Calculate how visible the element is (ratio of intersection)
-          const visibilityRatio = entry.intersectionRatio;
-
-          if (visibilityRatio > maxVisibility) {
-            maxVisibility = visibilityRatio;
-            mostVisibleIndex = index;
-          }
-        });
-
-        if (mostVisibleIndex === currentIndexRef.current) return;
+        const mostVisible = getMostVisibleIndex(entries, (target) => observedElementsRef.current.get(target));
+        if (!mostVisible || mostVisible.index === currentIndexRef.current) return;
 
         // Only update if we found a valid entry with enough visibility
-        if (maxVisibility > 0.3) {
+        if (mostVisible.visibility > 0.3) {
           setJumpedToIndex(undefined);
-          setCurrentIndex(mostVisibleIndex);
+          setCurrentIndex(mostVisible.index);
         }
       },
       {

@@ -63,6 +63,12 @@ The feed can be told to start at an item rather than its top (`startFeedAt({ ite
 - **Moved to once loaded.** `useMediaItems()` returns its `startIndex` once it's in the list. `VideoScroller` then scrolls there and makes it current, and clears the start (`clearFeedStart()`). The items before it stay loaded, so the user can go back up.
 - **One-shot.** If the first fetch doesn't contain the item (e.g. it's been deleted, or the list is sorted randomly), the start is dropped and the feed stays at its top, so a later load never jumps unexpectedly.
 
+### The current slide
+
+`VideoScroller`'s `currentIndex` decides which slide is current (`isCurrentVideo`): the one that autoplays and shows the big play button when paused. Moving with the keyboard, buttons or a video ending sets it directly as well as scrolling. Scrolling any other way is followed by an IntersectionObserver, which makes the most visible slide current once it's over 30% visible.
+
+⚠️ **Only the latest of a slide's entries counts.** When the observer's callback runs a few frames late, as when holding or mashing the down arrow, its batch has several entries per slide, oldest first. Picking the highest ratio across all of them chose the slide that was fully visible a frame earlier, setting the index back one. Nothing then crossed another threshold to correct it, so the slide on screen stayed paused, with no play button, until the next scroll. `getMostVisibleIndex()` (`src/helpers/mostVisibleIndex.ts`) keeps only each slide's latest entry.
+
 ### The `MediaItem` type
 
 `MediaItem` (defined in `src/helpers/mediaItem.ts`, re-exported from `useMediaItems.ts`) is a discriminated union. Narrow it before accessing `entity`:
