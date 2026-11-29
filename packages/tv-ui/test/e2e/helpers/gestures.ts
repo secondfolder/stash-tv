@@ -188,10 +188,10 @@ export function mousePointer(page: Page): Pointer {
 }
 
 /** A finger on a touch screen. The page's context must have `hasTouch`. */
-export function touchPointer(page: Page): Pointer {
+export function touchPointer(page: Page): Pointer & { cancel(): Promise<void> } {
   let session: CDPSession | undefined;
   let position: Point = { x: 0, y: 0 };
-  const touch = async (type: 'touchStart' | 'touchMove' | 'touchEnd', point?: Point) => {
+  const touch = async (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', point?: Point) => {
     session ??= await page.context().newCDPSession(page);
     await session.send('Input.dispatchTouchEvent', { type, touchPoints: point ? [point] : [] });
   };
@@ -209,6 +209,10 @@ export function touchPointer(page: Page): Pointer {
     },
     async up() {
       await touch('touchEnd');
+    },
+    /** The browser taking the touch over (as iOS does to scroll): a `pointercancel` rather than a `pointerup` */
+    async cancel() {
+      await touch('touchCancel');
     },
   };
 }

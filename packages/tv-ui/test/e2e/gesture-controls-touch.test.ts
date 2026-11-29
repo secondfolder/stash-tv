@@ -12,14 +12,14 @@ import {
   touchPointer,
   videoState,
   videoWidth,
-  type Pointer,
 } from './helpers/gestures';
 import { expect, test } from './helpers/test';
 import { currentIndex, currentSlide, slideAt } from './helpers/feed';
 
 /**
  * E2E: gestures with a finger on a touch screen, where a quick swipe scrolls the feed instead, and on iOS, where they're
- * picked up by an element over the video rather than the video itself.
+ * picked up by an element over the video rather than the video itself, and where the browser can take a touch over
+ * (cancelling it) rather than release it.
  *
  * @see docs/video-player.md § "Gestures"
  */
@@ -36,7 +36,7 @@ for (const device of devices) {
   test.describe(`Gestures on ${device.name}`, () => {
     test.use(device.use);
 
-    let pointer: Pointer;
+    let pointer: ReturnType<typeof touchPointer>;
 
     test.beforeEach(async ({ page, request }) => {
       await bootFeed(page, request);
@@ -83,6 +83,33 @@ for (const device of devices) {
       await pointer.up();
       await expectFeedbackGone(page);
       expect(await currentIndex(page)).toBe(0);
+      expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
+    });
+
+    test('a touch the browser takes over before the hold registers ends without a tap or a hold', async ({ page }) => {
+      const start = await areaPoint(page, 'right');
+      const before = (await videoState(currentSlide(page))).currentTime;
+      const shown = await feedbackShownDuring(page, async () => {
+        await pointer.down(start);
+        // A short tap with a slight movement, which iOS takes over to scroll
+        await pointer.moveTo({ x: start.x, y: start.y - 4 }, { steps: 2 });
+        await pointer.cancel();
+        await page.waitForTimeout(600);
+      });
+
+      expect(shown).toEqual([]);
+      const after = await videoState(currentSlide(page));
+      expect(after).toMatchObject({ paused: false, playbackRate: 1 });
+      // A tap would have skipped forwards
+      expect(after.currentTime - before).toBeLessThan(2);
+    });
+
+    test('a touch the browser takes over during a hold ends it', async ({ page }) => {
+      await pointer.down(await areaPoint(page, 'right'));
+      await expectFeedback(page, '1.5x', 'play');
+
+      await pointer.cancel();
+      await expectFeedbackGone(page);
       expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
     });
 

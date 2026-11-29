@@ -114,6 +114,11 @@ export function useGestureControls(options: {
       endPress();
       if (!press.held) tap(press.area);
     },
+    // Its release never comes: iOS cancels a touch that moves a little, taking it over to scroll, and if it's left
+    // waiting it becomes a hold, seeking until the next press
+    onPointerCancel: () => endPress(),
+    // Captured pointers end with their release, which use-gesture handles first, so this is a press lost some other way
+    onLostPointerCapture: () => endPress(),
     onDrag: ({ offset: [offsetX], last, canceled }) => {
       const press = pressRef.current;
       if (!press) return;

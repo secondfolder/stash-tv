@@ -17,7 +17,7 @@ import { currentSlide } from './helpers/feed';
 
 /**
  * E2E: only the primary mouse button makes gestures, and a press whose release may never come (a context menu was
- * opened, or the window lost focus) ends without a tap rather than being left held.
+ * opened, the window lost focus, or the pointer's capture was lost) ends without a tap rather than being left held.
  *
  * @see docs/video-player.md § "Gestures"
  */
@@ -36,6 +36,22 @@ const openContextMenu = (page: Page) =>
   currentSlide(page).locator('video').dispatchEvent('contextmenu', { bubbles: true, cancelable: true });
 
 const blurWindow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('blur')));
+
+/** Record each press's pointer, so its capture can be released with {@link releasePointerCapture} */
+const recordPresses = (page: Page) => page.evaluate(() => {
+  window.addEventListener('pointerdown', (event) => {
+    (window as { lastPress?: PointerEvent }).lastPress = event;
+  }, { capture: true });
+});
+
+/** As the browser releasing the pointer the last press captured, with the pointer still down */
+const releasePointerCapture = (page: Page) => page.evaluate(() => {
+  const press = (window as { lastPress?: PointerEvent }).lastPress;
+  if (!(press?.target instanceof Element) || !press.target.hasPointerCapture(press.pointerId)) {
+    throw new Error('The last press has no pointer capture');
+  }
+  press.target.releasePointerCapture(press.pointerId);
+});
 
 test.describe('Gestures with other mouse buttons', () => {
   for (const area of ['left', 'right'] as Area[]) {
@@ -100,6 +116,27 @@ test.describe('A press whose release may never come', () => {
     await blurWindow(page);
     await expectFeedbackGone(page);
     expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
+    await pointer.up();
+  });
+
+  test('losing the pointer capture before the hold registers ends the press without a tap or a hold', async ({ page }) => {
+    await recordPresses(page);
+    const before = (await videoState(currentSlide(page))).currentTime;
+    const shown = await feedbackShownDuring(page, async () => {
+      const start = await areaPoint(page, 'right');
+      await pointer.down(start);
+      // Capturing and releasing a pointer take effect with its next event
+      await pointer.moveTo({ x: start.x, y: start.y + 1 }, { steps: 1 });
+      await releasePointerCapture(page);
+      await pointer.moveTo(start, { steps: 1 });
+      await page.waitForTimeout(600);
+    });
+
+    expect(shown).toEqual([]);
+    const after = await videoState(currentSlide(page));
+    expect(after.playbackRate).toBe(1);
+    // A tap would have skipped forwards
+    expect(after.currentTime - before).toBeLessThan(2);
     await pointer.up();
   });
 
