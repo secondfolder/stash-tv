@@ -2,6 +2,10 @@
   height: 100%;
   background: #000;
   position: relative;
+  /* A zoomed video's clip-path only hides what's outside the slide, which still makes the page wider. Stash's player
+  clips its video, but nothing clips the screenshot shown in its place while the feed scrolls (see docs/video-player.md
+  § "Zoom"). Not `hidden`, which would make the slide a scroll container. */
+  overflow: clip;
 
   .loadingDeferredPreview, .loadingDeferredDebugBackground {
     position: absolute;

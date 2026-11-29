@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { setTvConfig } from './helpers/stash';
-import { areaPoint, bootFeed, mousePointer, tap, videoState } from './helpers/gestures';
+import { areaPoint, bootFeed, changeSlideWithKeyboard, mousePointer, tap, videoState } from './helpers/gestures';
 import { expect, test } from './helpers/test';
 import { currentSlide } from './helpers/feed';
 
@@ -110,6 +110,28 @@ test("doesn't let a video scaled beyond its slide make the page scroll sideways"
     return { scrollWidth, clientWidth };
   });
   expect(scrollWidth).toBe(clientWidth);
+});
+
+test("doesn't let a zoomed slide make the page scroll sideways while the feed moves", async ({ page, request }) => {
+  await bootFeed(page, request, { videoZoomLevel: 5 });
+  await expect.poll(() => shownAs(page)).toBe('cover');
+
+  // Slides coming into range while the feed scrolls show a screenshot in place of their player, outside the player's
+  // own clipping, so the page is measured on every frame while it moves
+  await page.evaluate(() => {
+    const root = document.scrollingElement!;
+    const watch = window as Window & { widestOverflow?: number };
+    watch.widestOverflow = 0;
+    const measure = () => {
+      watch.widestOverflow = Math.max(watch.widestOverflow ?? 0, root.scrollWidth - root.clientWidth);
+      requestAnimationFrame(measure);
+    };
+    measure();
+  });
+  for (let i = 0; i < 3; i++) await changeSlideWithKeyboard(page, 'next');
+  await page.waitForTimeout(500);
+
+  expect(await page.evaluate(() => (window as Window & { widestOverflow?: number }).widestOverflow)).toBe(0);
 });
 
 test('changes to the next level the video offers with the zoom shortcut', async ({ page, request }) => {
