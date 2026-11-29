@@ -312,7 +312,7 @@ test.describe('Feed overview', () => {
     expect(Math.round(await settledWidth(page) - panelWidth)).toBe(Math.round(grown));
   });
 
-  test('with more than one channel, its name in the header is a menu of them, choosing one showing it', async ({ page, request }) => {
+  test('with more than one channel, its name in the header is a menu of them, choosing one showing it, staying open', async ({ page, request }) => {
     await bootFeed(page, request, {
       channels: [
         { id: 'all-scenes', sources: [{ type: 'all', entityType: 'scene', randomise: false }] },
@@ -340,11 +340,15 @@ test.describe('Feed overview', () => {
     await expect(list).toBeHidden();
     await expect(panel(page)).toBeVisible();
 
+    // Choosing another shows it, the panel staying open, as wide as it was
+    const width = Math.round(panelBox.width);
     await toggle.click();
     await list.getByRole('button', { name: 'All markers' }).click();
-    await expect(panel(page)).toHaveCount(0);
-    await pullTo(page, 140);
     await expect(panel(page).getByRole('button', { name: /Choose a channel/ })).toHaveText(/^All markers/);
+    await expect(panel(page)).toBeVisible();
+    expect(Math.round((await box(panel(page))).width)).toBe(width);
+    await expect(tiles(page).first()).toBeVisible();
+
   });
 
   test('tapping beside the panel closes it, and the backdrop there darkens with the panel, not with the thumbnails\' size', async ({ page }) => {

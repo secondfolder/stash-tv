@@ -19,7 +19,8 @@ const PULL_FOLLOW = 0.45
  * @see docs/thumbnail-panels.md § "Levels"
  */
 export function usePanelPull(stops: readonly PanelStop[], lines: PanelLines) {
-  const [extent, setExtent] = useState(0);
+  // Already open when it's mounted (the feed overview, back after its channel changed), it starts where it was
+  const [extent, setExtent] = useState(() => stops[stopIndexOf(stops, lines)].extent);
   const extentRef = useRef(0);
   extentRef.current = extent;
   const animationRef = useRef<number>();

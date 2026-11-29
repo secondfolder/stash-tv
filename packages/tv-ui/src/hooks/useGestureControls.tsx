@@ -6,6 +6,7 @@ import { useLatest } from "react-use";
 import { UAParser } from "ua-parser-js";
 import { gestureArea, holdDelay, holdSpeed, type GestureArea } from "../helpers/seek-speed";
 import { type Seeking } from "./useSeeking";
+import { useGlobalState } from "../store/globalState";
 
 type Press = {
   area: GestureArea,
@@ -77,6 +78,9 @@ export function useGestureControls(options: {
   const handlers: Parameters<typeof useGesture>[0] = {
     onPointerDown: ({ event }) => {
       if (!(event.target instanceof HTMLElement)) return;
+      // While a thumbnail panel's open, a press on the video is the panel's (its backdrop closes it), never a gesture,
+      // however it got here: in Firefox, a click on the timeline frames' backdrop also played or paused the video
+      if (useGlobalState.getState().thumbnailPanel) return;
       // Only the primary button (always it for touch and pens): a right-click would otherwise be a tap, and its context
       // menu takes the release, leaving it held
       if (event.button !== 0) return;

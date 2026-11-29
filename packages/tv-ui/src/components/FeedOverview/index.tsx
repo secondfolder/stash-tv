@@ -49,6 +49,12 @@ const HANDLE_HIT_MARGIN = 8
 /** The thumbnail size's range, as a fraction of the screen's shorter side */
 export const FEED_OVERVIEW_SIZE_RANGE = [0.14, 0.5] as const
 
+/**
+ * Set while a channel chosen from the panel's header is shown: the panel stays open through the change (as the feed
+ * empties, unmounting the overview, and fills again with the new channel's), rather than closing as for any other
+ */
+let keepingOpenThroughChannelChange = false
+
 type Drag = {
   pointerId: number;
   x: number;
@@ -121,19 +127,33 @@ const FeedOverview: React.FC = () => {
   const dragRef = useRef<Drag>();
   const [dragging, setDragging] = useState(false);
 
-  // Close it when the channel or its filter changes
+  // Close it when the channel or its filter changes, unless the channel was chosen from its header
   const { activeChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
   const feedSourceKey = useFeedSourceKey();
   const previousSourceKeyRef = useRef(feedSourceKey);
   useEffect(() => {
     if (previousSourceKeyRef.current === feedSourceKey) return;
     previousSourceKeyRef.current = feedSourceKey;
+    if (keepingOpenThroughChannelChange) {
+      keepingOpenThroughChannelChange = false;
+      return;
+    }
     if (useGlobalState.getState().thumbnailPanel?.kind === "feed") setPanelColumns(0);
   }, [feedSourceKey]);
+  const chooseChannel = (channelId: string) => {
+    if (channelId === activeChannel?.id) return;
+    keepingOpenThroughChannelChange = true;
+    setActiveChannel(channelId);
+  };
 
-  // The overview goes when the feed's emptied (e.g. while the channel changes), and its panel with it
-  useEffect(() => () => {
-    if (useGlobalState.getState().thumbnailPanel?.kind === "feed") useGlobalState.getState().set("thumbnailPanel", null);
+  // The overview goes when the feed's emptied (e.g. while the channel changes), and its panel with it, unless the
+  // channel was chosen from its header: then it's back, open as it was, once the new channel's feed is
+  useEffect(() => {
+    keepingOpenThroughChannelChange = false;
+    return () => {
+      if (keepingOpenThroughChannelChange) return;
+      if (useGlobalState.getState().thumbnailPanel?.kind === "feed") useGlobalState.getState().set("thumbnailPanel", null);
+    };
   }, []);
 
   const open = extent > 0;
@@ -395,7 +415,7 @@ const FeedOverview: React.FC = () => {
                     className="channel-picker"
                     items={channels.map(channel => ({ id: channel.id, title: nameOf(channel) }))}
                     activeId={activeChannel?.id}
-                    onSelect={setActiveChannel}
+                    onSelect={chooseChannel}
                     title={channelName}
                     toggleLabel="Choose a channel"
                     listLabel="Channels"

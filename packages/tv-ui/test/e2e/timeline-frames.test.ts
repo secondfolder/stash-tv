@@ -343,6 +343,24 @@ test.describe('Timeline frames', () => {
     expect(await marked.evaluate(element => getComputedStyle(element).boxShadow)).toBe('none');
   });
 
+  test('while it\'s open, a press reaching the video isn\'t a tap playing or pausing it', async ({ page }) => {
+    await scrubThenDragUp(page, 0.2, 0.2, 250);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    expect((await videoState(currentSlide(page))).paused).toBe(true);
+    // However it gets there (in Firefox, a click on the backdrop also played or paused the video): pressed and let go
+    // in the middle of the video itself
+    await currentSlide(page).locator('video').evaluate((video: HTMLVideoElement) => {
+      const { left, top, width, height } = video.getBoundingClientRect();
+      const at = { clientX: left + width / 2, clientY: top + height / 2, bubbles: true, button: 0, pointerId: 7, pointerType: 'mouse', isPrimary: true };
+      video.dispatchEvent(new PointerEvent('pointerdown', at));
+      video.dispatchEvent(new PointerEvent('pointerup', at));
+    });
+    await page.waitForTimeout(400);
+    expect((await videoState(currentSlide(page))).paused).toBe(true);
+    await expect(panel(page)).toBeVisible();
+  });
+
   test('picking a frame plays from it', async ({ page }) => {
     const viewport = page.viewportSize();
     if (!viewport) throw new Error('No viewport');
