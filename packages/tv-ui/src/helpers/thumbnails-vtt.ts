@@ -87,3 +87,14 @@ export function frameStepFor(steps: readonly number[], count: number, step: numb
   const showing = Math.ceil(Math.max(1, count) / step)
   return steps.find(candidate => Math.ceil(Math.max(1, count) / candidate) <= showing) ?? steps[steps.length - 1] ?? 1
 }
+
+/** Every `step`th frame, each standing for those it skips: from its start to the last one's end */
+export function everyNthFrame<Frame extends SpriteFrame>(frames: readonly Frame[], step: number): Frame[] {
+  if (step <= 1) return [...frames]
+  const shown: Frame[] = []
+  for (let index = 0; index < frames.length; index += step) {
+    const last = frames[Math.min(frames.length, index + step) - 1]
+    shown.push({ ...frames[index], end: last.end })
+  }
+  return shown
+}

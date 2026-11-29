@@ -19,9 +19,7 @@ import {
   spreadAcross,
   centredAlong,
 } from "../../helpers/thumbnail-panel";
-import { SpriteFrame, frameIndexAt, frameStepFor, frameSteps, parseThumbnailsVtt, spriteSize } from "../../helpers/thumbnails-vtt";
-import { FrameSignature, frameDifferences, frameSignatures, framesStartingRuns, mostDistinctRuns } from "../../helpers/frame-similarity";
-import { Form } from "react-bootstrap";
+import { SpriteFrame, everyNthFrame, frameIndexAt, frameStepFor, frameSteps, parseThumbnailsVtt, spriteSize } from "../../helpers/thumbnails-vtt";
 import ThumbnailPanel from "../ThumbnailPanel";
 import ThumbnailPanelHeader, { ThumbnailPanelHeaderSlider } from "../ThumbnailPanelHeader";
 import { TAB_WIDTH } from "../ThumbnailPanelTab";
@@ -42,8 +40,8 @@ export const TIMELINE_FRAME_SIZE_RANGE = [0.14, 0.5] as const
 /** The most frames a step skips: every tenth frame shown */
 export const TIMELINE_FRAME_STEP_MAX = 10
 
-/** A frame as the timeline shows it: in the player's time, which for a marker is its clip's, and which of the scene's it is */
-type TimelineFrame = SpriteFrame & { time: number, sceneIndex: number }
+/** A frame as the timeline shows it: in the player's time, which for a marker is its clip's */
+type TimelineFrame = SpriteFrame & { time: number }
 
 const frameCache = new Map<string, Promise<SpriteFrame[]>>()
 /** A scene's sprite frames. Stash gives `paths.vtt` even with no sprite generated: then there are none */
@@ -61,20 +59,6 @@ function loadFrames(vttUrl: string): Promise<SpriteFrame[]> {
     frameCache.set(vttUrl, frames)
   }
   return frames
-}
-
-const signatureCache = new Map<string, Promise<FrameSignature[] | undefined>>()
-/** How a scene's sprite frames look, to compare them, or nothing if the sprite can't be read */
-function loadSignatures(vttUrl: string, frames: readonly SpriteFrame[]): Promise<FrameSignature[] | undefined> {
-  let signatures = signatureCache.get(vttUrl)
-  if (!signatures) {
-    signatures = frameSignatures(frames).catch(error => {
-      logger.warn("Couldn't compare the scene's frames {*}", { vttUrl, error })
-      return undefined
-    })
-    signatureCache.set(vttUrl, signatures)
-  }
-  return signatures
 }
 
 function formatTime(seconds: number) {
@@ -118,7 +102,7 @@ export type TimelineFramesProps = {
  * @see docs/thumbnail-panels.md § "Timeline frames"
  */
 const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, scene, isCurrentVideo, clip, playedRange, onOpenChange }) => {
-  const { timelineFrameSize: savedFrameSize, timelineFrameStep: savedFrameStep, timelineFrameGrouping, set: setTvConfig } = useTvConfig();
+  const { timelineFrameSize: savedFrameSize, timelineFrameStep: savedFrameStep, set: setTvConfig } = useTvConfig();
   // Shown as they're dragged or pinched, saved once they're still
   const [timelineFrameSize, setFrameSize] = useDraftValue(savedFrameSize, size => setTvConfig("timelineFrameSize", size));
   const [timelineFrameStep, setFrameStep] = useDraftValue(savedFrameStep, step => setTvConfig("timelineFrameStep", step));
@@ -126,41 +110,24 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   const setGlobalState = useGlobalState(state => state.set);
 
   const [sceneFrames, setSceneFrames] = useState<SpriteFrame[]>([]);
-  // How they look, once the sprite's been read, to show the most distinct of them, or its scenes
-  const [signatures, setSignatures] = useState<FrameSignature[]>();
   const vttUrl = scene.paths.vtt;
   useEffect(() => {
     if (!isCurrentVideo || !vttUrl) return;
     let cancelled = false;
-    loadFrames(vttUrl).then(frames => {
-      if (cancelled) return;
-      setSceneFrames(frames);
-      void loadSignatures(vttUrl, frames).then(read => { if (!cancelled) setSignatures(read) });
-    });
+    loadFrames(vttUrl).then(frames => { if (!cancelled) setSceneFrames(frames) });
     return () => { cancelled = true };
   }, [isCurrentVideo, vttUrl]);
   const allFrames = useMemo((): TimelineFrame[] => {
-    const indexed = sceneFrames.map((frame, sceneIndex) => ({ ...frame, sceneIndex }));
-    if (!clip) return indexed.map(frame => ({ ...frame, time: frame.start }));
-    return indexed
+    if (!clip) return sceneFrames.map(frame => ({ ...frame, time: frame.start }));
+    return sceneFrames
       .filter(frame => frame.end > clip.start && frame.start < clip.end)
       .map(frame => ({ ...frame, time: Math.max(0, frame.start - clip.start) }));
   }, [sceneFrames, clip?.start, clip?.end]);
-  const differences = useMemo(
-    () => signatures && signatures.length === sceneFrames.length ? frameDifferences(allFrames.map(frame => signatures[frame.sceneIndex])) : undefined,
-    [signatures, allFrames]
-  );
-  // As many as a step shows (of the steps that show a different number of this video's frames): with grouping, the most
-  // distinct of them, otherwise (or until they've been compared, or if they can't be) every `step`th. Each stands for
-  // the frames after it, up to the next
+  // Every `step`th frame, of the steps that show a different number of this video's frames, each standing for those it
+  // skips
   const frameStepChoices = useMemo(() => frameSteps(allFrames.length, TIMELINE_FRAME_STEP_MAX), [allFrames.length]);
   const frameStep = frameStepFor(frameStepChoices, allFrames.length, Math.max(1, Math.round(timelineFrameStep)));
-  const frames = useMemo(() => {
-    const starts = differences && timelineFrameGrouping
-      ? mostDistinctRuns(differences, Math.ceil(allFrames.length / frameStep))
-      : allFrames.map((_, index) => index).filter(index => index % frameStep === 0);
-    return framesStartingRuns(allFrames, starts);
-  }, [allFrames, differences, frameStep, timelineFrameGrouping]);
+  const frames = useMemo(() => everyNthFrame(allFrames, frameStep), [allFrames, frameStep]);
   // From all of its frames, not only those shown, which may leave out the sheet's last column or row
   const sprite = useMemo(() => spriteSize(sceneFrames), [sceneFrames]);
 
@@ -527,18 +494,6 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
                   endIcon={<span className="step-icon dense" aria-hidden />}
                 />
                 )}
-                {/* ⚠️ Temporary, to compare: grouping alike frames (showing the most distinct) or every `step`th. Its own
-                    presses (its label's too, so stopped around it, not on the checkbox Bootstrap hides): they mustn't
-                    pull the panel */}
-                <div className="frame-grouping" onPointerDown={(event) => event.stopPropagation()}>
-                  <Form.Check
-                    type="switch"
-                    id={`timeline-frame-grouping-${scene.id}`}
-                    label="Group alike"
-                    checked={timelineFrameGrouping}
-                    onChange={(event) => setTvConfig("timelineFrameGrouping", event.target.checked)}
-                  />
-                </div>
               </>}
               onHeightChange={setHeaderHeight}
             />

@@ -336,30 +336,6 @@ test.describe('Timeline frames', () => {
     await expect.poll(times).toEqual(['0:00', '0:06']);
   });
 
-  test('between the sliders, a switch groups alike frames or shows every step\'th, the frames slider staying', async ({ page }) => {
-    await scrubThenDragUp(page, 0.2, 0.2, 250);
-    await page.mouse.up();
-    await page.waitForTimeout(400);
-    const [step, size] = [panel(page).getByRole('slider', { name: 'Frames shown' }), panel(page).getByRole('slider', { name: 'Frame size' })];
-    const grouping = panel(page).getByRole('checkbox', { name: 'Group alike' });
-    await expect(grouping).toBeChecked();
-    // Between the two sliders
-    // (Bootstrap's switch hides its checkbox: it's pressed by its label)
-    const groupingLabel = panel(page).getByText('Group alike');
-    const [stepBox, groupingBox, sizeBox] = [await box(step), await box(groupingLabel), await box(size)];
-    expect(stepBox.x).toBeLessThan(groupingBox.x);
-    expect(groupingBox.x).toBeLessThan(sizeBox.x);
-    const shown = await frames(page).count();
-
-    await groupingLabel.click();
-    await expect(grouping).not.toBeChecked();
-    // The same number of frames (the mock's all look alike, so grouping them spreads them evenly, as every step'th
-    // does), and the frames slider's still there. A press on it isn't a pull of the panel
-    await expect(step).toBeVisible();
-    await expect(frames(page)).toHaveCount(shown);
-    expect(Math.round((await box(panel(page))).height)).toBeGreaterThan(100);
-  });
-
   test('the scroll bar\'s thumb moves and grows or shrinks to its new place as the frames\' size changes', async ({ page }) => {
     await scrubThenDragUp(page, 0.2, 0.2, 250);
     await page.mouse.up();
