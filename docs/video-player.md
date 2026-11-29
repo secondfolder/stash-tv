@@ -85,6 +85,12 @@ Tests: `test/e2e/gesture-controls*.test.ts` and `test/e2e/keyboard-seeking.test.
 
 ---
 
+## Timeline frames
+
+Dragging up while scrubbing the progress bar raises a strip of frames from the video, then a grid. It hooks into Video.js's seek bar in two ways: it listens on the progress control with pointer capture (as `MediaSlide` stops `pointermove` leaving it), and it clears the seek bar's `videoWasPlaying` so Video.js doesn't play the video when a scrub that left the frames open ends. See [thumbnail panels](thumbnail-panels.md) § "Timeline frames".
+
+---
+
 ## Marker clips
 
 A marker plays its clip of the scene's video with the `videojs-offset` plugin (its `offset` options are set by `MediaSlide`). The plugin makes the player's `currentTime()` and `duration()` the clip's, so the progress bar and everything reading the time see only the clip.

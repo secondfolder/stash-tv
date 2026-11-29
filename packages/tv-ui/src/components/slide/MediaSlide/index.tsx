@@ -31,6 +31,7 @@ import SceneInfo from "../SceneInfo";
 import { getLogger } from "@logtape/logtape";
 import {Options as AbLoopPluginOptions} from "videojs-abloop";
 import ClipTimestamp from "../ClipTimestamp";
+import TimelineFrames from "../../TimelineFrames";
 import { roundTo } from "../../../helpers";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faGamepad } from "@fortawesome/free-solid-svg-icons";
@@ -734,10 +735,15 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     const currentTime = videojsPlayerRef.current?.currentTime();
     if (currentTime !== undefined) updateCurrentlyPlayingMarkers(currentTime);
   }, [props.mediaItem]);
+  // While the timeline's frames are open the video waits, paused, wherever it was scrubbed to: past the end timestamp
+  // mustn't move the feed on
+  const [timelineFramesOpen, setTimelineFramesOpen] = useState(false);
+  const timelineFramesOpenRef = useRef(false);
+  timelineFramesOpenRef.current = timelineFramesOpen;
   const handleOnTimeUpdate = useCallback(() => {
     const currentTime = videojsPlayerRef.current?.currentTime();
     if (currentTime === undefined) return;
-    if (endTimestamp !== undefined && currentTime >= endTimestamp && currentTime <= (endTimestamp + 3) && !videojsPlayerRef.current?.scrubbing()) {
+    if (endTimestamp !== undefined && currentTime >= endTimestamp && currentTime <= (endTimestamp + 3) && !videojsPlayerRef.current?.scrubbing() && !timelineFramesOpenRef.current) {
       logger.debug(`End timestamp reached at ${currentTime}s (end: ${endTimestamp}s)`);
       videojsPlayerRef.current?.trigger('ended');
     }
@@ -855,6 +861,22 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
           {videojsPlayerRef.current?.el() && createPortal(
             gestureTargetElement,
             videojsPlayerRef.current?.el()
+          )}
+          {/* Frames from the video, pulled up out of the progress bar. Not for previews, which have no sprite */}
+          {!scenePreviewOnly && !(props.mediaItem.entityType === "marker" && markerPreviewOnly) && (
+            <TimelineFrames
+              player={playerReady ? videojsPlayerRef.current : null}
+              slideElement={mediaSlideElementRef.current}
+              scene={scene}
+              isCurrentVideo={isCurrentVideo}
+              clip={props.mediaItem.entityType === "marker" && markerEnd !== undefined
+                ? { start: props.mediaItem.entity.seconds, end: markerEnd }
+                : undefined}
+              playedRange={endTimestamp !== undefined && endPosition !== "video-end"
+                ? { start: initialTimestamp ?? 0, end: endTimestamp }
+                : undefined}
+              onOpenChange={setTimelineFramesOpen}
+            />
           )}
           {effectiveLooping && initialTimestamp !== undefined && videoJsProgressControlElm && createPortal(
             <ClipTimestamp type="start" progressPercentage={(initialTimestamp / (videojsPlayerRef.current?.duration() || 1)) * 100} />,

@@ -254,6 +254,7 @@ Settings & UI Overlays:
 - **Search** — the `search` button or `/` opens a palette suggesting a search for what's typed and the channels, performers, tags and studios it matches; picking one shows it in the temporary channel ([search](docs/search.md))
 - **Feed of scenes/markers**, loading the pages around wherever it is, so it can jump anywhere in a channel ([media loading](docs/media-loading.md))
 - **Feed overview** — a handle on the screen's edge shows where the feed is, in place of the browser's scroll bar (which is hidden). Dragging it jumps through the channel; pulling it into the screen pulls out a strip of thumbnails, then a grid ([thumbnail panels](docs/thumbnail-panels.md))
+- **Timeline frames** — dragging up while scrubbing the progress bar raises a strip of frames from the video (its sprite), then a grid; closing without picking one goes back to where the video was ([thumbnail panels](docs/thumbnail-panels.md) § "Timeline frames")
 - **Video player** built on Stash's ScenePlayer/Video.js — requires many workarounds; see [video player](docs/video-player.md) before touching playback
 - **Zoom** — five levels from the video's actual size to covering the player, chosen from the `zoom` button's panel; each video uses the nearest level it offers to the one saved ([video player](docs/video-player.md) § "Zoom")
 - **Gestures** — tap, hold and drag on the video to play/pause, skip and seek (`useGestureControls()`, sharing `useSeeking()` with the arrow keys' and gamepads' `useShortcutSeeking()`); see [video player](docs/video-player.md) § "Gestures"

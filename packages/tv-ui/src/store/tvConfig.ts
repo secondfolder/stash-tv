@@ -30,6 +30,8 @@ type TvConfig = {
    * syncs to (see docs/thumbnail-panels.md § "Feed overview")
    */
   feedOverviewThumbnailSize: number;
+  /** How big the timeline's frames are, the same way (see docs/thumbnail-panels.md § "Timeline frames") */
+  timelineFrameSize: number;
   crtEffect: boolean;
   crtEffectStrength: number;
   scenePreviewOnly: boolean;
@@ -100,6 +102,7 @@ const defaults = {
   uiVisible: true,
   uiAutoHideDelay: 3,
   feedOverviewThumbnailSize: 0.28,
+  timelineFrameSize: 0.22,
   crtEffect: false,
   crtEffectStrength: 1,
   scenePreviewOnly: false,

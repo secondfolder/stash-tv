@@ -60,6 +60,30 @@ Which panel is open, and at which level, is `globalState.thumbnailPanel`: `{ kin
 
 Tests: `test/unit/helpers/thumbnail-panel.test.ts` (layout), `test/integration/feed-overview.test.tsx` (the grid's thumbnails, playing one, closing on a channel change), and `test/e2e/feed-overview.test.ts` for the gestures, with real layout. `E2E_SCREENSHOT_DIR=<dir> yarn test:e2e test/e2e/feed-overview.test.ts` also saves screenshots of each level, to check how it looks.
 
+## Timeline frames
+
+`TimelineFrames` (`src/components/TimelineFrames/`), rendered by each `MediaSlide` (it does nothing unless its slide is current). Left out for preview-only items, whose preview has no sprite.
+
+- **Opening:** while scrubbing the progress bar, dragging up more than 12px raises a strip of frames from the bar, centred on the scrub. Sideways movement still scrubs (Video.js's seek bar does that, as ever), and the strip slides under the outlined frame (`followFocus`). Dragging further up wraps the strip into a grid of the whole video: the scrubbed frame stays where it was on screen, and the earlier frames fill in above it. It only opens from a scrub.
+- **Letting go** settles on the nearest level. Closed, it was an ordinary scrub: the video plays from where it was let go. Open, it stays open and the video stays paused.
+- **Closing without picking a frame goes back** to where the video was before the scrub, playing again if it was playing: × in the grid's header, or dragging the strip, or the grid's header, back down. While it's open a tick on the progress bar (`.timeline-origin-tick`) marks that spot. **Picking a frame** plays from it. The slide stopping being current, or the feed overview opening, closes it without going back.
+- **Frames** come from the scene's sprite sheet and its thumbnails VTT (`paths.vtt`), parsed by `parseThumbnailsVtt()` (`src/helpers/thumbnails-vtt.ts`): each cue a time range and a part of the sprite (`#xywh=`). The VTT is fetched once per scene, when its slide becomes current (the browser usually has it cached already, from the bar's preview). Stash gives `paths.vtt` even when no sprite was generated, so a failed or empty fetch means there are no frames, and dragging up from the bar is just a scrub. Each tile shows its part of the sprite as a scaled `background-image`.
+- **Markers:** a marker item shows only the frames within its clip, with the times in the clip's own (as its progress bar is).
+- **Each frame shows its time.** A frame with one of the scene's markers in it gets an amber top edge, matching the marker ticks on the bar, and hovering adds the marker's name. When the slide plays only part of the scene (a fixed or random play length), frames outside that part are dimmed and can't be picked.
+- **Size:** a slider in the grid's header sets `tvConfig.timelineFrameSize`, like the overview's but separate. A strip is one frame tall, so a smaller size makes a shorter strip too.
+- **Its place:** the panel is in the slide (over its action buttons), resting on the top of the video's control bar, so the progress bar stays in view below it. Both are measured by layout (`offsetTop`), which forced landscape's rotation doesn't change.
+
+How it hooks into the progress bar:
+
+- ⚠️ **`MediaSlide` stops `pointermove` leaving the progress control** (so a scrub doesn't drag the side panel). So `TimelineFrames` listens on the progress control itself, and takes the pointer there (`setPointerCapture`) as it's pressed, so the moves keep coming once the pointer's left the bar. Video.js's seek bar scrubs on the compatibility mouse events, which follow the pointer's capture and still reach the document, where it listens.
+- ⚠️ **Video.js plays the video when a scrub ends, if it was playing when it started** (the seek bar's `videoWasPlaying`). Left open, the panel clears that on `pointerup`, which comes before Video.js's `mouseup`, so the video stays paused, rather than playing for a moment and being paused again.
+- The press is recorded before Video.js's own `mousedown` moves the video, so the time and whether it was playing are from before the scrub.
+- The progress bar's own preview thumbnail is hidden while the panel's open (`timeline-frames-open` on the player), as it would show over the frames.
+- **While it's open, `MediaSlide`'s end-timestamp check is off**, so a video paused past the slide's end timestamp doesn't move the feed on.
+- The feed overview's handle hides while it's open, as it would cover the grid header's ×.
+
+Tests: `test/unit/helpers/thumbnails-vtt.test.ts`, and `test/e2e/timeline-frames.test.ts` for the gesture, going back, picking a frame and an ordinary scrub.
+
 ## Related docs
 
 - [Media loading](media-loading.md): the feed with gaps the overview jumps through
