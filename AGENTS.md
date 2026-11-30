@@ -180,7 +180,7 @@ Semantic Release, Commitlint, Yarn Workspaces.
 Three Zustand stores, each exposing the same typed `set` / `get` / `setToDefault` / `getDefault` API. Always mutate through these — never `useStore.setState`, which bypasses type safety and, for tvConfig, the persistence routing. 🚫 Never modify state before `tvConfigLoaded` is true. Full details (hybrid storage, adding config options): [state & config](docs/state-and-config.md)
 
 - `tvConfig.ts` — persisted user preferences/plugin settings (hybrid Stash-config + localStorage storage)
-- `globalState.ts` — transient UI state (settings panel and its open section, fullscreen, keyboard shortcuts modal, the search palette, whether a shortcut's key is being recorded, Stash's rating system for the shortcuts, the current slide's media item, which slide's UI is auto-hidden, which thumbnail panel is open, `tvConfigLoaded`)
+- `globalState.ts` — transient UI state (settings panel and its open section, fullscreen, keyboard shortcuts modal, the search palette, whether a shortcut's key is being recorded, Stash's rating system for the shortcuts, the current slide's media item, which slide's UI is auto-hidden, which thumbnail panel is open, the volume to unmute to, `tvConfigLoaded`)
 - `mediaItemState.tsx` — per-slide UI state provided via context (e.g. open action-button folder, o-counter display, the slide's video zoom). Feed pagination is a separate store inside `useMediaItems` (see [media loading](docs/media-loading.md))
 
 ### Key Hooks (`src/hooks/`)

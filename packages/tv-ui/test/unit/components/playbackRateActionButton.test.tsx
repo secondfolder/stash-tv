@@ -10,14 +10,15 @@ import {
 } from "../../../src/components/action-buttons/buttons/PlaybackRateActionButton"
 import { useTvConfig } from "../../../src/store/tvConfig"
 import { resetStores } from "../support/stores"
-import { actionButtonRoot, displayedIconState, sidePanel } from "../../helpers/actionButtons"
+import { actionButtonRoot, displayedIconState, holdActionButton, isSidePanelOpen, sidePanel } from "../../helpers/actionButtons"
+import { useFeedback } from "../../../src/components/FeedbackOverlay"
 
 /**
- * The playback rate button opens a side panel of speeds. Choosing one sets the
- * player's rate, and the button follows the player's rate (wherever it was changed
- * from), highlighting the current speed and showing as active when it isn't 1x.
+ * The playback rate button: tapping steps up to the next speed, saying which in the feedback overlay, and holding
+ * opens a side panel of speeds. Choosing one sets the player's rate, and the button follows the player's rate
+ * (wherever it was changed from), highlighting the current speed and showing as active when it isn't 1x.
  *
- * @see docs/action-buttons.md § "`ActionButtonBase`"
+ * @see docs/action-buttons.md § "Per-Button Behaviour"
  */
 
 /** A stand-in for the Video.js player: just the playback rate and its `ratechange` event. */
@@ -52,7 +53,7 @@ function rateButton() {
 }
 
 async function openPanel() {
-  await userEvent.click(rateButton())
+  await holdActionButton(rateButton())
   return sidePanel()
 }
 
@@ -62,7 +63,36 @@ function highlightedSpeed(panel: HTMLElement) {
 }
 
 describe("PlaybackRateActionButton", () => {
-  it("offers every speed", async () => {
+  it("steps up to the next speed when tapped, saying which, without opening its panel", async () => {
+    const { player, playerRef } = createPlayer()
+    render(<PlaybackRateActionButton playerRef={playerRef} />)
+
+    await userEvent.click(rateButton())
+
+    expect(player.playbackRate).toHaveBeenCalledWith(1.25)
+    expect(useFeedback.getState().contents).toBe("1.25x speed")
+    expect(isSidePanelOpen()).toBe(false)
+  })
+
+  it("goes back to the slowest speed after the fastest", async () => {
+    const { player, playerRef } = createPlayer(8)
+    render(<PlaybackRateActionButton playerRef={playerRef} />)
+
+    await userEvent.click(rateButton())
+
+    expect(player.playbackRate).toHaveBeenCalledWith(0.5)
+  })
+
+  it("steps up from a speed it doesn't list to the next one it does", async () => {
+    const { player, playerRef } = createPlayer(3)
+    render(<PlaybackRateActionButton playerRef={playerRef} />)
+
+    await userEvent.click(rateButton())
+
+    expect(player.playbackRate).toHaveBeenCalledWith(4)
+  })
+
+  it("offers every speed when held", async () => {
     const { playerRef } = createPlayer()
     render(<PlaybackRateActionButton playerRef={playerRef} />)
 

@@ -78,15 +78,18 @@ export async function closeSidePanelByClickingOutside() {
 
 /**
  * Hold an action button down long enough to open its side panel (for buttons whose panel opens on a hold), then let
- * go.
+ * go, as a mouse does: the click that ends the hold does nothing. With fireEvent, which works with a MediaSlide mounted
+ * (see docs/testing-unit-integration.md § "Gotchas").
  *
  * @see docs/action-buttons.md § "`ActionButtonBase`"
  */
 export async function holdActionButton(button: HTMLElement) {
-  const { default: userEvent } = await import("@testing-library/user-event");
+  const { act } = await import("@testing-library/react");
   const { SIDE_PANEL_HOLD_DELAY } = await import("../../src/components/action-buttons/ActionButtonBase");
-  const user = userEvent.setup();
-  await user.pointer({ keys: "[MouseLeft>]", target: button });
-  await new Promise((resolve) => setTimeout(resolve, SIDE_PANEL_HOLD_DELAY + 50));
-  await user.pointer({ keys: "[/MouseLeft]", target: button });
+  // As MouseEvents, which carry `button`: jsdom has no PointerEvent, so fireEvent.pointerDown's would be lost
+  const pointer = (type: string) => fireEvent(button, new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 }));
+  pointer("pointerdown");
+  await act(() => new Promise((resolve) => setTimeout(resolve, SIDE_PANEL_HOLD_DELAY + 50)));
+  pointer("pointerup");
+  fireEvent.click(button);
 }

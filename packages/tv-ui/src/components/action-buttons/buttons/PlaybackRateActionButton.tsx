@@ -9,6 +9,15 @@ import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
 import { VideoJsPlayer } from "video.js";
 import { Button } from "react-bootstrap";
+import { useFeedback } from "../../FeedbackOverlay";
+
+/** The speeds the button steps through and lists */
+export const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2, 4, 8];
+
+/** The next speed up from `rate`, after the fastest going back to the slowest */
+export function nextPlaybackRate(rate: number) {
+  return PLAYBACK_RATES.find((speed) => speed > rate) ?? PLAYBACK_RATES[0];
+}
 
 const id = "playback-rate";
 
@@ -30,6 +39,12 @@ export const buttonDefinition = {
   }),
 } as const satisfies ActionButtonDefinitionInput;
 
+/**
+ * Tapping steps up to the next speed (after the fastest, back to the slowest), saying which in the feedback overlay.
+ * Holding opens a panel listing the speeds. The button follows the player's rate wherever it was changed from.
+ *
+ * @see docs/action-buttons.md § "Per-Button Behaviour"
+ */
 export function PlaybackRateActionButton({
   playerRef,
 }: {
@@ -45,15 +60,24 @@ export function PlaybackRateActionButton({
     player.on("ratechange", onRateChange)
     return () => player.off("ratechange", onRateChange)
   }, [playerRef.current])
-  const speeds = [0.5, 0.75, 1, 1.25, 1.5, 2, 4, 8];
+  const { setFeedback } = useFeedback();
+  const stepPlaybackRate = () => {
+    const player = playerRef.current
+    if (!player) return
+    const speed = nextPlaybackRate(player.playbackRate())
+    player.playbackRate(speed)
+    setFeedback(`${speed}x speed`)
+  }
   return (
     <ActionButtonBase
       state={active ? "active" : "inactive"}
       icon={buttonDefinition.icon}
       title={buttonDefinition.title}
       className={cx(buttonDefinition.id, "hide-on-ui-hide")}
+      onClick={stepPlaybackRate}
+      holdForSidePanel
       sidePanel={<>
-        {speeds.map(speed => (
+        {PLAYBACK_RATES.map(speed => (
           <Button
             key={speed}
             variant="link"

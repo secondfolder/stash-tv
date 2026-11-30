@@ -54,6 +54,7 @@ import { Modal } from "../../containers/Modal";
 import { useSceneStreamSelection } from "../../../hooks/useSceneStreamSelection";
 import { useAnimateVideoZoom, useCycleVideoZoom, useVideoZoom } from "../../../hooks/useVideoZoom";
 import { isSideways, type Rotation } from "../../../helpers/viewport-rotation";
+import { toggleMute } from "../../../helpers/volume";
 import { useSyncPlayerWithPreferredStream } from "../../../hooks/useSyncPlayerWithPreferredStream";
 import { useFollowPictureInPicture } from "../../../hooks/usePictureInPicture";
 import { isPictureInPictureSupported, togglePictureInPicture } from "../../../helpers/picture-in-picture";
@@ -609,7 +610,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
       "delete": () => openDeleteConfirmation(),
       "toggle-scene-info": () => setSceneInfoOpen(!sceneInfoOpen),
       "edit-tags": () => setShowTagEditor(true),
-      "toggle-mute": () => setTvConfig("volume", (prev) => prev ? 0 : 1),
+      "toggle-mute": toggleMute,
       "toggle-viewport-rotation": () => setTvConfig("viewportRotation", (prev) => prev ? 0 : 270),
       "cycle-zoom": cycleVideoZoom,
       "toggle-looping": () => setTvConfig("looping", (prev) => !prev),

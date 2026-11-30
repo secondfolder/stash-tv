@@ -8,7 +8,7 @@ import { onShortcut } from "../helpers/shortcut-actions/input";
 
 /**
  * Switch the feed to the next channel (or with a `step` of -1, the previous one), wrapping around, and say which in the
- * feedback overlay. Shared by the change channel button's `cycle` and the next/previous channel shortcuts. Does nothing
+ * feedback overlay. Shared by tapping the change channel button and the next/previous channel shortcuts. Does nothing
  * while there's only one channel, as there's nothing to change to.
  *
  * @see docs/channels.md § "Active channel"

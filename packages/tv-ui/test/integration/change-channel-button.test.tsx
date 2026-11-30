@@ -1,6 +1,6 @@
 /**
- * The change channel button. By default it opens a panel listing the channels; with its `cycle` setting each press
- * switches to the next channel instead, showing the new channel's name in the feedback overlay.
+ * The change channel button. Tapping it switches to the next channel, showing the new channel's name in the feedback
+ * overlay; holding it opens a panel listing the channels.
  *
  * @see docs/action-buttons.md § "Per-Button Behaviour"
  * @see docs/channels.md § "Active channel"
@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { act, waitFor, within } from "@testing-library/react";
 import { setupIntegrationTest, bootApp, savedTvConfig, type BootedApp } from "./helpers/harness";
 import { bootWithTvConfig, currentSlide, pinActionButtons, click } from "./helpers/feed";
-import { isSidePanelOpen, sidePanel } from "../helpers/actionButtons";
+import { holdActionButton, isSidePanelOpen, sidePanel } from "../helpers/actionButtons";
 import type { ChannelConfig } from "../../src/components/channels/channel-config";
 
 const integration = setupIntegrationTest();
@@ -66,11 +66,11 @@ describe("Change channel button", () => {
     await app.unmount();
   });
 
-  it("lists the channels in a panel, marking the one showing", async () => {
+  it("lists the channels in a panel when held, marking the one showing", async () => {
     const app = await bootOnFirstChannel();
     await pinActionButtons(["change-channel"]);
 
-    click(await changeChannelButton(app));
+    await holdActionButton(await changeChannelButton(app));
 
     const options = within(sidePanel()).getAllByRole("button");
     expect(options.map((option) => option.textContent)).toEqual(channelNames);
@@ -84,7 +84,7 @@ describe("Change channel button", () => {
     const app = await bootOnFirstChannel();
     await pinActionButtons(["change-channel"]);
 
-    click(await changeChannelButton(app));
+    await holdActionButton(await changeChannelButton(app));
     click(within(sidePanel()).getByRole("button", { name: "Scenes: Alpha Scenes" }));
 
     await waitFor(() => expect(isSidePanelOpen()).toBe(false));
@@ -95,9 +95,9 @@ describe("Change channel button", () => {
     await app.unmount();
   });
 
-  it("cycles to the next channel on each press when set to, showing its name", async () => {
+  it("switches to the next channel on each tap, showing its name", async () => {
     const app = await bootOnFirstChannel();
-    await pinActionButtons([{ buttonType: "change-channel", cycle: true }]);
+    await pinActionButtons(["change-channel"]);
 
     click(await changeChannelButton(app));
     expect(isSidePanelOpen()).toBe(false);

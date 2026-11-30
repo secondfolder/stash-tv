@@ -10,19 +10,9 @@ import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
 import { UAParser } from "ua-parser-js";
 import Slider from "../../controls/slider";
-import { getLogger } from "@logtape/logtape";
-import { useFormik } from "formik";
-import { Form } from "react-bootstrap";
-import Switch from "../../settings/Switch";
-
-const logger = getLogger(["stash-tv", "VolumeActionButton"])
+import { toggleMute } from "../../../helpers/volume";
 
 const id = "volume";
-
-const configSchema = sharedActionButtonSchema.shape({
-  buttonType: yup.string().oneOf([id]).required(),
-  fullControl: yup.boolean().optional(),
-})
 
 export const buttonDefinition = {
   id,
@@ -36,82 +26,38 @@ export const buttonDefinition = {
   },
   components: {
     button: VolumeActionButton,
-    settings: SettingsForm,
   },
-  configSchema
-} as const satisfies ActionButtonDefinitionInput<yup.InferType<typeof configSchema>>;
+  configSchema: sharedActionButtonSchema.shape({
+    buttonType: yup.string().oneOf([id]).required(),
+  }),
+} as const satisfies ActionButtonDefinitionInput;
 
-export function VolumeActionButton({
-  config
-}: {
-  config: Record<string, unknown>
-}) {
-  let controlVolumeLevel = false
-  try {
-    const parsedConfig = buttonDefinition.configSchema.validateSync(config)
-    controlVolumeLevel = parsedConfig.fullControl ?? false
-  } catch (error) {
-    logger.warn("Invalid config for volume action button, falling back to mute toggle", { error, config })
-  }
+/**
+ * Tapping mutes, or unmutes back to the volume it was muted at. Holding opens a volume slider, except on iOS, where a
+ * video's volume can't be set from code (only muted), so there a hold does nothing more than a tap.
+ *
+ * @see docs/action-buttons.md § "Per-Button Behaviour"
+ */
+export function VolumeActionButton() {
   const { volume, set: setTvConfig } = useTvConfig();
 
-  let clickHandler
-  let sidePanel
   // iOS does not let us control a video's volume programmatically, just mute toggling
-  if (controlVolumeLevel && !UAParser().os.name?.includes("iOS")) {
-    sidePanel = (
-      <Slider
-        min={0}
-        max={100}
-        value={[volume * 100]}
-        onValueChange={e => setTvConfig("volume", Number(e[0]) / 100)}
-      />
-    );
-    clickHandler = undefined;
-  } else {
-    sidePanel = undefined;
-    clickHandler = () => setTvConfig("volume", (prev) => prev ? 0 : 1);
-  }
+  const canSetVolume = !UAParser().os.name?.includes("iOS")
 
   return <ActionButtonBase
     state={Boolean(volume) ? "active" : "inactive"}
     icon={buttonDefinition.icon}
     title={buttonDefinition.title}
     className={cx(buttonDefinition.id, "mute", "hide-on-ui-hide")}
-    data-testid="MediaSlide--muteButton"
-    onClick={clickHandler}
-    sidePanel={sidePanel}
-  />
-}
-
-function SettingsForm({formik}: { formik: ReturnType<typeof useFormik<yup.InferType<typeof configSchema>>> }) {
-  const { fullControl: fullControlError, ...otherErrors } = formik.errors
-  return <>
-    <Form.Group>
-      <Switch
-        id="full-control"
-        checked={Boolean(formik.values.fullControl)}
-        label="Full volume control"
-        onChange={event => formik.setFieldValue("fullControl", event.target.checked)}
+    onClick={toggleMute}
+    holdForSidePanel
+    sidePanel={canSetVolume ? (
+      <Slider
+        min={0}
+        max={100}
+        value={[volume * 100]}
+        onValueChange={e => setTvConfig("volume", Number(e[0]) / 100)}
       />
-      <Form.Text className="text-muted">
-        Enable full volume control rather than just mute/unmute. Note that this does not work on iOS devices due to
-        platform limitations.
-      </Form.Text>
-      {formik.touched.fullControl && fullControlError && (
-        <Form.Control.Feedback type="invalid">
-          {fullControlError}
-        </Form.Control.Feedback>
-      )}
-    </Form.Group>
-    {Object.keys(otherErrors).length > 0 && (
-      <Form.Control.Feedback type="invalid">
-        <ul>
-          {Object.entries(otherErrors).map(([key, error]) => (
-            <li key={key}>{error}</li>
-          ))}
-        </ul>
-      </Form.Control.Feedback>
-    )}
-  </>
+    ) : undefined}
+  />
 }

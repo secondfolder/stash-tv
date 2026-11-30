@@ -50,6 +50,8 @@ type GlobalState = {
    * screen, or the timeline frames. Only one is open at a time (see docs/thumbnail-panels.md § "Levels")
    */
   thumbnailPanel: ThumbnailPanelState;
+  /** The volume before the last mute, which unmuting goes back to (see `toggleMute`) */
+  volumeBeforeMute: number;
   tvConfigLoaded: boolean;
 }
 
@@ -76,6 +78,7 @@ const defaults = {
   currentMediaItemId: null,
   uiIdleMediaItemId: null,
   thumbnailPanel: null,
+  volumeBeforeMute: 1,
   tvConfigLoaded: false,
 } satisfies GlobalState;
 

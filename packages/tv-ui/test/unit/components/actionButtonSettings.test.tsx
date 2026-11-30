@@ -43,33 +43,29 @@ describe("Quick tag settings", () => {
   });
 });
 
-describe("Volume settings", () => {
-  it("turns on full volume control", async () => {
-    editButton("Volume");
+describe("Rotate settings", () => {
+  /** @see docs/action-buttons.md § "Rotate Button" */
+  it("sets what it rotates, which way, and whether each tap rotates back", async () => {
+    editButton("Rotate screen");
     const modal = await settingsModal();
 
-    await userEvent.click(within(modal).getByLabelText("Full volume control"));
+    await userEvent.click(within(modal).getByRole("button", { name: "Just the video" }));
+    await userEvent.click(within(modal).getByRole("button", { name: "Clockwise" }));
+    await userEvent.click(within(modal).getByRole("button", { name: "Rotates another 90°" }));
     await userEvent.click(within(modal).getByRole("button", { name: "Save" }));
 
     await settingsModalClosed();
-    expect((await stackButtons()).filter((button) => button.buttonType === "volume")).toEqual([
-      expect.objectContaining({ fullControl: true }),
+    expect((await stackButtons()).filter((button) => button.buttonType === "rotate")).toEqual([
+      expect.objectContaining({ target: "video", direction: "clockwise", mode: "cycle" }),
     ]);
   });
 });
 
-describe("Change channel settings", () => {
-  it("switches the default change channel button to cycling through channels", async () => {
-    editButton("Change channel");
-    const modal = await settingsModal();
-
-    await userEvent.click(within(modal).getByLabelText("Cycle through channels"));
-    await userEvent.click(within(modal).getByRole("button", { name: "Save" }));
-
-    await settingsModalClosed();
-    expect((await stackButtons()).filter((button) => button.buttonType === "change-channel")).toEqual([
-      expect.objectContaining({ cycle: true }),
-    ]);
+describe("Buttons used by tapping or holding them", () => {
+  /** @see docs/action-buttons.md § "Per-Button Behaviour" */
+  it("have no settings for the volume and change channel buttons, whose taps and holds do both", () => {
+    expect(() => editButton("Volume")).toThrow();
+    expect(() => editButton("Change channel")).toThrow();
   });
 });
 

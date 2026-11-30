@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { fireEvent, waitFor, within } from "@testing-library/react";
 import { setupIntegrationTest, bootApp, type BootedApp } from "./helpers/harness";
 import { currentSlide, pinActionButtons, setStackConfig, click } from "./helpers/feed";
-import { displayedIconState, isSidePanelOpen } from "../helpers/actionButtons";
+import { displayedIconState, holdActionButton, isSidePanelOpen } from "../helpers/actionButtons";
 
 setupIntegrationTest();
 
@@ -72,7 +72,8 @@ describe("Action button side panels", () => {
 
     click(rateButton);
     await waitFor(() => expect(document.querySelector(".action-button-rating-stars")).not.toBeNull());
-    click(playbackRateButton);
+    // Its panel opens on a hold
+    await holdActionButton(playbackRateButton);
 
     // The closing panel's contents are removed once it has animated out
     await waitFor(() => expect(document.querySelector(".action-button-rating-stars")).toBeNull());

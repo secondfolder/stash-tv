@@ -6,18 +6,14 @@ import userEvent from "@testing-library/user-event"
 import { VolumeActionButton, buttonDefinition } from "../../../src/components/action-buttons/buttons/VolumeActionButton"
 import { useTvConfig } from "../../../src/store/tvConfig"
 import { resetStores } from "../support/stores"
-import { actionButtonRoot, displayedIconState } from "../../helpers/actionButtons"
+import { actionButtonRoot, displayedIconState, holdActionButton, isSidePanelOpen } from "../../helpers/actionButtons"
 
 /**
- * The volume button mutes/unmutes by default. With its "Full volume control" option
- * it opens a side panel with a volume slider instead, except on iOS, where a
- * video's volume can't be set programmatically so it stays a mute toggle.
+ * The volume button: tapping mutes, or unmutes back to the volume it was muted at. Holding opens a volume slider,
+ * except on iOS, where a video's volume can't be set from code.
  *
- * @see docs/action-buttons.md § "Button Props & Runtime Config Validation"
+ * @see docs/action-buttons.md § "Per-Button Behaviour"
  */
-
-const muteToggleConfig = { id: "volume", type: "button", pinned: false, buttonType: "volume" }
-const fullControlConfig = { ...muteToggleConfig, fullControl: true }
 
 const iPhoneUserAgent =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
@@ -34,28 +30,30 @@ function volumeButton() {
   return screen.getByRole("button", { name: "Volume" })
 }
 
-describe("VolumeActionButton as a mute toggle", () => {
-  it("unmutes to full volume when muted", async () => {
+describe("VolumeActionButton tapped", () => {
+  it("unmutes to full volume when nothing's been muted", async () => {
     useTvConfig.getState().set("volume", 0)
-    render(<VolumeActionButton config={muteToggleConfig} />)
+    render(<VolumeActionButton />)
 
     await userEvent.click(volumeButton())
 
     expect(useTvConfig.getState().volume).toBe(1)
   })
 
-  it("mutes when not muted", async () => {
+  it("mutes, then unmutes back to the volume it was at", async () => {
     useTvConfig.getState().set("volume", 0.4)
-    render(<VolumeActionButton config={muteToggleConfig} />)
+    render(<VolumeActionButton />)
 
     await userEvent.click(volumeButton())
-
     expect(useTvConfig.getState().volume).toBe(0)
+
+    await userEvent.click(volumeButton())
+    expect(useTvConfig.getState().volume).toBe(0.4)
   })
 
   it("shows the muted icon only while muted", async () => {
     useTvConfig.getState().set("volume", 0)
-    render(<VolumeActionButton config={muteToggleConfig} />)
+    render(<VolumeActionButton />)
     const displayedState = () => displayedIconState(actionButtonRoot(volumeButton()), buttonDefinition.icon)
     expect(await displayedState()).toBe("inactive")
 
@@ -65,30 +63,20 @@ describe("VolumeActionButton as a mute toggle", () => {
   })
 
   it("opens no volume slider", async () => {
-    render(<VolumeActionButton config={muteToggleConfig} />)
+    render(<VolumeActionButton />)
 
     await userEvent.click(volumeButton())
 
-    expect(screen.queryByRole("slider")).not.toBeInTheDocument()
-  })
-
-  it("falls back to a mute toggle when its config is invalid", async () => {
-    useTvConfig.getState().set("volume", 0)
-    render(<VolumeActionButton config={{ ...fullControlConfig, fullControl: "yes please" }} />)
-
-    await userEvent.click(volumeButton())
-
-    expect(useTvConfig.getState().volume).toBe(1)
     expect(screen.queryByRole("slider")).not.toBeInTheDocument()
   })
 })
 
-describe("VolumeActionButton with full volume control", () => {
-  it("opens a slider showing the current volume instead of muting", async () => {
+describe("VolumeActionButton held", () => {
+  it("opens a slider showing the current volume, without muting", async () => {
     useTvConfig.getState().set("volume", 0.4)
-    render(<VolumeActionButton config={fullControlConfig} />)
+    render(<VolumeActionButton />)
 
-    await userEvent.click(volumeButton())
+    await holdActionButton(volumeButton())
 
     expect(await screen.findByRole("slider", { name: "Volume" })).toHaveAttribute("aria-valuenow", "40")
     expect(useTvConfig.getState().volume).toBe(0.4)
@@ -96,8 +84,8 @@ describe("VolumeActionButton with full volume control", () => {
 
   it("sets the volume from the slider", async () => {
     useTvConfig.getState().set("volume", 0.4)
-    render(<VolumeActionButton config={fullControlConfig} />)
-    await userEvent.click(volumeButton())
+    render(<VolumeActionButton />)
+    await holdActionButton(volumeButton())
     const slider = await screen.findByRole("slider", { name: "Volume" })
 
     act(() => slider.focus())
@@ -106,14 +94,14 @@ describe("VolumeActionButton with full volume control", () => {
     expect(useTvConfig.getState().volume).toBe(1)
   })
 
-  it("stays a mute toggle on iOS, where volume can't be set", async () => {
+  it("opens nothing on iOS, where volume can't be set, so a hold just mutes or unmutes as a tap does", async () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue(iPhoneUserAgent)
     useTvConfig.getState().set("volume", 0)
-    render(<VolumeActionButton config={fullControlConfig} />)
+    render(<VolumeActionButton />)
 
-    await userEvent.click(volumeButton())
+    await holdActionButton(volumeButton())
 
+    expect(isSidePanelOpen()).toBe(false)
     expect(useTvConfig.getState().volume).toBe(1)
-    expect(screen.queryByRole("slider")).not.toBeInTheDocument()
   })
 })
