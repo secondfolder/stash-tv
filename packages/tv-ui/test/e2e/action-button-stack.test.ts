@@ -106,7 +106,7 @@ test.describe('Action button folder preview', () => {
 
   test('previews the icons of only its first 4 shown buttons', async ({ page, request }) => {
     // Fixture scenes have no captions, so the subtitles button isn't shown and mustn't take one of the 4 places
-    const buttonTypes = ['subtitles', 'loop', 'zoom', 'force-landscape', 'show-scene-info', 'rate-scene'];
+    const buttonTypes = ['subtitles', 'loop', 'zoom', 'rotate', 'show-scene-info', 'rate-scene'];
     await setActionButtons(request, [{
       id: 'folder',
       type: 'folder',
@@ -129,7 +129,7 @@ test.describe('Action button folder preview', () => {
         id: 'folder',
         type: 'folder',
         pinned: false,
-        contents: ['loop', 'zoom', 'force-landscape', 'show-scene-info']
+        contents: ['loop', 'zoom', 'rotate', 'show-scene-info']
           .map((buttonType) => ({ id: buttonType, type: 'button', buttonType, pinned: false })),
       }]);
       await page.goto('/');

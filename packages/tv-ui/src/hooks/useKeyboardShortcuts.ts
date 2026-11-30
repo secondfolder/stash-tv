@@ -142,7 +142,7 @@ function attempt(combos: KeyCombo[]): Resolution | "started" | null {
 
 function resolve(event: KeyboardEvent): Resolution {
   if (useGlobalState.getState().recordingShortcut || isTypingTarget(event)) return NOTHING;
-  const chord = comboFromEvent(event, { forceLandscape: useTvConfig.getState().forceLandscape, heldKeys });
+  const chord = comboFromEvent(event, { viewportRotation: useTvConfig.getState().viewportRotation, heldKeys });
   // A modifier pressed on its own may be the start of a combo
   if (!chord) return NOTHING;
   if (event.repeat && lastMatch?.key === keyOfCombo(chord)) return lastMatch.resolution;
@@ -205,7 +205,7 @@ export function shortcutDigits(event: KeyboardEvent): string[] {
  * Only the key counts, not the modifiers held, so a held shortcut still ends if a modifier is let go of first.
  */
 export function matchShortcutKey<Id extends ShortcutActionId>(event: KeyboardEvent, actionIds: readonly Id[]): Id | null {
-  const key = keyFromEvent(event, { forceLandscape: useTvConfig.getState().forceLandscape });
+  const key = keyFromEvent(event, { viewportRotation: useTvConfig.getState().viewportRotation });
   if (!key) return null;
   const bindings = getShortcutBindings();
   return actionIds.find((actionId) => bindings[actionId].some((sequence) => lastKeyOfSequence(sequence) === key)) ?? null;

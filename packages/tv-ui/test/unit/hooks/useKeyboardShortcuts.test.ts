@@ -75,12 +75,12 @@ describe("matching shortcuts", () => {
     expect(press("l", ["seek-forwards"], { repeat: true })).toBe("seek-forwards");
   });
 
-  it("turns arrow keys with the screen in forced landscape at every step", () => {
+  it("turns arrow keys with the rotated page at every step", () => {
     // ← alone would seek backwards first
     useTvConfig.getState().set("keyboardShortcuts", { "toggle-mute": ["ArrowLeft ArrowDown"], "seek-backwards": [] });
-    useTvConfig.getState().set("forceLandscape", true);
+    useTvConfig.getState().set("viewportRotation", 270);
 
-    // → and ↓ in landscape are ↓ and ← in portrait
+    // → and ↓ with the page turned 90° anticlockwise are ↓ and ← on it
     press("ArrowDown", ["toggle-mute"]);
 
     expect(press("ArrowRight", ["toggle-mute"])).toBe("toggle-mute");

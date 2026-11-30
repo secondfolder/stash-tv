@@ -1,9 +1,10 @@
 import "./SceneInfoFieldOptionsModal.css";
 import React from "react";
 import * as yup from "yup";
-import { Button, ButtonGroup, Form } from "react-bootstrap";
+import { Form } from "react-bootstrap";
 import { ConfigItemModal } from "../../settings/ConfigItemModal";
 import Switch from "../../settings/Switch";
+import { ChoiceButtons } from "../../settings/ChoiceButtons";
 import {
   sceneInfoFieldLabels,
   sceneInfoFieldOptionSchemas,
@@ -57,22 +58,12 @@ export function SceneInfoFieldOptionsModal<F extends SceneInfoFieldWithOptions>(
             <label id={`${id}-label`}>{option.label}</label>
             {/* Styled like the editor's "Show…" buttons */}
             <div>
-              <ButtonGroup aria-labelledby={`${id}-label`}>
-                {Object.entries(option.choices).map(([choice, label]) => {
-                  const active = choice === value;
-                  return <Button
-                    key={choice}
-                    variant={active ? "primary" : "secondary"}
-                    active={active}
-                    aria-pressed={active}
-                    aria-label={typeof label === "string" ? undefined : label.name}
-                    title={typeof label === "string" ? undefined : label.name}
-                    onClick={() => formik.setFieldValue(name, choice)}
-                  >
-                    {typeof label === "string" ? label : label.content}
-                  </Button>
-                })}
-              </ButtonGroup>
+              <ChoiceButtons
+                choices={option.choices}
+                value={typeof value === "string" ? value : undefined}
+                onChange={choice => formik.setFieldValue(name, choice)}
+                labelledBy={`${id}-label`}
+              />
             </div>
           </>
         }

@@ -39,7 +39,7 @@ export const KEYBOARD_DEFAULTS = {
   "cycle-zoom": ["z"],
   "toggle-crt": ["c"],
   "toggle-fullscreen": ["f"],
-  "toggle-landscape": ["o"],
+  "toggle-viewport-rotation": ["o"],
   "toggle-pip": ["p"],
   "toggle-subtitles": ["s"],
   // For "view"

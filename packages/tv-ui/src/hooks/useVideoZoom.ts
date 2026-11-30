@@ -15,6 +15,7 @@ import {
   VIDEO_ZOOM_LEVELS,
   VIDEO_ZOOM_LEVEL_DESCRIPTIONS,
 } from "../helpers/video-zoom";
+import { isSideways, type Rotation } from "../helpers/viewport-rotation";
 
 export type VideoZoom = {
   /** The five levels, and which suit this video in this slide */
@@ -23,6 +24,8 @@ export type VideoZoom = {
   level: VideoZoomLevel;
   /** How much the slide scales its video, relative to fitting it */
   scale: number;
+  /** The player's size the video's fitted in, once it's been measured */
+  frame: Size | null;
 };
 
 /**
@@ -31,12 +34,14 @@ export type VideoZoom = {
  *
  * @see docs/video-player.md § "Zoom"
  */
-export function useVideoZoom({ slideRef, scene, player }: {
+export function useVideoZoom({ slideRef, scene, player, rotation = 0 }: {
   /** Measured until the player's ready */
   slideRef: React.RefObject<HTMLElement>;
   scene: GQL.SceneDataFragment;
   /** The slide's player once it's ready, or null */
   player: VideoJsPlayer | null;
+  /** How far the video's turned: turned sideways, it's fitted in the player by its height for its width */
+  rotation?: Rotation;
 }): VideoZoom {
   const savedLevel = useTvConfig((state) => state.videoZoomLevel);
 
@@ -73,13 +78,16 @@ export function useVideoZoom({ slideRef, scene, player }: {
   }, [player]);
 
   const file = scene.files[0];
-  const videoSize = streamSize ?? (file?.width && file?.height ? { width: file.width, height: file.height } : null);
+  const unturnedVideoSize = streamSize ?? (file?.width && file?.height ? { width: file.width, height: file.height } : null);
+  const videoSize = unturnedVideoSize && isSideways(rotation)
+    ? { width: unturnedVideoSize.height, height: unturnedVideoSize.width }
+    : unturnedVideoSize;
 
   return useMemo(() => {
     if (!frameSize?.width || !frameSize.height || !videoSize) {
       // Only until the player's measured, or for a scene whose file has no size: the video's just fitted
       const options = VIDEO_ZOOM_LEVELS.map((level) => ({ level, scale: 1, available: true }));
-      return { options, level: savedLevel, scale: 1 };
+      return { options, level: savedLevel, scale: 1, frame: frameSize };
     }
     const options = getVideoZoomOptions({
       video: videoSize,
@@ -88,7 +96,7 @@ export function useVideoZoom({ slideRef, scene, player }: {
     });
     const level = resolveVideoZoomLevel(options, savedLevel);
     const scale = options.find((option) => option.level === level)?.scale ?? 1;
-    return { options, level, scale };
+    return { options, level, scale, frame: frameSize };
   }, [frameSize?.width, frameSize?.height, videoSize?.width, videoSize?.height, savedLevel]);
 }
 

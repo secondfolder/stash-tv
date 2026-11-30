@@ -30,36 +30,19 @@ html {
     min-height: calc(100 * var(--y-unit-large));
   }
 
-  &.force-landscape {
+  &.viewport-rotated {
     /*
-    When in force landscape mode it shouldn't be possible to scroll up and down
-    the viewport, instead scrolling should occur horizontally inside the rotated
-    root element. Even though we make the root element not bigger than the viewport
-    to avoid scrolling mobile browsers sometimes still have a "rubber band" effect
-    when attempting to scroll passed the top or bottom. This breaks the illusion
-    that we're in a true landscape orientation so we disable it.
+    When the page is rotated it shouldn't be possible to scroll the viewport, instead scrolling should occur inside the
+    rotated root element. Even though we make the root element not bigger than the viewport to avoid scrolling mobile
+    browsers sometimes still have a "rubber band" effect when attempting to scroll passed the top or bottom. This breaks
+    the illusion that the screen itself is turned so we disable it.
     */
     overscroll-behavior-y: none;
-
-    --x-unit-small: 1svh;
-    --y-unit-small: 1svw;
-    --x-unit-large: 1lvh;
-    --y-unit-large: 1lvw;
-    --x-unit-dynamic: 1dvh;
-    --y-unit-dynamic: 1dvw;
-    --safe-inset-top: env(safe-area-inset-left, 0);
-    --safe-inset-right: var(--physical-safe-inset-top);
-    --safe-inset-right-min: env(safe-area-inset-top, 0);
-    --safe-inset-bottom: env(safe-area-inset-right, 0);
-    --safe-inset-bottom-min: var(--safe-inset-bottom);
-    --safe-inset-left: env(safe-area-inset-bottom, 0);
-    --safe-inset-left-min: var(--physical-safe-inset-bottom-min);
 
     scroll-snap-type: unset; /* When the root is rotated scroll snapping doesn't seem to work on the root so we set it on a child instead */
     position: absolute;
     left: 50%;
     top: calc(50% + (env(safe-area-inset-top)/2));
-    transform: translate(-50%, -50%) rotate(-90deg);
     transform-origin: center center 0px;
     overflow: hidden;
 
@@ -69,10 +52,66 @@ html {
     }
   }
 
-  &.force-landscape,
-  &.force-landscape body {
+  /* A quarter turn swaps the page's width and height */
+  &.viewport-sideways {
+    --x-unit-small: 1svh;
+    --y-unit-small: 1svw;
+    --x-unit-large: 1lvh;
+    --y-unit-large: 1lvw;
+    --x-unit-dynamic: 1dvh;
+    --y-unit-dynamic: 1dvw;
+  }
+
+  &.viewport-sideways,
+  &.viewport-sideways body {
     height: 100svw;
     width: calc(100svh + env(safe-area-inset-top));
   }
-}
 
+  &.viewport-rotated-180,
+  &.viewport-rotated-180 body {
+    width: 100svw;
+    height: calc(100svh + env(safe-area-inset-top));
+  }
+
+  /* The safe insets follow the turn: each of the page's sides is a different side of the screen */
+
+  /* Turned 90° anticlockwise: the page's top is the screen's left */
+  &.viewport-rotated-270 {
+    transform: translate(-50%, -50%) rotate(-90deg);
+    --safe-inset-top: env(safe-area-inset-left, 0);
+    --safe-inset-top-min: var(--safe-inset-top);
+    --safe-inset-right: var(--physical-safe-inset-top);
+    --safe-inset-right-min: env(safe-area-inset-top, 0);
+    --safe-inset-bottom: env(safe-area-inset-right, 0);
+    --safe-inset-bottom-min: var(--safe-inset-bottom);
+    --safe-inset-left: env(safe-area-inset-bottom, 0);
+    --safe-inset-left-min: var(--physical-safe-inset-bottom-min);
+  }
+
+  /* Turned 90° clockwise: the page's top is the screen's right */
+  &.viewport-rotated-90 {
+    transform: translate(-50%, -50%) rotate(90deg);
+    --safe-inset-top: env(safe-area-inset-right, 0);
+    --safe-inset-top-min: var(--safe-inset-top);
+    --safe-inset-right: env(safe-area-inset-bottom, 0);
+    --safe-inset-right-min: var(--physical-safe-inset-bottom-min);
+    --safe-inset-bottom: env(safe-area-inset-left, 0);
+    --safe-inset-bottom-min: var(--safe-inset-bottom);
+    --safe-inset-left: var(--physical-safe-inset-top);
+    --safe-inset-left-min: env(safe-area-inset-top, 0);
+  }
+
+  /* Upside down: the page's top is the screen's bottom */
+  &.viewport-rotated-180 {
+    transform: translate(-50%, -50%) rotate(180deg);
+    --safe-inset-top: env(safe-area-inset-bottom, 0);
+    --safe-inset-top-min: var(--physical-safe-inset-bottom-min);
+    --safe-inset-right: env(safe-area-inset-left, 0);
+    --safe-inset-right-min: var(--safe-inset-right);
+    --safe-inset-bottom: var(--physical-safe-inset-top);
+    --safe-inset-bottom-min: env(safe-area-inset-top, 0);
+    --safe-inset-left: env(safe-area-inset-right, 0);
+    --safe-inset-left-min: var(--safe-inset-left);
+  }
+}

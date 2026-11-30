@@ -75,3 +75,18 @@ export async function closeSidePanelByClickingOutside() {
     if (isSidePanelOpen()) throw new Error("Side panel still open");
   });
 }
+
+/**
+ * Hold an action button down long enough to open its side panel (for buttons whose panel opens on a hold), then let
+ * go.
+ *
+ * @see docs/action-buttons.md § "`ActionButtonBase`"
+ */
+export async function holdActionButton(button: HTMLElement) {
+  const { default: userEvent } = await import("@testing-library/user-event");
+  const { SIDE_PANEL_HOLD_DELAY } = await import("../../src/components/action-buttons/ActionButtonBase");
+  const user = userEvent.setup();
+  await user.pointer({ keys: "[MouseLeft>]", target: button });
+  await new Promise((resolve) => setTimeout(resolve, SIDE_PANEL_HOLD_DELAY + 50));
+  await user.pointer({ keys: "[/MouseLeft]", target: button });
+}

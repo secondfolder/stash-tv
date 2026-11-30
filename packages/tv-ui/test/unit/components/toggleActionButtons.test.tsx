@@ -5,7 +5,6 @@ import userEvent from "@testing-library/user-event"
 // RTL cleanup runs centrally in test/setup.ts
 import { UiVisibilityActionButton } from "../../../src/components/action-buttons/buttons/UiVisibilityActionButton"
 import { SettingsActionButton } from "../../../src/components/action-buttons/buttons/SettingsActionButton"
-import { ForceLandscapeActionButton } from "../../../src/components/action-buttons/buttons/ForceLandscapeActionButton"
 import { LoopActionButton } from "../../../src/components/action-buttons/buttons/LoopActionButton"
 import { FullscreenActionButton } from "../../../src/components/action-buttons/buttons/FullscreenActionButton"
 import { ShowSceneInfoActionButton } from "../../../src/components/action-buttons/buttons/ShowSceneInfoActionButton"
@@ -15,8 +14,7 @@ import { resetStores } from "../support/stores"
 
 /**
  * Buttons that switch a single on/off setting. Each click flips the setting, and
- * the button's accessible title says what the next click will do (or, for
- * force-landscape, which orientation is current).
+ * the button's accessible title says what the next click will do.
  *
  * @see docs/action-buttons.md § "Anatomy of a Button"
  */
@@ -27,7 +25,6 @@ beforeEach(() => {
 
 const tvConfigToggles = [
   { name: "UiVisibilityActionButton", Button: UiVisibilityActionButton, setting: "uiVisible", titles: { on: "Hide UI", off: "Show UI" } },
-  { name: "ForceLandscapeActionButton", Button: ForceLandscapeActionButton, setting: "forceLandscape", titles: { on: "Landscape", off: "Portrait" } },
   { name: "LoopActionButton", Button: LoopActionButton, setting: "looping", titles: { on: "Stop looping scene", off: "Loop scene" } },
 ] as const
 

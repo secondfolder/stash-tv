@@ -47,12 +47,20 @@ describe("comboFromEvent", () => {
   });
 
   // @see docs/keyboard-shortcuts.md § "Matching"
-  it("turns arrow keys pressed in forced landscape back into their portrait direction", () => {
-    expect(comboFromEvent(press("ArrowRight"), { forceLandscape: true })).toBe("ArrowDown");
-    expect(comboFromEvent(press("ArrowLeft"), { forceLandscape: true })).toBe("ArrowUp");
-    expect(comboFromEvent(press("ArrowUp"), { forceLandscape: true })).toBe("ArrowRight");
-    expect(comboFromEvent(press("ArrowDown"), { forceLandscape: true })).toBe("ArrowLeft");
-    expect(comboFromEvent(press("d"), { forceLandscape: true })).toBe("d");
+  it("turns arrow keys pressed with the page turned 90° anticlockwise into the direction they point on it", () => {
+    expect(comboFromEvent(press("ArrowRight"), { viewportRotation: 270 })).toBe("ArrowDown");
+    expect(comboFromEvent(press("ArrowLeft"), { viewportRotation: 270 })).toBe("ArrowUp");
+    expect(comboFromEvent(press("ArrowUp"), { viewportRotation: 270 })).toBe("ArrowRight");
+    expect(comboFromEvent(press("ArrowDown"), { viewportRotation: 270 })).toBe("ArrowLeft");
+    expect(comboFromEvent(press("d"), { viewportRotation: 270 })).toBe("d");
+  });
+
+  it("turns arrow keys the other way with the page turned 90° clockwise, and reverses them with it upside down", () => {
+    expect(comboFromEvent(press("ArrowRight"), { viewportRotation: 90 })).toBe("ArrowUp");
+    expect(comboFromEvent(press("ArrowDown"), { viewportRotation: 90 })).toBe("ArrowRight");
+    expect(comboFromEvent(press("ArrowRight"), { viewportRotation: 180 })).toBe("ArrowLeft");
+    expect(comboFromEvent(press("ArrowUp"), { viewportRotation: 180 })).toBe("ArrowDown");
+    expect(comboFromEvent(press("ArrowUp"), { viewportRotation: 0 })).toBe("ArrowUp");
   });
 });
 
@@ -64,8 +72,8 @@ describe("chords", () => {
     expect(comboFromEvent(press("D", { shiftKey: true }), { heldKeys: ["g"] })).toBe("Shift+g+d");
   });
 
-  it("turns held arrow keys with the screen in forced landscape too", () => {
-    expect(comboFromEvent(press("ArrowLeft"), { forceLandscape: true, heldKeys: ["ArrowUp"] })).toBe("ArrowRight+ArrowUp");
+  it("turns held arrow keys with the rotated page too", () => {
+    expect(comboFromEvent(press("ArrowLeft"), { viewportRotation: 270, heldKeys: ["ArrowUp"] })).toBe("ArrowRight+ArrowUp");
   });
 
   it("shows a chord's keys joined with +, and can leave its held keys out", () => {

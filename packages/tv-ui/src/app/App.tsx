@@ -22,7 +22,7 @@ import { useFakeGamepad } from "../hooks/useFakeGamepad";
 await setupLogging()
 
 const App = () => {
-  const { forceLandscape, logLevel, loggersToShow, loggersToHide } = useTvConfig()
+  const { viewportRotation, logLevel, loggersToShow, loggersToHide } = useTvConfig()
   const { tvConfigLoaded } = useGlobalState()
   useEffect(() => {
     setupLogging({logLevel, logCategoriesToShow: loggersToShow, logCategoriesToHide: loggersToHide});
@@ -40,7 +40,7 @@ const App = () => {
     }
   };
 
-  useViewportRotate(forceLandscape);
+  useViewportRotate(viewportRotation);
   useBrowserZoomResetOnViewportChange();
 
   const language = stashConfig.data?.configuration?.interface?.language ?? undefined;

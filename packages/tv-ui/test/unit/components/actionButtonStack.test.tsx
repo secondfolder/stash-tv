@@ -44,7 +44,7 @@ describe("Action button folders", () => {
       { id: "a.2", type: "button", buttonType: "zoom", pinned: false },
     ] },
     { id: "b", type: "folder", pinned: false, contents: [
-      { id: "b.1", type: "button", buttonType: "force-landscape", pinned: false },
+      { id: "b.1", type: "button", buttonType: "rotate", pinned: false },
     ] },
   ];
 
@@ -84,7 +84,7 @@ describe("Action button folders", () => {
 
     await userEvent.click(folderButtons()[1]);
 
-    await waitFor(() => expect(openFolderButtonNames()).toEqual(["Portrait"]));
+    await waitFor(() => expect(openFolderButtonNames()).toEqual(["Rotate to portrait"]));
   });
 
   // Which 4 is down to CSS, so it's covered by test/e2e/action-button-stack.test.ts

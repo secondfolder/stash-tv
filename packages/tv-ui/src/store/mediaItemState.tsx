@@ -2,6 +2,7 @@ import React from "react"
 import { createContext, ReactNode, useContext, useLayoutEffect, useMemo } from 'react';
 import { createStore, useStore } from 'zustand';
 import type { VideoZoom } from '../hooks/useVideoZoom';
+import type { Rotation } from '../helpers/viewport-rotation';
 
 type MediaItemState = {
   openFolderId: string;
@@ -9,6 +10,11 @@ type MediaItemState = {
   mediaSlideElementRef: React.RefObject<HTMLDivElement>;
   /** The zoom the slide shows its video at, or null outside a slide */
   videoZoom: VideoZoom | null;
+  /**
+   * How far the slide's video is turned, in degrees clockwise, and turning it (the `rotate` button). Only for this
+   * slide: a video recorded sideways is turned on its own. Null outside a slide.
+   */
+  videoRotation: { rotation: Rotation, set: React.Dispatch<React.SetStateAction<Rotation>> } | null;
   /**
    * The slide's timeline frames: whether they're open, opening them as dragging up from the progress bar does (the
    * `timeline-frames` button), and closing them, going back to where the video was, as tapping their backdrop does
@@ -31,6 +37,7 @@ const defaults = {
     current: null
   },
   videoZoom: null,
+  videoRotation: null,
   timelineFrames: null,
 } satisfies MediaItemState;
 

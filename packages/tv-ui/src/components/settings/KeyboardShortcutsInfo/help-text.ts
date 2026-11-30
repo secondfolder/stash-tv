@@ -98,7 +98,7 @@ const HELP_ENTRIES: HelpEntry[] = [
   single("Display", "cycle-zoom", "Change to the next zoom level this video offers, after the largest going back to the smallest"),
   single("Display", "toggle-crt", "Toggle CRT effect"),
   single("Display", "toggle-fullscreen", "Toggle fullscreen"),
-  single("Display", "toggle-landscape", "Toggle forced landscape orientation"),
+  single("Display", "toggle-viewport-rotation", "Rotate the screen 90° anticlockwise, or back if it's rotated"),
   single("Display", "toggle-pip", "Toggle picture-in-picture"),
   {
     group: "Display",

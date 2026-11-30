@@ -14,7 +14,7 @@ html {
     display: none;
   }
 
-  &.force-landscape {
+  &.viewport-rotated {
     scroll-snap-type: unset; /* When the root is rotated scroll snapping doesn't seem to work on the root so we set it on a child instead */
 
     & body {
@@ -39,8 +39,8 @@ kbd {
 }
 
 html:has(dialog[open]) {
-  &:not(.force-landscape),
-  &.force-landscape body {
+  &:not(.viewport-rotated),
+  &.viewport-rotated body {
     overflow: hidden;
   }
 }

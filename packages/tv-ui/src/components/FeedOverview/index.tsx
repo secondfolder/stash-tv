@@ -88,7 +88,7 @@ const FeedOverview: React.FC = () => {
   const { positions, requestMediaItems } = useMediaItems();
   const currentPosition = useCurrentFeedPosition();
   const { shown: uiShown, uiIdle } = useUiVisible();
-  const { leftHandedUi, forceLandscape, channels, feedOverviewThumbnailWidth: savedThumbnailWidth, set: setTvConfig } = useTvConfig();
+  const { leftHandedUi, viewportRotation, channels, feedOverviewThumbnailWidth: savedThumbnailWidth, set: setTvConfig } = useTvConfig();
   // Shown as it's dragged or pinched, saved once it's still. Kept within its range: one saved before the range last
   // changed may be outside it
   const sizeRange = FEED_OVERVIEW_THUMBNAIL_WIDTH_RANGE;
@@ -394,7 +394,7 @@ const FeedOverview: React.FC = () => {
       })}
       data-testid="FeedOverview"
     >
-      {!open && !forceLandscape && (
+      {!open && !viewportRotation && (
         // A pull can start anywhere along the edge, even with the UI hidden. Vertical swipes here still scroll the feed
         <div className="feed-edge" data-testid="FeedOverview--edge" {...dragHandlers(false, true)} />
       )}

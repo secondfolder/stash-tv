@@ -49,7 +49,7 @@ useTvConfig.setState({ volume: 0.5 });
 `tvConfig` persists to **two backends**, split per key by the `createHybridStorage` in `tvConfig.ts`:
 
 - **Stash plugin config** (via `stashConfigStorage`, stored in the Stash database) — everything by default. Syncs user preferences across devices.
-- **Browser localStorage** (suffixed `-local`) — keys listed in `localStorageKeys`, currently `forceLandscape`, `fakeGamepad` (a pretend gamepad for trying gamepad support, see [gamepad](gamepad.md) § "Trying it without a gamepad") and the thumbnail panels' sliders (`feedOverviewThumbnailWidth`, `timelineFrameWidth`, `timelineFrameStep`: what suits a phone doesn't suit a desktop). Device-specific settings that shouldn't sync across devices.
+- **Browser localStorage** (suffixed `-local`) — keys listed in `localStorageKeys`, currently `viewportRotation`, `fakeGamepad` (a pretend gamepad for trying gamepad support, see [gamepad](gamepad.md) § "Trying it without a gamepad") and the thumbnail panels' sliders (`feedOverviewThumbnailWidth`, `timelineFrameWidth`, `timelineFrameStep`: what suits a phone doesn't suit a desktop). Device-specific settings that shouldn't sync across devices.
 
 ⚠️ **Moving a key to localStorage carries its value over only on the devices that load before the first one saves.** Reads merge both backends (localStorage winning), so a moved key's value still in Stash is loaded, and the next save writes it to localStorage. But Stash's config is written as a whole, so that save also drops the key from Stash: devices loading after that get the default.
 
@@ -91,6 +91,16 @@ How auto-hide behaves:
 
 Tests: `test/unit/hooks/useUiAutoHide.test.tsx`, and `test/e2e/ui-auto-hide.test.ts` for the CSS (fading and the cursor).
 
+## Viewport rotation
+
+`tvConfig.viewportRotation` (0, 90, 180 or 270: degrees clockwise) turns the whole page, for watching on a phone lying on its side, or a screen mounted on its side. It was "forced landscape" until it could turn either way: turning an already landscape screen makes it portrait. It's device specific (localStorage). Set by the `rotate` button (see [action buttons](action-buttons.md) § "Rotate Button") and the `toggle-viewport-rotation` shortcut (`o`: 90° anticlockwise, or back).
+
+- **How:** `useViewportRotate(rotation)` (called by `App`) turns `<html>` with a CSS transform (`useViewportRotate.css`) and makes everything that measures the page or a pointer see the turned page: `window.innerWidth`/`innerHeight` and the root's and body's `clientWidth`/`clientHeight` (swapped, only for a quarter turn), pointer and touch positions, and `getBoundingClientRect()`. The maths for each turn is in `src/helpers/viewport-rotation.ts` (`rotatePoint`, `rotateMovement`, `rotateRect`), unit tested; whether it all fits together is only checked in a real browser (`test/e2e/viewport-rotation.test.ts`).
+- **Classes on `<html>`:** `viewport-rotated` for any turn (the page is then positioned absolutely and its body scrolls, so the feed uses an element virtualizer), `viewport-sideways` for a quarter turn (swapping the `--x-unit-*`/`--y-unit-*` viewport units and the page's size) and `viewport-rotated-<degrees>` for each turn's transform and safe insets. ⚠️ Style for a rotated page with these, never `@container` on `<html>` (see AGENTS.md § "Older iOS").
+- **Safe insets follow the turn:** `--safe-inset-*` are the screen's `env(safe-area-inset-*)` for whichever side of the screen each of the page's sides is on.
+- **Arrow keys turn with it** (see [keyboard shortcuts](keyboard-shortcuts.md) § "Matching"); a gamepad's don't (see [gamepad](gamepad.md)).
+- A slide's video can be turned on its own instead (see [video player](video-player.md) § "Rotation").
+
 ## Migrations
 
 The persist `version` and `migrate` in `tvConfig.ts` upgrade users' saved config. Bump the version and add a step whenever a key is renamed or reshaped. Each step is covered in `test/unit/store/tvConfig-migration.test.ts`.
@@ -100,13 +110,14 @@ The persist `version` and `migrate` in `tvConfig.ts` upgrade users' saved config
 - v3: `currentFilterId` + `isRandomised` → `channels` (see [channels](channels.md) § "Migration")
 - v4: `letterboxing` → `videoZoomLevel`, the `letterboxing` button → `zoom`
 - v5: `feedOverviewThumbnailSize` (a fraction of the screen's shorter side) → `feedOverviewThumbnailWidth` (px), worked out on the screen the config's first loaded on after the update, so that device keeps its size (others get the default, as it's kept in localStorage) (see [thumbnail panels](thumbnail-panels.md) § "Columns and grid")
+- v6: `forceLandscape` → `viewportRotation` (on → 270, the old 90° anticlockwise turn), the `force-landscape` button → `rotate`, and the `toggle-landscape` shortcut action → `toggle-viewport-rotation`, in the user's keyboard shortcuts and custom gamepad mapping (see [Viewport rotation](#viewport-rotation))
 
 A gamepad preset changed in a way that would upset people used to it gets a step too, moving them onto a custom mapping of the old one with `keepOldPreset()` (see [gamepad](gamepad.md) § "Changing a preset").
 
 ## Why These Decisions
 
 - **Zustand (not Redux):** less boilerplate, better TypeScript ergonomics at this scale
-- **Hybrid storage:** Stash config syncs preferences across devices; localStorage holds device-specific settings (e.g. forced landscape)
+- **Hybrid storage:** Stash config syncs preferences across devices; localStorage holds device-specific settings (e.g. the viewport rotation)
 - **Typed setters:** type safety + automatic persistence routing
 
 ## Related docs

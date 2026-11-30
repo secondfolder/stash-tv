@@ -29,7 +29,7 @@ import "./KeyboardShortcutSettings.scss";
  * @see docs/keyboard-shortcuts.md § "Changing shortcuts"
  */
 export function KeyboardShortcutSettings() {
-  const { keyboardShortcuts: overrides, forceLandscape, set: setTvConfig } = useTvConfig();
+  const { keyboardShortcuts: overrides, set: setTvConfig } = useTvConfig();
   const { ratingSystem } = useGlobalState();
   const bindings = useShortcutBindings();
 

@@ -80,7 +80,7 @@ The presentational shell all buttons render. Props (beyond those above):
 - `sidePanel` — content (node or render prop `{isOpen, close}`) shown in a popover beside the button; used for things like the volume slider or playback-rate options
 - `sideInfo` — small text rendered next to the button (e.g. o-counter count, scene rating)
 - `onClick({toggleSidePanel})` — custom click handling; call `toggleSidePanel()` to open/close the side panel (e.g. o-counter toggles the panel only when active)
-- `holdForSidePanel` — the side panel opens on holding the button for `SIDE_PANEL_HOLD_DELAY` (500ms) instead of on a click, which then only calls `onClick` (the click that ends a hold does nothing). A hold doesn't bring up the browser's own menu or select text. Used by `zoom`
+- `holdForSidePanel` — the side panel opens on holding the button for `SIDE_PANEL_HOLD_DELAY` (500ms) instead of on a click, which then only calls `onClick` (the click that ends a hold does nothing). A hold doesn't bring up the browser's own menu or select text. Used by `zoom` and `rotate`
 - `displayOnly` — renders a non-interactive `<div>` instead of a `<button>`
 - `config` — passed through so dynamic titles/icons can read it
 - Inside `ActionButtonFolderContext` it wraps its icon in a `.folder-icon` marked with the button's id, for the folder to animate. With `iconOnly` (the folder's preview) it renders only that icon in an `.ActionButton.icon-only` root, with no button, side panel, side info or title
@@ -137,6 +137,14 @@ Some buttons step through the options of a multi-option setting instead of toggl
 - ⚠️ `usePlaybackPositionOptions()` has an explicit return type on purpose. tvConfig's types depend on the button definitions, whose titles call this hook, so an inferred return type (which would come from `useTvConfig`) makes the types circular. That shows up as a long list of unrelated "implicitly has type 'any'" errors across the action buttons.
 - These settings only apply to scene slides (markers always play in full), and the settings panel hides them in scene preview-only mode. The buttons stay clickable everywhere; on slides the setting doesn't apply to, it changes with no visible effect.
 
+## Rotate Button
+
+`rotate` (`buttons/RotateActionButton.tsx`) turns the whole screen (the [viewport rotation](state-and-config.md#viewport-rotation)) or only the slide's video ([video player](video-player.md) § "Rotation"). It replaced the `force-landscape` button (the v6 config migration renames it).
+
+- **A tap** turns its target a quarter turn and, on the next tap, back (`mode: "toggle"`, the default), or another quarter turn every time (`mode: "cycle"`), anticlockwise (the default, as forced landscape did) or clockwise (`direction`). Its target is the screen by default, or the video (`target: "video"`). Its settings form offers these as `ChoiceButtons` (`src/components/settings/ChoiceButtons/`, a row of buttons for a choice, shared with the scene info panel's field options). Invalid config falls back to the defaults.
+- **Its title says what a tap will do**: "Rotate to landscape" on a portrait screen, then "Rotate back to portrait"; "Rotate upside down" for a half turn; for the video "Rotate video clockwise" / "Rotate video back". The orientations are the screen's own, unturned: the window measures the turned page, so turned sideways it's the other one (`rotatedOrientation()`). In the settings it's named for its target ("Rotate screen" / "Rotate video"), as its title there can't know how anything's turned. It's active while its target is turned.
+- **Holding it** opens a panel with a row each for the screen and the video, saying how far each is turned, with a button for turning it each way. The panel stays open while it's used, even as the whole page turns under it, and closes on a press outside it. Its video row is disabled outside a slide.
+
 ## Create-Marker Button
 
 `create-marker` (`buttons/CreateMarkerActionButton.tsx`) has two modes, chosen by its `markerDefaults` config (the settings form's "Create with defaults" switch):
@@ -151,7 +159,7 @@ Some buttons step through the options of a multi-option setting instead of toggl
 
 ## Per-Button Behaviour
 
-What each remaining button does, as the tests check it. Buttons not listed here simply toggle the setting their title names (`loop`, `force-landscape`, `ui-visibility`, `settings`, `fullscreen`, `show-scene-info`). `fullscreen` renders nothing in browsers without the Fullscreen API.
+What each remaining button does, as the tests check it. Buttons not listed here simply toggle the setting their title names (`loop`, `ui-visibility`, `settings`, `fullscreen`, `show-scene-info`). `fullscreen` renders nothing in browsers without the Fullscreen API.
 
 - **`o-counter`**: the first click adds an orgasm mark. Once the scene's o-count is above what it was when the slide was shown, the button is active and a click opens a panel with −/+ instead. − removes the latest mark from `o_history` and is disabled at 0. If the count drops below its starting point, the start point moves down with it, so the next click adds a mark again. The count shows beside the button when it's above 0.
 - **`rate-scene`**: opens Stash's rating control (stars, or a number input for Stash's decimal system, focused on open). Choosing the current star rating again clears it. The rating shows beside the button: stars out of 5 (e.g. `3.5`), decimal out of 10. On marker slides it rates the marker's scene.
@@ -175,7 +183,7 @@ What each remaining button does, as the tests check it. Buttons not listed here 
 
 - Rendered by `MediaSlide` per slide with `mediaItem`, `playerRef`, `sceneInfoOpen`, etc.
 - Unpinned buttons render in a scrollable `.stack` (with overflow indicators); pinned buttons render in the `.pinned` section. Pinning exists so essential buttons stay visible when the window is too short to show the whole stack without scrolling.
-  - The indicators count only content scrolled out of view, not padding. When the stack is too short (e.g. in forced landscape) its buttons shrink to their minimum and can still overflow it by a few pixels of its 10px top padding, which hides nothing but used to show both fades.
+  - The indicators count only content scrolled out of view, not padding. When the stack is too short (e.g. with the screen rotated sideways) its buttons shrink to their minimum and can still overflow it by a few pixels of its 10px top padding, which hides nothing but used to show both fades.
 - **Folders** (`type: "folder"`) group buttons: collapsed, the folder button previews the icons of the first 4 contained buttons that are shown; opened, it shows the contents in a popover. Only one folder can be open per slide (`openFolderId` in `mediaItemState`). The popover's in the slide (react-bootstrap's `Overlay` `container`, the slide's element from `mediaItemState`), with the stack (z-index 4), not the page: the timeline frames, their backdrop and their tab (5, in the slide too) go over it when they're opened with a folder open. In a portal on the page it was over the whole slide, frames and all.
 - The preview renders the folder's real buttons inside `ActionButtonFolderContext` with `iconOnly`, which makes `ActionButtonBase` render only its icon. So the preview follows each button's own logic: a button that hides itself (e.g. subtitles without captions, fullscreen where it's unsupported) is left out, and the icon shows the button's current state and any icon chosen in its settings. Every button is rendered and CSS (`:nth-child`) hides all but the first 4, because only the DOM shows which ones rendered anything. The rest wait, unseen, in the middle of the folder.
 - Opening and closing a folder moves each button's icon between its place in the preview and in the open folder (`animateFolderIcons` in `ActionButtonStack/folderIconAnimation.ts`, using the Web Animations API). Icons beyond the first 4 grow out of and shrink into the middle of the folder. The preview stays mounted, unseen, while the folder is open so there's always something to measure, and the open folder stays until its icons are back in the preview.

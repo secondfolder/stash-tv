@@ -9,10 +9,9 @@ import { useTvConfig } from "../../../src/store/tvConfig"
 import { getVideoZoomOptions, resolveVideoZoomLevel, type VideoZoomLevel } from "../../../src/helpers/video-zoom"
 import type { VideoZoom } from "../../../src/hooks/useVideoZoom"
 import { resetStores } from "../support/stores"
-import { SIDE_PANEL_HOLD_DELAY } from "../../../src/components/action-buttons/ActionButtonBase"
 import { useFeedback } from "../../../src/components/FeedbackOverlay"
 import { isSidePanelOpen } from "../../helpers/actionButtons"
-import { actionButtonRoot, displayedIconState, sidePanel } from "../../helpers/actionButtons"
+import { actionButtonRoot, displayedIconState, holdActionButton, sidePanel } from "../../helpers/actionButtons"
 
 /**
  * The zoom button: tapping changes to the next level the video offers, and holding opens a panel with every level
@@ -34,7 +33,7 @@ function zoomFor4kVideo(saved: VideoZoomLevel): VideoZoom {
     devicePixelRatio: 3,
   })
   const level = resolveVideoZoomLevel(options, saved)
-  return { options, level, scale: options.find((option) => option.level === level)!.scale }
+  return { options, level, scale: options.find((option) => option.level === level)!.scale, frame: { width: 400, height: 800 } }
 }
 
 function renderButton(saved: VideoZoomLevel) {
@@ -47,16 +46,8 @@ function renderButton(saved: VideoZoomLevel) {
   return screen.getByRole("button", { name: "Zoom" })
 }
 
-/** Hold the button down long enough to open its panel, then let go */
-async function hold(button: HTMLElement) {
-  const user = userEvent.setup()
-  await user.pointer({ keys: "[MouseLeft>]", target: button })
-  await new Promise((resolve) => setTimeout(resolve, SIDE_PANEL_HOLD_DELAY + 50))
-  await user.pointer({ keys: "[/MouseLeft]", target: button })
-}
-
 async function openPanel(saved: VideoZoomLevel) {
-  await hold(renderButton(saved))
+  await holdActionButton(renderButton(saved))
   return within(sidePanel())
 }
 

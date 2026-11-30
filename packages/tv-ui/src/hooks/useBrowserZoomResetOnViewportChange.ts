@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-// Unrelated to forceLandscape (useViewportRotate): some mobile browsers (notably iOS Safari)
+// Unrelated to the viewport rotation (useViewportRotate): some mobile browsers (notably iOS Safari)
 // carry over a stale pinch/rotation zoom scale across a physical portrait -> landscape -> portrait
 // rotation, leaving the page rendered at a fraction of the real viewport width. Forcing the
 // viewport meta tag to be reapplied resets the scale back to initial-scale=1.

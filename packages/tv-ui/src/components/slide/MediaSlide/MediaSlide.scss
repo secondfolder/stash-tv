@@ -22,9 +22,10 @@
   }
 
   /*
-  The video (and its poster, and the screenshot shown before the player loads) always fits in the slide, then is scaled
-  by the zoom level's --video-zoom (see docs/video-player.md § "Zoom"). The clip-path keeps a scaled up video inside the
-  slide: it's in the element's own, unscaled, coordinates so it's the middle 1/scale of it.
+  The video (and its poster, and the screenshot shown before the player loads) always fits in the slide, then is turned
+  by --video-rotation (see docs/video-player.md § "Rotation") and scaled by the zoom level's --video-zoom (see
+  docs/video-player.md § "Zoom"). The clip-path keeps a scaled up video inside the slide: it's in the element's own,
+  unscaled, coordinates so it's the middle 1/scale of it.
   */
   video, .vjs-poster img, .loadingDeferredPreview {
     object-fit: contain;
@@ -33,8 +34,18 @@
     background-size: contain;
   }
   video, .vjs-poster, .loadingDeferredPreview {
-    transform: scale(var(--video-zoom, 1));
+    transform: rotate(var(--video-rotation, 0deg)) scale(var(--video-zoom, 1));
     clip-path: inset(max(0%, calc(50% - 50% / var(--video-zoom, 1))));
+  }
+  /* Turned a quarter turn, the video's box is the player's height by its width, in its middle, so turned it fits */
+  &.video-sideways {
+    video, .vjs-poster, .loadingDeferredPreview {
+      position: absolute;
+      width: var(--video-frame-height, 100%);
+      height: var(--video-frame-width, 100%);
+      left: calc(50% - var(--video-frame-height, 100%) / 2);
+      top: calc(50% - var(--video-frame-width, 100%) / 2);
+    }
   }
   /* Only while the user's picked a level (useAnimateVideoZoom()): easing into every new size as the window's resized
   made the video lag behind it */

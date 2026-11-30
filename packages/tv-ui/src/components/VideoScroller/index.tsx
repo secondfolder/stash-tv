@@ -26,7 +26,7 @@ export type ScrollToIndexOptions = { behavior?: ScrollBehavior }
 
 const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   const {
-    forceLandscape: isForceLandscape,
+    viewportRotation,
     onlyShowMatchingOrientation,
     showDebuggingInfo,
     scenePreviewOnly,
@@ -34,6 +34,8 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
     renderedMediaItemsBuffer,
     set: setTvConfig
   } = useTvConfig();
+  // A rotated page scrolls its body rather than the window (see useViewportRotate.css)
+  const isViewportRotated = viewportRotation !== 0;
   const { orientation } = useWindowSize()
   const rootElmRef = useRef<HTMLDivElement | null>(null);
   const logger = getLogger(["stash-tv", "VideoScroller"]);
@@ -121,7 +123,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   }
   const windowRowVirtualizer = useWindowVirtualizer({
     ...sharedOptions,
-    enabled: !isForceLandscape,
+    enabled: !isViewportRotated,
     scrollToFn: (...args) => {
       logger.debug(`Window virtualizer scrolling to height: ${args[0]}`)
       return windowScroll(...args);
@@ -129,7 +131,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   });
   const elementRowVirtualizer = useVirtualizer({
     ...sharedOptions,
-    enabled: isForceLandscape,
+    enabled: isViewportRotated,
     getScrollElement: () => document.querySelector('body'),
     scrollToFn: (...args) => {
       logger.debug(`Element virtualizer scrolling to height: ${args[0]}`)
@@ -137,7 +139,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
     }
   });
 
-  const rowVirtualizer = isForceLandscape ? elementRowVirtualizer : windowRowVirtualizer;
+  const rowVirtualizer = isViewportRotated ? elementRowVirtualizer : windowRowVirtualizer;
 
   // The virtualizer keeps the sizes it measured, so it's told when positions collapse
   const collapsedKey = layoutSlots.map(slot => slot === undefined ? "c" : "").join("");
@@ -383,9 +385,9 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   }, [scrollToIndex, rowVirtualizer]);
 
   useEffect(() => {
-    // Restore scroll position after items have been resized for landscape/portrait mode
+    // Restore scroll position after items have been resized for the page's new rotation
     scrollToIndex(currentIndex => currentIndex, { behavior: "instant" });
-  }, [isForceLandscape]);
+  }, [viewportRotation]);
 
   const observerRef = useRef<IntersectionObserver | null>(null);
   const mutationObserverRef = useRef<MutationObserver | null>(null);
@@ -471,11 +473,11 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   // This is a fairly ugly solution for that but it works.
   const [itemsToRenderFrozen, setItemsToRenderFrozen] = useState(false);
   const itemsToRenderFrozenRef = useRef(false);
-  const previousIsForceLandscapeRef = useRef<boolean | undefined>(undefined);
-  if (previousIsForceLandscapeRef.current !== isForceLandscape) {
-    const previousIsForceLandscape = previousIsForceLandscapeRef.current;
-    previousIsForceLandscapeRef.current = isForceLandscape;
-    if (previousIsForceLandscape !== undefined) {
+  const previousViewportRotationRef = useRef<number | undefined>(undefined);
+  if (previousViewportRotationRef.current !== viewportRotation) {
+    const previousViewportRotation = previousViewportRotationRef.current;
+    previousViewportRotationRef.current = viewportRotation;
+    if (previousViewportRotation !== undefined) {
       setItemsToRenderFrozen(true);
       itemsToRenderFrozenRef.current = true;
       setTimeout(() => {

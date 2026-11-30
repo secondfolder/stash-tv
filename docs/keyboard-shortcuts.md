@@ -59,7 +59,7 @@ A combo is a normalised string of modifiers (`Ctrl`, `Alt`, `Meta`, `Shift`, in 
 
 **The sequence tracker** (module state) works out what each key press is for:
 - The first `matchShortcut` call for an event resolves it, and the result is cached for that event. Every listener asking about the same press gets the same answer, whatever order they run in.
-- It reads the bindings, forced landscape and the rating system from the stores when called, so listeners never need re-adding when the user changes a binding.
+- It reads the bindings, the viewport rotation and the rating system from the stores when called, so listeners never need re-adding when the user changes a binding.
 - The press's combo is added to the combos typed so far, then:
   1. **They complete sequences:** the press is for those actions (all of them; each listener picks the ones it handles), and the sequence is reset.
   2. **They start a sequence:** nothing matches yet.
@@ -70,7 +70,7 @@ A combo is a normalised string of modifiers (`Ctrl`, `Alt`, `Meta`, `Shift`, in 
 - A **key repeat** of the key that completed the last match gives the same match, so a held shortcut (a seek key) keeps matching. Its repeats never reach Video.js.
 
 Rules:
-- **Forced landscape:** arrow keys are matched as they would be in portrait (`rotateForLandscape()`: → is ↓, ← is ↑, ↑ is →, ↓ is ←), at every step of a sequence, since the screen is turned 90° counter-clockwise. Bindings are always stored in portrait terms; the settings record a key pressed in landscape the same way.
+- **Viewport rotation:** with the page turned, arrow keys are matched as the arrow they point along on the turned page (`rotateArrowKey()`), at every step of a sequence: turned 90° anticlockwise, → is ↓, ← is ↑, ↑ is →, ↓ is ←, and the other way turned clockwise; upside down each is its opposite. Bindings are always stored for the unturned page; the settings record a key pressed on a turned one the same way (see [state & config](state-and-config.md) § "Viewport rotation").
 - **Clashes:** `findClashingBindings()` (`definitions.ts`) compares what's typed step by step, with the rating's digits as slots (see [Rating shortcuts](#rating-shortcuts)) and `heldWith` bindings in each of their chords. Two bindings clash if they're **the same**, or one **starts** the other.
 - **Not while recording:** nothing matches while a key is being recorded in the settings (`globalState.recordingShortcut`).
 - **Not while typing:** nothing matches for events from text inputs, textareas, selects, contenteditable elements, sliders, or anywhere in a command palette (`isTypingTarget()`), so typing in a form never triggers a shortcut or carries on a sequence. A palette counts as a whole, as Tab moves between its field and its buttons: with the search's Clear button focused, `d` must not delete the scene behind it.
@@ -87,7 +87,7 @@ Listeners don't listen for keys themselves. `onShortcut(phase, handler, { captur
 So every shortcut works from a gamepad with no code of its own. The listeners:
 
 - **Next/previous and the CRT toggle**: `VideoScroller`.
-- **Per-slide shortcuts** (delete, tag edit, info, mute, looping, subtitles, fullscreen, picture-in-picture, landscape): `MediaSlide`, registered only while `isCurrentVideo` is true. An action → handler map.
+- **Per-slide shortcuts** (delete, tag edit, info, mute, looping, subtitles, fullscreen, picture-in-picture, viewport rotation): `MediaSlide`, registered only while `isCurrentVideo` is true. An action → handler map.
 - **Seeking and play/pause** (seek backwards/forwards, speed up/slow down while seeking, play/pause): `useShortcutSeeking()` (`src/hooks/`), called by `MediaSlide`, likewise only while `isCurrentVideo`.
   - Its listeners use the capture phase, so Video.js never sees the arrow keys.
   - Holding is about the last key of the sequence.

@@ -27,7 +27,7 @@
   }
 }
 
-html:not(.force-landscape) {
+html:not(.viewport-rotated) {
   &:has(body.modal-open) {
     overflow: hidden;
   }

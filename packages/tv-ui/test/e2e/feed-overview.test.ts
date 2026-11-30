@@ -152,17 +152,17 @@ test.describe('Feed overview', () => {
     expect(await takes(safeEdge - 52)).toBe(false);
   });
 
-  test('with forced landscape on an iPhone (the page wider than the screen by its status bar), the handle beside the action buttons still takes presses', async ({ page, request }) => {
+  test('with the screen rotated sideways on an iPhone (the page wider than the screen by its status bar), the handle beside the action buttons still takes presses', async ({ page, request }) => {
     await page.addInitScript(() => {
-      localStorage.setItem('app-state-local', JSON.stringify({ state: { forceLandscape: true }, version: 4 }));
+      localStorage.setItem('app-state-local', JSON.stringify({ state: { viewportRotation: 270 }, version: 6 }));
     });
     // The page is as wide as the screen plus the status bar's inset (`env(safe-area-inset-top)`, 0 in Chromium), and
     // moved down half that: as `useViewportRotate.css` places it on an iPhone
     await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
       const style = document.createElement('style');
       style.textContent = `
-        html.force-landscape, html.force-landscape body { width: calc(100svh + 50px) !important; }
-        html.force-landscape { top: calc(50% + 25px) !important; }
+        html.viewport-sideways, html.viewport-sideways body { width: calc(100svh + 50px) !important; }
+        html.viewport-sideways { top: calc(50% + 25px) !important; }
       `;
       document.head.append(style);
     }));

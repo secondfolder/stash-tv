@@ -7,6 +7,7 @@
  * - v2 → v3: currentFilterId + isRandomised → a single channel
  * - v3 → v4: the letterboxing toggle → a zoom level, and its button → the zoom button
  * - v4 → v5: the feed overview's thumbnail size, a fraction of the screen → a width in px
+ * - v5 → v6: forced landscape → the viewport rotation, its button → the rotate button, its shortcut action renamed
  *
  * These are real user-upgrade paths — when a user upgrades the plugin, their
  * persisted config should be automatically migrated to the current version.
@@ -17,6 +18,7 @@
  * @see docs/channels.md § "Migration"
  * @see docs/video-player.md § "Zoom"
  * @see docs/thumbnail-panels.md § "Columns and grid"
+ * @see docs/state-and-config.md § "Viewport rotation"
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
@@ -258,10 +260,61 @@ describe("tvConfig migration", () => {
     });
   });
 
-  describe("current version (v5) remains unchanged", () => {
-    it("loads v5 state without migrating it", async () => {
-      const channels = [{ id: "c1", sources: [{ type: "all", entityType: "marker", randomise: false }] }];
+  describe("v5 → v6 migration", () => {
+    it("turns forced landscape on into the page turned 90° anticlockwise", async () => {
+      seedPersistedState(5, { forceLandscape: true });
+
+      const config = await reimportStore();
+
+      expect(config.viewportRotation).toBe(270);
+      expect("forceLandscape" in config).toBe(false);
+    });
+
+    it("turns forced landscape off into no rotation", async () => {
+      seedPersistedState(5, { forceLandscape: false });
+
+      const config = await reimportStore();
+
+      expect(config.viewportRotation).toBe(0);
+    });
+
+    it("turns the force landscape button into the rotate button, in folders too", async () => {
       seedPersistedState(5, {
+        actionButtonStackConfig: [
+          { id: "1", type: "button", buttonType: "force-landscape", pinned: false },
+          { id: "2", type: "folder", pinned: false, contents: [
+            { id: "2.1", type: "button", buttonType: "force-landscape", pinned: false },
+          ] },
+        ],
+      });
+
+      const config = await reimportStore();
+
+      expect(config.actionButtonStackConfig).toEqual([
+        { id: "1", type: "button", buttonType: "rotate", pinned: false },
+        { id: "2", type: "folder", pinned: false, contents: [
+          { id: "2.1", type: "button", buttonType: "rotate", pinned: false },
+        ] },
+      ]);
+    });
+
+    it("keeps the keys and gamepad controls the user gave the landscape shortcut", async () => {
+      seedPersistedState(5, {
+        keyboardShortcuts: { "toggle-landscape": ["l"], "toggle-mute": ["n"] },
+        gamepadMapping: { preset: "custom", custom: { buttons: { a: ["toggle-landscape"], b: ["toggle-mute"] }, analog: {} } },
+      });
+
+      const config = await reimportStore();
+
+      expect(config.keyboardShortcuts).toEqual({ "toggle-viewport-rotation": ["l"], "toggle-mute": ["n"] });
+      expect(config.gamepadMapping.custom?.buttons).toEqual({ a: ["toggle-viewport-rotation"], b: ["toggle-mute"] });
+    });
+  });
+
+  describe("current version (v6) remains unchanged", () => {
+    it("loads v6 state without migrating it", async () => {
+      const channels = [{ id: "c1", sources: [{ type: "all", entityType: "marker", randomise: false }] }];
+      seedPersistedState(6, {
         volume: 0.5,
         autoPlay: false,
         channels,

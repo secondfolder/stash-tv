@@ -124,7 +124,7 @@ provide more options for tweaking it's behaviour. That is intended to be a bit m
 used in other Stash related plugins where as `packages/tv-ui/src/components/slide/MediaSlide` uses ScenePlayer but adds explicitly Stash
 TV related additions.
 
-The `forceLandscape` setting (toggled by the "view rotation" button) is a bit complex since a bunch of things break when
+The `viewportRotation` setting (changed by the "rotate" button) is a bit complex since a bunch of things break when
 you rotate the entire page. We need to do a bunch of tricks to make that work like catching and remapping various
 mouse/touch events. Currently the code for this feature is a little bit scatted all over the place such as in
 `packages/tv-ui/src/app/App.tsx` and `packages/tv-ui/src/styles/globals.scss` but at some point I hope to refactor this

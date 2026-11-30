@@ -14,6 +14,7 @@ import type { ShortcutBindingOverrides } from '../helpers/keyboard-shortcuts/def
 import type { GamepadMapping } from '../helpers/gamepad/bindings';
 import type { ControllerLayout } from '../helpers/gamepad/controls';
 import { DEFAULT_VIDEO_ZOOM_LEVEL, type VideoZoomLevel } from '../helpers/video-zoom';
+import type { Rotation } from '../helpers/viewport-rotation';
 export type DebuggingInfo = "render-debugging" | "onscreen-info" | "virtualizer-debugging";
 
 type TvConfig = {
@@ -75,7 +76,8 @@ type TvConfig = {
    */
   gamepadUsed: boolean;
   // Device specific state
-  forceLandscape: boolean;
+  /** How far the whole page is turned, in degrees clockwise (see docs/state-and-config.md § "Viewport rotation") */
+  viewportRotation: Rotation;
   /** A pretend gamepad connected for trying gamepad support without one (see `useFakeGamepad`), or null for none */
   fakeGamepad: ControllerLayout | null;
   // Developer options
@@ -100,7 +102,7 @@ const defaults = {
   volume: 0,
   showSubtitles: false,
   videoZoomLevel: DEFAULT_VIDEO_ZOOM_LEVEL,
-  forceLandscape: false,
+  viewportRotation: 0,
   fakeGamepad: null,
   looping: false,
   uiVisible: true,
@@ -138,7 +140,7 @@ const defaults = {
       {id: "12.4", type: "button", buttonType: "edit-tags", pinned: false, pinnedTagIds: []},
       {id: "12.5", type: "button", buttonType: "delete-media-item", pinned: false},
     ]},
-    {id: "6", type: "button", buttonType: "force-landscape", pinned: false},
+    {id: "6", type: "button", buttonType: "rotate", pinned: false},
     {id: "8", type: "button", buttonType: "volume", pinned: false},
     {id: "9", type: "button", buttonType: "zoom", pinned: false},
     {id: "14", type: "button", buttonType: "change-channel", pinned: false},
@@ -168,7 +170,7 @@ const defaults = {
 
 // Keys that should be stored in localStorage (device-specific)
 const localStorageKeys: (keyof TvConfig)[] = [
-  'forceLandscape',
+  'viewportRotation',
   'fakeGamepad',
   // The thumbnail panels' sliders: what suits a phone doesn't suit a desktop
   'feedOverviewThumbnailWidth',
@@ -298,7 +300,7 @@ export const useTvConfig = create<TvConfig & AppAction>()(
       onRehydrateStorage: (state) => {
         return () => useGlobalState.setState({tvConfigLoaded: true})
       },
-      version: 5,
+      version: 6,
       migrate: (persistedState, version) => {
         if (version === 0 && persistedState && typeof persistedState === "object") {
           if ('audioMuted' in persistedState) {
@@ -365,6 +367,36 @@ export const useTvConfig = create<TvConfig & AppAction>()(
             state.feedOverviewThumbnailWidth = Math.round(state.feedOverviewThumbnailSize * Math.min(window.innerWidth, window.innerHeight))
           }
           delete state.feedOverviewThumbnailSize
+        }
+        if (version < 6 && persistedState && typeof persistedState === "object") {
+          // Forced landscape became the viewport rotation, which can turn the page either way: forced landscape was a
+          // turn of 90° anticlockwise. Its button became the rotate button, and its shortcut action was renamed.
+          const state = persistedState as Record<string, unknown>
+          if ('forceLandscape' in state) {
+            state.viewportRotation = state.forceLandscape ? 270 : 0
+            delete state.forceLandscape
+          }
+          const renameButtons = (items: unknown) => {
+            if (!Array.isArray(items)) return
+            for (const item of items) {
+              if (item?.buttonType === "force-landscape") item.buttonType = "rotate"
+              renameButtons(item?.contents)
+            }
+          }
+          renameButtons(state.actionButtonStackConfig)
+          const shortcuts = state.keyboardShortcuts as Record<string, unknown> | undefined
+          if (shortcuts && typeof shortcuts === "object" && "toggle-landscape" in shortcuts) {
+            shortcuts["toggle-viewport-rotation"] = shortcuts["toggle-landscape"]
+            delete shortcuts["toggle-landscape"]
+          }
+          const gamepadButtons = (state.gamepadMapping as { custom?: { buttons?: Record<string, unknown> } } | undefined)?.custom?.buttons
+          if (gamepadButtons && typeof gamepadButtons === "object") {
+            for (const [control, actions] of Object.entries(gamepadButtons)) {
+              if (Array.isArray(actions)) {
+                gamepadButtons[control] = actions.map(action => action === "toggle-landscape" ? "toggle-viewport-rotation" : action)
+              }
+            }
+          }
         }
         return persistedState
       }

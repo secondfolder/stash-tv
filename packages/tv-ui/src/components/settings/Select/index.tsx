@@ -24,7 +24,7 @@ function Select<Option = unknown, IsMulti extends boolean = false, Group extends
 ): React.ReactElement {
   const {className, expandWidthToFit, styles, ...otherProps} = props
   const hasTouchScreen = useMedia("(pointer: coarse)");
-  // Disabling isSearchable on mobile resolves the issue of keyboard popping up on mobile devices and messing up the layout, particularly for forceLandscape mode
+  // Disabling isSearchable on mobile resolves the issue of keyboard popping up on mobile devices and messing up the layout, particularly when the viewport's rotated
   const isSearchable = props.isSearchable !== undefined ? props.isSearchable : !hasTouchScreen;
 
   const { leftHandedUi } = useTvConfig();

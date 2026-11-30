@@ -10,7 +10,6 @@ import { buttonDefinition as createMarkerButtonDefinition } from "./CreateMarker
 import { buttonDefinition as deleteMediaItemButtonDefinition } from "./DeleteMediaItemActionButton";
 import { buttonDefinition as editTagsButtonDefinition } from "./EditTagsActionButton";
 import { buttonDefinition as endPositionButtonDefinition } from "./EndPositionActionButton";
-import { buttonDefinition as forceLandscapeButtonDefinition } from "./ForceLandscapeActionButton";
 import { buttonDefinition as fullscreenButtonDefinition } from "./FullscreenActionButton";
 import { buttonDefinition as loopButtonDefinition } from "./LoopActionButton";
 import { buttonDefinition as oCounterButtonDefinition } from "./OCounterActionButton";
@@ -19,6 +18,7 @@ import { buttonDefinition as playbackRateButtonDefinition } from "./PlaybackRate
 import { buttonDefinition as quickTagButtonDefinition } from "./QuickTagActionButton";
 import { buttonDefinition as rateSceneButtonDefinition } from "./RateSceneActionButton";
 import { buttonDefinition as resolutionButtonDefinition } from "./ResolutionActionButton";
+import { buttonDefinition as rotateButtonDefinition } from "./RotateActionButton";
 import { buttonDefinition as searchButtonDefinition } from "./SearchActionButton";
 import { buttonDefinition as setOrganizedButtonDefinition } from "./SetOrganizedActionButton";
 import { buttonDefinition as settingsButtonDefinition } from "./SettingsActionButton";
@@ -63,7 +63,7 @@ export const allButtonDefinition = [
   createMarkerButtonDefinition,
   deleteMediaItemButtonDefinition,
   editTagsButtonDefinition,
-  forceLandscapeButtonDefinition,
+  rotateButtonDefinition,
   fullscreenButtonDefinition,
   zoomButtonDefinition,
   loopButtonDefinition,

@@ -85,13 +85,10 @@ export function useGestureControls(options: {
       // menu takes the release, leaving it held
       if (event.button !== 0) return;
       endPress();
-      // The elements pressed on are the player's size, but the video is scaled by its zoom (see docs/video-player.md §
-      // "Zoom") about its middle, so a point on it is mapped back to where it is across the player
-      const width = event.target.clientWidth;
-      const zoom = event.target instanceof HTMLVideoElement
-        ? parseFloat(getComputedStyle(event.target).getPropertyValue("--video-zoom")) || 1
-        : 1;
-      const x = width / 2 + (event.offsetX - width / 2) * zoom;
+      // The elements pressed on are the player's size, but the video is turned (see docs/video-player.md § "Rotation")
+      // and scaled by its zoom (§ "Zoom") about its middle, so a point on it is mapped back to where it is across the
+      // player. A press's offset is in the element's own, unturned and unscaled, coordinates.
+      const { x, width } = pressAcrossPlayer(event.target, event.offsetX, event.offsetY);
       const press: Press = {
         area: gestureArea(x, width),
         pointerType: event.pointerType,
@@ -192,4 +189,25 @@ export function useGestureControls(options: {
       ? <div ref={iosTargetRef} className="text-selection-on-gesture-workaround" />
       : <div ref={backdropRef} className="gesture-backdrop" />,
   };
+}
+
+/**
+ * Where a press at `offsetX`, `offsetY` on `target` (in its own coordinates) is across the player, and the player's
+ * width. The video element is turned by `--video-rotation` and scaled by `--video-zoom` about its middle.
+ */
+function pressAcrossPlayer(target: HTMLElement, offsetX: number, offsetY: number): { x: number, width: number } {
+  const width = target.clientWidth;
+  const height = target.clientHeight;
+  if (!(target instanceof HTMLVideoElement)) return { x: offsetX, width };
+  const style = getComputedStyle(target);
+  const zoom = parseFloat(style.getPropertyValue("--video-zoom")) || 1;
+  const rotation = parseFloat(style.getPropertyValue("--video-rotation")) || 0;
+  const angle = rotation * Math.PI / 180;
+  // (A test's synthetic press may have no offsetY)
+  const fromMiddle = { x: (offsetX - width / 2) * zoom, y: ((offsetY || 0) - height / 2) * zoom };
+  // Turned clockwise on the screen (whose y points down)
+  const turnedX = fromMiddle.x * Math.cos(angle) - fromMiddle.y * Math.sin(angle);
+  // Turned sideways, the video's box is the player's height by its width
+  const playerWidth = Math.round(Math.abs(Math.sin(angle))) ? height : width;
+  return { x: playerWidth / 2 + turnedX, width: playerWidth };
 }

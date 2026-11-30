@@ -93,15 +93,15 @@ describe("tvConfig store", () => {
   });
 
   describe("hybrid storage routing", () => {
-    it("stores forceLandscape in localStorage", () => {
+    it("stores viewportRotation in localStorage", () => {
       const { set } = useTvConfig.getState();
 
       act(() => {
-        set("forceLandscape", true);
+        set("viewportRotation", 90);
       });
 
       const parsed = JSON.parse(localStorage.getItem("app-state-local") ?? "null");
-      expect(parsed?.state.forceLandscape).toBe(true);
+      expect(parsed?.state.viewportRotation).toBe(90);
     });
 
     /** @see docs/thumbnail-panels.md § "Columns and grid" */

@@ -74,7 +74,7 @@ What changed since the last frame is worked out by `readGamepad()` (`src/helpers
 
 The actions are sent as a `window` event (`GAMEPAD_ACTION_EVENT`, `src/helpers/shortcut-actions/input.ts`), which `onShortcut()` hands to its listeners as it does key presses (see [keyboard shortcuts](keyboard-shortcuts.md) § "Where shortcuts live"). Nothing is pressed while a shortcut's keys are being typed into the settings, as for the keyboard.
 
-There's no turning for forced landscape: a gamepad doesn't turn with the screen, so d-pad ↑ is always the previous media. (When the d-pad sent arrow keys, it was turned so that the keyboard's own turning cancelled it out.)
+There's no turning for the viewport rotation: a gamepad doesn't turn with the screen, so d-pad ↑ is always the previous media. (When the d-pad sent arrow keys, it was turned so that the keyboard's own turning cancelled it out.)
 
 ## Analog seeking
 

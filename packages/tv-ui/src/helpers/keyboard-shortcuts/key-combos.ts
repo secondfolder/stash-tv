@@ -1,3 +1,4 @@
+import { rotateArrowKey, type Rotation } from "../viewport-rotation";
 /**
  * Key combos: how a key press is written down for a shortcut binding, and how a key event is matched against one.
  *
@@ -31,28 +32,18 @@ export function normaliseKey(key: string): string {
   return key;
 }
 
-/**
- * Arrow keys pressed in forced landscape, turned back into what they'd be in portrait. The screen is turned 90°
- * counter-clockwise, so → points down the feed and ← up it. Bindings are always in portrait terms.
- */
-const LANDSCAPE_ARROWS: Record<string, string> = {
-  ArrowRight: "ArrowDown",
-  ArrowLeft: "ArrowUp",
-  ArrowUp: "ArrowRight",
-  ArrowDown: "ArrowLeft",
-};
-
-export function rotateForLandscape(key: string): string {
-  return LANDSCAPE_ARROWS[key] ?? key;
-}
 
 type KeyEventLike = Pick<KeyboardEvent, "key" | "ctrlKey" | "altKey" | "metaKey" | "shiftKey">;
 
-/** The key an event is for, normalised, and turned for forced landscape. Null for a modifier pressed on its own. */
-export function keyFromEvent(event: Pick<KeyboardEvent, "key">, { forceLandscape = false } = {}): string | null {
+/**
+ * The key an event is for, normalised, and with arrow keys turned with the page when it's rotated (`viewportRotation`),
+ * so → points down the feed when it's turned 90° anticlockwise: bindings are always for the unturned page. Null for a
+ * modifier pressed on its own.
+ */
+export function keyFromEvent(event: Pick<KeyboardEvent, "key">, { viewportRotation = 0 }: { viewportRotation?: Rotation } = {}): string | null {
   if (!event.key || MODIFIER_KEYS.has(event.key) || event.key === "Unidentified" || event.key === "Dead") return null;
   const key = normaliseKey(event.key);
-  return forceLandscape ? rotateForLandscape(key) : key;
+  return rotateArrowKey(viewportRotation, key);
 }
 
 /**
@@ -61,9 +52,9 @@ export function keyFromEvent(event: Pick<KeyboardEvent, "key">, { forceLandscape
  */
 export function comboFromEvent(
   event: KeyEventLike,
-  { forceLandscape = false, heldKeys = [] }: { forceLandscape?: boolean, heldKeys?: Iterable<string> } = {},
+  { viewportRotation = 0, heldKeys = [] }: { viewportRotation?: Rotation, heldKeys?: Iterable<string> } = {},
 ): KeyCombo | null {
-  const key = keyFromEvent(event, { forceLandscape });
+  const key = keyFromEvent(event, { viewportRotation });
   if (!key) return null;
   const modifiersHeld: Record<Modifier, boolean> = {
     Ctrl: event.ctrlKey,
@@ -73,7 +64,7 @@ export function comboFromEvent(
     Shift: event.shiftKey && (key.length > 1 || isLetter(key)),
   };
   const otherKeysHeld = [...new Set([...heldKeys]
-    .map((heldKey) => keyFromEvent({ key: heldKey }, { forceLandscape }))
+    .map((heldKey) => keyFromEvent({ key: heldKey }, { viewportRotation }))
     .filter((heldKey): heldKey is string => heldKey !== null && heldKey !== key))]
     .sort();
   return [...MODIFIERS.filter((modifier) => modifiersHeld[modifier]), ...otherKeysHeld, key].join("+");

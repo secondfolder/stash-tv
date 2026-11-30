@@ -82,7 +82,7 @@ export function ShortcutRecorder({
   onSave: (sequence: KeySequence) => void;
   onClose: () => void;
 }) {
-  const forceLandscape = useTvConfig((state) => state.forceLandscape);
+  const viewportRotation = useTvConfig((state) => state.viewportRotation);
   const [combos, setCombos] = useState<KeyCombo[]>(() => initial ? parseKeySequence(initial) : []);
   const { title } = getShortcutAction(actionId);
 
@@ -105,15 +105,15 @@ export function ShortcutRecorder({
     // Arrow keys are recorded as they are in portrait, so they do what they were pressed for in either orientation. Keys
     // held that are the fixed part held with these keys (a seek key, for the seek speed) aren't part of them
     const fixedHeld = heldWithKeys(actionId, bindings) ?? [];
-    const held = [...heldKeys.current].filter((key) => !fixedHeld.includes(keyFromEvent({ key }, { forceLandscape }) ?? ""));
-    const combo = comboFromEvent(event.nativeEvent, { forceLandscape, heldKeys: held });
+    const held = [...heldKeys.current].filter((key) => !fixedHeld.includes(keyFromEvent({ key }, { viewportRotation }) ?? ""));
+    const combo = comboFromEvent(event.nativeEvent, { viewportRotation, heldKeys: held });
     heldKeys.current.add(event.key);
     // A modifier pressed on its own is the start of a combo, and a fixed held key is only being held
     if (!combo || fixedHeld.includes(combo)) return;
     setCombos((previous) => {
       // Pressed while holding the key just typed: it becomes a chord with it, in its place
       const last = previous[previous.length - 1];
-      const held = [...heldKeys.current].map((key) => keyFromEvent({ key }, { forceLandscape }));
+      const held = [...heldKeys.current].map((key) => keyFromEvent({ key }, { viewportRotation }));
       return last !== undefined && combo !== withoutHeldKeys(combo) && held.includes(keyOfCombo(last))
         ? [...previous.slice(0, -1), combo]
         : [...previous, combo];

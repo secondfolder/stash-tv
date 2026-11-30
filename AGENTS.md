@@ -264,7 +264,7 @@ Settings & UI Overlays:
 - **Keyboard shortcuts** — user-configurable (Settings → Keyboard Shortcuts), each a single key or a sequence of keys (`g i`). Every shortcut is an action in `SHORTCUT_ACTIONS` (`src/helpers/shortcut-actions/`), shared with gamepads. Listeners use `onShortcut()` and `trigger.match()`, never their own keydown listeners or `event.key`, so every shortcut works from a gamepad too. ⚠️ Adding a shortcut, or changing what one does, must also update the help rows in `KeyboardShortcutsInfo/help-text.ts` (see [keyboard shortcuts](docs/keyboard-shortcuts.md))
 - **New version notice** — when the app is brought back to the foreground it checks the version installed in Stash and offers to reload into it, since iOS home-screen apps otherwise keep running a cached build ([app updates](docs/app-updates.md))
 - **UI auto-hide** — with a mouse, the current slide's UI and the cursor fade out after a few seconds idle and come back on any interaction, as well as hiding on the `ui-visibility` button ([state & config](docs/state-and-config.md) § "UI visibility & auto-hide")
-- **Gamepad/controller support** — presets or a custom mapping of any shortcut action to each control, seeking with the sticks and triggers at a speed set by how far they're pushed, and a settings section shown while one's connected ([gamepad](docs/gamepad.md)). **CRT TV effect** (CSS/shader-based, configurable strength), **forced landscape rotation** (`useViewportRotate()`)
+- **Gamepad/controller support** — presets or a custom mapping of any shortcut action to each control, seeking with the sticks and triggers at a speed set by how far they're pushed, and a settings section shown while one's connected ([gamepad](docs/gamepad.md)). **CRT TV effect** (CSS/shader-based, configurable strength), **viewport rotation** (`useViewportRotate()`, turning the whole page either way, see [state & config](docs/state-and-config.md) § "Viewport rotation")
 
 ---
 
@@ -347,7 +347,7 @@ Conventional Commits (Commitlint-enforced); Semantic Release automates versionin
 
 ### 4. Older iOS
 
-⚠️ **Never give `<html>` size containment** (`container: … / size` or `container-type: size`). On iOS 17 and earlier it stops the page growing past the viewport, so the feed can't be scrolled and only the first video ever plays. It was there for one `@container viewport` query. Use a media query, or `html.force-landscape` for forced landscape's rotated viewport, instead.
+⚠️ **Never give `<html>` size containment** (`container: … / size` or `container-type: size`). On iOS 17 and earlier it stops the page growing past the viewport, so the feed can't be scrolled and only the first video ever plays. It was there for one `@container viewport` query. Use a media query, or `html.viewport-sideways` for a viewport rotated a quarter turn (see [state & config](docs/state-and-config.md) § "Viewport rotation"), instead.
 
 ### 5. Type Imports
 

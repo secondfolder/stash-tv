@@ -4,6 +4,7 @@ import { useFirstMountState } from "react-use";
 import cx from "classnames";
 import "./useViewportRotate.css";
 import { propertyRemap } from "../helpers/propertyRemap";
+import { isSideways, rotateMovement, rotatePoint, rotateRect, type Rotation } from "../helpers/viewport-rotation";
 
 // Exactly like useEffect but the first run happens synchronously on first render
 function useEffectKeen(effect: () => void | (() => void), deps: React.DependencyList) {
@@ -18,11 +19,25 @@ function useEffectKeen(effect: () => void | (() => void), deps: React.Dependency
   }, deps);
 }
 
-export function useViewportRotate(rotationEnabled: boolean) {
+/**
+ * Turns the whole page by `rotation` (degrees clockwise), making everything that measures the page or where a pointer
+ * is see it as if the screen itself were turned: the window's and root element's sizes (swapped for a quarter turn),
+ * pointer and touch positions, and `getBoundingClientRect()`.
+ *
+ * @see docs/state-and-config.md § "Viewport rotation"
+ */
+export function useViewportRotate(rotation: Rotation) {
   const isFirstMount = useFirstMountState();
+  const rotationEnabled = rotation !== 0;
+  // Only a quarter turn swaps the page's width and height
+  const sideways = isSideways(rotation);
 
   // <html /> is outside of React's control so we have to set the class manually
-  document.documentElement.className = cx({ "force-landscape": rotationEnabled });
+  document.documentElement.className = cx({
+    "viewport-rotated": rotationEnabled,
+    "viewport-sideways": sideways,
+    [`viewport-rotated-${rotation}`]: rotationEnabled,
+  });
 
   useEffect(() => {
     /*
@@ -31,7 +46,7 @@ export function useViewportRotate(rotationEnabled: boolean) {
     * so we manually scroll back to the top when enabling rotation.
     */
     if (rotationEnabled) window.scrollTo(0,0);
-  }, [rotationEnabled]);
+  }, [rotation]);
 
   usePropertyRemap(
     window,
@@ -70,15 +85,16 @@ export function useViewportRotate(rotationEnabled: boolean) {
     VisualViewport.prototype
   );
 
+  // The page's size as it's laid out (before it's turned). The window's are remapped to it while it's sideways.
+  const pageSize = () => ({ width: window.innerWidth, height: window.innerHeight })
+
   // Remap mouse events
   useEffectKeen(() => {
     if (!rotationEnabled) return;
 
-    function remapMouseEventForLandscapeMode(event: MouseEvent) {
-      const effectiveClientX = window.innerWidth - event.clientY
-      const effectiveClientY = event.clientX
-      const effectiveMovementX = -event.movementY
-      const effectiveMovementY = event.movementX
+    function remapMouseEventForRotation(event: MouseEvent) {
+      const { x: effectiveClientX, y: effectiveClientY } = rotatePoint(rotation, { x: event.clientX, y: event.clientY }, pageSize())
+      const { x: effectiveMovementX, y: effectiveMovementY } = rotateMovement(rotation, { x: event.movementX, y: event.movementY })
 
       updateReadOnlyProps(event, {
         clientX: effectiveClientX,
@@ -92,32 +108,31 @@ export function useViewportRotate(rotationEnabled: boolean) {
       });
     }
 
-    window.addEventListener("pointerdown", remapMouseEventForLandscapeMode, { capture: true });
-    window.addEventListener("pointermove", remapMouseEventForLandscapeMode, { capture: true });
-    window.addEventListener("pointerup", remapMouseEventForLandscapeMode, { capture: true });
-    window.addEventListener("mousedown", remapMouseEventForLandscapeMode, { capture: true });
-    window.addEventListener("mousemove", remapMouseEventForLandscapeMode, { capture: true });
-    window.addEventListener("mouseup", remapMouseEventForLandscapeMode, { capture: true });
-    window.addEventListener("click", remapMouseEventForLandscapeMode, { capture: true });
+    window.addEventListener("pointerdown", remapMouseEventForRotation, { capture: true });
+    window.addEventListener("pointermove", remapMouseEventForRotation, { capture: true });
+    window.addEventListener("pointerup", remapMouseEventForRotation, { capture: true });
+    window.addEventListener("mousedown", remapMouseEventForRotation, { capture: true });
+    window.addEventListener("mousemove", remapMouseEventForRotation, { capture: true });
+    window.addEventListener("mouseup", remapMouseEventForRotation, { capture: true });
+    window.addEventListener("click", remapMouseEventForRotation, { capture: true });
     return () => {
-      window.removeEventListener("pointerdown", remapMouseEventForLandscapeMode, { capture: true });
-      window.removeEventListener("pointermove", remapMouseEventForLandscapeMode, { capture: true });
-      window.removeEventListener("pointerup", remapMouseEventForLandscapeMode, { capture: true });
-      window.removeEventListener("mousedown", remapMouseEventForLandscapeMode, { capture: true });
-      window.removeEventListener("mousemove", remapMouseEventForLandscapeMode, { capture: true });
-      window.removeEventListener("mouseup", remapMouseEventForLandscapeMode, { capture: true });
-      window.removeEventListener("click", remapMouseEventForLandscapeMode, { capture: true });
+      window.removeEventListener("pointerdown", remapMouseEventForRotation, { capture: true });
+      window.removeEventListener("pointermove", remapMouseEventForRotation, { capture: true });
+      window.removeEventListener("pointerup", remapMouseEventForRotation, { capture: true });
+      window.removeEventListener("mousedown", remapMouseEventForRotation, { capture: true });
+      window.removeEventListener("mousemove", remapMouseEventForRotation, { capture: true });
+      window.removeEventListener("mouseup", remapMouseEventForRotation, { capture: true });
+      window.removeEventListener("click", remapMouseEventForRotation, { capture: true });
     }
-  }, [rotationEnabled])
+  }, [rotation])
 
   // Remap touch events
   useEffectKeen(() => {
     if (!rotationEnabled) return;
 
-    function remapTouchEventForLandscapeMode(event: TouchEvent) {
+    function remapTouchEventForRotation(event: TouchEvent) {
       function remapTouch(touch: Touch) {
-        const effectiveClientX = window.innerWidth - touch.clientY
-        const effectiveClientY = touch.clientX
+        const { x: effectiveClientX, y: effectiveClientY } = rotatePoint(rotation, { x: touch.clientX, y: touch.clientY }, pageSize())
         return new Touch({
           ...('altitudeAngle' in touch && typeof touch.altitudeAngle === 'number' ? { altitudeAngle: touch.altitudeAngle } : {}),
           ...('azimuthAngle' in touch && typeof touch.azimuthAngle === 'number' ? { azimuthAngle: touch.azimuthAngle } : {}),
@@ -138,8 +153,7 @@ export function useViewportRotate(rotationEnabled: boolean) {
       }
 
       if ('pageX' in event && typeof event.pageX === 'number' && 'pageY' in event && typeof event.pageY === 'number') {
-        const effectivePageX = window.innerWidth - event.pageY
-        const effectivePageY = event.pageX
+        const { x: effectivePageX, y: effectivePageY } = rotatePoint(rotation, { x: event.pageX, y: event.pageY }, pageSize())
 
         updateReadOnlyProps(event, {
           pageX: effectivePageX,
@@ -164,15 +178,15 @@ export function useViewportRotate(rotationEnabled: boolean) {
       })
     }
 
-    window.addEventListener("touchstart", remapTouchEventForLandscapeMode, { capture: true });
-    window.addEventListener("touchmove", remapTouchEventForLandscapeMode, { capture: true });
-    window.addEventListener("touchend", remapTouchEventForLandscapeMode, { capture: true });
+    window.addEventListener("touchstart", remapTouchEventForRotation, { capture: true });
+    window.addEventListener("touchmove", remapTouchEventForRotation, { capture: true });
+    window.addEventListener("touchend", remapTouchEventForRotation, { capture: true });
     return () => {
-      window.removeEventListener("touchstart", remapTouchEventForLandscapeMode, { capture: true });
-      window.removeEventListener("touchmove", remapTouchEventForLandscapeMode, { capture: true });
-      window.removeEventListener("touchend", remapTouchEventForLandscapeMode, { capture: true });
+      window.removeEventListener("touchstart", remapTouchEventForRotation, { capture: true });
+      window.removeEventListener("touchmove", remapTouchEventForRotation, { capture: true });
+      window.removeEventListener("touchend", remapTouchEventForRotation, { capture: true });
     }
-  }, [rotationEnabled])
+  }, [rotation])
 
   // Remap getBoundingClientRect()
   useEffectKeen(() => {
@@ -182,23 +196,18 @@ export function useViewportRotate(rotationEnabled: boolean) {
 
     Element.prototype.getBoundingClientRect = function(...args) {
       // It seems like getBoundingClientRect knows an element has been rotated and so will measure the dimensions of the
-      // rotated element. That means width becomes height and vice versa. The x and y coordinates are now measured from
-      // the same viewport edges but to the new closest edges on the element.
+      // rotated element. That means for a quarter turn width becomes height and vice versa. The x and y coordinates are
+      // now measured from the same viewport edges but to the new closest edges on the element.
       const viewportRect = originalGetBoundingClientRectFunc.apply(document.documentElement, args);
       const elementRect = originalGetBoundingClientRectFunc.apply(this, args);
-
-      return new DOMRect(
-        (viewportRect.height + viewportRect.y) - (elementRect.y + elementRect.height),
-        elementRect.x,
-        elementRect.height,
-        elementRect.width
-      );
+      const { x, y, width, height } = rotateRect(rotation, viewportRect, elementRect);
+      return new DOMRect(x, y, width, height);
     };
 
     return () => {
       Element.prototype.getBoundingClientRect = originalGetBoundingClientRectFunc;
     }
-  }, [rotationEnabled])
+  }, [rotation])
 
   function usePropertyRemap<ObjectToModify extends object, ParentObject extends ObjectToModify>(
     parentObject: ParentObject,
@@ -206,20 +215,20 @@ export function useViewportRotate(rotationEnabled: boolean) {
     objectToModify: ObjectToModify = parentObject
   ) {
     useEffectKeen(() => {
-      if (!rotationEnabled) return;
+      if (!sideways) return;
 
       return propertyRemap(
         parentObject,
         propertyMap,
         objectToModify,
       );
-    }, [rotationEnabled])
+    }, [sideways])
   }
 
-  // Trigger a resize event when rotationEnabled changes to force re-layout. Deliberately run after all the other
+  // Trigger a resize event when the rotation changes to force re-layout. Deliberately run after all the other
   // effects above have run.
   useEffect(() => {
     if (isFirstMount) return;
     window.dispatchEvent(new Event("resize"));
-  }, [rotationEnabled])
+  }, [rotation])
 }

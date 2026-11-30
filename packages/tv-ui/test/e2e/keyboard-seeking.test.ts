@@ -214,13 +214,13 @@ test.describe('Seeking with the keyboard on a preview', () => {
   });
 });
 
-test.describe('Seeking with the keyboard in forced landscape', () => {
+test.describe('Seeking with the keyboard with the screen rotated', () => {
   test.use({ viewport: { width: 400, height: 700 } });
 
   test('turns the arrow keys with the screen: ↑ and ↓ seek, ← and → change the speed', async ({ page, request }) => {
-    // forceLandscape is a device setting, kept in localStorage rather than Stash's config
+    // viewportRotation is a device setting, kept in localStorage rather than Stash's config
     await page.addInitScript(() => {
-      localStorage.setItem('app-state-local', JSON.stringify({ state: { forceLandscape: true }, version: 2 }));
+      localStorage.setItem('app-state-local', JSON.stringify({ state: { viewportRotation: 270 }, version: 6 }));
     });
     await bootFeed(page, request);
 

@@ -53,6 +53,7 @@ import { EditTagsContents } from "../../EditTagsContents";
 import { Modal } from "../../containers/Modal";
 import { useSceneStreamSelection } from "../../../hooks/useSceneStreamSelection";
 import { useAnimateVideoZoom, useCycleVideoZoom, useVideoZoom } from "../../../hooks/useVideoZoom";
+import { isSideways, type Rotation } from "../../../helpers/viewport-rotation";
 import { useSyncPlayerWithPreferredStream } from "../../../hooks/useSyncPlayerWithPreferredStream";
 import { useFollowPictureInPicture } from "../../../hooks/usePictureInPicture";
 import { isPictureInPictureSupported, togglePictureInPicture } from "../../../helpers/picture-in-picture";
@@ -84,7 +85,6 @@ const mountCount = new Map<string, number>();
 export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   const { isCurrentVideo } = props;
   const {
-    forceLandscape,
     volume,
     playbackRate,
     looping,
@@ -240,10 +240,15 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
 
   useFollowPictureInPicture({ playerRef: videojsPlayerRef, isCurrentVideo, playerReady, goToItem });
 
+  // Turned on its own by the rotate button (see docs/video-player.md § "Rotation")
+  const [videoRotationAngle, setVideoRotationAngle] = useState<Rotation>(0);
+  const videoRotation = useMemo(() => ({ rotation: videoRotationAngle, set: setVideoRotationAngle }), [videoRotationAngle]);
+  const videoSideways = isSideways(videoRotationAngle);
   const videoZoom = useVideoZoom({
     slideRef: mediaSlideElementRef,
     scene,
     player: playerReady ? videojsPlayerRef.current : null,
+    rotation: videoRotationAngle,
   });
   const cycleVideoZoom = useCycleVideoZoom(videoZoom);
   const animateVideoZoom = useAnimateVideoZoom();
@@ -605,7 +610,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
       "toggle-scene-info": () => setSceneInfoOpen(!sceneInfoOpen),
       "edit-tags": () => setShowTagEditor(true),
       "toggle-mute": () => setTvConfig("volume", (prev) => prev ? 0 : 1),
-      "toggle-landscape": () => setTvConfig("forceLandscape", (prev) => !prev),
+      "toggle-viewport-rotation": () => setTvConfig("viewportRotation", (prev) => prev ? 0 : 270),
       "cycle-zoom": cycleVideoZoom,
       "toggle-looping": () => setTvConfig("looping", (prev) => !prev),
       "toggle-subtitles": () => setTvConfig("showSubtitles", (prev) => !prev),
@@ -755,17 +760,26 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
         mediaSlideElementRef,
         preIncrementOCounterValue: scene.o_counter ?? undefined
       }}
-      values={{ videoZoom }}
+      values={{ videoZoom, videoRotation }}
     >
       <div
-        className={cx("MediaSlide", {'current-video': isCurrentVideo, 'hide-controls': !uiShown, 'ui-idle': uiIdle, 'left-handed': leftHandedUi, 'zoom-animating': animateVideoZoom}, props.className)}
+        className={cx("MediaSlide", {'current-video': isCurrentVideo, 'hide-controls': !uiShown, 'ui-idle': uiIdle, 'left-handed': leftHandedUi, 'zoom-animating': animateVideoZoom, 'video-sideways': videoSideways}, props.className)}
         data-testid="MediaSlide--container"
         data-index={props.index}
         data-scene-id={scene.id}
         data-current-video={isCurrentVideo}
         data-zoom-level={videoZoom.level}
         ref={mediaSlideElementRef}
-        style={{ ...props.style, "--video-zoom": videoZoom.scale } as React.CSSProperties}
+        style={{
+          ...props.style,
+          "--video-zoom": videoZoom.scale,
+          "--video-rotation": `${videoRotationAngle}deg`,
+          // Turned sideways, the video's box is the player's height by its width, so it fits the player once turned
+          ...(videoSideways && videoZoom.frame ? {
+            "--video-frame-width": `${videoZoom.frame.width}px`,
+            "--video-frame-height": `${videoZoom.frame.height}px`,
+          } : {}),
+        } as React.CSSProperties}
       >
         <CrtEffect
           enabled={crtEffect}

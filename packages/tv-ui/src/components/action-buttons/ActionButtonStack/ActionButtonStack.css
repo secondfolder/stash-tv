@@ -269,6 +269,53 @@ overflow-x to visible. So we hide it instead to avoid horizontal scrollbars appe
   }
 }
 
+.action-button-rotate {
+  .rotate-menu {
+    display: grid;
+    /* The name and angle, then the two buttons */
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 0.4em 0.4em;
+  }
+
+  /* Each row's children are in the menu's grid, so the buttons line up whatever the names' widths */
+  .rotate-menu-row {
+    display: contents;
+  }
+
+  .rotate-menu-label {
+    display: flex;
+    flex-direction: column;
+    /* Room between the label and the buttons */
+    margin-right: 0.6em;
+    line-height: 1.2;
+  }
+
+  .rotate-menu-name {
+    font-weight: bold;
+  }
+
+  .rotate-menu-angle {
+    font-size: 0.85em;
+    opacity: 0.7;
+    white-space: nowrap;
+  }
+
+  .rotated .rotate-menu-angle {
+    opacity: 1;
+  }
+
+  .rotate-menu-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.6em;
+    height: 2.6em;
+    padding: 0;
+    font-size: 1.1em;
+  }
+}
+
 .action-button-zoom {
   .zoom-levels {
     display: flex;

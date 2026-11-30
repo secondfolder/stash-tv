@@ -58,7 +58,7 @@ export const SHORTCUT_ACTIONS = {
   "cycle-zoom": { group: "Display", title: "Change zoom level", shortTitle: "Zoom" },
   "toggle-crt": { group: "Display", title: "Toggle CRT effect", shortTitle: "CRT" },
   "toggle-fullscreen": { group: "Display", title: "Toggle fullscreen", shortTitle: "Fullscreen" },
-  "toggle-landscape": { group: "Display", title: "Toggle forced landscape", shortTitle: "Landscape" },
+  "toggle-viewport-rotation": { group: "Display", title: "Rotate the screen", shortTitle: "Rotate" },
   "toggle-pip": { group: "Display", title: "Toggle picture-in-picture", shortTitle: "PiP" },
   // Once for a column, again for the grid, again to close (see docs/thumbnail-panels.md § "Keyboard and gamepad")
   "feed-overview": { group: "Display", title: "Show the feed's thumbnails", shortTitle: "Thumbnails" },
