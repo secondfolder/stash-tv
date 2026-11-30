@@ -44,6 +44,11 @@ export type ThumbnailPanelTabProps = {
    * the edge as they do to its outer side, a shape of its own, and it's see-through, as it goes when it's let go
    */
   detached?: boolean
+  /**
+   * The panel comes out of the screen's own edge (the feed overview's, with no safe area there): detached, the tab's
+   * against it, looking as if it comes out of the screen, so it keeps its shape, only see-through
+   */
+  atScreenEdge?: boolean
   className?: string
   style?: React.CSSProperties
   "data-testid"?: string
@@ -67,7 +72,7 @@ const chevrons = {
  *
  * @see docs/thumbnail-panels.md § "The tab"
  */
-const ThumbnailPanelTab: React.FC<ThumbnailPanelTabProps> = ({ edge, inside, expand, collapse, grip, detached = false, className, style, ...props }) => {
+const ThumbnailPanelTab: React.FC<ThumbnailPanelTabProps> = ({ edge, inside, expand, collapse, grip, detached = false, atScreenEdge = false, className, style, ...props }) => {
   const length = tabLength(inside ? 1 : 2);
   const detachedAmount = useEasedValue(detached, DETACH_DURATION);
   const { in: ChevronIn, out: ChevronOut } = chevrons[edge];
@@ -85,7 +90,7 @@ const ThumbnailPanelTab: React.FC<ThumbnailPanelTabProps> = ({ edge, inside, exp
       curveLength={TAB_CURVE_LENGTH}
       // Its buttons share all of it, curved ends included, so a button's hover fills its half of the shape
       contentLength={length}
-      detached={detachedAmount}
+      detached={atScreenEdge ? 0 : detachedAmount}
       outlined
       data-detached={detached || undefined}
       style={{ ...style, opacity: 1 - (1 - DETACHED_OPACITY) * detachedAmount, "--tab-curve": `${TAB_CURVE_LENGTH}px` } as React.CSSProperties}

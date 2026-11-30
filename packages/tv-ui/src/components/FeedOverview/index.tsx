@@ -442,6 +442,8 @@ const FeedOverview: React.FC = () => {
           tab={{
             inside: isFull,
             farInset,
+            // Closed under it while it's dragged, it's against the screen's edge, unless there's a safe area there
+            atScreenEdge: edgeInset === 0,
             className: "feed-overview-tab",
             "data-testid": "FeedOverview--tab",
             expand: { "data-testid": "FeedOverview--expand", ...dragHandlers(false, true, () => setPanelColumns("grid")) },

@@ -538,7 +538,7 @@ test.describe('Feed overview', () => {
         await finger.down(at);
         await finger.moveTo({ x: viewport.width - 1, y: at.y }, { steps: 12 });
         await expect.poll(async () => (await box(panel(page))).width).toBeLessThan(5);
-        // With no panel to come out of, it's a shape of its own, see-through, as it goes when it's let go
+        // With no panel to come out of, it's see-through, as it goes when it's let go
         const tab = page.getByTestId('FeedOverview--tab');
         await expect(tab).toHaveAttribute('data-detached', 'true');
         await expect(tab).toHaveCSS('opacity', '0.5');
@@ -558,6 +558,40 @@ test.describe('Feed overview', () => {
       });
     });
   }
+
+  /** Drag the open panel closed by its tab's grip and, still holding it, wait for its shape to settle. Its shape before */
+  async function dragTabClosed(page: Page, width = 140) {
+    const viewport = page.viewportSize();
+    if (!viewport) throw new Error('No viewport');
+    const tab = page.getByTestId('FeedOverview--tab');
+    await pullTo(page, width);
+    await settledWidth(page);
+    const attached = await tab.locator('.edge-tab-fill').getAttribute('d');
+    const grip = await box(page.getByTestId('FeedOverview--grip'));
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(viewport.width - 1, grip.y + grip.height / 2, { steps: 12 });
+    await expect(tab).toHaveAttribute('data-detached', 'true');
+    await expect(tab).toHaveCSS('opacity', '0.5');
+    await page.waitForTimeout(300);
+    return attached;
+  }
+
+  test('dragged closed by its tab, against the screen\'s edge it keeps its shape, as if it came out of the screen', async ({ page }) => {
+    const attached = await dragTabClosed(page);
+    expect(await page.getByTestId('FeedOverview--tab').locator('.edge-tab-fill').getAttribute('d')).toBe(attached);
+    await page.mouse.up();
+    await expect(panel(page)).toHaveCount(0);
+  });
+
+  test('dragged closed by its tab inside a safe area, it\'s on nothing, so its sides turn in', async ({ page }) => {
+    await page.addStyleTag({ content: ':root { --safe-inset-right: 30px !important; }' });
+    await expect.poll(async () => Math.round((await box(page.locator('.feed-track'))).x + (await box(page.locator('.feed-track'))).width)).toBe(page.viewportSize()!.width - 30);
+    // Pulled out from the safe area's edge
+    const attached = await dragTabClosed(page, 140 + 30);
+    expect(await page.getByTestId('FeedOverview--tab').locator('.edge-tab-fill').getAttribute('d')).not.toBe(attached);
+    await page.mouse.up();
+  });
 
   test('dragged with a pen, the thumbnails scroll, as with a mouse', async ({ page }) => {
     await pullTo(page, 140);
