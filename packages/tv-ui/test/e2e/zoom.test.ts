@@ -166,6 +166,38 @@ test('follows the window being resized straight away rather than easing into the
   expect(await transitionsOnZoomChange(page, () => page.setViewportSize({ width: 600, height: 800 }))).toEqual([]);
 });
 
+// Its scale was rendered after the frame with the player's new size was painted, so as the window was dragged narrower,
+// the video showed at the scale for a size it no longer was until the scale caught up
+test('shows the video at the new size\'s scale in the frame the window is resized in', async ({ page, request }) => {
+  await page.setViewportSize({ width: 2400, height: 800 });
+  await bootFeed(page, request, { videoZoomLevel: 5 });
+  await expectFirstFixtureVideo(page);
+  await expect.poll(() => shownAs(page)).toBe('cover');
+
+  // How far short of covering the player the video is (0 when it covers it) at each width, as it's about to be painted:
+  // an observer created after the app's runs after it. (Resizes close together can be observed as one.)
+  type Watched = Window & { shortOfCovering: [number, number][] };
+  await currentSlide(page).evaluate((slide) => {
+    const record = window as unknown as Watched;
+    record.shortOfCovering = [];
+    const video = slide.querySelector('video')!;
+    const player = slide.querySelector<HTMLElement>('.video-js')!;
+    new ResizeObserver(() => {
+      const box = video.getBoundingClientRect();
+      const fitted = Math.min(box.width / video.videoWidth, box.height / video.videoHeight);
+      const covering = Math.min(video.videoWidth * fitted / player.offsetWidth, video.videoHeight * fitted / player.offsetHeight);
+      record.shortOfCovering.push([player.offsetWidth, Math.round((1 - covering) * 100) / 100]);
+    }).observe(player);
+  });
+  for (const width of [2000, 1500, 1000, 600, 400]) await page.setViewportSize({ width, height: 800 });
+
+  const shortOfCovering = () => page.evaluate(() => (window as unknown as Watched).shortOfCovering);
+  await expect.poll(async () => (await shortOfCovering()).at(-1)?.[0]).toBe(400);
+  const recorded = await shortOfCovering();
+  expect(recorded.length).toBeGreaterThan(2);
+  expect(recorded.filter(([, short]) => short !== 0)).toEqual([]);
+});
+
 test('eases into a level the user picks', async ({ page, request }) => {
   await bootFeed(page, request, { videoZoomLevel: 5 });
   await expectFirstFixtureVideo(page);

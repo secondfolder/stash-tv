@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import type { VideoJsPlayer } from "video.js";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useTvConfig } from "../store/tvConfig";
@@ -43,14 +44,16 @@ export function useVideoZoom({ slideRef, scene, player }: {
   // offsetWidth/Height are its own size, unaffected by the forced landscape rotation
   const frame = () => player?.el() ?? slideRef.current;
   const [frameSize, setFrameSize] = useState<Size | null>(null);
-  useResizeObserver(frame, () => {
+  useResizeObserver(frame, (entries) => {
     const el = frame();
     if (!(el instanceof HTMLElement)) return;
-    setFrameSize((prev) =>
-      prev?.width === el.offsetWidth && prev?.height === el.offsetHeight
-        ? prev
-        : { width: el.offsetWidth, height: el.offsetHeight }
-    );
+    const { offsetWidth: width, offsetHeight: height } = el;
+    if (frameSize?.width === width && frameSize.height === height) return;
+    const update = () => setFrameSize({ width, height });
+    // A resize is rendered straight away, before the frame's painted: React would otherwise render it after, showing the
+    // player's new size at its old one's scale until then. Dragging a window narrower quickly, that lasted long enough
+    // to see. (The first call's in a layout effect, which renders before painting anyway.) @see docs/video-player.md § "Zoom"
+    if (entries) flushSync(update); else update();
   }, { deps: [player] });
 
   const [streamSize, setStreamSize] = useState<Size | null>(null);

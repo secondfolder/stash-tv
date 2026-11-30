@@ -24,7 +24,7 @@ function resizeAll() {
   }
 }
 
-function Measured({ enabled = true, onResize }: { enabled?: boolean, onResize: () => void }) {
+function Measured({ enabled = true, onResize }: { enabled?: boolean, onResize: (entries?: ResizeObserverEntry[]) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useResizeObserver(() => ref.current, onResize, { enabled });
   return <div ref={ref} />;
@@ -46,6 +46,17 @@ describe("useResizeObserver", () => {
 
     resizeAll();
     expect(onResize).toHaveBeenCalledTimes(2);
+  });
+
+  // So a caller can render a resize straight away with flushSync, which it can't from the first call's layout effect
+  // @see docs/video-player.md § "Zoom"
+  it("passes the observer's entries, but none when measuring as it starts", () => {
+    const onResize = vi.fn();
+    render(<Measured onResize={onResize} />);
+    expect(onResize).toHaveBeenLastCalledWith();
+
+    resizeAll();
+    expect(onResize).toHaveBeenLastCalledWith([]);
   });
 
   it("doesn't observe while it's not enabled, and stops when it's no longer enabled", () => {
