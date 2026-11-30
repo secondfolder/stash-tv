@@ -378,8 +378,8 @@ const FeedOverview: React.FC = () => {
     <div
       className={cx("FeedOverview", {
         "left-handed": leftHandedUi,
-        // Hidden with the UI, and while the timeline's frames are open, whose header it would cover
-        "ui-hidden": (!uiShown || thumbnailPanel?.kind === "timeline") && !open && !dragging,
+        // Hidden with the UI (but not while the timeline's frames are open: it can still be pulled out over them)
+        "ui-hidden": !uiShown && !open && !dragging,
         "ui-idle": uiIdle,
         open,
         full: isFull,

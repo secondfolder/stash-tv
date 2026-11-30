@@ -329,6 +329,15 @@ test.describe('Timeline frames', () => {
 
   test('its tab goes inside, hanging from its top, as soon as it would cross into the top\'s safe area', async ({ page }) => {
     await scrubThenDragUp(page, 0.2, 0.2, 250);
+  test('while it\'s open, the feed overview\'s handle stays', async ({ page }) => {
+    await scrubThenDragUp(page, 0.2, 0.6, 250);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    await expect(panel(page)).toBeVisible();
+    await expect(page.getByTestId('FeedOverview')).not.toHaveClass(/ui-hidden/);
+    await expect(page.getByTestId('FeedOverview--handle')).toBeVisible();
+  });
+
     await page.mouse.up();
     await page.waitForTimeout(400);
     const safeTop = (await box(currentSlide(page))).y + await safeInsetTop(page);

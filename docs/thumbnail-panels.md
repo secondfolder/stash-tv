@@ -140,7 +140,7 @@ How it hooks into the progress bar:
 - The press is recorded before Video.js's own `mousedown` moves the video, so the time and whether it was playing are from before the scrub.
 - The progress bar's own preview thumbnail is hidden while the panel's open (`timeline-frames-open` on the player), as it would show over the frames.
 - **While it's open, `MediaSlide`'s end-timestamp check is off**, so a video paused past the slide's end timestamp doesn't move the feed on.
-- The feed overview's handle hides while it's open, as it would cover the grid header's size slider.
+- The feed overview's handle stays while it's open (it used to hide, as it can cover the end of the grid header's size slider): pulling it out opens the feed overview, which closes the frames.
 
 Tests: `test/unit/helpers/thumbnails-vtt.test.ts`, and `test/e2e/timeline-frames.test.ts` for the gesture, the header, the rubber band, the tab and the backdrop, going back, picking a frame, an ordinary scrub and opening it from the action button.
 
