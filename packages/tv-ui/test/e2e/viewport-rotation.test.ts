@@ -159,7 +159,7 @@ test.describe('Rotate button', () => {
 
     await currentSlide(page).getByRole('button', { name: 'Rotate video clockwise' }).click();
 
-    // The video's box is the player's height by its width, so turned it covers the player exactly
+    // The video's box is the player's height by its width, so turned it covers the player (which fills the slide) exactly
     await expect.poll(() => currentSlide(page).evaluate((slide) => {
       const video = slide.querySelector('video')!;
       const player = slide.querySelector<HTMLElement>('.video-js')!;
@@ -169,6 +169,6 @@ test.describe('Rotate button', () => {
         player: [player.offsetWidth, player.offsetHeight],
         turned: [Math.round(box.width), Math.round(box.height)],
       };
-    })).toEqual({ box: [644, 400], player: [400, 644], turned: [400, 644] });
+    })).toEqual({ box: [700, 400], player: [400, 700], turned: [400, 700] });
   });
 });
