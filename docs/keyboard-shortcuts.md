@@ -10,7 +10,7 @@ Every shortcut is an **action** in `SHORTCUT_ACTIONS` (`src/helpers/shortcut-act
 - a group (General, Playback, Scene/Marker Actions, Display), the same groups as the help
 - optionally, `heldWith`: actions whose keys are held down while pressing this one's (see [Held keys](#held-keys))
 
-Its default keys are in `KEYBOARD_DEFAULTS` (`src/helpers/keyboard-shortcuts/definitions.ts`), either one set or one per rating system (`unset-rating` is `r 0` for stars, but ``r ` `` for decimal, where `r 0` starts `r 0 0`). Everything else in `keyboard-shortcuts/` is about keys too: bindings, matching, clashes, formatting.
+Its default keys are in `KEYBOARD_DEFAULTS` (`src/helpers/keyboard-shortcuts/definitions.ts`), either one set or one per rating system (`unset-rating` is `r 0` for stars, but ``r ` `` for decimal, where `r 0` starts `r 0 0`). A default can also depend on the platform (`isMac`, from `key-combos.ts`, read once when the module loads): next/previous channel are ⌘↓/⌘↑ on a Mac, as its apps use ⌘↑/⌘↓ to jump to the start or end, and Alt+↓/Alt+↑ elsewhere. Defaults aren't stored, so each device gets its own while the user's changes still sync. Everything else in `keyboard-shortcuts/` is about keys too: bindings, matching, clashes, formatting.
 
 The user's keys are tvConfig's `keyboardShortcuts`, which is synced through Stash's config like most settings. It holds **only the actions the user has changed**: an action left out has its defaults. So a new action, or a new default, reaches users who never touched it. Resetting an action deletes its entry (`withActionBindings()` does this whenever an action is given its defaults). An empty list turns a shortcut off.
 
@@ -93,6 +93,7 @@ So every shortcut works from a gamepad with no code of its own. The listeners:
   - Holding is about the last key of the sequence.
   - It also handles a gamepad stick direction or trigger bound to seeking (see [gamepad](gamepad.md) § "Analog seeking").
   - It shares its seeking with gestures (see [video player](video-player.md) § "Gestures").
+- **Next/previous channel**: `useChannelShortcuts()` (`src/hooks/useChannelStepping.ts`), called by `FeedPage`. It captures the keys and calls `handled()`, so ⌘↓ doesn't scroll the page and Video.js never sees the arrow. It ignores key repeats: each switch reloads the feed, so holding the keys mustn't race through the channels. See [channels](channels.md) § "Active channel".
 - **Search**: `SearchPalette`, rendered by `FeedPage`, `/` by default. It sets `globalState.searchOpen`, as the search action button does (see [search](search.md)).
 - **Help**: `useShortcutListKey()` (`src/hooks/`), called by `FeedPage`, `?` by default, mirroring Stash's `?` (which opens Stash's manual).
   - It sets `globalState.keyboardShortcutsOpen`, which also backs the Settings → "Show Keyboard Shortcuts" button, so the modal is rendered by `FeedPage` rather than inside `SettingsPanel`.

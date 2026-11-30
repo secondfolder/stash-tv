@@ -86,6 +86,15 @@ describe("getNextOption", () => {
     expect(getNextOption(options, "unknown")).toEqual({ value: "a" });
   });
 
+  it("steps back to the option before, wrapping from the first to the last", () => {
+    expect(getNextOption(options, "b", -1)).toEqual({ value: "a" });
+    expect(getNextOption(options, "a", -1)).toEqual({ value: "c" });
+  });
+
+  it("falls back to the last option for an unknown value when stepping back", () => {
+    expect(getNextOption(options, "unknown", -1)).toEqual({ value: "c" });
+  });
+
   it("returns undefined when there are no options", () => {
     expect(getNextOption<{ value: string }>([], "a")).toBeUndefined();
   });

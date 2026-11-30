@@ -46,6 +46,11 @@ const afterRatingKey = ({ keyLabels }: HelpContext, suffix: string) =>
 const HELP_ENTRIES: HelpEntry[] = [
   single("General", "show-shortcuts", "Show keyboard shortcuts"),
   single("General", "search", "Search for scenes, markers, performers, tags, studios or channels"),
+  {
+    group: "General",
+    actions: ["next-channel", "previous-channel"],
+    rows: ({ keys }) => [[`${keys("next-channel")} or ${keys("previous-channel")}`, "Go to next/previous channel"]],
+  },
 
   single("Playback", "play-pause", "Play/pause player"),
   {

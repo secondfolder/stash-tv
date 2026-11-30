@@ -6,7 +6,7 @@
  * @see docs/keyboard-shortcuts.md § "The registry"
  */
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { comboFromEvent, formatKeyCombo, keyOfCombo, withoutHeldKeys } from "../../../src/helpers/keyboard-shortcuts/key-combos";
 import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
 import {
@@ -117,6 +117,37 @@ describe("shortcut bindings", () => {
     const changed = withActionBindings({}, "toggle-mute", ["Shift+m"], RatingSystemType.Stars);
 
     expect(withActionBindings(changed, "toggle-mute", ["m"], RatingSystemType.Stars)).toEqual({});
+  });
+
+  describe("next/previous channel", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    });
+
+    /** The defaults, worked out on the given platform (they're read when the module loads) */
+    async function defaultsOn(platform: string) {
+      vi.stubGlobal("navigator", { ...navigator, platform });
+      vi.resetModules();
+      const { resolveShortcutBindings } = await import("../../../src/helpers/keyboard-shortcuts/definitions");
+      const bindings = resolveShortcutBindings({}, RatingSystemType.Stars);
+      return [bindings["next-channel"], bindings["previous-channel"]];
+    }
+
+    it("are ⌘↓ and ⌘↑ on a Mac, and Alt+↓ and Alt+↑ elsewhere", async () => {
+      expect(await defaultsOn("MacIntel")).toEqual([["Meta+ArrowDown"], ["Meta+ArrowUp"]]);
+      expect(await defaultsOn("Win32")).toEqual([["Alt+ArrowDown"], ["Alt+ArrowUp"]]);
+    });
+
+    it("don't clash with any other default, such as the next/previous media's ↓ and ↑", () => {
+      const bindings = resolveShortcutBindings({}, RatingSystemType.Stars);
+      for (const actionId of ["next-channel", "previous-channel"] as const) {
+        for (const sequence of ["Alt+ArrowDown", "Alt+ArrowUp", "Meta+ArrowDown", "Meta+ArrowUp"]) {
+          expect(findClashingBindings(bindings, RatingSystemType.Stars, actionId, sequence)
+            .filter((clash) => !clash.actionId.endsWith("-channel"))).toEqual([]);
+        }
+      }
+    });
   });
 
   it("keeps an action with no keys as a change, turning it off", () => {

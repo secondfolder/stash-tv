@@ -88,11 +88,16 @@ export function roundToNearest(num: number, nearest = 1) {
   return Math.round(num / nearest) * nearest;
 }
 
-/** Returns the option after the one whose value is `current`, wrapping around to
- * the first. An unknown `current` also yields the first option. */
-export function getNextOption<Option extends { value: unknown }>(options: readonly Option[], current: Option["value"]): Option | undefined {
+/** Returns the option after the one whose value is `current` (or with a `step` of -1, the
+ * one before), wrapping around. An unknown `current` yields the first option (or the last). */
+export function getNextOption<Option extends { value: unknown }>(
+  options: readonly Option[],
+  current: Option["value"],
+  step: 1 | -1 = 1,
+): Option | undefined {
   const currentIndex = options.findIndex(option => option.value === current);
-  return options[(currentIndex + 1) % options.length];
+  const from = currentIndex === -1 ? (step > 0 ? -1 : options.length) : currentIndex;
+  return options[(from + step + options.length) % options.length];
 }
 
 /** Formats a length of time in seconds for display, e.g. 90 -> "1 minute 30 seconds". */

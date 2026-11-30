@@ -1,5 +1,5 @@
 import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
-import { formatKeyCombo, withHeldKey, type KeyCombo } from "./key-combos";
+import { formatKeyCombo, isMac, withHeldKey, type KeyCombo } from "./key-combos";
 import { formatKeySequence, lastKeyOfSequence, parseKeySequence, type KeySequence } from "./key-sequences";
 import { getShortcutAction, SHORTCUT_ACTION_IDS, type ShortcutActionId } from "../shortcut-actions/actions";
 
@@ -17,6 +17,9 @@ export const KEYBOARD_DEFAULTS = {
   "show-shortcuts": ["?"],
   // As many sites use to start searching
   "search": ["/"],
+  // ⌘ on a Mac, as its apps use ⌘↑/⌘↓ to go to the start or end. Alt elsewhere, where Ctrl+↑/↓ is often taken
+  "next-channel": [isMac ? "Meta+ArrowDown" : "Alt+ArrowDown"],
+  "previous-channel": [isMac ? "Meta+ArrowUp" : "Alt+ArrowUp"],
   "play-pause": ["Space"],
   "seek-backwards": ["ArrowLeft"],
   "seek-forwards": ["ArrowRight"],

@@ -15,6 +15,7 @@ import cx from "classnames";
 import { SettingsActionButton } from "../../components/action-buttons/buttons/SettingsActionButton";
 import { useGlobalState } from "../../store/globalState";
 import { useShortcutListKey } from "../../hooks/useShortcutListKey";
+import { useChannelShortcuts } from "../../hooks/useChannelStepping";
 import { useHeldKeyTracking, useSyncRatingSystem } from "../../hooks/useKeyboardShortcuts";
 import { useUiAutoHide } from "../../hooks/useUiAutoHide";
 import { useOrientationLimitFeedback } from "../../hooks/useOrientationLimitFeedback";
@@ -68,6 +69,7 @@ const FeedPage: React.FC<FeedPageProps> = memo(({className}) => {
 
   /* --------------------------- Keyboard shortcuts --------------------------- */
   useShortcutListKey();
+  useChannelShortcuts();
   useSyncRatingSystem();
   useHeldKeyTracking();
 

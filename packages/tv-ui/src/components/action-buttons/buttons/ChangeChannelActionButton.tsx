@@ -10,8 +10,7 @@ import { sharedActionButtonSchema } from "../action-button-config";
 import type { ActionButtonDefinitionInput } from "./index";
 import { useTvConfig } from "../../../store/tvConfig";
 import { useMediaItemFilters } from "../../../hooks/useMediaItemFilters";
-import { useFeedback } from "../../FeedbackOverlay";
-import { getNextOption } from "../../../helpers";
+import { useChannelStepping } from "../../../hooks/useChannelStepping";
 import { getChannelName } from "../../channels/channel-config";
 import Switch from "../../settings/Switch";
 
@@ -60,7 +59,7 @@ export function ChangeChannelActionButton({
   }
   const { channels } = useTvConfig()
   const { activeChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters()
-  const { setFeedback } = useFeedback()
+  const stepChannel = useChannelStepping()
 
   const channelName = (channel: typeof channels[number]) => {
     const { prefix, name } = getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading)
@@ -75,13 +74,7 @@ export function ChangeChannelActionButton({
     title={buttonDefinition.title}
     className={cx(buttonDefinition.id, "hide-on-ui-hide")}
     sidePanelClassName="action-button-change-channel"
-    onClick={cycle ? () => {
-      // With no active channel (none have been set up) this starts at the first one
-      const nextChannel = getNextOption(channels.map(channel => ({ value: channel.id, channel })), activeChannel?.id ?? "")
-      if (!nextChannel) return
-      setActiveChannel(nextChannel.channel.id)
-      setFeedback(channelName(nextChannel.channel), { displayDuration: 3000 })
-    } : undefined}
+    onClick={cycle ? () => stepChannel() : undefined}
     sidePanel={cycle ? undefined : ({ close }) => <>
       {channels.map(channel => {
         const isActive = channel.id === activeChannel?.id

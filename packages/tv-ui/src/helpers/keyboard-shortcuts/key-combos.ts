@@ -111,7 +111,8 @@ export function withoutHeldKeys(combo: KeyCombo): KeyCombo {
   return [...modifiers, key].join("+");
 }
 
-const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform ?? "");
+/** Whether this is a Mac (or iPhone or iPad), for its modifier symbols and its default keys */
+export const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform ?? "");
 
 const MODIFIER_LABELS: Record<Modifier, string> = isMac
   ? { Ctrl: "⌃", Alt: "⌥", Meta: "⌘", Shift: "⇧" }
