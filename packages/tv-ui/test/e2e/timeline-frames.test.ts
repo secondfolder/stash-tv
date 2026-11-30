@@ -267,8 +267,10 @@ test.describe('Timeline frames', () => {
     await expand.click();
     await expect.poll(async () => (await box(panel(page))).height).toBeGreaterThan(viewport.height / 2);
     await page.waitForTimeout(300);
-    // Filling the screen, it's inside the panel, hanging from its top, and only closes it
+    // Filling the screen, it's inside the panel, hanging from its top, and only closes it, its outline brighter and
+    // thicker on the panel's dark background
     await expect(expand).toHaveCount(0);
+    await expect(tab.locator('.edge-tab-outline')).toHaveCSS('stroke-width', '1.5px');
     expect(Math.round((await box(tab)).y)).toBe(Math.round((await box(panel(page))).y));
     // All of the slide, from its top (inside the safe area) to its bottom, over the control bar: with the video covered,
     // there's nothing to scrub to
@@ -327,8 +329,6 @@ test.describe('Timeline frames', () => {
     expect(narrowTab.y + narrowTab.height).toBeLessThanOrEqual(narrowTitle.y + 1);
   });
 
-  test('its tab goes inside, hanging from its top, as soon as it would cross into the top\'s safe area', async ({ page }) => {
-    await scrubThenDragUp(page, 0.2, 0.2, 250);
   test('while it\'s open, the feed overview\'s handle stays', async ({ page }) => {
     await scrubThenDragUp(page, 0.2, 0.6, 250);
     await page.mouse.up();
@@ -338,6 +338,8 @@ test.describe('Timeline frames', () => {
     await expect(page.getByTestId('FeedOverview--handle')).toBeVisible();
   });
 
+  test('its tab goes inside, hanging from its top, as soon as it would cross into the top\'s safe area', async ({ page }) => {
+    await scrubThenDragUp(page, 0.2, 0.2, 250);
     await page.mouse.up();
     await page.waitForTimeout(400);
     const safeTop = (await box(currentSlide(page))).y + await safeInsetTop(page);

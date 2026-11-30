@@ -12,9 +12,15 @@
     stroke-width: 1;
   }
 
-  // Inside the panel: over its tiles and its header (which is over them)
+  // Inside the panel: over its tiles and its header (which is over them), its outline brighter and thicker, as it's on
+  // the panel's own dark background rather than the video
   &.inside {
     z-index: 3;
+
+    .edge-tab-outline {
+      stroke: rgba(255, 255, 255, 0.4);
+      stroke-width: 1.5;
+    }
   }
 
   // Sharing the tab's length between them, its curved ends included
