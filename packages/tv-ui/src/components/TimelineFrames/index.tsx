@@ -23,7 +23,7 @@ import {
 import { SpriteFrame, everyNthFrame, frameIndexAt, frameStepFor, frameSteps, parseThumbnailsVtt, spriteSize } from "../../helpers/thumbnails-vtt";
 import ThumbnailPanel from "../ThumbnailPanel";
 import ThumbnailPanelHeader, { ThumbnailPanelHeaderSlider } from "../ThumbnailPanelHeader";
-import { TAB_WIDTH } from "../ThumbnailPanelTab";
+import { INSIDE_TAB_LENGTH, TAB_WIDTH } from "../ThumbnailPanelTab";
 import { useFeedback } from "../FeedbackOverlay";
 import "./TimelineFrames.scss";
 
@@ -422,8 +422,10 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   };
 
   const focusIndex = Math.min(frames.length - 1, Math.max(0, frameIndexAt(frames.map(frame => ({ ...frame, start: frame.time })), time)));
-  // Full, the tab's inside the panel, hanging from its top, so the header leaves room for it
-  const tabRoom = isFull ? TAB_WIDTH : 0;
+  // Full, the tab's inside the panel, hanging from its top: in the middle of the header's line if there's room there,
+  // otherwise above it
+  const [tabInHeader, setTabInHeader] = useState(false);
+  const tabRoom = isFull && !tabInHeader ? TAB_WIDTH : 0;
   // The rows laid out: those of the level a pull is nearest, or the one it's at or settling on, the size set (the
   // grid's stretched to fill it), spread across the panel as it is: while it's pulled about they stay the same size,
   // centred and evenly spaced. Too few to scroll, they're centred along it (inside the safe area, as the panel's scroll is)
@@ -544,6 +546,8 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
                 )}
               </>}
               onHeightChange={setHeaderHeight}
+              centreGap={isFull ? INSIDE_TAB_LENGTH : undefined}
+              onCentreGapFitsChange={setTabInHeader}
             />
           </div>
         }

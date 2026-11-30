@@ -35,6 +35,22 @@
     white-space: nowrap;
   }
 
+  // A gap in the middle of its line for the panel's tab hanging there, the heading and the controls either side of it
+  &.centre-gap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--centre-gap) minmax(0, 1fr);
+
+    // Each side wraps onto more lines as it does without the gap (the title above where in it, the sliders one below
+    // another), the gap staying in the middle. The controls are as wide as their side: sized by their content, their
+    // sliders' widths (160px) would be their narrowest
+    .panel-controls {
+      grid-column: 3;
+      width: 100%;
+      min-width: 0;
+      margin-left: 0;
+    }
+  }
+
   // On the right, however the line wraps, side by side or, when there isn't room, one below another
   .panel-controls {
     display: flex;

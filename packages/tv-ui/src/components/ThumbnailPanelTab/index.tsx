@@ -20,6 +20,8 @@ const DETACH_DURATION = 160
 /** How see-through it is detached: it goes when it's let go */
 const DETACHED_OPACITY = 0.5
 const tabLength = (buttons: number) => buttons * TAB_BUTTON_LENGTH + (buttons > 1 ? TAB_GRIP_LENGTH : 0) + 2 * 14
+/** How long the tab is inside the panel, with only the half closing it */
+export const INSIDE_TAB_LENGTH = tabLength(1)
 
 /** A tab button's own props: its label, test id and the feature's pointer handlers (it pulls the panel when dragged) */
 export type ThumbnailPanelTabButton = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children" | "type"> & { "data-testid"?: string }

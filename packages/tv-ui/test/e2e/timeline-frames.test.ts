@@ -284,6 +284,49 @@ test.describe('Timeline frames', () => {
     expect(await currentTime(page)).toBeLessThan(4);
   });
 
+  test('full, its tab sits in the middle of the header\'s line when there\'s room there, each side wrapping if it must, otherwise above it', async ({ page }) => {
+    const tab = currentSlide(page).getByTestId('TimelineFrames--tab');
+    const title = () => box(panel(page).locator('.panel-title'));
+    const slider = () => box(panel(page).locator('.header-slider').first());
+    const openGrid = async () => {
+      await scrubThenDragUp(page, 0.2, 0.7, 250);
+      await page.mouse.up();
+      await page.waitForTimeout(400);
+      await currentSlide(page).getByTestId('TimelineFrames--expand').click();
+      await page.waitForTimeout(600);
+    };
+
+    await openGrid();
+    // Wide: the title, the tab and the sliders all on one line, none of them over another
+    const [wideTab, wideTitle, wideSlider] = [await box(tab), await title(), await slider()];
+    expect(wideTab.y).toBeLessThan(wideTitle.y + wideTitle.height);
+    expect(wideTab.y + wideTab.height).toBeGreaterThan(wideTitle.y);
+    expect(wideTitle.x + wideTitle.width).toBeLessThanOrEqual(wideTab.x);
+    expect(wideTab.x + wideTab.width).toBeLessThanOrEqual(wideSlider.x);
+    expect(Math.abs(wideSlider.y + wideSlider.height / 2 - (wideTitle.y + wideTitle.height / 2))).toBeLessThan(8);
+    // And the frames below them all
+    const header = await box(panel(page).locator('.ThumbnailPanelHeader'));
+    expect((await box(frames(page).first())).y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+
+    // Narrower, each side wraps beside it: the title above where in it, a slider above the other
+    await page.setViewportSize({ width: 400, height: 720 });
+    await page.waitForTimeout(600);
+    const info = await box(panel(page).locator('.panel-info'));
+    const sliders = panel(page).locator('.header-slider');
+    const [wrappedTab, wrappedTitle, firstSlider, secondSlider] = [await box(tab), await title(), await box(sliders.nth(0)), await box(sliders.nth(1))];
+    expect(info.y).toBeGreaterThanOrEqual(wrappedTitle.y + wrappedTitle.height - 1);
+    expect(secondSlider.y).toBeGreaterThanOrEqual(firstSlider.y + firstSlider.height - 1);
+    expect(wrappedTab.y).toBeLessThan(wrappedTitle.y + wrappedTitle.height);
+    expect(Math.max(wrappedTitle.x + wrappedTitle.width, info.x + info.width)).toBeLessThanOrEqual(wrappedTab.x);
+    expect(wrappedTab.x + wrappedTab.width).toBeLessThanOrEqual(Math.min(firstSlider.x, secondSlider.x));
+
+    // Narrower still, with no room beside it even wrapped: above them
+    await page.setViewportSize({ width: 300, height: 720 });
+    await page.waitForTimeout(600);
+    const [narrowTab, narrowTitle] = [await box(tab), await title()];
+    expect(narrowTab.y + narrowTab.height).toBeLessThanOrEqual(narrowTitle.y + 1);
+  });
+
   test('its tab goes inside, hanging from its top, as soon as it would cross into the top\'s safe area', async ({ page }) => {
     await scrubThenDragUp(page, 0.2, 0.2, 250);
     await page.mouse.up();
