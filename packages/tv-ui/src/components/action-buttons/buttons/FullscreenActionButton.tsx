@@ -21,6 +21,7 @@ export const buttonDefinition = {
     active: faExpand,
     inactive: ExpandOutlineIcon,
   },
+  info: "Only shown in browsers that can go fullscreen (not on iPhones, for one).",
   components: {
     button: FullscreenActionButton,
   },

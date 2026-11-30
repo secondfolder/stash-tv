@@ -31,6 +31,7 @@ export const buttonDefinition = {
     active: FastForwardFill,
     inactive: FastForward,
   },
+  info: "Tap to speed up to the next playback speed, going back to 0.5x after 8x. Hold to choose a speed from a list.",
   components: {
     button: PlaybackRateActionButton,
   },

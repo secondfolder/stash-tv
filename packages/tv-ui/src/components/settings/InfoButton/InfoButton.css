@@ -1,0 +1,5 @@
+.InfoButton-popover {
+  /* Legible over the settings panel, and narrow enough to sit beside it on a phone */
+  max-width: min(20rem, calc(100vw - 2rem));
+  font-size: 0.95rem;
+}

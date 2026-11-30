@@ -58,3 +58,16 @@ stays open. It closes only on a tap outside it.
   (`html.force-landscape` gotcha, hooks list), README.
 - Unit tests for each changed button, the migration, key turning for each rotation, the rotation maths; E2E for the
   rotated viewport and the rotate menu staying open.
+
+## Deviations (recorded during implementation, 2026-11-30, Claude)
+
+- **Step 1:** the settings form's choices use a new shared `ChoiceButtons` (extracted from the scene info panel's
+  field options dialog) rather than selects. The rotate button's title in the settings list is "Rotate screen" /
+  "Rotate video", as the list can't know how anything's turned. The hold panel shows how far each is turned as text
+  ("90° clockwise") rather than a turned icon: the panel is itself on the turned page, so an icon turned with it would
+  read as turned twice.
+- **Step 2:** unmuting goes back to the volume it was muted at (`toggleMute()`, `globalState.volumeBeforeMute`) rather
+  than to full volume, since the slider is now always a hold away; the `m` shortcut shares it. Saved `cycle` and
+  `fullControl` settings aren't migrated away: they're ignored.
+- **Step 3:** `info` went to zoom, rotate, change-channel, volume, playback-rate, o-counter, rate-scene, quick-tag,
+  create-marker, start/end position, timeline-frames, subtitles, fullscreen and picture-in-picture.

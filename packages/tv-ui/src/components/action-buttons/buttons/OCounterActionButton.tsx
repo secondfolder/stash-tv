@@ -17,6 +17,7 @@ export const buttonDefinition = {
     inactive: "Mark Orgasm",
   },
   icon: oCounterIcons,
+  info: "The first tap adds an O to the scene. After that, a tap opens buttons for adding another or removing one.",
   components: {
     button: OCounterActionButton,
   },

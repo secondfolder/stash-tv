@@ -30,6 +30,7 @@ export const buttonDefinition = {
     active: ZoomIcon,
     inactive: ZoomOutlineIcon,
   },
+  info: "Tap to change to the next zoom level this video offers. Hold to choose a zoom level from a list, including ones this video doesn't offer, which are then used for the videos that do.",
   components: {
     button: ZoomActionButton,
   },

@@ -56,6 +56,11 @@ export type ActionButtonDefinitionInput<Config extends Record<string, unknown> =
   },
   configSchema: yup.AnyObjectSchema;
   isRepeatable?: boolean; // Whether the action can be added to the action stack multiple times
+  /**
+   * What isn't obvious about the button, e.g. what holding it does or when it's hidden, shown by its ⓘ in the settings
+   * (see docs/action-buttons.md § "Button info"). A component for info that depends on the button's settings.
+   */
+  info?: string | React.FC<{ config?: Record<string, unknown> }>;
 }
 
 export const allButtonDefinition = [

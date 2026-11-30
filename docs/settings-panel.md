@@ -50,7 +50,7 @@ src/components/settings/
 ├── SideDrawer/              the drawer
 ├── sections/                one folder per section, and SETTINGS_SECTIONS
 ├── ChannelList/, ActionButtonSettings/, …   the bigger parts of a section, with their modals
-└── Select/, Switch/, ConfigList/, ConfigItemModal/, IconSelect/, …   controls the settings are built from
+└── Select/, Switch/, ChoiceButtons/, InfoButton/, ConfigList/, ConfigItemModal/, IconSelect/, …   controls the settings are built from
 ```
 
 - A section's own settings are written in its component, as `Form.Group`s, which the panel spaces out in a column. A part big enough to need a component of its own (a list with modals, like `ChannelList` or `ActionButtonSettings`) goes in a folder of its own beside the sections, with its modal.

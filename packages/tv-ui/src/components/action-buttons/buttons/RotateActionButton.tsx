@@ -67,6 +67,7 @@ export const buttonDefinition = {
     if (!config) return <>Rotate</>
     return <>{config.target === "video" ? "Rotate video" : "Rotate screen"}</>
   },
+  info: RotateInfo,
   icon: {
     active: LandscapeIcon,
     inactive: PortraitOutlineIcon,
@@ -77,6 +78,17 @@ export const buttonDefinition = {
   },
   configSchema,
 } as const satisfies ActionButtonDefinitionInput<yup.InferType<typeof configSchema>>;
+
+/** What a tap does with the button's settings, and what holding it does */
+function RotateInfo({ config }: { config?: Record<string, unknown> }) {
+  const settings = rotateSettings(configSchema.isValidSync(config) ? config : undefined)
+  const what = settings.target === "video" ? "just the video" : "the whole screen"
+  const again = settings.mode === "toggle" ? "and tap again to rotate it back" : "and again each tap"
+  return <>
+    Tap to rotate {what} 90° {settings.direction}, {again} (set in this button's settings). Hold for buttons to rotate
+    the screen or the video either way.
+  </>
+}
 
 /**
  * What a tap will do, as the button's title: for the screen, the orientation it'll then be in, `screenOrientation`

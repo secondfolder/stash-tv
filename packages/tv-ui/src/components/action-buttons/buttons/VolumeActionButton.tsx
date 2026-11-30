@@ -24,6 +24,7 @@ export const buttonDefinition = {
     active: faVolume,
     inactive: VolumeMuteOutlineIcon,
   },
+  info: "Tap to mute, or unmute back to the volume you had. Hold for a volume slider (except on iPhones and iPads, where a video's volume can't be set, only muted).",
   components: {
     button: VolumeActionButton,
   },

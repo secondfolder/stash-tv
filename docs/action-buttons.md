@@ -43,6 +43,7 @@ export const buttonDefinition = {
 // Definitions may also declare:
 //   components.settings: SettingsForm  — Formik form shown in ActionButtonSettingsModal
 //   isRepeatable: true                 — may be added to the stack multiple times
+//   info: "Hold to …"                  — what isn't obvious about it, shown by its ⓘ in the settings (see "Button info")
 ```
 
 Key points:
@@ -80,7 +81,7 @@ The presentational shell all buttons render. Props (beyond those above):
 - `sidePanel` — content (node or render prop `{isOpen, close}`) shown in a popover beside the button; used for things like the volume slider or playback-rate options
 - `sideInfo` — small text rendered next to the button (e.g. o-counter count, scene rating)
 - `onClick({toggleSidePanel})` — custom click handling; call `toggleSidePanel()` to open/close the side panel (e.g. o-counter toggles the panel only when active)
-- `holdForSidePanel` — the side panel opens on holding the button for `SIDE_PANEL_HOLD_DELAY` (500ms) instead of on a click, which then only calls `onClick` (the click that ends a hold does nothing). A hold doesn't bring up the browser's own menu or select text. With no side panel (e.g. `volume` on iOS) a hold is just a tap. Used by `zoom`, `rotate`, `change-channel`, `volume` and `playback-rate`: a tap does the button's most used thing straight away, and a hold opens the panel for choosing exactly.
+- `holdForSidePanel` — the side panel opens on holding the button for `SIDE_PANEL_HOLD_DELAY` (500ms) instead of on a click, which then only calls `onClick` (the click that ends a hold does nothing). A hold doesn't bring up the browser's own menu or select text. With no side panel (e.g. `volume` on iOS) a hold is just a tap. Used by `zoom`, `rotate`, `change-channel`, `volume` and `playback-rate`: a tap does the button's most used thing straight away, and a hold opens the panel for choosing exactly. Since a hold can't be seen, each says so in its [info](#button-info).
 - `displayOnly` — renders a non-interactive `<div>` instead of a `<button>`
 - `config` — passed through so dynamic titles/icons can read it
 - Inside `ActionButtonFolderContext` it wraps its icon in a `.folder-icon` marked with the button's id, for the folder to animate. With `iconOnly` (the folder's preview) it renders only that icon in an `.ActionButton.icon-only` root, with no button, side panel, side info or title
@@ -219,6 +220,13 @@ What each remaining button does, as the tests check it. Buttons not listed here 
 - Special-cased buttons: the `settings` button can't be deleted or put in a folder, and `ui-visibility` can't be put in a folder (both must stay reachable). Only top-level items can be pinned.
 - `createNewActionButtonConfig` supplies per-type defaults — e.g. `quick-tag` needs a `tagId`, `create-marker` optionally gets `markerDefaults` (a second create-marker instance always gets them).
 
+## Button info
+
+A button can explain what isn't obvious about it, like what holding it does or when it's hidden, with an `info` on its definition: text, or a component given the button's config for info that depends on its settings (e.g. `rotate`'s says which way a tap turns what). The settings list shows an ⓘ (`InfoButton`, `src/components/settings/InfoButton/`) beside the button's other controls, which shows the info in a popover when pressed and closes on a press anywhere else. Pressed rather than hovered, so it works on touch screens, where most of these buttons are used.
+
+- Give a button `info` when using it takes something that can't be seen (a hold, a tap that changes with its state), or it's sometimes hidden. Leave it off buttons that do just what their title says.
+- ⚠️ A button whose behaviour changes must have its `info` changed with it: it's the only place in the app that says how the button is used.
+
 ## Icons (`icons/index.tsx`)
 
 - `actionButtonIcons` maps icon ids to `{ states: {active, inactive}, category }`.
@@ -234,3 +242,4 @@ What each remaining button does, as the tests check it. Buttons not listed here 
 4. If it has options beyond the defaults: add a `components.settings` Formik form + defaults in `createNewActionButtonConfig` (`action-button-config.ts`)
 5. If the user should choose its icon: add an `iconId` field to the schema, add icons to the registry, add an `IconSelect` to the settings form
 6. Optionally add it to the default stack in `tvConfig.ts`, and set `isRepeatable` if multiple instances make sense
+7. If anything about using it isn't obvious (a hold, when it's hidden), add an `info` (see [Button info](#button-info))

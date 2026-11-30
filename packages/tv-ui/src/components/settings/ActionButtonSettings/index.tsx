@@ -14,6 +14,7 @@ import { ActionButtonIcon, ActionButtonTitle } from "../../action-buttons/Action
 import { ActionButtonConfig, allButtonDefinition, getActionButtonDefinition } from "../../action-buttons/buttons";
 import { createNewActionButtonConfig } from "../../action-buttons/action-button-config";
 import { ActionButtonStackConfig } from "../../action-buttons/ActionButtonStack";
+import { InfoButton } from "../InfoButton";
 
 /**
  * The action button stack's editor: which buttons it has, their order, pinning, folders, and each button's options.
@@ -227,6 +228,12 @@ export function ActionButtonSettings() {
               config={item}
             />}
             controls={<>
+              {'info' in buttonDefinition && buttonDefinition.info && <InfoButton
+                className="button-info"
+                label="About this button"
+              >
+                <ActionButtonInfo info={buttonDefinition.info} config={item} />
+              </InfoButton>}
               {'settings' in buttonDefinition.components && <Button
                 variant="link"
                 className={cx("settings", "muted")}
@@ -353,4 +360,14 @@ export function ActionButtonSettings() {
       </Form.Text>
     </Form.Group>
   </>
+}
+
+/** A button's info (see `ActionButtonDefinitionInput["info"]`), for its settings */
+function ActionButtonInfo({ info, config }: {
+  info: string | React.FC<{ config?: Record<string, unknown> }>,
+  config: Record<string, unknown>,
+}) {
+  if (typeof info === "string") return <>{info}</>
+  const Info = info
+  return <Info config={config} />
 }

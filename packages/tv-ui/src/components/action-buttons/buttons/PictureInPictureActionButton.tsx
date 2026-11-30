@@ -21,6 +21,7 @@ export const buttonDefinition = {
     active: PipFill,
     inactive: Pip,
   },
+  info: "Only shown in browsers that support picture-in-picture. The video in it follows the feed as you move on.",
   components: {
     button: PictureInPictureActionButton,
   },

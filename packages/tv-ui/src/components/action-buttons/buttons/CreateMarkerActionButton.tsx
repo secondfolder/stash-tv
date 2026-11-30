@@ -62,6 +62,15 @@ export const buttonDefinition = {
     }
     return <>Add/edit scene marker</>
   },
+  info: ({ config }: { config?: Record<string, unknown> }) => typeof config?.markerDefaults === "object" && config.markerDefaults
+    ? <>
+      Tap to add a marker at the current point in the video, with this button's defaults. Once the scene has one, a tap
+      lists them instead, for editing them or adding another. Only shown on scenes, not markers.
+    </>
+    : <>
+      Opens a form for adding a marker at the current point in the video, or editing one of the scene's markers. Only
+      shown on scenes, not markers.
+    </>,
   icon: actionButtonIcons["add-marker"].states,
   components: {
     button: CreateMarkerActionButton,

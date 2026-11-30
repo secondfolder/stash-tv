@@ -14,6 +14,7 @@ export const buttonDefinition = {
   id,
   title: cycleOptionTitle(name, () => usePlaybackPositionOptions().endPositionOptions, "Change end point"),
   icon: LocationStopIcon,
+  info: "Tap to change where videos stop playing, cycling through the End Point options in the Media Player settings. Only changes scenes, not markers.",
   components: {
     button: EndPositionActionButton,
   },

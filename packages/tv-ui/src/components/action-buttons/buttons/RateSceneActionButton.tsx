@@ -26,6 +26,7 @@ export const buttonDefinition = {
     active: faStar,
     inactive: StarOutlineIcon,
   },
+  info: "Choosing the scene's current star rating again clears it. On a marker, it rates the marker's scene.",
   components: {
     button: RateSceneActionButton,
   },

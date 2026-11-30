@@ -8,7 +8,7 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 import React from "react";
-import { act, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import SettingsPanel from "../../../src/components/settings/SettingsPanel";
 import { useTvConfig } from "../../../src/store/tvConfig";
@@ -106,5 +106,43 @@ describe("Create marker settings", () => {
 
     expect(within(modal).getByLabelText("Create with defaults")).toBeChecked();
     expect(within(modal).getByLabelText("Primary Tag (required)")).toBeInTheDocument();
+  });
+});
+
+describe("Button info", () => {
+  /** The row in the Settings tab's list of buttons for the button with the given title */
+  function listItem(title: string) {
+    const item = [...document.querySelectorAll<HTMLElement>(".config-list-item")].find(
+      (element) => !element.classList.contains("folder") && element.textContent === title
+    );
+    if (!item) throw new Error(`No "${title}" button in the Settings tab's list`);
+    return item;
+  }
+
+  /** @see docs/action-buttons.md § "Button info" */
+  it("explains what isn't obvious about a button when its ⓘ is pressed, until something else is", async () => {
+    await userEvent.click(within(listItem("Zoom")).getByRole("button", { name: "About this button" }));
+
+    const popover = await screen.findByRole("tooltip");
+    expect(popover).toHaveTextContent(/^Tap to change to the next zoom level this video offers\. Hold to choose/);
+
+    fireEvent.click(document.body);
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
+  });
+
+  it("explains a button by its settings", async () => {
+    act(() => useTvConfig.getState().set("actionButtonStackConfig", [
+      { id: "rotate", type: "button", buttonType: "rotate", pinned: false, target: "video", direction: "clockwise", mode: "cycle" },
+    ]));
+
+    await userEvent.click(within(listItem("Rotate video")).getByRole("button", { name: "About this button" }));
+
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      /^Tap to rotate just the video 90° clockwise, and again each tap/
+    );
+  });
+
+  it("has no ⓘ for buttons that do just what they say", () => {
+    expect(within(listItem("Show scene info")).queryByRole("button", { name: "About this button" })).not.toBeInTheDocument();
   });
 });

@@ -21,6 +21,7 @@ export const buttonDefinition = {
     active: FilmStripIcon,
     inactive: FilmStripOutlineIcon,
   },
+  info: "Shows frames from the video, to tap one to jump to it. They can also be pulled up by dragging up from the progress bar while scrubbing. Needs the scene's sprite to have been generated in Stash.",
   components: {
     button: TimelineFramesActionButton,
   },

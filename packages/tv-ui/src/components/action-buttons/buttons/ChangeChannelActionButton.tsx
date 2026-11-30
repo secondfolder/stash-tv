@@ -25,6 +25,7 @@ export const buttonDefinition = {
   },
   // A single icon since the button has no active state
   icon: TvChannelOutlineIcon,
+  info: "Tap to switch to the next channel. Hold to choose a channel from a list. Only shown once you have more than one channel.",
   components: {
     button: ChangeChannelActionButton,
   },

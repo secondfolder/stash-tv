@@ -55,6 +55,7 @@ export const buttonDefinition = {
     }
   },
   icon: actionButtonIcons["add-tag"].states,
+  info: "Adds its tag to the scene or marker, or removes it if it's already there.",
   components: {
     button: QuickTagActionButton,
     settings: SettingsForm,

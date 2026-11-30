@@ -23,6 +23,7 @@ export const buttonDefinition = {
     active: faClosedCaptioning,
     inactive: ClosedCaptioningOutline,
   },
+  info: "Only shown for scenes with subtitles in the language set in Stash TV's plugin settings in Stash.",
   components: {
     button: SubtitlesActionButton,
   },
