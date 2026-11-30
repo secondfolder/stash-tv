@@ -147,7 +147,7 @@ const Folder = ({
   const preventOverflowModifier = usePreventOverflowModifier({
     boundary: playerRef.current?.el(),
   })
-  const { openFolderId, set: setMediaItemState } = useMediaItemState()
+  const { openFolderId, mediaSlideElementRef, set: setMediaItemState } = useMediaItemState()
   const id = `action-button-stack-folder-${folderConfig.id}`
   const isOpen = id === openFolderId
   const offscreenModifier = useOffscreenModifier({
@@ -249,6 +249,8 @@ const Folder = ({
       target={buttonRef}
       placement={leftHandedUi ? "right" : "left"}
       show={showOpenFolder}
+      // In the slide (outside one, a preview's, the page), so the timeline frames, which are in it too, can be over it
+      container={() => mediaSlideElementRef.current ?? document.body}
       // The icons animate instead
       transition={false}
       popperConfig={{

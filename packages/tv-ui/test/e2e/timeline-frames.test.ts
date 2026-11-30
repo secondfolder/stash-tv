@@ -521,6 +521,35 @@ test.describe('Timeline frames', () => {
     });
   }
 
+  test('opened with a folder open, it and its backdrop are over the folder\'s buttons', async ({ page, request }) => {
+    await bootFeed(page, request, {
+      actionButtonStackConfig: [{
+        id: 'folder', type: 'folder', pinned: false,
+        contents: ['loop', 'zoom', 'timeline-frames'].map(buttonType => ({ id: buttonType, type: 'button', buttonType, pinned: false })),
+      }],
+    });
+    await seekCurrentVideo(page, 2);
+    await currentSlide(page).getByRole('button', { name: 'Open folder' }).click();
+    const folder = page.locator('.folder-contents-popover');
+    await expect(folder.getByRole('button', { name: 'Show video frames' })).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(async () => {
+      if (await panel(page).count() === 0) await folder.getByRole('button', { name: 'Show video frames' }).click();
+      await expect(panel(page)).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await page.waitForTimeout(400);
+
+    // Whatever's on top at the middle of each of the folder's buttons still showing is the frames' (their backdrop or
+    // panel), not the folder's
+    const onTop = await folder.locator('.ActionButton').evaluateAll(buttons => buttons.map(button => {
+      const { left, top, width, height } = button.getBoundingClientRect();
+      const element = document.elementFromPoint(left + width / 2, top + height / 2);
+      return element?.closest('.folder-contents-popover') ? 'folder' : element?.closest('.timeline-frames-frame') ? 'frames' : element?.className;
+    }));
+    expect(onTop.length).toBeGreaterThan(0);
+    expect(onTop.every(what => what === 'frames')).toBe(true);
+  });
+
   test('while it\'s open, pressing any action button closes it, as the backdrop does, and doesn\'t press the button', async ({ page, request }) => {
     await bootFeed(page, request, {
       actionButtonStackConfig: [

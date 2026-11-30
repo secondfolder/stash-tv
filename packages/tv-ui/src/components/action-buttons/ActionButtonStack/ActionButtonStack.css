@@ -232,12 +232,13 @@ overflow-x to visible. So we hide it instead to avoid horizontal scrollbars appe
   display: flex;
   flex-direction: column-reverse;
   overflow-y: auto;
-  z-index: 1;
+  /* In the slide: with the action buttons (4), under the timeline frames, their backdrop and tab (5) */
+  z-index: 4;
   padding: 0.5em; /* Add some padding so the drop shadow's aren't abruptly cut off by overflow auto */
   overflow: auto;
 
-  /* Fades with the rest of the slide's UI. It's in a portal outside the slide, so the slide's hide-controls rules don't
-  reach it. Two classes, so it wins over .indicators-on-overflow's transition (which it keeps) */
+  /* Fades with the rest of the slide's UI, by its own class: the slide's hide-controls rules only reach the classes
+  they name. Two classes, so it wins over .indicators-on-overflow's transition (which it keeps) */
   &.folder-contents-popover {
     transition:
       opacity var(--ui-toggle-transition-duration) ease-in-out,
