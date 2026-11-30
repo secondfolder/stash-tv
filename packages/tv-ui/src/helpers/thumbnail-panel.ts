@@ -158,10 +158,13 @@ export function rowsAcross(rows: number, tileHeight: number, crossStart = 0, cro
 export function rowsLayout(count: number, across: number, rows: number, aspect: number, crossStart = 0, crossEnd = 0): TileLayout {
   const tileHeight = Math.max(1, (across - crossStart - crossEnd - 2 * PANEL_PADDING - (rows - 1) * PANEL_GAP) / rows)
   const tileWidth = tileHeight / aspect
+  // The lean's shared between the rows there are tiles in, not those there's room for: fewer tiles than rows lean as
+  // far as they would with only as many rows
+  const filledRows = Math.min(rows, count)
   return {
     axis: "horizontal", perLine: rows, tileWidth, tileHeight, leadingSpace: PANEL_PADDING, count, across,
     crossStart, crossEnd, sideSpace: PANEL_PADDING, crossGap: PANEL_GAP,
-    stagger: rows > 1 ? (tileWidth + PANEL_GAP) * COLUMN_LEAN / (rows - 1) : 0,
+    stagger: filledRows > 1 ? (tileWidth + PANEL_GAP) * COLUMN_LEAN / (filledRows - 1) : 0,
   }
 }
 
@@ -200,7 +203,11 @@ export function tilePosition(layout: TileLayout, index: number): { x: number, y:
   const inLine = index % layout.perLine
   const along = layout.leadingSpace + line * lineStep(layout) + inLine * layout.stagger
   if (layout.axis === "horizontal") {
-    return { x: along, y: layout.crossStart + layout.sideSpace + inLine * (layout.tileHeight + layout.crossGap) }
+    // Fewer tiles than rows (the timeline's grid of a short video's frames) leave the rows below them empty: the
+    // ones there are are centred in the room for them all
+    const emptyRows = Math.max(0, layout.perLine - layout.count)
+    const centring = emptyRows * (layout.tileHeight + layout.crossGap) / 2
+    return { x: along, y: layout.crossStart + layout.sideSpace + centring + inLine * (layout.tileHeight + layout.crossGap) }
   }
   return { x: layout.crossStart + layout.sideSpace + inLine * (layout.tileWidth + layout.crossGap), y: along }
 }

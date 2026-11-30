@@ -84,6 +84,23 @@ describe("tilePosition", () => {
     // So every frame is further along than the one before
     for (let index = 1; index < 10; index++) expect(at(index).x).toBeGreaterThan(at(index - 1).x);
   });
+
+  it("with fewer tiles than rows, they're centred in the room for them all", () => {
+    const rowStep = 50 + PANEL_GAP;
+    const full = rowsLayout(5, rowsAcross(5, 50), 5, 0.5);
+    const two = rowsLayout(2, rowsAcross(5, 50), 5, 0.5);
+    const middle = (layout: typeof full, count: number) => (tilePosition(layout, 0).y + tilePosition(layout, count - 1).y + 50) / 2;
+    expect(middle(two, 2)).toBeCloseTo(middle(full, 5));
+    expect(tilePosition(two, 1).y - tilePosition(two, 0).y).toBeCloseTo(rowStep);
+  });
+
+  it("with fewer tiles than rows, the last tile leans as far as the last row would, however many rows there's room for", () => {
+    const step = 100 + PANEL_GAP;
+    for (const rows of [2, 3, 5]) {
+      const layout = rowsLayout(2, rowsAcross(rows, 50), rows, 0.5);
+      expect(tilePosition(layout, 1).x - tilePosition(layout, 0).x).toBeCloseTo(step * COLUMN_LEAN);
+    }
+  });
 });
 
 describe("scrollOffsetFor", () => {
