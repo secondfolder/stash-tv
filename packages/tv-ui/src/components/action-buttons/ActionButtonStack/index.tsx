@@ -1,4 +1,4 @@
-import React, { ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTvConfig } from "../../../store/tvConfig";
 import cx from "classnames";
 import "./ActionButtonStack.css";
@@ -17,6 +17,7 @@ import { useMediaItemState } from "../../../store/mediaItemState";
 import { ChevronRight } from "react-bootstrap-icons";
 import { animateFolderIcons } from "./folderIconAnimation";
 import { useUiVisible } from "../../../hooks/useUiVisible";
+import { useHoverTooltip } from "../../../hooks/useHoverTooltip";
 import { useGlobalState } from "../../../store/globalState";
 
 const logger = getLogger(["stash-tv", "ActionButtonStack"]);
@@ -154,6 +155,16 @@ const Folder = ({
   })
 
   const buttonRef = useRef<HTMLButtonElement | null>(null)
+  // Not while it's open: the folder's in its place
+  const { ref: tooltipRef, tooltip } = useHoverTooltip({
+    content: "Open folder",
+    placement: leftHandedUi ? "right" : "left",
+    disabled: isOpen || !uiShown,
+  })
+  const setButtonElement = useCallback((element: HTMLButtonElement | null) => {
+    buttonRef.current = element
+    tooltipRef(element)
+  }, [tooltipRef])
   const previewRef = useRef<HTMLDivElement | null>(null)
   const folderRef = useRef<HTMLElement | null>(null);
   const [_, setFolderRefSet] = useState(false) // We need to force a re-render when folderRef is set so useOverflowIndicators will pick it up
@@ -224,7 +235,7 @@ const Folder = ({
     <button
       className={cx("folder", "hide-on-ui-hide", {open: isOpen, "showing-open-folder": showOpenFolder})}
       aria-label={isOpen ? "Close folder" : "Open folder"}
-      ref={buttonRef}
+      ref={setButtonElement}
       onClick={isOpen ? close : open}
     >
       {/* Kept while the folder is open, unseen, for the icons to animate to and from */}
@@ -233,6 +244,7 @@ const Folder = ({
       </div>
       <ChevronRight className="hide-icon" aria-hidden />
     </button>
+    {tooltip}
     <Overlay
       target={buttonRef}
       placement={leftHandedUi ? "right" : "left"}

@@ -6,6 +6,8 @@ import { actionButtonIcons, ActionButtonIconSource } from "../icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { getLogger } from "@logtape/logtape";
 import { PopoverPanel, PopoverPanelContent } from "../../PopoverPanel";
+import { useHoverTooltip } from "../../../hooks/useHoverTooltip";
+import { useUiVisible } from "../../../hooks/useUiVisible";
 
 const logger = getLogger(["stash-tv", "ActionButtonBase"]);
 
@@ -63,6 +65,13 @@ const ActionButtonBase = <State extends string>(props: ActionButtonBaseProps<Sta
   const ButtonElement = displayOnly ? "div" : "button";
   const { leftHandedUi } = useTvConfig();
   const folderContext = useContext(ActionButtonFolderContext);
+  const { shown: uiShown } = useUiVisible();
+  // On the whole button, side info included, so the tooltip is beside that rather than over it
+  const { ref: tooltipRef, tooltip } = useHoverTooltip({
+    content: <ActionButtonTitle title={title} state={state} config={config} />,
+    placement: leftHandedUi ? "right" : "left",
+    disabled: displayOnly || !uiShown,
+  });
 
   let iconElement = <ActionButtonIcon iconDefinition={icon} state={state} config={config} />
   if (folderContext) {
@@ -117,7 +126,9 @@ const ActionButtonBase = <State extends string>(props: ActionButtonBaseProps<Sta
   return (
     <div
       className={cx("ActionButton", className, `state-${state}`, { 'left-handed': leftHandedUi, [`size-${size}`]: size })}
+      ref={tooltipRef}
     >
+      {tooltip}
       {sideInfo && (
         <div className="side-info">
           {sideInfo}

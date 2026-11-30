@@ -49,7 +49,7 @@ Key points:
 
 - **`as const satisfies ActionButtonDefinitionInput`** — keeps literal types (so the registry union stays narrow) while checking the definition's shape.
 - **`configSchema`** must extend `sharedActionButtonSchema` (`id`, `type: "button"`, `pinned`) and add `buttonType: yup.string().oneOf([id]).required()`, plus any per-button options. `ActionButtonConfig` (the union of all button configs) is inferred from the registry's schemas.
-- **`title`** is either a record keyed by state or a `React.FC<{state, config}>` for dynamic titles (e.g. quick-tag shows the tag name). Rendered in an `sr-only` span for accessibility.
+- **`title`** is either a record keyed by state or a `React.FC<{state, config}>` for dynamic titles (e.g. quick-tag shows the tag name). Rendered in an `sr-only` span for accessibility, and as the button's tooltip (see [Tooltips](#tooltips)).
 - **`icon`** follows the same shape: a per-state record, a single icon, or a function component. Icons can be a FontAwesome `IconDefinition`, a react-bootstrap-icons icon, or any SVG React component (custom SVGs live in `src/assets/` via `?react`).
 - **`isRepeatable`** — without it, a button type can only exist once in the stack (including inside folders); the settings UI hides non-repeatable buttons that are already present.
 - **Register the button** by importing its `buttonDefinition` and adding it to `allButtonDefinition` in `buttons/index.tsx` — this is what makes it available everywhere (stack, settings, config types).
@@ -84,6 +84,17 @@ The presentational shell all buttons render. Props (beyond those above):
 - `displayOnly` — renders a non-interactive `<div>` instead of a `<button>`
 - `config` — passed through so dynamic titles/icons can read it
 - Inside `ActionButtonFolderContext` it wraps its icon in a `.folder-icon` marked with the button's id, for the folder to animate. With `iconOnly` (the folder's preview) it renders only that icon in an `.ActionButton.icon-only` root, with no button, side panel, side info or title
+
+## Tooltips
+
+Every button's title shows in a tooltip beside it once a mouse or pen has rested on it for half a second (`HOVER_TOOLTIP_DELAY`), and a folder's button says "Open folder". `ActionButtonBase` and the stack's `Folder` get it from `useHoverTooltip()` (`src/hooks/`), a react-bootstrap `Tooltip` as Stash's own are, since a title can be a component (with hooks of its own) that a native `title` attribute can't show.
+
+- **Mouse and pen only** (e.g. a Wacom pen hovering over its tablet). Touch never shows it: a tap's emulated hover would leave it open over the video. A pen on a touch screen that can't hover only enters the button as it touches down, which hides it at once
+- Its text is 16px (`calc(16em / 14)` of the page's 14px), larger than Bootstrap's tooltips, to be legible over a video
+- **Pressing the button hides it** until the mouse leaves and comes back, so it's not in the way of the side panel, folder or hold the press opens
+- It's beside the whole `.ActionButton`, side info included, so it never covers the side info. It's on the same side as the side panels (flipping with `leftHandedUi`)
+- Hidden while the UI is (`useUiVisible().shown`), e.g. once it's faded out after the mouse went idle, while a folder's open (for its button), and for `displayOnly` buttons
+- ⚠️ `useHoverTooltip()` listens on its element itself (given by its `ref`, which is stable), so it never has to be combined with the button's own pointer handlers, e.g. the hold that opens a side panel
 
 ## Side panels
 

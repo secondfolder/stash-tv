@@ -1,0 +1,7 @@
+.tooltip.HoverTooltip {
+  /* Only says what's under the mouse: it mustn't catch the mouse itself */
+  pointer-events: none;
+  /* 16px against the page's 14px, rather than Bootstrap's smaller 0.875rem. In em (of <body>, which it's portalled to)
+  so it scales with the page's font size. */
+  font-size: calc(16em / 14);
+}
