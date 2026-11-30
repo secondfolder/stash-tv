@@ -28,6 +28,9 @@ export function stopIndexOf(stops: readonly PanelStop[], lines: PanelLines): num
 /** The shortest the feed overview's handle gets, however many items there are: big enough for a finger */
 export const HANDLE_MIN_LENGTH = 48
 
+/** How long a panel's tab takes to fade out, let go with the panel closed under it (see `usePanelPull()`) */
+export const TAB_FADE_OUT_DURATION = 150
+
 /**
  * How long the feed overview's handle is on a track `trackLength` long, for a channel of `count` items: the whole track
  * for one, half for two, then shrinking towards `HANDLE_MIN_LENGTH` as the channel grows, on a log scale so it never

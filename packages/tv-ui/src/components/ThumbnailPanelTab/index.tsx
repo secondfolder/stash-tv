@@ -3,6 +3,7 @@ import cx from "classnames";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, GripHorizontal, GripVertical } from "react-bootstrap-icons";
 import EdgeTab from "../EdgeTab";
 import { useEasedValue } from "../../hooks/useEasedValue";
+import { TAB_FADE_OUT_DURATION } from "../../helpers/thumbnail-panel";
 import type { ThumbnailPanelEdge } from "../ThumbnailPanel";
 import "./ThumbnailPanelTab.scss";
 
@@ -49,6 +50,8 @@ export type ThumbnailPanelTabProps = {
    * against it, looking as if it comes out of the screen, so it keeps its shape, only see-through
    */
   atScreenEdge?: boolean
+  /** Let go detached: it fades out the rest of the way, quickly, and takes no presses */
+  fadingOut?: boolean
   className?: string
   style?: React.CSSProperties
   "data-testid"?: string
@@ -72,7 +75,7 @@ const chevrons = {
  *
  * @see docs/thumbnail-panels.md § "The tab"
  */
-const ThumbnailPanelTab: React.FC<ThumbnailPanelTabProps> = ({ edge, inside, expand, collapse, grip, detached = false, atScreenEdge = false, className, style, ...props }) => {
+const ThumbnailPanelTab: React.FC<ThumbnailPanelTabProps> = ({ edge, inside, expand, collapse, grip, detached = false, atScreenEdge = false, fadingOut = false, className, style, ...props }) => {
   const length = tabLength(inside ? 1 : 2);
   const detachedAmount = useEasedValue(detached, DETACH_DURATION);
   const { in: ChevronIn, out: ChevronOut } = chevrons[edge];
@@ -80,7 +83,7 @@ const ThumbnailPanelTab: React.FC<ThumbnailPanelTabProps> = ({ edge, inside, exp
   const Grip = edge === "bottom" ? GripHorizontal : GripVertical;
   return (
     <EdgeTab
-      className={cx("ThumbnailPanelTab", className, { inside })}
+      className={cx("ThumbnailPanelTab", className, { inside, "fading-out": fadingOut })}
       // The shape of the handle's swell, out of the panel's edge, or inside the grid, the screen's other edge
       edge={inside ? opposite[edge] : edge}
       length={length}
@@ -93,7 +96,12 @@ const ThumbnailPanelTab: React.FC<ThumbnailPanelTabProps> = ({ edge, inside, exp
       detached={atScreenEdge ? 0 : detachedAmount}
       outlined
       data-detached={detached || undefined}
-      style={{ ...style, opacity: 1 - (1 - DETACHED_OPACITY) * detachedAmount, "--tab-curve": `${TAB_CURVE_LENGTH}px` } as React.CSSProperties}
+      style={{
+        ...style,
+        ...{ "--tab-curve": `${TAB_CURVE_LENGTH}px` } as React.CSSProperties,
+        opacity: fadingOut ? 0 : 1 - (1 - DETACHED_OPACITY) * detachedAmount,
+        transition: fadingOut ? `opacity ${TAB_FADE_OUT_DURATION}ms ease-out` : undefined,
+      }}
       {...props}
     >
       {!inside && (

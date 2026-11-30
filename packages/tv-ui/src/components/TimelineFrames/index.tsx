@@ -193,7 +193,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     if (rows !== 0) setGlobalState("thumbnailPanel", { kind: "timeline" });
     else if (useGlobalState.getState().thumbnailPanel?.kind === "timeline") setGlobalState("thumbnailPanel", null);
   }, [setGlobalState]);
-  const { extent, extentRef, layoutStop, pulling, closing, startPull, pull, endPull, stopAnimation } = usePanelPull(stops, panelRows);
+  const { extent, extentRef, layoutStop, pulling, closing, fadingOut, startPull, pull, endPull, stopAnimation } = usePanelPull(stops, panelRows);
   const open = extent > 0;
   // The panel rests on the control bar, until it's past its last level of rows (the most that fit above the bar): then
   // its bottom moves down with it, reaching the slide's bottom as it reaches the grid, its top rising all the while
@@ -507,7 +507,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
       />,
       playerElement,
     )}
-    {(open || dragging || pulling) && slideElement && createPortal(
+    {(open || dragging || pulling || fadingOut) && slideElement && createPortal(
       <ThumbnailPanel
         edge="bottom"
         extent={extent}
@@ -571,6 +571,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
           grip: { "data-testid": "TimelineFrames--grip", ...dragHandlers(true) },
         }}
         closing={closing}
+        tabFadingOut={fadingOut}
         scrollBar
         {...dragHandlers(false)}
       />,

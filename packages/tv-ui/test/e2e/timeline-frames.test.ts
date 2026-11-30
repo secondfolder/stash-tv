@@ -420,6 +420,44 @@ test.describe('Timeline frames', () => {
         await expect.poll(async () => (await box(panel(page))).height).toBeGreaterThan(50);
       });
 
+      test('let go dragged right closed, its see-through tab fades out quickly rather than going at once', async ({ page, request }) => {
+        await bootFeed(page, request, {
+          actionButtonStackConfig: [
+            { id: 'timeline-frames', type: 'button', buttonType: 'timeline-frames', pinned: true },
+          ],
+        });
+        await seekCurrentVideo(page, 2);
+        await openFromButton(page);
+        const viewport = page.viewportSize();
+        if (!viewport) throw new Error('No viewport');
+        const grip = await box(currentSlide(page).getByTestId('TimelineFrames--grip'));
+        const finger = pointer(page);
+        await finger.down({ x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 });
+        await finger.moveTo({ x: grip.x + grip.width / 2, y: viewport.height - 1 }, { steps: 12 });
+        const tab = currentSlide(page).getByTestId('TimelineFrames--tab');
+        await expect(tab).toHaveCSS('opacity', '0.5');
+        // Every frame from letting go until it's gone: the tab's opacity, and when
+        await page.evaluate(() => {
+          const frames: { at: number, opacity: number }[] = [];
+          (window as unknown as { fadeFrames: typeof frames }).fadeFrames = frames;
+          const start = performance.now();
+          const record = () => {
+            const shown = document.querySelector<HTMLElement>('[data-testid="TimelineFrames--tab"]');
+            if (!shown) return;
+            frames.push({ at: performance.now() - start, opacity: Number(getComputedStyle(shown).opacity) });
+            requestAnimationFrame(record);
+          };
+          requestAnimationFrame(record);
+        });
+        await finger.up();
+        await expect(panel(page)).toHaveCount(0);
+        const frames = await page.evaluate(() => (window as unknown as { fadeFrames: { at: number, opacity: number }[] }).fadeFrames);
+        // Fading, from see-through towards nothing, and gone in a fraction of a second
+        expect(frames.some(frame => frame.opacity > 0.05 && frame.opacity < 0.45)).toBe(true);
+        for (let index = 1; index < frames.length; index++) expect(frames[index].opacity).toBeLessThanOrEqual(frames[index - 1].opacity + 0.001);
+        expect(frames.at(-1)!.at).toBeLessThan(400);
+      });
+
       test('let go while it\'s on its way closed, its tab goes as soon as the panel\'s out of sight', async ({ page, request }) => {
         await bootFeed(page, request, {
           actionButtonStackConfig: [

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PanelLines, PanelStop, rubberBandBetween, stopIndexOf } from "../helpers/thumbnail-panel";
+import { PanelLines, PanelStop, TAB_FADE_OUT_DURATION, rubberBandBetween, stopIndexOf } from "../helpers/thumbnail-panel";
 
 /** How long a panel takes to settle on a stop */
 const SETTLE_DURATION = 220
@@ -86,8 +86,19 @@ export function usePanelPull(stops: readonly PanelStop[], lines: PanelLines) {
     else settleTo(stateStop.extent);
   }, [stateStop.extent, lines]);
 
+  // Let go with the panel closed right under it, its tab (detached, see-through) fades out, rather than going at once:
+  // the feature keeps the panel for as long
+  const [fadingOut, setFadingOut] = useState(false);
+  const fadeTimerRef = useRef<ReturnType<typeof setTimeout>>();
+  const stopFading = () => {
+    clearTimeout(fadeTimerRef.current);
+    setFadingOut(false);
+  };
+  useEffect(() => () => clearTimeout(fadeTimerRef.current), []);
+
   /** A pull starts, from where the panel is: it stops where it was going */
   const startPull = useCallback(() => {
+    stopFading();
     stopAnimation();
     pullRef.current = { direction: 0, at: extentRef.current };
   }, []);
@@ -116,6 +127,11 @@ export function usePanelPull(stops: readonly PanelStop[], lines: PanelLines) {
     pullRef.current = undefined;
     setPullIndex(undefined);
     const stop = stops[cancelled || index === undefined ? stopIndexOf(stops, lines) : index];
+    if (stop.extent === 0 && extentRef.current <= 0) {
+      clearTimeout(fadeTimerRef.current);
+      setFadingOut(true);
+      fadeTimerRef.current = setTimeout(() => setFadingOut(false), TAB_FADE_OUT_DURATION);
+    }
     settleTo(stop.extent);
     return stop;
   };
@@ -134,6 +150,8 @@ export function usePanelPull(stops: readonly PanelStop[], lines: PanelLines) {
     extentRef,
     /** Whether a pull's going on */
     pulling: pullIndex !== undefined,
+    /** Let go closed right under its tab: the tab's fading out, and the feature keeps the panel while it does */
+    fadingOut,
     /** Whether it's settling closed, let go or closed (its tab goes once it's out of sight) */
     closing: pullIndex === undefined && stateStop.extent === 0 && extent > 0,
     layoutStop,

@@ -123,7 +123,7 @@ const FeedOverview: React.FC = () => {
   }, [setGlobalState]);
 
   // How far the panel is pulled out: its columns' extent, or where a pull has it, easing between them
-  const { extent, extentRef, layoutStop, closing, stopAnimation, startPull, pull, endPull } = usePanelPull(stops, panelColumns);
+  const { extent, extentRef, layoutStop, closing, fadingOut, stopAnimation, startPull, pull, endPull } = usePanelPull(stops, panelColumns);
   const dragRef = useRef<Drag>();
   const [dragging, setDragging] = useState(false);
 
@@ -392,7 +392,7 @@ const FeedOverview: React.FC = () => {
         // A pull can start anywhere along the edge, even with the UI hidden. Vertical swipes here still scroll the feed
         <div className="feed-edge" data-testid="FeedOverview--edge" {...dragHandlers(false, true)} />
       )}
-      {(open || dragging) && (
+      {(open || dragging || fadingOut) && (
         // Kept while it's dragged, even right back into the edge: gone, it would never hear the pointer let go
         <ThumbnailPanel
           ref={panelRef}
@@ -458,6 +458,7 @@ const FeedOverview: React.FC = () => {
         className="feed-track"
         ref={trackRef}
         // While the panel's open the handle's its scroll thumb, below its header
+          tabFadingOut={fadingOut}
         style={open ? { top: `calc(var(--safe-inset-top) + ${headerHeight}px)` } : undefined}
       >
         {playingMarkerTop !== undefined && (

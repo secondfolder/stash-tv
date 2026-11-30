@@ -12,6 +12,13 @@
     stroke-width: 1;
   }
 
+  // Fading out, let go: it's going, so nothing on it takes presses
+  &.fading-out {
+    button, .tab-grip {
+      pointer-events: none;
+    }
+  }
+
   // Inside the panel: over its tiles and its header (which is over them), its outline brighter and thicker, as it's on
   // the panel's own dark background rather than the video
   &.inside {

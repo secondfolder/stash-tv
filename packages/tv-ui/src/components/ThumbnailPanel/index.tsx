@@ -83,6 +83,8 @@ export type ThumbnailPanelProps = {
   tab?: Omit<ThumbnailPanelTabProps, "edge" | "style" | "detached"> & { farInset?: number }
   /** It's settling closed (`usePanelPull()`'s `closing`): its tab goes once the panel's out of sight */
   closing?: boolean
+  /** It was let go closed right under its tab (`usePanelPull()`'s `fadingOut`): the tab fades out */
+  tabFadingOut?: boolean
   className?: string
   style?: React.CSSProperties
   /** The area the panel comes out into, its backdrop covers and its tab's placed in (by default, all its container) */
@@ -114,6 +116,7 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
   backdrop,
   tab,
   closing = false,
+  tabFadingOut = false,
   className,
   style,
   frameClassName,
@@ -533,7 +536,7 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
   /** The tab's on the panel's inner edge, in the middle, or inside it against its far edge */
   const renderTab = ({ farInset = 0, ...tabProps }: NonNullable<ThumbnailPanelProps["tab"]>) => (
     // Detached once the panel's closed under it, while it's still pulled
-    <ThumbnailPanelTab {...tabProps} edge={edge} detached={extent <= 0} style={{
+    <ThumbnailPanelTab {...tabProps} edge={edge} detached={extent <= 0} fadingOut={tabFadingOut} style={{
       [edge]: tabProps.inside ? extent - farInset - TAB_WIDTH : extent,
       ...(edge === "bottom" ? { left: "50%", transform: "translateX(-50%)" } : { top: "50%", transform: "translateY(-50%)" }),
     }} />
