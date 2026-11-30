@@ -1,6 +1,6 @@
 
 import { useApolloClient, type ApolloClient, type NormalizedCacheObject } from "@apollo/client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { ListFilterModel } from "stash-ui/dist/src/models/list-filter/filter";
 import { useTvConfig } from "../store/tvConfig";
@@ -63,7 +63,6 @@ export type SearchableMediaItemFilter = {
 type EntityType = SearchableMediaItemFilter["entityType"]
 
 const useGlobalFilterState = create<{
-  loadingResponsibilityClaimed: boolean,
   /** The channel the feed is showing. `undefined` until the startup channel has been chosen, `null` if there's none
    * (no channels have been set up) in which case Stash's default filter is shown. */
   activeChannelId: string | null | undefined,
@@ -72,7 +71,6 @@ const useGlobalFilterState = create<{
   error: unknown,
   randomSeed?: number,
 }>(() => ({
-  loadingResponsibilityClaimed: false,
   activeChannelId: undefined,
   currentSavedFilter: undefined,
   loading: false,
@@ -134,18 +132,6 @@ export function useMediaItemFilters() {
     error: mediaItemFiltersError,
     randomSeed,
   } = useGlobalFilterState()
-  const apolloClient = useApolloClient() as ApolloClient<NormalizedCacheObject>;
-
-  const {
-    configuration: {
-      ui: {
-        defaultFilters: {
-          scenes: stashDefaultScenesFilter
-        } = {}
-      } = {}
-    } = {},
-  } = useConfigurationContext()
-
   const {
     data: { findSavedFilters: availableSavedSceneFilters = []} = {},
     loading: loadingAvailableSavedSceneFilters,
@@ -161,15 +147,12 @@ export function useMediaItemFilters() {
   const {
     onlyShowMatchingOrientation,
     channels,
-    startupChannel,
-    lastViewedChannelId,
   } = useTvConfig();
   const { orientation } = useWindowSize()
 
   const activeChannel = channels.find(channel => channel.id === activeChannelId)
   // Channels have a single source for now
   const activeSource = activeChannel?.sources[0]
-  const activeSourceTargetKey = getSourceTargetKey(activeSource)
   const randomise = !!activeSource?.randomise
 
   let limitOrientation: "landscape" | "portrait" | undefined = undefined
@@ -186,123 +169,6 @@ export function useMediaItemFilters() {
     [currentSearchableFilter],
     !loadingDataRequiredBeforeLoadingCurrentFilter && !mediaItemFiltersLoading
   )
-
-  const [isResponsibleForLoading, setIsResponsibleForLoading] = useState(false);
-
-  // Only one instance of this hook loads filters, the rest just read the shared state
-  useEffect(() => {
-    if (useGlobalFilterState.getState().loadingResponsibilityClaimed) return;
-    useGlobalFilterState.setState({ loadingResponsibilityClaimed: true, loading: true });
-    setIsResponsibleForLoading(true);
-  }, [])
-
-  // Choose the startup channel on initial load, and move to another channel if the active one is deleted
-  useEffect(() => {
-    if (!isResponsibleForLoading) return;
-    if (activeChannelId === undefined) {
-      // Opened with a queue from Stash's scene page: show it rather than the startup channel, at the scene Stash was playing
-      const stashQueue = getStashQueue(new URLSearchParams(window.location.search))
-      if (stashQueue) {
-        if (stashQueue.start) startFeedAt(stashQueue.start)
-        showTemporaryFilter(stashQueue.filter)
-        removeStashQueueParamsFromUrl()
-        return
-      }
-      // Opened with a filter from another plugin, in Stash's own filter query-string format: show it rather than
-      // the startup channel. Unlike Stash's own queue, its params are left on the URL, so reloading (or sharing the
-      // link) shows the same filter again.
-      const queryStringFilter = getQueryStringFilter(new URLSearchParams(window.location.search))
-      if (queryStringFilter) {
-        showTemporaryFilter(queryStringFilter.filter)
-        return
-      }
-      useGlobalFilterState.setState({
-        activeChannelId: getStartupChannel(channels, startupChannel, lastViewedChannelId)?.id ?? null
-      })
-    } else if (!activeChannel && (activeChannelId !== null || channels.length)) {
-      useGlobalFilterState.setState({ activeChannelId: channels[0]?.id ?? null })
-    }
-  }, [isResponsibleForLoading, activeChannelId, activeChannel, channels])
-
-  // Load the active channel's filter whenever what it points at changes
-  useEffect(() => {
-    if (!isResponsibleForLoading || loadingDataRequiredBeforeLoadingCurrentFilter) return;
-    if (activeChannelId === undefined || (activeChannelId !== null && !activeChannel)) return;
-
-    let cancelled = false
-    useGlobalFilterState.setState({ loading: true, error: undefined });
-
-    // Place most of the logic into a separate function so we can use async/await
-    async function loadActiveSource(): Promise<SavedMediaItemFilter> {
-      if (!activeSource) {
-        // No channels so we use the default Stash filter, or if there's none an empty filter
-        if (stashDefaultScenesFilter) {
-          return {
-            ...stashDefaultScenesFilter,
-            filter: '', // The filter prop is deprecated in favour of find_filter and object_filter, and it's not
-              // provided when getting a default saved filter so we can safely set an empty string here.
-          }
-        }
-        return makeEmptySavedFilter(GQL.FilterMode.Scenes)
-      }
-      if (activeSource.type === "all") {
-        return makeEmptySavedFilter(entityTypeToFilterMode(activeSource.entityType))
-      }
-      if (activeSource.type === "stash-saved-filter") {
-        const id = activeSource.savedFilterId
-        const {name, entityType} = availableSavedFilters.find(f => f.id === id) || {}
-        if (name && entityType) {
-          // Optimistically set the filter so change is immediately reflected in the UI
-          useGlobalFilterState.setState({
-            currentSavedFilter: {
-              id,
-              mode: entityTypeToFilterMode(entityType),
-              name: name,
-              filter: '', // See the comment above about the `filter` prop
-            }
-          });
-        }
-        const savedFilter = await fetchSavedFilterFromStash(apolloClient, id);
-        if (!savedFilter) {
-          throw new Error("The filter used by this channel no longer exists in Stash. Edit or delete the channel in settings.")
-        }
-        return {
-          ...savedFilter,
-          filter: '', // See the comment above about the `filter` prop
-        }
-      }
-      if (activeSource.type === "temporary-filter") {
-        return {
-          ...activeSource.filter,
-          id: "",
-          filter: '', // See the comment above about the `filter` prop
-        }
-      }
-      activeSource satisfies never
-      throw new Error(`Unsupported channel source: ${JSON.stringify(activeSource)}`)
-    }
-
-    loadActiveSource()
-      .then(savedFilter => {
-        if (cancelled) return;
-        useGlobalFilterState.setState({ randomSeed: getRandomSeed(), currentSavedFilter: savedFilter, loading: false });
-      })
-      .catch(error => {
-        if (cancelled) return;
-        useGlobalFilterState.setState({ error, currentSavedFilter: undefined, loading: false });
-      })
-
-    return () => { cancelled = true }
-  }, [isResponsibleForLoading, loadingDataRequiredBeforeLoadingCurrentFilter, activeChannelId, activeSourceTargetKey, stashDefaultScenesFilter]);
-
-  async function fetchSavedFilterFromStash(apolloClient: ApolloClient<NormalizedCacheObject>, filterId: string): Promise<GQL.SavedFilterDataFragment | null> {
-    const { data } = await apolloClient.query<GQL.FindSavedFilterQuery, GQL.FindSavedFilterQueryVariables>({
-      query: GQL.FindSavedFilterDocument,
-      variables: { id: filterId },
-    });
-
-    return data?.findSavedFilter ?? null;
-  }
 
   function convertSavedToSearchableFilter(
     savedFilter: SavedMediaItemFilter,
@@ -409,6 +275,145 @@ export function useMediaItemFilters() {
     showTemporaryFilter,
     availableSavedFilters
   }
+}
+
+/**
+ * Choose the startup channel, and load the active channel's filter into the state every `useMediaItemFilters()` reads.
+ * Only `FeedPage` calls this, as it's always mounted: when the first `useMediaItemFilters()` caller to mount did the
+ * loading, it stopped for good once that one unmounted (e.g. a slide's change channel button, scrolled away), and
+ * changing channel then did nothing.
+ *
+ * @see docs/channels.md § "Active channel"
+ */
+export function useMediaItemFilterLoading() {
+  const { activeChannelId } = useGlobalFilterState()
+  const {
+    activeChannel,
+    availableSavedFilters,
+    availableSavedFiltersLoading: loadingDataRequiredBeforeLoadingCurrentFilter,
+  } = useMediaItemFilters()
+  const apolloClient = useApolloClient() as ApolloClient<NormalizedCacheObject>;
+  const { channels, startupChannel, lastViewedChannelId } = useTvConfig();
+  const {
+    configuration: {
+      ui: {
+        defaultFilters: {
+          scenes: stashDefaultScenesFilter
+        } = {}
+      } = {}
+    } = {},
+  } = useConfigurationContext()
+
+  // Channels have a single source for now
+  const activeSource = activeChannel?.sources[0]
+  const activeSourceTargetKey = getSourceTargetKey(activeSource)
+
+  // Choose the startup channel on initial load, and move to another channel if the active one is deleted
+  useEffect(() => {
+    if (activeChannelId === undefined) {
+      // Opened with a queue from Stash's scene page: show it rather than the startup channel, at the scene Stash was playing
+      const stashQueue = getStashQueue(new URLSearchParams(window.location.search))
+      if (stashQueue) {
+        if (stashQueue.start) startFeedAt(stashQueue.start)
+        showTemporaryFilter(stashQueue.filter)
+        removeStashQueueParamsFromUrl()
+        return
+      }
+      // Opened with a filter from another plugin, in Stash's own filter query-string format: show it rather than
+      // the startup channel. Unlike Stash's own queue, its params are left on the URL, so reloading (or sharing the
+      // link) shows the same filter again.
+      const queryStringFilter = getQueryStringFilter(new URLSearchParams(window.location.search))
+      if (queryStringFilter) {
+        showTemporaryFilter(queryStringFilter.filter)
+        return
+      }
+      useGlobalFilterState.setState({
+        activeChannelId: getStartupChannel(channels, startupChannel, lastViewedChannelId)?.id ?? null
+      })
+    } else if (!activeChannel && (activeChannelId !== null || channels.length)) {
+      useGlobalFilterState.setState({ activeChannelId: channels[0]?.id ?? null })
+    }
+  }, [activeChannelId, activeChannel, channels])
+
+  // Load the active channel's filter whenever what it points at changes
+  useEffect(() => {
+    if (loadingDataRequiredBeforeLoadingCurrentFilter) return;
+    if (activeChannelId === undefined || (activeChannelId !== null && !activeChannel)) return;
+
+    let cancelled = false
+    useGlobalFilterState.setState({ loading: true, error: undefined });
+
+    // Place most of the logic into a separate function so we can use async/await
+    async function loadActiveSource(): Promise<SavedMediaItemFilter> {
+      if (!activeSource) {
+        // No channels so we use the default Stash filter, or if there's none an empty filter
+        if (stashDefaultScenesFilter) {
+          return {
+            ...stashDefaultScenesFilter,
+            filter: '', // The filter prop is deprecated in favour of find_filter and object_filter, and it's not
+              // provided when getting a default saved filter so we can safely set an empty string here.
+          }
+        }
+        return makeEmptySavedFilter(GQL.FilterMode.Scenes)
+      }
+      if (activeSource.type === "all") {
+        return makeEmptySavedFilter(entityTypeToFilterMode(activeSource.entityType))
+      }
+      if (activeSource.type === "stash-saved-filter") {
+        const id = activeSource.savedFilterId
+        const {name, entityType} = availableSavedFilters.find(f => f.id === id) || {}
+        if (name && entityType) {
+          // Optimistically set the filter so change is immediately reflected in the UI
+          useGlobalFilterState.setState({
+            currentSavedFilter: {
+              id,
+              mode: entityTypeToFilterMode(entityType),
+              name: name,
+              filter: '', // See the comment above about the `filter` prop
+            }
+          });
+        }
+        const savedFilter = await fetchSavedFilterFromStash(apolloClient, id);
+        if (!savedFilter) {
+          throw new Error("The filter used by this channel no longer exists in Stash. Edit or delete the channel in settings.")
+        }
+        return {
+          ...savedFilter,
+          filter: '', // See the comment above about the `filter` prop
+        }
+      }
+      if (activeSource.type === "temporary-filter") {
+        return {
+          ...activeSource.filter,
+          id: "",
+          filter: '', // See the comment above about the `filter` prop
+        }
+      }
+      activeSource satisfies never
+      throw new Error(`Unsupported channel source: ${JSON.stringify(activeSource)}`)
+    }
+
+    loadActiveSource()
+      .then(savedFilter => {
+        if (cancelled) return;
+        useGlobalFilterState.setState({ randomSeed: getRandomSeed(), currentSavedFilter: savedFilter, loading: false });
+      })
+      .catch(error => {
+        if (cancelled) return;
+        useGlobalFilterState.setState({ error, currentSavedFilter: undefined, loading: false });
+      })
+
+    return () => { cancelled = true }
+  }, [loadingDataRequiredBeforeLoadingCurrentFilter, activeChannelId, activeSourceTargetKey, stashDefaultScenesFilter]);
+}
+
+async function fetchSavedFilterFromStash(apolloClient: ApolloClient<NormalizedCacheObject>, filterId: string): Promise<GQL.SavedFilterDataFragment | null> {
+  const { data } = await apolloClient.query<GQL.FindSavedFilterQuery, GQL.FindSavedFilterQueryVariables>({
+    query: GQL.FindSavedFilterDocument,
+    variables: { id: filterId },
+  });
+
+  return data?.findSavedFilter ?? null;
 }
 
 function getRandomSeed() {

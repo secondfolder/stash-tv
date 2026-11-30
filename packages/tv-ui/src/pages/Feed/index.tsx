@@ -6,7 +6,7 @@ import { useTvConfig } from "../../store/tvConfig";
 import SettingsPanel from "../../components/settings/SettingsPanel";
 import { useMediaItems } from "../../hooks/useMediaItems";
 import { LoadingIndicator } from "stash-ui/wrappers/components/shared/LoadingIndicator";
-import { useMediaItemFilters } from "../../hooks/useMediaItemFilters";
+import { useMediaItemFilterLoading, useMediaItemFilters } from "../../hooks/useMediaItemFilters";
 import GuideOverlay from "../../components/GuideOverlay";
 import { KeyboardShortcutsInfo } from "../../components/settings/KeyboardShortcutsInfo";
 import { SearchPalette } from "../../components/SearchPalette";
@@ -27,6 +27,8 @@ interface FeedPageProps {
 const FeedPage: React.FC<FeedPageProps> = memo(({className}) => {
   const { showDebuggingInfo, showGuideOverlay, set: setTvConfig } = useTvConfig();
   const { showSettings, fullscreen, keyboardShortcutsOpen, set: setGlobalState } = useGlobalState()
+  // Here as the feed page is always mounted, so the active channel's filter is always loaded
+  useMediaItemFilterLoading()
   const {
     currentMediaItemFilter,
     mediaItemFiltersLoading,

@@ -148,7 +148,7 @@ Users can define custom JavaScript functions to filter/transform media items (po
 
 ## Debugging Media Loading Issues
 
-1. Check `useMediaItemFilters()` — is the correct filter selected?
+1. Check `useMediaItemFilters()` — is the correct filter selected? Its store's `activeChannelId` is the channel chosen and `currentSavedFilter` the filter last loaded for it: if the channel changed but the filter didn't, `useMediaItemFilterLoading()` (in `FeedPage`) isn't running ([channels](channels.md) § "Active channel")
 2. Check the Apollo Client query — use the browser dev tools GraphQL tab
 3. With dev options on: `window.mediaItems` / `window.modifiedMediaItems` (the list before/after the modifier) and `window.tvCurrentMediaItem` (the current slide's live, preview-rewritten item)
 4. Enable debug logging: `showDebugInfo: ['render-debugging']` in tvConfig

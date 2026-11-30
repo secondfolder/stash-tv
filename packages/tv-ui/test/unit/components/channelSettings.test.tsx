@@ -13,6 +13,7 @@ import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import SettingsPanel from "../../../src/components/settings/SettingsPanel";
 import type { ChannelConfig } from "../../../src/components/channels/channel-config";
 import { useTvConfig } from "../../../src/store/tvConfig";
+import { useMediaItemFilterLoading } from "../../../src/hooks/useMediaItemFilters";
 import {
   allMarkersChannel,
   channelItem,
@@ -29,8 +30,14 @@ beforeEach(() => {
   resetStores();
 });
 
+// Chooses the startup channel, as the feed page does in the app
+function FilterLoading() {
+  useMediaItemFilterLoading();
+  return null;
+}
+
 async function renderChannelSettings() {
-  renderOnSlide(<SettingsPanel />);
+  renderOnSlide(<><FilterLoading /><SettingsPanel /></>);
   await openChannelSettings();
 }
 
