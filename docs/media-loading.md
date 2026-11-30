@@ -97,6 +97,13 @@ The feed can be told to start at an item rather than its top (`startFeedAt({ ite
 
 ⚠️ **Only the latest of a slide's entries counts.** When the observer's callback runs a few frames late, as when holding or mashing the down arrow, its batch has several entries per slide, oldest first. Picking the highest ratio across all of them chose the slide that was fully visible a frame earlier, setting the index back one. Nothing then crossed another threshold to correct it, so the slide on screen stayed paused, with no play button, until the next scroll. `getMostVisibleIndex()` (`src/helpers/mostVisibleIndex.ts`) keeps only each slide's latest entry.
 
+### Resizing
+
+A slide is as tall as the viewport, and the scroll position is in pixels, so when the window's height changes, every slide before the current one moves it by that change. Far down a big channel, a few pixels moves it by several slides. On `resize`, `VideoScroller` scrolls the current slide back into place before anything's painted, if the slides' height has changed.
+
+- ⚠️ **It tells the virtualizer the new scroll position itself** (`rowVirtualizer.scrollOffset`) before `measure()`. The virtualizer otherwise hears of it only from its scroll event, after rendering with the new sizes and the old position. That put its range past the current slide, unmounting it and mounting it again, so its video reloaded, showing its poster and play button for a moment.
+- ⚠️ **It compares the height with the one it last scrolled for**, kept in a ref of its own. It used to compare with the last height `slideHeight()` measured. During a quick drag, the virtualizer's own `resize` listener runs first and can measure the new height (via `estimateSize`), so the resize looked like no change and the scroll position wasn't put right.
+
 ### The `MediaItem` type
 
 `MediaItem` (defined in `src/helpers/mediaItem.ts`, re-exported from `useMediaItems.ts`) is a discriminated union. Narrow it before accessing `entity`:

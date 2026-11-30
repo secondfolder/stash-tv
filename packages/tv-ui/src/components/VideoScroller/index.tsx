@@ -356,17 +356,24 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
     if (trigger.match(["toggle-crt"])) setTvConfig("crtEffect", (prev) => !prev);
   }), []);
 
-  // Store scroll position when window is resized
+  // Keep the current slide on screen when the window's resized: the scroll position is in pixels, so a change in the
+  // slides' height moves it by that much for every slide before the current one. @see docs/media-loading.md § "Resizing"
+  // (Its own ref, not previousEstimatedSizeRef: the virtualizer can measure the new height first, during a quick drag)
+  const heightScrolledForRef = useRef<number | undefined>(undefined);
   useEffect(() => {
+    heightScrolledForRef.current = slideHeight();
     const restoreScrollPosition = () => {
-      if (rowVirtualizer) {
-        const oldSize = previousEstimatedSizeRef.current
-        rowVirtualizer.measure();
-        const newSize = slideHeight()
-        if (oldSize === newSize) return;
-
-        scrollToIndex(currentIndex => currentIndex, { behavior: "instant" });
+      const height = slideHeight();
+      if (heightScrolledForRef.current === height) return;
+      heightScrolledForRef.current = height;
+      scrollToIndex(currentIndex => currentIndex, { behavior: "instant" });
+      // The virtualizer only hears of the new scroll position from its scroll event, after it's rendered with the new
+      // sizes. Far down the feed, that offset with those sizes put its range past the current slide, remounting it.
+      const scrollElement = rowVirtualizer.scrollElement;
+      if (scrollElement) {
+        rowVirtualizer.scrollOffset = scrollElement instanceof Window ? scrollElement.scrollY : scrollElement.scrollTop;
       }
+      rowVirtualizer.measure();
     };
 
     window.addEventListener('resize', restoreScrollPosition);

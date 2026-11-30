@@ -52,4 +52,37 @@ test.describe('Feed', () => {
       expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, readyState: 4 });
     }
   });
+
+  // @see docs/media-loading.md § "Resizing"
+  test('keeps the current slide, and its video, while the window is resized', async ({ page, request }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await bootFeed(page, request);
+    await changeSlideWithKeyboard(page, 'next');
+    await changeSlideWithKeyboard(page, 'next');
+
+    // Every slide unmounted, and the current slide's video, from here on
+    await currentSlide(page).evaluate((slide) => {
+      const record = window as unknown as { unmounted: string[], video: Element | null };
+      record.unmounted = [];
+      record.video = slide.querySelector('video');
+      new MutationObserver((mutations) => {
+        for (const mutation of mutations) {
+          for (const node of mutation.removedNodes) {
+            const index = node instanceof Element && node.getAttribute('data-index');
+            if (index) record.unmounted.push(index);
+          }
+        }
+      }).observe(slide.parentElement!, { childList: true });
+    });
+    // From wide to narrow in one go, the height changing too. The slides before the current one move its place by what
+    // each's height changes: by a few slides here, as a small change does far down a big channel.
+    await page.setViewportSize({ width: 400, height: 300 });
+    await page.waitForTimeout(500);
+
+    await expect(slideAt(page, 2)).toHaveAttribute('data-current-video', 'true');
+    expect(await page.evaluate(() => (window as unknown as { unmounted: string[] }).unmounted)).not.toContain('2');
+    expect(await currentSlide(page).evaluate((slide) =>
+      slide.querySelector('video') === (window as unknown as { video: Element | null }).video)).toBe(true);
+    expect(await videoState(currentSlide(page))).toMatchObject({ paused: false });
+  });
 });
