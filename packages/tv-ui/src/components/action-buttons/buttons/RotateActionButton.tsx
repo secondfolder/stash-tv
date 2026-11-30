@@ -15,7 +15,6 @@ import type { ActionButtonDefinitionInput } from "./index";
 import { useWindowSize } from "../../../hooks/useWindowSize";
 import { ChoiceButtons } from "../../settings/ChoiceButtons";
 import {
-  isSideways,
   rotateBy,
   rotatedOrientation,
   ROTATION_DIRECTIONS,
@@ -144,12 +143,10 @@ export function RotateActionButton({
       <div className="rotate-menu">
         <RotateMenuRow
           name="Screen"
-          rotation={viewportRotation}
           onRotate={(direction) => rotateScreen((previous) => rotateBy(previous, direction))}
         />
         <RotateMenuRow
           name="Video"
-          rotation={videoRotation?.rotation ?? 0}
           onRotate={videoRotation ? (direction) => rotateVideo((previous) => rotateBy(previous, direction)) : undefined}
         />
       </div>
@@ -157,29 +154,15 @@ export function RotateActionButton({
   />
 }
 
-/** How far something's turned, in words */
-function describeRotation(rotation: Rotation): string {
-  switch (rotation) {
-    case 0: return "Not rotated"
-    case 90: return "90° clockwise"
-    case 180: return "Upside down"
-    case 270: return "90° anticlockwise"
-  }
-}
-
-/** One thing the hold panel turns: its name, how far it's turned, and a button for turning it each way */
-function RotateMenuRow({ name, rotation, onRotate }: {
+/** One thing the hold panel turns: its name, and a button for turning it each way */
+function RotateMenuRow({ name, onRotate }: {
   name: string,
-  rotation: Rotation,
   /** Undefined when it can't be turned here */
   onRotate?: (direction: RotationDirection) => void,
 }) {
   const directionIcons = { anticlockwise: ArrowCounterclockwise, clockwise: ArrowClockwise }
-  return <div className={cx("rotate-menu-row", { rotated: rotation !== 0, sideways: isSideways(rotation) })}>
-    <div className="rotate-menu-label">
-      <span className="rotate-menu-name">{name}</span>
-      <span className="rotate-menu-angle">{describeRotation(rotation)}</span>
-    </div>
+  return <div className="rotate-menu-row">
+    <span className="rotate-menu-name">{name}</span>
     {ROTATION_DIRECTIONS.map((direction) => {
       const Icon = directionIcons[direction]
       const label = `Rotate ${name.toLowerCase()} ${direction}`

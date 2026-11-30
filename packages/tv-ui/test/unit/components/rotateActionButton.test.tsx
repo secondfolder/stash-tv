@@ -177,7 +177,7 @@ describe("RotateActionButton", () => {
       expect(useTvConfig.getState().viewportRotation).toBe(0)
     })
 
-    it("rotates the screen and the video from the panel, which stays open, saying how far each is rotated", async () => {
+    it("rotates the screen and the video from the panel, which stays open", async () => {
       const panel = await openPanel()
 
       await userEvent.click(panel.getByRole("button", { name: "Rotate screen clockwise" }))
@@ -187,8 +187,6 @@ describe("RotateActionButton", () => {
       expect(useTvConfig.getState().viewportRotation).toBe(90)
       expect(videoRotation).toBe(180)
       expect(isSidePanelOpen()).toBe(true)
-      expect(sidePanel()).toHaveTextContent("Screen90° clockwise")
-      expect(sidePanel()).toHaveTextContent("VideoUpside down")
     })
 
     it("closes when pressed outside", async () => {

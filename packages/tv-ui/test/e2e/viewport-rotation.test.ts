@@ -136,8 +136,6 @@ test.describe('Rotate button', () => {
     await panel.getByRole('button', { name: 'Rotate video anticlockwise' }).click();
 
     await expect(panel).toBeVisible();
-    await expect(panel).toContainText('Upside down');
-    await expect(panel).toContainText('90° anticlockwise');
     // rotate(-90deg), then scaled by the zoom: the matrix's cos is 0 and its sin negative
     await expect.poll(() => currentSlide(page).locator('video').evaluate((video) => {
       const { a, b } = new DOMMatrix(getComputedStyle(video).transform);

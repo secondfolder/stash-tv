@@ -65,7 +65,8 @@ stays open. It closes only on a tap outside it.
   field options dialog) rather than selects. The rotate button's title in the settings list is "Rotate screen" /
   "Rotate video", as the list can't know how anything's turned. The hold panel shows how far each is turned as text
   ("90° clockwise") rather than a turned icon: the panel is itself on the turned page, so an icon turned with it would
-  read as turned twice.
+  read as turned twice. (Post-implementation, 2026-11-30, Claude: that text was then removed at the user's request,
+  leaving just the names and buttons.)
 - **Step 2:** unmuting goes back to the volume it was muted at (`toggleMute()`, `globalState.volumeBeforeMute`) rather
   than to full volume, since the slider is now always a hold away; the `m` shortcut shares it. Saved `cycle` and
   `fullControl` settings aren't migrated away: they're ignored.
