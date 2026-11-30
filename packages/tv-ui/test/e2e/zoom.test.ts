@@ -51,8 +51,9 @@ async function shownAs(page: Page): Promise<Fit | null> {
   return match ?? null;
 }
 
+// Close to the first fixture video's shape (covering is less than 1.05 times fitting), so it doesn't offer fitting
 test.beforeEach(async ({ page }) => {
-  await page.setViewportSize({ width: 400, height: 800 });
+  await page.setViewportSize({ width: 400, height: 740 });
 });
 
 /** Fail unless the current video is the one these tests are written for (see above) */
@@ -99,6 +100,23 @@ test('changes to the next level the video offers when the zoom button is tapped'
 
   await expect.poll(() => shownAs(page)).toBe('actual');
   await expect(page.locator('.PopoverPanel')).toHaveCount(0);
+});
+
+// Stash's style leaves room for its nav bar below a portrait video's player, so the player was shorter than the slide
+// and covering it left a black bar at the bottom
+test('covers the whole slide with a portrait video', async ({ page, request }) => {
+  await bootFeed(page, request, { videoZoomLevel: 5 });
+  await expectFirstFixtureVideo(page);
+  await expect.poll(() => shownAs(page)).toBe('cover');
+
+  const { player, slide } = await currentSlide(page).evaluate((slide: HTMLElement) => {
+    const player = slide.querySelector<HTMLElement>('.video-js')!;
+    return {
+      player: { width: player.offsetWidth, height: player.offsetHeight },
+      slide: { width: slide.offsetWidth, height: slide.offsetHeight },
+    };
+  });
+  expect(player).toEqual(slide);
 });
 
 test("doesn't let a video scaled beyond its slide make the page scroll sideways", async ({ page, request }) => {

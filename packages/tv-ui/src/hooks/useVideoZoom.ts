@@ -45,8 +45,8 @@ export function useVideoZoom({ slideRef, scene, player, rotation = 0 }: {
 }): VideoZoom {
   const savedLevel = useTvConfig((state) => state.videoZoomLevel);
 
-  // The video's fitted in (and covers) the player rather than the whole slide, which can be a little taller. Its
-  // offsetWidth/Height are its own size, unaffected by the forced landscape rotation
+  // The video's fitted in (and covers) the player, which fills the slide. Its offsetWidth/Height are its own size,
+  // unaffected by the viewport rotation
   const frame = () => player?.el() ?? slideRef.current;
   const [frameSize, setFrameSize] = useState<Size | null>(null);
   useResizeObserver(frame, (entries) => {

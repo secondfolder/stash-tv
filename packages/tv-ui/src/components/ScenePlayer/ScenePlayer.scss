@@ -3,8 +3,11 @@
     max-height: initial;
     padding-bottom: initial;
 
+    /* Override Stash's style, which leaves room for its nav bar below a portrait video's player: the player was 4rem
+    shorter than the slide, so covering it left a black bar at the bottom (see docs/video-player.md § "Zoom") */
     &.portrait .video-wrapper {
-      height: 100%; /* override stash style */
+      height: 100%;
+      max-height: initial;
     }
   }
 
