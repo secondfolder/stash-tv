@@ -9,6 +9,7 @@
  * @see docs/testing-mock-stash.md § "A seeded Stash to develop against"
  */
 import { spawnSync } from "node:child_process";
+import { STASH_DEV_DEFAULT_PORT } from "../packages/mock-stash/scripts/stash-dev-defaults";
 
 const args = process.argv.slice(2);
 if (args.includes("--stop")) {
@@ -16,7 +17,7 @@ if (args.includes("--stop")) {
   process.exit(2);
 }
 const portIndex = args.indexOf("--port");
-const port = portIndex === -1 ? 9999 : Number(args[portIndex + 1]);
+const port = portIndex === -1 ? STASH_DEV_DEFAULT_PORT : Number(args[portIndex + 1]);
 
 function yarn(yarnArgs: string[], env: NodeJS.ProcessEnv = process.env) {
   const { status } = spawnSync("yarn", yarnArgs, { stdio: "inherit", env });
