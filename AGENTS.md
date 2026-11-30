@@ -317,6 +317,8 @@ Full testing reference — tiers, commands, standards, and gotchas: [testing](do
 
 Conventional Commits (Commitlint-enforced); Semantic Release automates versioning on merge to `main` and deploys the built plugin to the `secondfolder/stash-plugins` repo. Release rules and flow: [release process](docs/release-process.md)
 
+- **GitHub Actions in `.github/`:** official `actions/*` use their latest major tag (`actions/checkout@v7`); third-party actions are pinned to a full commit SHA, with a comment giving its version and the date of that commit (`uses: pnpm/action-setup@<sha> # v6.1.1, updated 2026-11-03`)
+
 ---
 
 ## Important Notes & Gotchas

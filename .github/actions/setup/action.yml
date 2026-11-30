@@ -13,13 +13,13 @@ runs:
     # Stash's UI (packages/stash-ui/stash) installs its dependencies with pnpm. pnpm switches
     # itself to the exact version pinned in Stash's packageManager field.
     - name: Setup pnpm
-      uses: pnpm/action-setup@v4
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1, updated 2026-11-03
       with:
         version: 10
 
     # mock-stash generates its media fixtures with ffmpeg
     - name: Setup ffmpeg
-      uses: AnimMouse/setup-ffmpeg@v1
+      uses: AnimMouse/setup-ffmpeg@178e0b4a408f06ce40d896c3cd79f50fa6f8b0c3 # v1.2.5, updated 2026-06-11
 
     - name: Print versions
       shell: bash
