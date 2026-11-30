@@ -17,6 +17,7 @@ import { useGlobalState } from "../../store/globalState";
 import { useShortcutListKey } from "../../hooks/useShortcutListKey";
 import { useHeldKeyTracking, useSyncRatingSystem } from "../../hooks/useKeyboardShortcuts";
 import { useUiAutoHide } from "../../hooks/useUiAutoHide";
+import { useOrientationLimitFeedback } from "../../hooks/useOrientationLimitFeedback";
 
 interface FeedPageProps {
   className?: string;
@@ -72,6 +73,9 @@ const FeedPage: React.FC<FeedPageProps> = memo(({className}) => {
 
   /* ------------------------------ UI auto-hide ------------------------------ */
   useUiAutoHide();
+
+  /* --------------------------- Orientation limit ---------------------------- */
+  useOrientationLimitFeedback();
 
   /* -------------------------------- component ------------------------------- */
 

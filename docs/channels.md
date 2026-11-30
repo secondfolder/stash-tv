@@ -137,6 +137,12 @@ The [search](search.md) palette shows what's picked in the temporary channel, al
 
 ⚠️ With `"first"`, starting up doesn't overwrite `lastViewedChannelId`. Only an explicit switch does, so changing back to `"last-viewed"` still remembers the last channel the user chose.
 
+## Limiting scenes to the window's orientation
+
+With `onlyShowMatchingOrientation` ("Only Show Scenes Matching Orientation") on, `useMediaItemFilters()` adds an orientation filter to a scene channel's filter: scenes in the window's orientation and square ones. A square window isn't limited. Marker channels never are, as markers have no orientation.
+
+- Resizing the window into another orientation changes the filter, so the feed reloads. `useOrientationLimitFeedback()` (called by `FeedPage`) says which scenes are now shown in the feedback overlay, as nothing else explains the change. Turning the setting on or off doesn't, as it's changed where the user can see it.
+
 ## Settings UI
 
 The settings panel's Channels section (`src/components/settings/sections/ChannelSettings/`, see [settings panel](settings-panel.md)) has the list (`ChannelList`, `src/components/settings/ChannelList/`) at its top, then why the channel showing has nothing to show if it doesn't, the channel on startup, and limiting scenes to the window's orientation.

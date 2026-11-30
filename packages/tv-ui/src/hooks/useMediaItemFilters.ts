@@ -402,6 +402,8 @@ export function useMediaItemFilters() {
     mediaItemFiltersError,
     currentMediaItemFilter: currentSearchableFilter,
     lastLoadedCurrentMediaItemFilter,
+    /** The orientation scenes are limited to, when only showing those matching the window's */
+    limitOrientation,
     activeChannel,
     setActiveChannel,
     showTemporaryFilter,
