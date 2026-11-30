@@ -9,6 +9,7 @@
 Commits follow **Conventional Commits**, enforced by Commitlint (`commitlint.config.ts`):
 
 - Plain `wip` / `wip: ...` messages are allowed locally (ignored by commitlint except in PR CI and production release jobs)
+- A Husky `commit-msg` hook (`.husky/commit-msg`) runs commitlint on every commit, amends included, so a bad message is caught before it's pushed. `yarn install` sets it up (the `prepare` script). CI's check runs before the build and tests, so a bad message pushed to `main` fails the whole run and nothing is released
 - Releases are automated by Semantic Release on merge to `main` — release notes are generated from the commit history, so write commit messages accordingly
 
 ## Release Rules

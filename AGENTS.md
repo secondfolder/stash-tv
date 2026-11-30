@@ -309,7 +309,7 @@ Full testing reference — tiers, commands, standards, and gotchas: [testing](do
 
 - **Linting:** No ESLint configuration present (not enforced)
 - **Testing:** Vitest suites in `packages/tv-ui` (unit + integration, jsdom), `packages/mock-stash` (meta + Docker conformance), `packages/tv-plugin` (unit) and `packages/repo` (docs and CI validation), plus Playwright suites for tv-ui (E2E) and the built plugin in a real Stash (`yarn test:real-stash`). Run the Vitest suites with `yarn test` at the root; the integration, conformance, plugin and E2E tests run once per Stash version.
-- **Type Checking:** `yarn typecheck` from the repo root checks every package (a bare `tsc` covers only one tsconfig). Running tests doesn't typecheck them (no pre-commit hook; vitest strips types). See [testing](docs/testing.md) § "Gotchas".
+- **Type Checking:** `yarn typecheck` from the repo root checks every package (a bare `tsc` covers only one tsconfig). Running tests doesn't typecheck them (the only git hook checks commit messages; vitest strips types). See [testing](docs/testing.md) § "Gotchas".
 
 ---
 
