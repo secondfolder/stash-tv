@@ -104,6 +104,25 @@ describe("tvConfig store", () => {
       expect(parsed?.state.forceLandscape).toBe(true);
     });
 
+    /** @see docs/thumbnail-panels.md § "Columns and grid" */
+    it("stores the thumbnail panels' slider settings in localStorage, for each device, not in Stash", async () => {
+      const { set } = useTvConfig.getState();
+
+      act(() => {
+        set("feedOverviewThumbnailWidth", 150);
+        set("timelineFrameWidth", 140);
+        set("timelineFrameStep", 3);
+      });
+
+      const parsed = JSON.parse(localStorage.getItem("app-state-local") ?? "null");
+      expect(parsed?.state).toMatchObject({ feedOverviewThumbnailWidth: 150, timelineFrameWidth: 140, timelineFrameStep: 3 });
+      await waitFor(() => expect(apolloMutate).toHaveBeenCalled());
+      for (const call of apolloMutate.mock.calls) {
+        const stashState = call[0].variables.input["app-state"] ?? "";
+        expect(stashState).not.toMatch(/feedOverviewThumbnailWidth|timelineFrameWidth|timelineFrameStep/);
+      }
+    });
+
     it("routes non-localStorage keys to the Stash config backend", async () => {
       const { set } = useTvConfig.getState();
 

@@ -25,11 +25,8 @@ type TvConfig = {
   uiVisible: boolean;
   /** Seconds a mouse user must be idle before the UI fades out (see `useUiAutoHide`). 0 turns it off */
   uiAutoHideDelay: number;
-  /**
-   * How big the feed overview's thumbnails are, as a fraction of the screen's shorter side, so it suits each device it
-   * syncs to (see docs/thumbnail-panels.md § "Feed overview")
-   */
-  feedOverviewThumbnailSize: number;
+  /** How wide the feed overview's thumbnails are, in px, the same on every device (see docs/thumbnail-panels.md § "Feed overview") */
+  feedOverviewThumbnailWidth: number;
   /** How wide the timeline's frames are, in px, the same on every device (see docs/thumbnail-panels.md § "Timeline frames") */
   timelineFrameWidth: number;
   /** How many of the video's frames the timeline shows: all (1), or one for every two, three... */
@@ -108,7 +105,7 @@ const defaults = {
   looping: false,
   uiVisible: true,
   uiAutoHideDelay: 3,
-  feedOverviewThumbnailSize: 0.28,
+  feedOverviewThumbnailWidth: 200,
   timelineFrameWidth: 120,
   timelineFrameStep: 1,
   crtEffect: false,
@@ -173,6 +170,10 @@ const defaults = {
 const localStorageKeys: (keyof TvConfig)[] = [
   'forceLandscape',
   'fakeGamepad',
+  // The thumbnail panels' sliders: what suits a phone doesn't suit a desktop
+  'feedOverviewThumbnailWidth',
+  'timelineFrameWidth',
+  'timelineFrameStep',
 ]
 
 // Custom storage that routes keys to different storage backends
@@ -297,7 +298,7 @@ export const useTvConfig = create<TvConfig & AppAction>()(
       onRehydrateStorage: (state) => {
         return () => useGlobalState.setState({tvConfigLoaded: true})
       },
-      version: 4,
+      version: 5,
       migrate: (persistedState, version) => {
         if (version === 0 && persistedState && typeof persistedState === "object") {
           if ('audioMuted' in persistedState) {
@@ -355,6 +356,15 @@ export const useTvConfig = create<TvConfig & AppAction>()(
             }
           }
           renameButtons(state.actionButtonStackConfig)
+        }
+        if (version < 5 && persistedState && typeof persistedState === "object") {
+          // The feed overview's thumbnail size, a fraction of the screen's shorter side, became a width in px: worked
+          // out on the screen it's first loaded on, so that device keeps the size it had
+          const state = persistedState as Record<string, unknown>
+          if (typeof state.feedOverviewThumbnailSize === "number") {
+            state.feedOverviewThumbnailWidth = Math.round(state.feedOverviewThumbnailSize * Math.min(window.innerWidth, window.innerHeight))
+          }
+          delete state.feedOverviewThumbnailSize
         }
         return persistedState
       }

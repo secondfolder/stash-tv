@@ -46,8 +46,11 @@ const THUMBNAIL_ASPECT = 9 / 16
 const HEADER_HEIGHT = 64
 /** The handle takes presses this far above and below its bar */
 const HANDLE_HIT_MARGIN = 8
-/** The thumbnail size's range, as a fraction of the screen's shorter side */
-export const FEED_OVERVIEW_SIZE_RANGE = [0.14, 0.5] as const
+/**
+ * The thumbnails' width's range, in px: the same on every device, as what matters is being able to make them out
+ * (sized by the screen, a phone's were half a desktop's)
+ */
+export const FEED_OVERVIEW_THUMBNAIL_WIDTH_RANGE = [100, 360] as const
 
 /**
  * Set while a channel chosen from the panel's header is shown: the panel stays open through the change (as the feed
@@ -85,12 +88,17 @@ const FeedOverview: React.FC = () => {
   const { positions, requestMediaItems } = useMediaItems();
   const currentPosition = useCurrentFeedPosition();
   const { shown: uiShown, uiIdle } = useUiVisible();
-  const { leftHandedUi, forceLandscape, channels, feedOverviewThumbnailSize: savedThumbnailSize, set: setTvConfig } = useTvConfig();
-  // Shown as it's dragged or pinched, saved once it's still
-  const [feedOverviewThumbnailSize, setThumbnailSize] = useDraftValue(savedThumbnailSize, size => setTvConfig("feedOverviewThumbnailSize", size));
+  const { leftHandedUi, forceLandscape, channels, feedOverviewThumbnailWidth: savedThumbnailWidth, set: setTvConfig } = useTvConfig();
+  // Shown as it's dragged or pinched, saved once it's still. Kept within its range: one saved before the range last
+  // changed may be outside it
+  const sizeRange = FEED_OVERVIEW_THUMBNAIL_WIDTH_RANGE;
+  const [tileSize, setThumbnailWidth] = useDraftValue(
+    clamp(sizeRange[0], savedThumbnailWidth, sizeRange[1]),
+    width => setTvConfig("feedOverviewThumbnailWidth", width),
+  );
   const thumbnailPanel = useGlobalState(state => state.thumbnailPanel);
   const setGlobalState = useGlobalState(state => state.set);
-  const { width: viewportWidth, height: viewportHeight } = useWindowSize();
+  const { width: viewportWidth } = useWindowSize();
   const insets = useSafeInsets();
   const edge = leftHandedUi ? "left" : "right";
   const inwards = leftHandedUi ? 1 : -1; // Which way along x is into the screen
@@ -98,9 +106,8 @@ const FeedOverview: React.FC = () => {
   const shown = useMemo(() => shownPositions(positions), [positions]);
   const currentShownIndex = shownIndexOf(shown, currentPosition);
 
-  // Sizes. The thumbnails are the size set; pulling the panel out adds columns of them, until the grid fills the
+  // Sizes. The thumbnails are the width set; pulling the panel out adds columns of them, until the grid fills the
   // screen, inside its safe area
-  const tileSize = feedOverviewThumbnailSize * Math.min(viewportWidth, viewportHeight);
   const edgeInset = leftHandedUi ? insets.left : insets.right;
   const farInset = leftHandedUi ? insets.right : insets.left;
   const fullExtent = viewportWidth;
@@ -372,7 +379,6 @@ const FeedOverview: React.FC = () => {
   const nameOf = (channel: typeof channels[number]) =>
     (({ prefix, name }) => prefix + name)(getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading));
   const channelName = activeChannel ? nameOf(activeChannel) : undefined;
-  const sizeRange = FEED_OVERVIEW_SIZE_RANGE;
 
   return (
     <div
@@ -404,7 +410,7 @@ const FeedOverview: React.FC = () => {
           onVisibleRangeChange={(first, last) => setVisibleRange(range => range?.[0] === first && range?.[1] === last ? range : [first, last])}
           onScrollChange={(scroll) => setPanelScroll(previous => previous?.scroll === scroll.scroll && previous.viewport === scroll.viewport && previous.content === scroll.content ? previous : scroll)}
           className={cx("feed-overview-panel", { full: isFull })}
-          onPinch={(factor) => setThumbnailSize(size => clamp(sizeRange[0], size * factor, sizeRange[1]))}
+          onPinch={(factor) => setThumbnailWidth(width => clamp(sizeRange[0], width * factor, sizeRange[1]))}
           header={
             <ThumbnailPanelHeader
               // With more than one channel, its name is a menu of them, as the settings' section is: choosing one shows
@@ -424,9 +430,10 @@ const FeedOverview: React.FC = () => {
                 </span>
                 : channelName}
               info={`${(currentShownIndex + 1).toLocaleString()} / ${shown.length.toLocaleString()}`}
-              size={feedOverviewThumbnailSize}
+              size={tileSize}
               sizeRange={sizeRange}
-              onSizeChange={setThumbnailSize}
+              sizeStep={1}
+              onSizeChange={setThumbnailWidth}
               sizeLabel="Thumbnail size"
               onHeightChange={setHeaderHeight}
             />
@@ -451,6 +458,7 @@ const FeedOverview: React.FC = () => {
             grip: { "data-testid": "FeedOverview--grip", ...dragHandlers(false, true) },
           }}
           closing={closing}
+          tabFadingOut={fadingOut}
           {...dragHandlers(false, false)}
         />
       )}
@@ -458,7 +466,6 @@ const FeedOverview: React.FC = () => {
         className="feed-track"
         ref={trackRef}
         // While the panel's open the handle's its scroll thumb, below its header
-          tabFadingOut={fadingOut}
         style={open ? { top: `calc(var(--safe-inset-top) + ${headerHeight}px)` } : undefined}
       >
         {playingMarkerTop !== undefined && (

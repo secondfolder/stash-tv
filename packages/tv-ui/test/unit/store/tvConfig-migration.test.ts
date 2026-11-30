@@ -6,6 +6,7 @@
  * - v1 → v2: actionButtonsConfig → actionButtonStackConfig conversion
  * - v2 → v3: currentFilterId + isRandomised → a single channel
  * - v3 → v4: the letterboxing toggle → a zoom level, and its button → the zoom button
+ * - v4 → v5: the feed overview's thumbnail size, a fraction of the screen → a width in px
  *
  * These are real user-upgrade paths — when a user upgrades the plugin, their
  * persisted config should be automatically migrated to the current version.
@@ -15,6 +16,7 @@
  * @see docs/state-and-config.md § "Hybrid Storage"
  * @see docs/channels.md § "Migration"
  * @see docs/video-player.md § "Zoom"
+ * @see docs/thumbnail-panels.md § "Columns and grid"
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
@@ -237,10 +239,29 @@ describe("tvConfig migration", () => {
     });
   });
 
-  describe("current version (v4) remains unchanged", () => {
-    it("loads v4 state without migrating it", async () => {
+  describe("v4 → v5 migration", () => {
+    it("turns the feed overview's thumbnail size, a fraction of the screen's shorter side, into a width in px on this screen", async () => {
+      seedPersistedState(4, { feedOverviewThumbnailSize: 0.25 });
+
+      const config = await reimportStore();
+
+      expect(config.feedOverviewThumbnailWidth).toBe(Math.round(0.25 * Math.min(window.innerWidth, window.innerHeight)));
+      expect("feedOverviewThumbnailSize" in config).toBe(false);
+    });
+
+    it("gives the default width when no size was saved", async () => {
+      seedPersistedState(4, {});
+
+      const config = await reimportStore();
+
+      expect(config.feedOverviewThumbnailWidth).toBe(200);
+    });
+  });
+
+  describe("current version (v5) remains unchanged", () => {
+    it("loads v5 state without migrating it", async () => {
       const channels = [{ id: "c1", sources: [{ type: "all", entityType: "marker", randomise: false }] }];
-      seedPersistedState(4, {
+      seedPersistedState(5, {
         volume: 0.5,
         autoPlay: false,
         channels,

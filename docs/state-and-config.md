@@ -8,7 +8,7 @@
 
 | Store | Persistence | Purpose |
 |---|---|---|
-| `tvConfig.ts` | Hybrid (Stash plugin config + localStorage) | User preferences & plugin settings: volume, subtitles, playback rate, CRT effect, UI layout, the scene info panel's layout, the feed overview's thumbnail size and the timeline's frame size (see [thumbnail panels](thumbnail-panels.md)), page size, channels, the keyboard shortcuts the user has changed ([keyboard shortcuts](keyboard-shortcuts.md)), what a gamepad's controls do (`gamepadMapping`) and whether one's been used (`gamepadUsed`, see [gamepad](gamepad.md)), dev options |
+| `tvConfig.ts` | Hybrid (Stash plugin config + localStorage) | User preferences & plugin settings: volume, subtitles, playback rate, CRT effect, UI layout, the scene info panel's layout, the feed overview's thumbnail size and the timeline's frame size and step (each device's own, see [thumbnail panels](thumbnail-panels.md)), page size, channels, the keyboard shortcuts the user has changed ([keyboard shortcuts](keyboard-shortcuts.md)), what a gamepad's controls do (`gamepadMapping`) and whether one's been used (`gamepadUsed`, see [gamepad](gamepad.md)), dev options |
 | `globalState.ts` | None (transient) | UI toggles: settings panel and its open section (`settingsSection`, see [settings panel](settings-panel.md)), scene info, fullscreen, whether a shortcut's key is being recorded (`recordingShortcut`), Stash's rating system for matching shortcuts (`ratingSystem`), the current slide's media item (`currentMediaItemId`), which slide's UI is auto-hidden (`uiIdleMediaItemId`), which thumbnail panel is open (`thumbnailPanel`, see [thumbnail panels](thumbnail-panels.md)), `tvConfigLoaded` flag |
 | `mediaItemState.tsx` | None (one store per slide, via context) | Per-slide UI state: open action-button folder, the o-count the slide was shown with, the slide's element, the zoom it shows its video at, its timeline frames (whether they're open, and opening them, for the `timeline-frames` button). ⚠️ `MediaItemStateContextProvider`'s `initialValues` are only read on mount: they're the slide's starting values, and the o-counter button relies on `preIncrementOCounterValue` not following the live count. Values that should follow the slide (`videoZoom`) go in its `values` prop instead, which is copied into the store whenever they change |
 | Accumulator store (in `useMediaItems`) | None | Feed pagination state — see [media loading](media-loading.md) |
@@ -49,7 +49,9 @@ useTvConfig.setState({ volume: 0.5 });
 `tvConfig` persists to **two backends**, split per key by the `createHybridStorage` in `tvConfig.ts`:
 
 - **Stash plugin config** (via `stashConfigStorage`, stored in the Stash database) — everything by default. Syncs user preferences across devices.
-- **Browser localStorage** (suffixed `-local`) — keys listed in `localStorageKeys`, currently `forceLandscape` and `fakeGamepad` (a pretend gamepad for trying gamepad support, see [gamepad](gamepad.md) § "Trying it without a gamepad"). Device-specific settings that shouldn't sync across devices.
+- **Browser localStorage** (suffixed `-local`) — keys listed in `localStorageKeys`, currently `forceLandscape`, `fakeGamepad` (a pretend gamepad for trying gamepad support, see [gamepad](gamepad.md) § "Trying it without a gamepad") and the thumbnail panels' sliders (`feedOverviewThumbnailWidth`, `timelineFrameWidth`, `timelineFrameStep`: what suits a phone doesn't suit a desktop). Device-specific settings that shouldn't sync across devices.
+
+⚠️ **Moving a key to localStorage carries its value over only on the devices that load before the first one saves.** Reads merge both backends (localStorage winning), so a moved key's value still in Stash is loaded, and the next save writes it to localStorage. But Stash's config is written as a whole, so that save also drops the key from Stash: devices loading after that get the default.
 
 ⚠️ The temporary channel in `channels` isn't persisted at all: tvConfig's `partialize` leaves it out of what's stored (see [channels](channels.md) § "Temporary channel").
 
@@ -96,6 +98,8 @@ The persist `version` and `migrate` in `tvConfig.ts` upgrade users' saved config
 - v1: `audioMuted` → `volume`, the `mute` button → `volume`
 - v2: `actionButtonsConfig` → `actionButtonStackConfig`
 - v3: `currentFilterId` + `isRandomised` → `channels` (see [channels](channels.md) § "Migration")
+- v4: `letterboxing` → `videoZoomLevel`, the `letterboxing` button → `zoom`
+- v5: `feedOverviewThumbnailSize` (a fraction of the screen's shorter side) → `feedOverviewThumbnailWidth` (px), worked out on the screen the config's first loaded on after the update, so that device keeps its size (others get the default, as it's kept in localStorage) (see [thumbnail panels](thumbnail-panels.md) § "Columns and grid")
 
 A gamepad preset changed in a way that would upset people used to it gets a step too, moving them onto a custom mapping of the old one with `keepOldPreset()` (see [gamepad](gamepad.md) § "Changing a preset").
 
