@@ -289,8 +289,9 @@ overflow-x to visible. So we hide it instead to avoid horizontal scrollbars appe
 
   .rotate-menu-name {
     font-weight: bold;
-    /* Room between the name and the buttons */
-    margin-right: 0.6em;
+    /* Beside its buttons, so it reads as theirs, with a little room between them */
+    text-align: right;
+    margin-right: 0.3em;
   }
 
   .rotate-menu-button {
