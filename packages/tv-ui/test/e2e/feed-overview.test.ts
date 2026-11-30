@@ -400,6 +400,8 @@ test.describe('Feed overview', () => {
       lastViewedChannelId: 'all-scenes',
     });
     await pullTo(page, 140);
+    // Its width's compared once a channel's chosen: settled, not on its way out
+    await settledWidth(page);
     const toggle = panel(page).getByRole('button', { name: /Choose a channel/ });
     await expect(toggle).toHaveText(/^All scenes/);
     const list = panel(page).getByRole('list', { name: 'Channels' });
