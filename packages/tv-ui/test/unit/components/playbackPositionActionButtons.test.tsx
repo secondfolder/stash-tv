@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest"
 import React from "react"
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 // RTL cleanup runs centrally in test/setup.ts
 import { ActionButtonIcon, ActionButtonTitle } from "../../../src/components/action-buttons/ActionButtonBase"
@@ -15,13 +15,14 @@ import {
 import { useFeedback } from "../../../src/components/FeedbackOverlay"
 import { useTvConfig } from "../../../src/store/tvConfig"
 import { resetStores } from "../support/stores"
+import { holdActionButton, isSidePanelOpen, sidePanel } from "../../helpers/actionButtons"
 
 /**
  * The start/end point buttons step through the options of the Start Point / End
  * Point settings: each click selects the next option (wrapping around), names
  * the new option in the feedback overlay, the button's accessible title
  * reflects the current option, and the option is labelled beside the button
- * unless it's the plain beginning/end of the video.
+ * unless it's the plain beginning/end of the video. Holding one lists its options to choose from.
  *
  * @see docs/action-buttons.md § "Cycle-Option Buttons"
  */
@@ -32,6 +33,28 @@ beforeEach(() => {
 })
 
 describe("StartPositionActionButton", () => {
+  it("lists the start points when held, the current one highlighted, without changing it", async () => {
+    render(<StartPositionActionButton />)
+
+    await holdActionButton(screen.getByRole("button", { name: "Resume from last played position" }))
+
+    const options = within(sidePanel()).getAllByRole("button")
+    expect(options[0]).toHaveTextContent("Resume from last played position")
+    expect(options.filter((option) => option.getAttribute("aria-pressed") === "true").map((option) => option.textContent))
+      .toEqual(["Resume from last played position"])
+    expect(useTvConfig.getState().startPosition).toBe("resume")
+  })
+
+  it("sets the start point chosen from its panel, which stays open", async () => {
+    render(<StartPositionActionButton />)
+    await holdActionButton(screen.getByRole("button", { name: "Resume from last played position" }))
+
+    await userEvent.click(within(sidePanel()).getByRole("button", { name: "Start at a random marker (or position if none)" }))
+
+    expect(useTvConfig.getState().startPosition).toBe("random")
+    expect(isSidePanelOpen()).toBe(true)
+  })
+
   it("advances the start point to the next option on click", async () => {
     render(<StartPositionActionButton />)
 
@@ -80,6 +103,17 @@ describe("StartPositionActionButton", () => {
 })
 
 describe("EndPositionActionButton", () => {
+  it("sets the end point chosen from the list it opens when held", async () => {
+    render(<EndPositionActionButton />)
+    await holdActionButton(screen.getByRole("button"))
+
+    const options = within(sidePanel()).getAllByRole("button")
+    expect(options).toHaveLength(3)
+    await userEvent.click(options[2])
+
+    expect(useTvConfig.getState().endPosition).toBe("random-length")
+  })
+
   it("cycles through every end point option and back to the first", async () => {
     render(<EndPositionActionButton />)
     const button = screen.getByRole("button")

@@ -305,6 +305,20 @@ overflow-x to visible. So we hide it instead to avoid horizontal scrollbars appe
   }
 }
 
+.action-button-cycle-option {
+  .cycle-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2em;
+  }
+
+  .cycle-option {
+    text-align: left;
+    /* Counteract the link variant's default padding so rows stay compact, as in the zoom panel */
+    padding: 0.1em 0.4em;
+  }
+}
+
 .action-button-zoom {
   .zoom-levels {
     display: flex;

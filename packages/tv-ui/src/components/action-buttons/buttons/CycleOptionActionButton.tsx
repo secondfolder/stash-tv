@@ -2,6 +2,7 @@ import React from "react"
 import ActionButtonBase from "../ActionButtonBase";
 import type { ActionButtonIconSource } from "../icons";
 import cx from "classnames";
+import { Button } from "react-bootstrap";
 import { useFeedback } from "../../FeedbackOverlay";
 import { getNextOption } from "../../../helpers";
 
@@ -27,8 +28,10 @@ export function cycleOptionTitle<Value extends string>(
 
 /**
  * Shared shell for buttons that step through the options of a tvConfig setting. Each click selects the
- * next option (wrapping around) and briefly shows the newly selected option in the feedback overlay. The
- * current option's short label is shown beside the button unless it's `unlabelledValue`.
+ * next option (wrapping around) and briefly shows the newly selected option in the feedback overlay. Holding
+ * it opens a panel listing the options, the current one highlighted, to choose one (staying open, as the
+ * zoom button's does). The current option's short label is shown beside the button unless it's
+ * `unlabelledValue`.
  */
 export function CycleOptionActionButton<Value extends string>({
   id,
@@ -65,5 +68,23 @@ export function CycleOptionActionButton<Value extends string>({
       onChange(nextOption.value)
       setFeedback(nextOption.label, { displayDuration: 3000 })
     }}
+    sidePanelClassName="action-button-cycle-option"
+    holdForSidePanel
+    sidePanel={
+      <div className="cycle-options">
+        {options.map(option => {
+          const current = option.value === value
+          return <Button
+            key={option.value}
+            variant={current ? "primary" : "link"}
+            className="cycle-option"
+            aria-pressed={current}
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+          </Button>
+        })}
+      </div>
+    }
   />
 }

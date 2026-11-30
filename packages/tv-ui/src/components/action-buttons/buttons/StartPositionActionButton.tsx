@@ -14,7 +14,7 @@ export const buttonDefinition = {
   id,
   title: cycleOptionTitle(name, () => usePlaybackPositionOptions().startPositionOptions, "Change start point"),
   icon: LocationPlayIcon,
-  info: "Tap to change where videos start playing, cycling through the Start Point options in the Media Player settings. Only changes scenes, not markers.",
+  info: "Tap to change where videos start playing, cycling through the Start Point options in the Media Player settings. Hold to choose one from a list. Only changes scenes, not markers.",
   components: {
     button: StartPositionActionButton,
   },
