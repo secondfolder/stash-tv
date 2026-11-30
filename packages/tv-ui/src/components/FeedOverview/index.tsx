@@ -123,7 +123,7 @@ const FeedOverview: React.FC = () => {
   }, [setGlobalState]);
 
   // How far the panel is pulled out: its columns' extent, or where a pull has it, easing between them
-  const { extent, extentRef, layoutStop, stopAnimation, startPull, pull, endPull } = usePanelPull(stops, panelColumns);
+  const { extent, extentRef, layoutStop, closing, stopAnimation, startPull, pull, endPull } = usePanelPull(stops, panelColumns);
   const dragRef = useRef<Drag>();
   const [dragging, setDragging] = useState(false);
 
@@ -439,7 +439,7 @@ const FeedOverview: React.FC = () => {
           } : undefined}
           // Tapped, its halves open the panel right out to the grid or close it, and dragged, either pulls the panel
           // like the handle (a column at a time)
-          tab={open ? {
+          tab={{
             inside: isFull,
             farInset,
             className: "feed-overview-tab",
@@ -447,7 +447,8 @@ const FeedOverview: React.FC = () => {
             expand: { "data-testid": "FeedOverview--expand", ...dragHandlers(false, true, () => setPanelColumns("grid")) },
             collapse: { "data-testid": "FeedOverview--collapse", ...dragHandlers(false, true, () => setPanelColumns(0)) },
             grip: { "data-testid": "FeedOverview--grip", ...dragHandlers(false, true) },
-          } : undefined}
+          }}
+          closing={closing}
           {...dragHandlers(false, false)}
         />
       )}

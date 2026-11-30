@@ -14,8 +14,8 @@ const id = "timeline-frames";
 export const buttonDefinition = {
   id,
   title: {
-    active: "Show frames from the video",
-    inactive: "Show frames from the video",
+    active: "Hide video frames",
+    inactive: "Show video frames",
   },
   icon: {
     active: FilmStripIcon,

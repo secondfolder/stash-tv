@@ -20,6 +20,11 @@ export type EdgeTabShape = {
   curveLength?: number
   /** How long what it holds is, centred: by default the swell's straight middle, between its curved sides */
   contentLength?: number
+  /**
+   * From 0 to 1, how far its sides have turned from S-curves flaring out of the edge to curves turning in to it, as they
+   * do to its outer side: a shape of its own, not part of what's along the edge. 0 by default
+   */
+  detached?: number
 }
 
 /** Where the swell starts and ends along the edge, and how long its curved sides are */
@@ -37,17 +42,33 @@ function swellBounds({ length, baseWidth, swellLength, curveLength }: EdgeTabSha
  * it. With `outline`, only the part away from the edge, open, for a stroke.
  */
 export function edgeTabPath(shape: EdgeTabShape, outline = false, at: (x: number, y: number) => string = (x, y) => `${x} ${y}`) {
-  const { length, baseWidth, swellWidth } = shape;
+  const { length, baseWidth, swellWidth, detached = 0 } = shape;
   const out = Math.max(baseWidth, swellWidth);
   const { radius, top, bottom, blend } = swellBounds(shape);
+  // Each side's S-curve, split at its middle into the half flaring out of the edge and the half turning in to the outer
+  // side. Detached, the outer half curves round a little further, heading straight out from the edge by the middle,
+  // and the half at the edge turns over into its mirror image, curving in to the edge as the other does to the outer
+  // side, leaving the edge further in: a rounded end, smooth where they meet
+  const inset = detached * blend;
+  const middle = (baseWidth + out) / 2;
+  const quarter = baseWidth + (out - baseWidth) / 4;
+  const threeQuarters = baseWidth + (out - baseWidth) * 3 / 4;
+  const nearEdge = blend / 4 + detached * blend / 2;
+  const nearMiddle = blend * 3 / 8 + detached * blend / 8;
+  const outerNearMiddle = blend * 5 / 8 - detached * blend / 8;
+  // An outline leaves out the edge, even what of it a detached side no longer covers
+  const outlineStart = radius + detached * (top + inset - radius);
+  const outlineEnd = length - radius - detached * (length - radius - (bottom - inset));
   const side = [
-    `L ${at(baseWidth, top)}`,
-    `C ${at(baseWidth, top + blend / 2)} ${at(out, top + blend / 2)} ${at(out, top + blend)}`,
+    `L ${at(baseWidth, top + inset)}`,
+    `C ${at(baseWidth, top + nearEdge)} ${at(quarter, top + nearMiddle)} ${at(middle, top + blend / 2)}`,
+    `C ${at(threeQuarters, top + outerNearMiddle)} ${at(out, top + blend * 3 / 4)} ${at(out, top + blend)}`,
     `L ${at(out, bottom - blend)}`,
-    `C ${at(out, bottom - blend / 2)} ${at(baseWidth, bottom - blend / 2)} ${at(baseWidth, bottom)}`,
-    `L ${at(baseWidth, length - radius)}`,
+    `C ${at(out, bottom - blend * 3 / 4)} ${at(threeQuarters, bottom - outerNearMiddle)} ${at(middle, bottom - blend / 2)}`,
+    `C ${at(quarter, bottom - nearMiddle)} ${at(baseWidth, bottom - nearEdge)} ${at(baseWidth, bottom - inset)}`,
+    `L ${at(baseWidth, outline ? outlineEnd : length - radius)}`,
   ];
-  if (outline) return [`M ${at(baseWidth, radius)}`, ...side].join(" ");
+  if (outline) return [`M ${at(baseWidth, outlineStart)}`, ...side].join(" ");
   return [
     `M ${at(0, 0)}`,
     `L ${at(baseWidth - radius, 0)}`,
@@ -76,8 +97,8 @@ export type EdgeTabProps = EdgeTabShape & Omit<React.HTMLAttributes<HTMLSpanElem
  *
  * @see docs/thumbnail-panels.md § "The handle"
  */
-const EdgeTab: React.FC<EdgeTabProps> = ({ edge, outlined = false, className, style, children, length, baseWidth, swellWidth, swellLength, curveLength, contentLength, ...props }) => {
-  const shape = { length, baseWidth, swellWidth, swellLength, curveLength };
+const EdgeTab: React.FC<EdgeTabProps> = ({ edge, outlined = false, className, style, children, length, baseWidth, swellWidth, swellLength, curveLength, contentLength, detached, ...props }) => {
+  const shape = { length, baseWidth, swellWidth, swellLength, curveLength, detached };
   const thickness = Math.max(shape.baseWidth, shape.swellWidth);
   // Along a side edge it's upright; along the top or bottom, lying down
   const upright = edge === "left" || edge === "right";

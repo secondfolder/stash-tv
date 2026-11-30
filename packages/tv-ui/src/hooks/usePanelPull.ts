@@ -134,6 +134,8 @@ export function usePanelPull(stops: readonly PanelStop[], lines: PanelLines) {
     extentRef,
     /** Whether a pull's going on */
     pulling: pullIndex !== undefined,
+    /** Whether it's settling closed, let go or closed (its tab goes once it's out of sight) */
+    closing: pullIndex === undefined && stateStop.extent === 0 && extent > 0,
     layoutStop,
     settleTo,
     stopAnimation,

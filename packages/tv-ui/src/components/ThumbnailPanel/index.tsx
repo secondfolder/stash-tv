@@ -77,9 +77,12 @@ export type ThumbnailPanelProps = {
   backdrop?: { opacity: number, onClick: () => void, "data-testid"?: string }
   /**
    * The tab on the panel's inner edge (see `ThumbnailPanelTab`). Inside the panel it's `farInset` px from its far edge
-   * (the screen's safe area)
+   * (the screen's safe area). It's shown once the panel's been out, and from then on for as long as the panel's here,
+   * even pulled right closed (detached then): gone, a drag on it would lose its pointer
    */
-  tab?: Omit<ThumbnailPanelTabProps, "edge" | "style"> & { farInset?: number }
+  tab?: Omit<ThumbnailPanelTabProps, "edge" | "style" | "detached"> & { farInset?: number }
+  /** It's settling closed (`usePanelPull()`'s `closing`): its tab goes once the panel's out of sight */
+  closing?: boolean
   className?: string
   style?: React.CSSProperties
   /** The area the panel comes out into, its backdrop covers and its tab's placed in (by default, all its container) */
@@ -110,6 +113,7 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
   scrollBar = false,
   backdrop,
   tab,
+  closing = false,
   className,
   style,
   frameClassName,
@@ -519,9 +523,17 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
     },
   };
 
+  // The tab's shown once the panel's been out. Until then (a pull just starting, or the feed overview's handle dragged
+  // along the edge) there's nothing for it to be on
+  const tabShownRef = useRef(false);
+  if (extent > 0) tabShownRef.current = true;
+  // Settling closed, it goes as soon as the panel's out of sight: easing, the panel's last pixel takes a while, and the
+  // tab was left on nothing
+  const tabGone = closing && extent < 1;
   /** The tab's on the panel's inner edge, in the middle, or inside it against its far edge */
   const renderTab = ({ farInset = 0, ...tabProps }: NonNullable<ThumbnailPanelProps["tab"]>) => (
-    <ThumbnailPanelTab {...tabProps} edge={edge} style={{
+    // Detached once the panel's closed under it, while it's still pulled
+    <ThumbnailPanelTab {...tabProps} edge={edge} detached={extent <= 0} style={{
       [edge]: tabProps.inside ? extent - farInset - TAB_WIDTH : extent,
       ...(edge === "bottom" ? { left: "50%", transform: "translateX(-50%)" } : { top: "50%", transform: "translateY(-50%)" }),
     }} />
@@ -584,7 +596,7 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
           </div>
         )}
       </div>
-      {tab && renderTab(tab)}
+      {tab && tabShownRef.current && !tabGone && renderTab(tab)}
     </div>
   );
 });

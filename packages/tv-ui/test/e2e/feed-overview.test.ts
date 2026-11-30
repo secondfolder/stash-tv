@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './helpers/test';
-import { bootFeed, changeSlideWithKeyboard, videoState } from './helpers/gestures';
+import { bootFeed, changeSlideWithKeyboard, mousePointer, touchPointer, videoState } from './helpers/gestures';
 import { setTvConfig } from './helpers/stash';
 import { box, currentIndex, currentSlide } from './helpers/feed';
 
@@ -232,6 +232,8 @@ test.describe('Feed overview', () => {
     await dragHandle(page, 0, viewport.height);
     const bubble = page.getByTestId('FeedOverview--jump-bubble');
     await expect(bubble).toContainText('8 of 8');
+    // Not a pull: the panel hasn't been out, so there's no tab
+    await expect(page.getByTestId('FeedOverview--tab')).toHaveCount(0);
     await page.mouse.up();
 
     await expect.poll(() => currentIndex(page)).toBe(7);
@@ -518,6 +520,44 @@ test.describe('Feed overview', () => {
     await collapse.click();
     await expect(panel(page)).toHaveCount(0);
   });
+
+  // The tab's gone once the panel's closed: dragged closed by it, the drag must still be followed, and end. A finger's
+  // events go only to what it pressed, so they'd be lost with it
+  for (const device of [{ name: 'a mouse', touch: false }, { name: 'a finger', touch: true }] as const) {
+    test.describe(`dragged by its tab with ${device.name}`, () => {
+      test.use({ hasTouch: device.touch });
+
+      test('dragged closed and back out without letting go, it opens again, and dragged closed it closes', async ({ page }) => {
+        const viewport = page.viewportSize();
+        if (!viewport) throw new Error('No viewport');
+        await pullTo(page, 140);
+        const width = await settledWidth(page);
+        const grip = await box(page.getByTestId('FeedOverview--grip'));
+        const at = { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 };
+        const finger = device.touch ? touchPointer(page) : mousePointer(page);
+        await finger.down(at);
+        await finger.moveTo({ x: viewport.width - 1, y: at.y }, { steps: 12 });
+        await expect.poll(async () => (await box(panel(page))).width).toBeLessThan(5);
+        // With no panel to come out of, it's a shape of its own, see-through, as it goes when it's let go
+        const tab = page.getByTestId('FeedOverview--tab');
+        await expect(tab).toHaveAttribute('data-detached', 'true');
+        await expect(tab).toHaveCSS('opacity', '0.5');
+        await finger.moveTo(at, { steps: 12 });
+        await expect(tab).not.toHaveAttribute('data-detached');
+        await expect(tab).toHaveCSS('opacity', '1');
+        await finger.up();
+        await expect.poll(async () => Math.round((await box(panel(page))).width)).toBe(Math.round(width));
+
+        await finger.down(at);
+        await finger.moveTo({ x: viewport.width - 1, y: at.y }, { steps: 12 });
+        await finger.moveTo({ x: viewport.width - 1, y: viewport.height / 3 }, { steps: 4 });
+        await finger.up();
+        await expect(panel(page)).toHaveCount(0);
+        await pullTo(page, 140);
+        await expect.poll(() => columnCount(page)).toBe(1);
+      });
+    });
+  }
 
   test('dragged with a pen, the thumbnails scroll, as with a mouse', async ({ page }) => {
     await pullTo(page, 140);

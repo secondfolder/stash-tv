@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './helpers/test';
-import { bootFeed, seekCurrentVideo, videoState } from './helpers/gestures';
+import { bootFeed, mousePointer, seekCurrentVideo, touchPointer, videoState } from './helpers/gestures';
 import { setTvConfig } from './helpers/stash';
 import { box, currentSlide } from './helpers/feed';
 
@@ -55,7 +55,7 @@ async function safeInsetTop(page: Page) {
 
 /** Open the strip with the `timeline-frames` action button, once the frames have loaded (when the slide's current) */
 async function openFromButton(page: Page) {
-  const button = currentSlide(page).getByRole('button', { name: 'Show frames from the video' });
+  const button = currentSlide(page).getByRole('button', { name: 'Show video frames' });
   await expect(async () => {
     if (await panel(page).count() === 0) await button.click();
     await expect(panel(page)).toBeVisible({ timeout: 1000 });
@@ -89,6 +89,25 @@ test.describe('Timeline frames', () => {
     await page.waitForTimeout(500);
     await expect(panel(page)).toBeVisible();
     expect((await videoState(currentSlide(page))).paused).toBe(true);
+  });
+
+  test('pulled up from the progress bar and back down without letting go, its tab stays, detached, and back up it opens again', async ({ page }) => {
+    await scrubThenDragUp(page, 0.2, 0.6, 250);
+    const tab = currentSlide(page).getByTestId('TimelineFrames--tab');
+    await expect(tab).toBeVisible();
+    await expect(tab).not.toHaveAttribute('data-detached');
+    const bar = await box(progressBar(page));
+    const x = bar.x + bar.width * 0.6;
+    await page.mouse.move(x, bar.y + bar.height / 2, { steps: 10 });
+    await expect.poll(async () => (await box(panel(page))).height).toBeLessThan(5);
+    await expect(tab).toHaveAttribute('data-detached', 'true');
+    await expect(tab).toHaveCSS('opacity', '0.5');
+    await page.mouse.move(x, bar.y - 250, { steps: 10 });
+    await expect(tab).not.toHaveAttribute('data-detached');
+    await page.mouse.move(x, bar.y + bar.height / 2, { steps: 10 });
+    await expect(tab).toHaveAttribute('data-detached', 'true');
+    await page.mouse.up();
+    await expect(panel(page)).toHaveCount(0);
   });
 
   test('once the drag pulls up the strip it\'s no longer a scrub: the video goes back to where it was, and moving about doesn\'t move it', async ({ page }) => {
@@ -300,8 +319,9 @@ test.describe('Timeline frames', () => {
       ],
     });
     await seekCurrentVideo(page, 2);
-    const button = currentSlide(page).getByRole('button', { name: 'Show frames from the video' });
     await openFromButton(page);
+    // Open, it says it hides them
+    const button = currentSlide(page).getByRole('button', { name: 'Hide video frames' });
     // A strip: one row
     const tops = await frames(page).evaluateAll(elements => new Set(elements.map(element => Math.round(element.getBoundingClientRect().top))).size);
     expect(tops).toBe(1);
@@ -315,6 +335,99 @@ test.describe('Timeline frames', () => {
     await expect.poll(async () => (await videoState(currentSlide(page))).paused).toBe(false);
     expect(await currentTime(page)).toBeLessThan(4);
   });
+
+  // The tab's gone once the panel's closed: dragged closed by it, the drag must still be followed, and end. A finger's
+  // events go only to what it pressed, so they'd be lost with it
+  for (const device of [{ name: 'a mouse', touch: false }, { name: 'a finger', touch: true }] as const) {
+    test.describe(`dragged by its tab with ${device.name}`, () => {
+      test.use({ hasTouch: device.touch });
+      const pointer = (page: Page) => device.touch ? touchPointer(page) : mousePointer(page);
+
+      test('dragged closed, the timeline-frames action button opens it again', async ({ page, request }) => {
+        await bootFeed(page, request, {
+          actionButtonStackConfig: [
+            { id: 'timeline-frames', type: 'button', buttonType: 'timeline-frames', pinned: true },
+          ],
+        });
+        await seekCurrentVideo(page, 2);
+        await openFromButton(page);
+        const viewport = page.viewportSize();
+        if (!viewport) throw new Error('No viewport');
+        const grip = await box(currentSlide(page).getByTestId('TimelineFrames--grip'));
+        const finger = pointer(page);
+        await finger.down({ x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 });
+        await finger.moveTo({ x: grip.x + grip.width / 2, y: viewport.height - 1 }, { steps: 12 });
+        await finger.moveTo({ x: 30, y: viewport.height - 1 }, { steps: 4 });
+        await finger.up();
+        await expect(panel(page)).toHaveCount(0);
+        await expect.poll(async () => (await videoState(currentSlide(page))).paused).toBe(false);
+
+        await openFromButton(page);
+        await expect.poll(async () => (await box(panel(page))).height).toBeGreaterThan(50);
+      });
+
+      test('let go while it\'s on its way closed, its tab goes as soon as the panel\'s out of sight', async ({ page, request }) => {
+        await bootFeed(page, request, {
+          actionButtonStackConfig: [
+            { id: 'timeline-frames', type: 'button', buttonType: 'timeline-frames', pinned: true },
+          ],
+        });
+        await seekCurrentVideo(page, 2);
+        await openFromButton(page);
+        const height = (await box(panel(page))).height;
+        const grip = await box(currentSlide(page).getByTestId('TimelineFrames--grip'));
+        const finger = pointer(page);
+        await finger.down({ x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 });
+        await finger.moveTo({ x: grip.x + grip.width / 2, y: grip.y + height * 0.7 }, { steps: 6 });
+        // Every frame from letting go until it's gone: the panel's height, and whether the tab's there
+        await page.evaluate(() => {
+          const frames: { height: number, tab: boolean }[] = [];
+          (window as unknown as { closingFrames: typeof frames }).closingFrames = frames;
+          const record = () => {
+            const shown = document.querySelector<HTMLElement>('[data-testid="ThumbnailPanel"]');
+            if (!shown) return;
+            frames.push({ height: shown.getBoundingClientRect().height, tab: !!document.querySelector('[data-testid="TimelineFrames--tab"]') });
+            requestAnimationFrame(record);
+          };
+          requestAnimationFrame(record);
+        });
+        await finger.up();
+        await expect(panel(page)).toHaveCount(0);
+        const frames = await page.evaluate(() => (window as unknown as { closingFrames: { height: number, tab: boolean }[] }).closingFrames);
+        // It eased down, the tab on it while it could be seen
+        expect(frames.some(frame => frame.height >= 1 && frame.tab)).toBe(true);
+        expect(frames.filter(frame => frame.height < 1 && frame.tab)).toEqual([]);
+      });
+
+      test('dragged closed and back up without letting go, it opens again', async ({ page, request }) => {
+        await bootFeed(page, request, {
+          actionButtonStackConfig: [
+            { id: 'timeline-frames', type: 'button', buttonType: 'timeline-frames', pinned: true },
+          ],
+        });
+        await seekCurrentVideo(page, 2);
+        await openFromButton(page);
+        const viewport = page.viewportSize();
+        if (!viewport) throw new Error('No viewport');
+        const height = (await box(panel(page))).height;
+        const grip = await box(currentSlide(page).getByTestId('TimelineFrames--grip'));
+        const at = { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 };
+        const finger = pointer(page);
+        await finger.down(at);
+        await finger.moveTo({ x: at.x, y: viewport.height - 1 }, { steps: 12 });
+        await expect.poll(async () => (await box(panel(page))).height).toBeLessThan(5);
+        // With no panel to come out of, it's a shape of its own, see-through, as it goes when it's let go
+        const tab = currentSlide(page).getByTestId('TimelineFrames--tab');
+        await expect(tab).toHaveAttribute('data-detached', 'true');
+        await expect(tab).toHaveCSS('opacity', '0.5');
+        await finger.moveTo(at, { steps: 12 });
+        await expect(tab).not.toHaveAttribute('data-detached');
+        await expect(tab).toHaveCSS('opacity', '1');
+        await finger.up();
+        await expect.poll(async () => Math.round((await box(panel(page))).height)).toBe(Math.round(height));
+      });
+    });
+  }
 
   test('while it\'s open, pressing any action button closes it, as the backdrop does, and doesn\'t press the button', async ({ page, request }) => {
     await bootFeed(page, request, {

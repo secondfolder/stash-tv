@@ -2,6 +2,7 @@ import React from "react";
 import cx from "classnames";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, GripHorizontal, GripVertical } from "react-bootstrap-icons";
 import EdgeTab from "../EdgeTab";
+import { useEasedValue } from "../../hooks/useEasedValue";
 import type { ThumbnailPanelEdge } from "../ThumbnailPanel";
 import "./ThumbnailPanelTab.scss";
 
@@ -14,6 +15,10 @@ export const TAB_WIDTH = 28
 const TAB_BUTTON_LENGTH = 44
 const TAB_GRIP_LENGTH = 24
 const TAB_CURVE_LENGTH = 22
+/** How long its sides take to turn in, or back out, as it's detached from the panel or comes back to it */
+const DETACH_DURATION = 160
+/** How see-through it is detached: it goes when it's let go */
+const DETACHED_OPACITY = 0.5
 const tabLength = (buttons: number) => buttons * TAB_BUTTON_LENGTH + (buttons > 1 ? TAB_GRIP_LENGTH : 0) + 2 * 14
 
 /** A tab button's own props: its label, test id and the feature's pointer handlers (it pulls the panel when dragged) */
@@ -32,6 +37,11 @@ export type ThumbnailPanelTabProps = {
   collapse: ThumbnailPanelTabButton
   /** Between the halves, a grip, to show the tab can be dragged */
   grip?: ThumbnailPanelTabGrip
+  /**
+   * The panel's closed under it while it's dragged: there's no panel for it to come out of, so its sides turn in to
+   * the edge as they do to its outer side, a shape of its own, and it's see-through, as it goes when it's let go
+   */
+  detached?: boolean
   className?: string
   style?: React.CSSProperties
   "data-testid"?: string
@@ -55,8 +65,9 @@ const chevrons = {
  *
  * @see docs/thumbnail-panels.md § "The tab"
  */
-const ThumbnailPanelTab: React.FC<ThumbnailPanelTabProps> = ({ edge, inside, expand, collapse, grip, className, style, ...props }) => {
+const ThumbnailPanelTab: React.FC<ThumbnailPanelTabProps> = ({ edge, inside, expand, collapse, grip, detached = false, className, style, ...props }) => {
   const length = tabLength(inside ? 1 : 2);
+  const detachedAmount = useEasedValue(detached, DETACH_DURATION);
   const { in: ChevronIn, out: ChevronOut } = chevrons[edge];
   // Its dots along the tab: in columns, upright on a side edge, in rows, lying along the bottom
   const Grip = edge === "bottom" ? GripHorizontal : GripVertical;
@@ -72,8 +83,10 @@ const ThumbnailPanelTab: React.FC<ThumbnailPanelTabProps> = ({ edge, inside, exp
       curveLength={TAB_CURVE_LENGTH}
       // Its buttons share all of it, curved ends included, so a button's hover fills its half of the shape
       contentLength={length}
+      detached={detachedAmount}
       outlined
-      style={{ ...style, "--tab-curve": `${TAB_CURVE_LENGTH}px` } as React.CSSProperties}
+      data-detached={detached || undefined}
+      style={{ ...style, opacity: 1 - (1 - DETACHED_OPACITY) * detachedAmount, "--tab-curve": `${TAB_CURVE_LENGTH}px` } as React.CSSProperties}
       {...props}
     >
       {!inside && (

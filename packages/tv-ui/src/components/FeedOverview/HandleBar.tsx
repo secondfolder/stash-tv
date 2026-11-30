@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
+import React from "react";
 import { ChevronLeft, ChevronRight, GripHorizontal } from "react-bootstrap-icons";
 import EdgeTab from "../EdgeTab";
+import { useEasedValue } from "../../hooks/useEasedValue";
 
 /** How wide the bar is, and how far its middle swells out to with the pointer over it */
 const BAR_WIDTH = 8
@@ -18,28 +19,7 @@ const SWELL_DURATION = 160
  * @see docs/thumbnail-panels.md § "The handle"
  */
 const HandleBar: React.FC<{ height: number, edge: "left" | "right", swollen: boolean }> = ({ height, edge, swollen }) => {
-  const [amount, setAmount] = useState(0);
-  const amountRef = useRef(0);
-  amountRef.current = amount;
-  useEffect(() => {
-    const target = swollen ? 1 : 0;
-    const from = amountRef.current;
-    if (from === target) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-      setAmount(target);
-      return;
-    }
-    const start = performance.now();
-    const duration = SWELL_DURATION * Math.abs(target - from);
-    let frame: number;
-    const step = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration);
-      setAmount(from + (target - from) * (1 - Math.pow(1 - progress, 3)));
-      if (progress < 1) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [swollen]);
+  const amount = useEasedValue(swollen, SWELL_DURATION);
 
   const Chevron = edge === "right" ? ChevronLeft : ChevronRight;
   return (
