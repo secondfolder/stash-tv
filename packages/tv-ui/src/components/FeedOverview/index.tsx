@@ -161,8 +161,8 @@ const FeedOverview: React.FC = () => {
   // The columns laid out: the stop a pull is nearest, or the one it's at or settling on (see usePanelPull)
   const layoutColumns = layoutStop.lines === "grid" ? gridColumns : Math.max(1, layoutStop.lines);
   const layoutAcross = layoutStop.lines === "grid" ? fullAcross : acrossFor(layoutColumns, tileSize);
-  // Spread across the panel as it is: while it's pulled about, or settling, the columns stay the same size, centred
-  // and evenly spaced
+  // Across the panel as it is: while it's pulled about, or settling, the columns stay the same size, spread evenly
+  // across a wider panel, or squeezed narrower by a narrower one, each thumbnail cropped either side (`cover`)
   const panelAcross = Math.max(0, extent - edgeInset - (isFull ? farInset : 0));
   const [headerHeight, setHeaderHeight] = useState(HEADER_HEIGHT);
   const layout = useMemo(

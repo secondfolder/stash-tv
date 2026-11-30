@@ -169,22 +169,23 @@ export function rowsLayout(count: number, across: number, rows: number, aspect: 
 }
 
 /**
- * `layout`'s lines across the scroll axis (the feed's columns, the timeline's rows), the same size, spread evenly
- * across `across` px: the room it has more or less than the layout shared between the spaces either side and between
- * them. With too little room for any space they're centred, the outer ones cut off equally. The room kept for a header
- * or a scroll bar stays as it is.
+ * `layout`'s lines across the scroll axis (the feed's columns, the timeline's rows) laid across `across` px. With more
+ * room than the layout, they keep their size, spread evenly: the room more shared between the spaces either side and
+ * between them. With less, they keep their spaces and their length along the scroll axis, and are squeezed across it
+ * (the feed's narrower, the timeline's shorter), each tile cropping its picture more either side to fit. The room
+ * kept for a header or a scroll bar stays as it is.
  *
  * @see docs/thumbnail-panels.md § "Layout"
  */
 export function spreadAcross(layout: TileLayout, across: number): TileLayout {
   if (across === layout.across) return layout
-  const spaces = layout.perLine + 1
-  const share = (across - layout.across) / spaces
-  if (layout.crossGap + share >= 0) {
-    return { ...layout, across, sideSpace: layout.sideSpace + share, crossGap: layout.crossGap + share }
+  if (across < layout.across) {
+    const room = across - layout.crossStart - layout.crossEnd - 2 * layout.sideSpace - (layout.perLine - 1) * layout.crossGap
+    const tileAcross = Math.max(1, room / layout.perLine)
+    return layout.axis === "vertical" ? { ...layout, across, tileWidth: tileAcross } : { ...layout, across, tileHeight: tileAcross }
   }
-  const tileAcross = layout.axis === "vertical" ? layout.tileWidth : layout.tileHeight
-  return { ...layout, across, sideSpace: (across - layout.crossStart - layout.crossEnd - layout.perLine * tileAcross) / 2, crossGap: 0 }
+  const share = (across - layout.across) / (layout.perLine + 1)
+  return { ...layout, across, sideSpace: layout.sideSpace + share, crossGap: layout.crossGap + share }
 }
 
 /** How far apart the lines (a grid's rows, a horizontal layout's columns) are along the scroll axis */

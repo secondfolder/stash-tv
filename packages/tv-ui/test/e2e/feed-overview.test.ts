@@ -328,6 +328,35 @@ test.describe('Feed overview', () => {
     await page.mouse.up();
   });
 
+  test('pushed in a little, the thumbnails keep their height and spaces, squeezed narrower', async ({ page }) => {
+    await pullTo(page, 140);
+    await dragHandle(page, -230, 0);
+    await expect.poll(() => columnCount(page)).toBe(2);
+    await page.mouse.up();
+    await settledWidth(page);
+    const tileBoxes = async () => [...new Set(await tiles(page).evaluateAll(elements => elements.slice(0, 2).map(element => {
+      const { left, width, height } = element.getBoundingClientRect();
+      return JSON.stringify({ left, width, height });
+    })))].map(json => JSON.parse(json) as { left: number, width: number, height: number }).sort((a, b) => a.left - b.left);
+    const before = await tileBoxes();
+
+    // Pushed in by its tab, held short of dropping a column
+    const tab = await box(page.getByTestId('FeedOverview--tab'));
+    await page.mouse.move(tab.x + tab.width / 2, tab.y + tab.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(tab.x + tab.width / 2 + 40, tab.y + tab.height / 2, { steps: 8 });
+    await settledWidth(page);
+    expect(await columnCount(page)).toBe(2);
+    const after = await tileBoxes();
+    // Narrower, as tall, as far apart, and all in the panel
+    expect(after[0].width).toBeLessThan(before[0].width - 5);
+    expect(after[0].height).toBeCloseTo(before[0].height, 0);
+    expect(after[1].left - (after[0].left + after[0].width)).toBeCloseTo(before[1].left - (before[0].left + before[0].width), 0);
+    const scroll = await box(panel(page).locator('.thumbnail-panel-scroll'));
+    expect(after[0].left).toBeGreaterThanOrEqual(scroll.x);
+    await page.mouse.up();
+  });
+
   test('a column has the grid\'s header too, its size slider changing the thumbnails\' size', async ({ page }) => {
     await pullTo(page, 140);
     await expect(panel(page).locator('.panel-title')).toHaveText('All scenes');
@@ -344,20 +373,22 @@ test.describe('Feed overview', () => {
     expect(size.width).toBeLessThanOrEqual(160);
     // No ×: it closes by dragging it back, tapping beside it, or a thumbnail
     await expect(panel(page).getByRole('button', { name: 'Close' })).toHaveCount(0);
+    // Once it's settled: on its way out, the panel's narrower than the column, which is squeezed to fit it
+    const panelWidth = await settledWidth(page);
     const before = (await box(currentTile(page))).width;
 
     // Dragging its knob changes the size, and doesn't pull the panel
-    const panelWidth = await settledWidth(page);
     const knob = await box(slider);
     await page.mouse.move(knob.x + knob.width / 2, knob.y + knob.height / 2);
     await page.mouse.down();
     await page.mouse.move(knob.x + knob.width / 2 + 30, knob.y + knob.height / 2, { steps: 6 });
     await page.mouse.up();
     await expect.poll(async () => (await box(currentTile(page))).width).toBeGreaterThan(before);
-    // Still one column, wider by as much as the thumbnail
+    // Still one column, wider by as much as the thumbnail, once it's settled
     expect(await columnCount(page)).toBe(1);
+    const settled = await settledWidth(page);
     const grown = (await box(currentTile(page))).width - before;
-    expect(Math.round(await settledWidth(page) - panelWidth)).toBe(Math.round(grown));
+    expect(Math.round(settled - panelWidth)).toBe(Math.round(grown));
   });
 
   test('with more than one channel, its name in the header is a menu of them, choosing one showing it, staying open', async ({ page, request }) => {

@@ -227,11 +227,22 @@ describe("spreadAcross", () => {
     expect(tilePosition(spread, 1).y - tilePosition(spread, 0).y).toBeCloseTo(50 + PANEL_GAP + 10);
   });
 
-  it("centres the columns when there's no room for spaces, cutting off the outer ones equally", () => {
-    const spread = spreadAcross(layout, 240);
-    const [a, , c] = lefts(spread);
-    expect(a).toBeCloseTo(-30);
-    expect(240 - (c + 100)).toBeCloseTo(-30);
+  it("with less room, keeps the spaces and the tiles' length along the scroll axis, squeezing them across it", () => {
+    // Columns narrower, as tall as they were, as far apart
+    const narrower = spreadAcross(layout, layout.across - 30);
+    expect(narrower.tileWidth).toBeCloseTo(90);
+    expect(narrower.tileHeight).toBe(layout.tileHeight);
+    const [a, b, c] = lefts(narrower);
+    expect(a).toBeCloseTo(PANEL_PADDING);
+    expect(b - a - 90).toBeCloseTo(PANEL_GAP);
+    expect(c - b - 90).toBeCloseTo(PANEL_GAP);
+    // Rows shorter, as wide as they were, their header's and scroll bar's room kept
+    const rows = rowsLayout(10, rowsAcross(2, 50, 40, 20), 2, 0.5, 40, 20);
+    const shorter = spreadAcross(rows, rows.across - 20);
+    expect(shorter.tileHeight).toBeCloseTo(40);
+    expect(shorter.tileWidth).toBe(rows.tileWidth);
+    expect(tilePosition(shorter, 0).y).toBeCloseTo(40 + PANEL_PADDING);
+    expect(tilePosition(shorter, 1).y - tilePosition(shorter, 0).y).toBeCloseTo(40 + PANEL_GAP);
   });
 });
 

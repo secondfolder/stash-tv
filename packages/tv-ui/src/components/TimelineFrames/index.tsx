@@ -427,8 +427,9 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   const [tabInHeader, setTabInHeader] = useState(false);
   const tabRoom = isFull && !tabInHeader ? TAB_WIDTH : 0;
   // The rows laid out: those of the level a pull is nearest, or the one it's at or settling on, the size set (the
-  // grid's stretched to fill it), spread across the panel as it is: while it's pulled about they stay the same size,
-  // centred and evenly spaced. Too few to scroll, they're centred along it (inside the safe area, as the panel's scroll is)
+  // grid's stretched to fill it), across the panel as it is: while it's pulled about they stay the same size, spread
+  // evenly across a taller panel, or squeezed shorter by a shorter one, each frame cropped top and bottom. Too few to scroll, they're centred along it
+  // (inside the safe area, as the panel's scroll is)
   const layoutRows = layoutStop.lines === "grid" ? gridRows : Math.max(1, layoutStop.lines);
   const layoutExtent = layoutStop.lines === "grid" ? fullExtent : rowsExtent(layoutRows);
   const layout = useMemo(() => {
@@ -447,7 +448,9 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   const renderTile = (index: number, style: React.CSSProperties) => {
     const frame = frames[index];
     if (!frame) return null;
-    const scale = Number(style.width) / frame.width;
+    // Covering the tile, centred: squeezed (the panel shorter than its rows), it's cropped top and bottom
+    const [width, height] = [Number(style.width), Number(style.height)];
+    const scale = Math.max(width / frame.width, height / frame.height);
     const markers = markersIn(frame);
     const dimmed = outsidePlayed(frame);
     const label = formatTime(frame.time);
@@ -465,7 +468,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
           ...style,
           backgroundImage: `url("${frame.image}")`,
           backgroundSize: `${sprite.width * scale}px ${sprite.height * scale}px`,
-          backgroundPosition: `${-frame.x * scale}px ${-frame.y * scale}px`,
+          backgroundPosition: `${-frame.x * scale + (width - frame.width * scale) / 2}px ${-frame.y * scale + (height - frame.height * scale) / 2}px`,
         }}
       >
         {/* Its markers, always shown, at its top */}
