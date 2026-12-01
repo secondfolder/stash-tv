@@ -1,6 +1,8 @@
 :root {
   /* How long the UI takes to fade in or out when shown or hidden. Slower while auto-hidden (.ui-idle) */
   --ui-toggle-transition-duration: 0.15s;
+  /* How long the UI takes to fade out when auto-hidden, set by useUiAutoHide() to suit the delay */
+  --ui-idle-transition-duration: 1s;
 }
 
 html {

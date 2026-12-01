@@ -277,9 +277,9 @@
   }
 
   // The UI faded out after a mouse user went idle takes the cursor with it (see useUiAutoHide), and fades out slowly
-  // so it isn't distracting. It comes back at the usual speed, as ui-idle goes when it does
+  // so it isn't distracting, unless it's set to hide soon. It comes back at the usual speed, as ui-idle goes when it does
   &.ui-idle {
-    --ui-toggle-transition-duration: 1s;
+    --ui-toggle-transition-duration: var(--ui-idle-transition-duration);
   }
   &.ui-idle, &.ui-idle * {
     cursor: none;

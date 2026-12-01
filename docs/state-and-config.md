@@ -75,9 +75,9 @@ useTvConfig.setState({ volume: 0.5 });
 Two things decide whether the UI (everything marked `hide-on-ui-hide` / `dim-on-ui-hide`, the Video.js control bar, the action button stack's folders) shows:
 
 - `tvConfig.uiVisible`: the user's own choice, toggled by the `ui-visibility` action button and persisted. The button's state follows this alone.
-- `globalState.uiIdleMediaItemId`: transient, set by `useUiAutoHide()` (called once by `FeedPage`) to the current slide's media item (`globalState.currentMediaItemId`, kept up to date by `VideoScroller`) when a mouse user has been idle on it for `tvConfig.uiAutoHideDelay` seconds (default 3; 0 turns it off). Set in Settings → UI → **Auto-hide UI**.
+- `globalState.uiIdleMediaItemId`: transient, set by `useUiAutoHide()` (called once by `FeedPage`) to the current slide's media item (`globalState.currentMediaItemId`, kept up to date by `VideoScroller`) when a mouse user has been idle on it for `tvConfig.uiAutoHideDelay` seconds (default 3; 0 "immediately"; -1 turns it off). Set in Settings → UI → **Auto-hide UI**. The timer always waits at least 100ms (`MOUSE_STOPPED_MS`), so "immediately" means once the mouse has stopped: every mouse move restarts the timer, so a timer of 0 would flicker the UI and cursor (which hides at once) between moves. It can hide while the mouse moves slowly, which is fine, as it never hides with the mouse over the UI.
 
-⚠️ Anything that shows or hides UI reads `useUiVisible(mediaItemId).shown` (`uiVisible` and not that slide being the idle one; without an id, the current slide), never `uiVisible` directly, or it won't fade with the rest. `MediaSlide` adds `hide-controls` from it, plus `ui-idle` while auto-hidden, which hides the cursor too and makes the fade out slower (1s, against 0.15s when the user hides the UI). The UI comes back at the usual speed, since `ui-idle` is removed as it does. Both durations come from `--ui-toggle-transition-duration` (set on `:root` in `globals.scss`).
+⚠️ Anything that shows or hides UI reads `useUiVisible(mediaItemId).shown` (`uiVisible` and not that slide being the idle one; without an id, the current slide), never `uiVisible` directly, or it won't fade with the rest. `MediaSlide` adds `hide-controls` from it, plus `ui-idle` while auto-hidden, which hides the cursor too and sets how long the fade out takes from the delay (`--ui-idle-transition-duration`, set by `useUiAutoHide()`: 0.1s for "immediately", 0.3s for 1 second, 1s for longer, against 0.15s when the user hides the UI), so a short delay doesn't leave the UI lingering. The UI comes back at the usual speed, since `ui-idle` is removed as it does. Both durations come from `--ui-toggle-transition-duration` (set on `:root` in `globals.scss`).
 
 ⚠️ UI in a portal outside the slide (e.g. an open action-button folder, a react-bootstrap `Overlay`) isn't reached by the slide's `hide-controls` rules, so it needs its own fade: add `ui-idle` to it from `useUiVisible().uiIdle` and transition opacity over `--ui-toggle-transition-duration`, as `.folder-contents-popover` does. Toggling only `visibility` makes it vanish while everything else fades.
 
@@ -105,12 +105,15 @@ Tests: `test/unit/hooks/useUiAutoHide.test.tsx`, and `test/e2e/ui-auto-hide.test
 
 The persist `version` and `migrate` in `tvConfig.ts` upgrade users' saved config. Bump the version and add a step whenever a key is renamed or reshaped. Each step is covered in `test/unit/store/tvConfig-migration.test.ts`.
 
+⚠️ The hybrid storage's `getItem` must hand back the version saved beside the state (Stash's, else the device's). Until v7 it read it from inside the state, so the version was always 0 and every step ran on every load. That went unnoticed because each step only touched keys that were already gone. v7 changes a value that's still valid afterwards, so running it again would break the setting.
+
 - v1: `audioMuted` → `volume`, the `mute` button → `volume`
 - v2: `actionButtonsConfig` → `actionButtonStackConfig`
 - v3: `currentFilterId` + `isRandomised` → `channels` (see [channels](channels.md) § "Migration")
 - v4: `letterboxing` → `videoZoomLevel`, the `letterboxing` button → `zoom`
 - v5: `feedOverviewThumbnailSize` (a fraction of the screen's shorter side) → `feedOverviewThumbnailWidth` (px), worked out on the screen the config's first loaded on after the update, so that device keeps its size (others get the default, as it's kept in localStorage) (see [thumbnail panels](thumbnail-panels.md) § "Columns and grid")
 - v6: `forceLandscape` → `viewportRotation` (on → 270, the old 90° anticlockwise turn), the `force-landscape` button → `rotate`, and the `toggle-landscape` shortcut action → `toggle-viewport-rotation`, in the user's keyboard shortcuts and custom gamepad mapping (see [Viewport rotation](#viewport-rotation))
+- v7: `uiAutoHideDelay` 0 (off) → -1, as 0 became "immediately" (see [UI visibility & auto-hide](#ui-visibility--auto-hide))
 
 A gamepad preset changed in a way that would upset people used to it gets a step too, moving them onto a custom mapping of the old one with `keepOldPreset()` (see [gamepad](gamepad.md) § "Changing a preset").
 

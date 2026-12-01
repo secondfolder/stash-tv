@@ -4,9 +4,23 @@ import { useGlobalState } from "../store/globalState";
 import { useTvConfig } from "../store/tvConfig";
 
 /**
+ * The least time the timer waits, so a delay of 0 ("immediately") hides the UI once the mouse has stopped: every mouse
+ * move restarts the timer, so without it the UI (and the cursor, which hides at once) would flicker between moves
+ * while the mouse is moving. It may still hide while the mouse moves slowly, which is fine: never over the UI itself.
+ */
+const MOUSE_STOPPED_MS = 100;
+
+/** How long the UI takes to fade out after the delay, in seconds: quicker for a short delay, which wants it gone soon */
+export function uiIdleFadeSeconds(delay: number) {
+  if (delay <= 0) return 0.1;
+  if (delay <= 1) return 0.3;
+  return 1;
+}
+
+/**
  * Fades out the current slide's UI (sets `globalState.uiIdleMediaItemId`) once a mouse user has been idle on it for
- * `tvConfig.uiAutoHideDelay` seconds, and brings it back on any interaction. A slide that becomes current starts with
- * its UI shown. Touch use never hides it. Call it once, from the feed.
+ * `tvConfig.uiAutoHideDelay` seconds (-1 is off), and brings it back on any interaction. A slide that becomes current
+ * starts with its UI shown. Touch use never hides it. Call it once, from the feed.
  *
  * @see docs/state-and-config.md § "UI visibility & auto-hide"
  */
@@ -16,7 +30,11 @@ export function useUiAutoHide() {
   const delay = useTvConfig(state => state.uiAutoHideDelay);
 
   useEffect(() => {
-    if (!tvConfigLoaded || !uiVisible || !(delay > 0)) return;
+    document.documentElement.style.setProperty("--ui-idle-transition-duration", `${uiIdleFadeSeconds(delay)}s`);
+  }, [delay]);
+
+  useEffect(() => {
+    if (!tvConfigLoaded || !uiVisible || delay < 0) return;
 
     const { get: getGlobalState, set: setGlobalState } = useGlobalState.getState();
     let usingMouse = false;
@@ -63,7 +81,7 @@ export function useUiAutoHide() {
       timeout = setTimeout(() => {
         timeout = undefined;
         if (!isBlocked()) setGlobalState("uiIdleMediaItemId", getGlobalState("currentMediaItemId"));
-      }, delay * 1000);
+      }, Math.max(delay * 1000, MOUSE_STOPPED_MS));
     };
 
     const restartTimer = () => {

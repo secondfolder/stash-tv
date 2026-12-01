@@ -24,7 +24,7 @@ type TvConfig = {
   videoZoomLevel: VideoZoomLevel;
   looping: boolean;
   uiVisible: boolean;
-  /** Seconds a mouse user must be idle before the UI fades out (see `useUiAutoHide`). 0 turns it off */
+  /** Seconds a mouse user must be idle before the UI fades out (see `useUiAutoHide`): 0 as soon as the mouse stops, -1 off */
   uiAutoHideDelay: number;
   /** How wide the feed overview's thumbnails are, in px, the same on every device (see docs/thumbnail-panels.md § "Feed overview") */
   feedOverviewThumbnailWidth: number;
@@ -193,12 +193,14 @@ const createHybridStorage = () => {
 
       if (!stashData && !localData) return null;
 
-      const stashState = stashData ? JSON.parse(stashData).state : {};
-      const localState = localData ? JSON.parse(localData).state : {};
+      const stash = stashData ? JSON.parse(stashData) : {};
+      const local = localData ? JSON.parse(localData) : {};
 
       return JSON.stringify({
-        state: { ...stashState, ...localState },
-        version: stashState?.version ?? localState?.version ?? 0
+        state: { ...stash.state, ...local.state },
+        // The version is saved beside the state, not in it. Reading it from the state once made every migration run
+        // on every load.
+        version: stash.version ?? local.version ?? 0
       });
     },
     setItem: async (name: string, value: string) => {
@@ -300,7 +302,7 @@ export const useTvConfig = create<TvConfig & AppAction>()(
       onRehydrateStorage: (state) => {
         return () => useGlobalState.setState({tvConfigLoaded: true})
       },
-      version: 6,
+      version: 7,
       migrate: (persistedState, version) => {
         if (version === 0 && persistedState && typeof persistedState === "object") {
           if ('audioMuted' in persistedState) {
@@ -397,6 +399,11 @@ export const useTvConfig = create<TvConfig & AppAction>()(
               }
             }
           }
+        }
+        if (version < 7 && persistedState && typeof persistedState === "object") {
+          // A UI auto-hide delay of 0, which was off, became hiding as soon as the mouse stops, with -1 off
+          const state = persistedState as Record<string, unknown>
+          if (state.uiAutoHideDelay === 0) state.uiAutoHideDelay = -1
         }
         return persistedState
       }

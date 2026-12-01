@@ -254,7 +254,7 @@ overflow-x to visible. So we hide it instead to avoid horizontal scrollbars appe
       var(--overflow-indicators-transition, --dummy-fallback-var-to-stop-it-braking);
   }
   &.ui-idle {
-    --ui-toggle-transition-duration: 1s;
+    --ui-toggle-transition-duration: var(--ui-idle-transition-duration);
   }
 
   /* Don't clip the icons while they move between it and the folder's preview, which is outside it. The overflow

@@ -12,7 +12,7 @@ import { expect, test } from './helpers/test';
  */
 
 const DELAY_SECONDS = 1;
-/** How long the UI can take to be hidden: the delay, then a slow fade out */
+/** How long the UI can take to be hidden: the delay, then a fade out */
 const HIDDEN_TIMEOUT = DELAY_SECONDS * 1000 + 3000;
 
 test.afterEach(async ({ request }) => setTvConfig(request, null));
@@ -93,7 +93,8 @@ test('the UI fades out more slowly when the mouse goes idle than when the user h
   await expect(settingsButton(page)).toBeHidden();
   const hideFade = await fadeDuration(page);
 
-  expect(idleFade).toBe(1);
+  // Quicker than the usual 1s, as the delay is short
+  expect(idleFade).toBe(0.3);
   expect(hideFade).toBeLessThan(idleFade);
 });
 

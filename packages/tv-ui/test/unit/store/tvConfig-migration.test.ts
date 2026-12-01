@@ -8,6 +8,7 @@
  * - v3 → v4: the letterboxing toggle → a zoom level, and its button → the zoom button
  * - v4 → v5: the feed overview's thumbnail size, a fraction of the screen → a width in px
  * - v5 → v6: forced landscape → the viewport rotation, its button → the rotate button, its shortcut action renamed
+ * - v6 → v7: a UI auto-hide delay of 0 (off) → -1, as 0 became "immediately"
  *
  * These are real user-upgrade paths — when a user upgrades the plugin, their
  * persisted config should be automatically migrated to the current version.
@@ -19,14 +20,16 @@
  * @see docs/video-player.md § "Zoom"
  * @see docs/thumbnail-panels.md § "Columns and grid"
  * @see docs/state-and-config.md § "Viewport rotation"
+ * @see docs/state-and-config.md § "UI visibility & auto-hide"
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { PLUGIN_NAMESPACE, TV_CONFIG_STORAGE_KEY } from "../../../src/constants";
 
 // The Apollo client must be mocked: hydration reads the Stash-side config
 // through it, and unit tests must never make real network requests.
 const { apolloQuery } = vi.hoisted(() => ({
-  apolloQuery: vi.fn(() =>
+  apolloQuery: vi.fn((): Promise<unknown> =>
     Promise.resolve({ data: { configuration: { plugins: {} } } })
   ),
 }));
@@ -44,6 +47,14 @@ const LOCAL_STORAGE_KEY = "app-state-local";
 /** Seed persisted config state at the given schema version. */
 function seedPersistedState(version: number, state: Record<string, unknown>) {
   localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({ state, version }));
+}
+
+/** Seed persisted config state in Stash's config, where most settings are kept, at the given schema version. */
+function seedStashState(version: number, state: Record<string, unknown>) {
+  const persisted = JSON.stringify({ state, version });
+  apolloQuery.mockImplementation(() =>
+    Promise.resolve({ data: { configuration: { plugins: { [PLUGIN_NAMESPACE]: { [TV_CONFIG_STORAGE_KEY]: persisted } } } } })
+  );
 }
 
 /** Re-import the store fresh so it rehydrates from the seeded state. */
@@ -68,7 +79,8 @@ function buttonsIn(config: { actionButtonStackConfig: { type: string; buttonType
 describe("tvConfig migration", () => {
   beforeEach(() => {
     localStorage.clear();
-    apolloQuery.mockClear();
+    apolloQuery.mockReset();
+    apolloQuery.mockImplementation(() => Promise.resolve({ data: { configuration: { plugins: {} } } }));
   });
 
   describe("v0 → v1 migration", () => {
@@ -311,10 +323,29 @@ describe("tvConfig migration", () => {
     });
   });
 
-  describe("current version (v6) remains unchanged", () => {
-    it("loads v6 state without migrating it", async () => {
+  describe("v6 → v7 migration", () => {
+    it("keeps UI auto-hide off", async () => {
+      seedPersistedState(6, { uiAutoHideDelay: 0 });
+
+      const config = await reimportStore();
+
+      expect(config.uiAutoHideDelay).toBe(-1);
+    });
+
+    it("keeps any other UI auto-hide delay", async () => {
+      seedPersistedState(6, { uiAutoHideDelay: 5 });
+
+      const config = await reimportStore();
+
+      expect(config.uiAutoHideDelay).toBe(5);
+    });
+  });
+
+  describe("current version (v7) remains unchanged", () => {
+    it("loads v7 state without migrating it", async () => {
       const channels = [{ id: "c1", sources: [{ type: "all", entityType: "marker", randomise: false }] }];
-      seedPersistedState(6, {
+      seedPersistedState(7, {
+        uiAutoHideDelay: 0,
         volume: 0.5,
         autoPlay: false,
         channels,
@@ -326,11 +357,20 @@ describe("tvConfig migration", () => {
 
       const config = await reimportStore();
 
+      expect(config.uiAutoHideDelay).toBe(0);
       expect(config.volume).toBe(0.5);
       expect(config.autoPlay).toBe(false);
       expect(config.channels).toEqual(channels);
       expect(config.lastViewedChannelId).toBe("c1");
       expect(buttonsIn(config).some((button) => button.buttonType === "volume")).toBe(true);
+    });
+
+    it("loads v7 state from Stash's config without migrating it", async () => {
+      seedStashState(7, { uiAutoHideDelay: 0 });
+
+      const config = await reimportStore();
+
+      expect(config.uiAutoHideDelay).toBe(0);
     });
   });
 });

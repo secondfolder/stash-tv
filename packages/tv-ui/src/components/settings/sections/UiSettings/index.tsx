@@ -5,10 +5,14 @@ import Select from "../../Select";
 import Switch from "../../Switch";
 import { ActionButtonSettings } from "../../ActionButtonSettings";
 
-const uiAutoHideDelayOptions = [0, 1, 2, 3, 5, 10].map(seconds => ({
-  value: seconds,
-  label: seconds ? `After ${seconds} second${seconds === 1 ? "" : "s"}` : "Off",
-}));
+const uiAutoHideDelayOptions = [
+  { value: 0, label: "Immediately" },
+  ...[1, 2, 3, 5, 10].map(seconds => ({
+    value: seconds,
+    label: `After ${seconds} second${seconds === 1 ? "" : "s"}`,
+  })),
+  { value: -1, label: "Don't auto hide" },
+];
 
 /** The settings panel's UI section: handedness, auto-hiding, and the action buttons */
 export function UiSettings() {

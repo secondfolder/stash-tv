@@ -326,7 +326,7 @@
   }
 
   &.ui-idle {
-    --ui-toggle-transition-duration: 1s;
+    --ui-toggle-transition-duration: var(--ui-idle-transition-duration);
   }
 
   .jump-bubble {

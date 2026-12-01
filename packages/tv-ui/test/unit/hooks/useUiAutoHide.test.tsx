@@ -201,7 +201,7 @@ describe("useUiAutoHide", () => {
   });
 
   it("doesn't hide the UI when auto-hide is off", () => {
-    useTvConfig.getState().set("uiAutoHideDelay", 0);
+    useTvConfig.getState().set("uiAutoHideDelay", -1);
     render(<Feed />);
 
     pointer("pointermove", screen.getByTestId("video"));
@@ -210,12 +210,36 @@ describe("useUiAutoHide", () => {
     expect(uiIdle()).toBe(false);
   });
 
+  it("hides the UI immediately once the mouse has stopped, not between its moves", () => {
+    useTvConfig.getState().set("uiAutoHideDelay", 0);
+    render(<Feed />);
+
+    pointer("pointermove", screen.getByTestId("video"));
+    act(() => { vi.advanceTimersByTime(50) });
+    expect(uiIdle()).toBe(false);
+
+    act(() => { vi.advanceTimersByTime(50) });
+    expect(uiIdle()).toBe(true);
+  });
+
+  it.each([
+    [0, "0.1s"],
+    [1, "0.3s"],
+    [3, "1s"],
+    [10, "1s"],
+  ])("fades the UI out quicker the sooner it hides: after %ss, over %s", (delay, fade) => {
+    useTvConfig.getState().set("uiAutoHideDelay", delay);
+    render(<Feed />);
+
+    expect(document.documentElement.style.getPropertyValue("--ui-idle-transition-duration")).toBe(fade);
+  });
+
   it("brings the UI back when auto-hide is turned off while it's hidden", () => {
     render(<Feed />);
     pointer("pointermove", screen.getByTestId("video"));
     waitOutDelay();
 
-    act(() => useTvConfig.getState().set("uiAutoHideDelay", 0));
+    act(() => useTvConfig.getState().set("uiAutoHideDelay", -1));
 
     expect(uiIdle()).toBe(false);
   });
