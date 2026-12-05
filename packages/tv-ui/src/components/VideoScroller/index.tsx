@@ -441,7 +441,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
     };
 
     // Initial setup of observed elements
-    setTimeout(updateObservedElements, 100); // Short delay to ensure DOM elements are rendered
+    const initialUpdate = setTimeout(updateObservedElements, 100); // Short delay to ensure DOM elements are rendered
 
     // Set up a mutation observer to detect when the DOM changes
     mutationObserverRef.current = new MutationObserver(updateObservedElements);
@@ -458,6 +458,8 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
 
     const observer = observerRef.current;
     return () => {
+      // Or it runs after unmounting: in tests, once the page has been torn down
+      clearTimeout(initialUpdate);
       if (observer) {
         observer.disconnect();
       }
