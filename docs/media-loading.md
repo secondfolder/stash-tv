@@ -50,6 +50,8 @@ The feed is keyed by a hash of the filter's contents plus the page size, not by 
 2. **Loading what's near:** whenever the current position changes, VideoScroller asks for the positions from 2 before it to 5 after it (`requestMediaItems(from, to)`), and the pages holding any that aren't loaded are fetched
 3. **Jumping:** `jumpToPosition(position)` moves the feed anywhere, loaded or not (see [A feed with gaps](#a-feed-with-gaps))
 4. **Filtering:** applied via GraphQL variables from the active channel's source, resolved to a saved filter by `useMediaItemFilters()` (see [channels](channels.md))
+   - ⚠️ The feed's filter (`lastLoadedCurrentMediaItemFilter`) only changes once the active channel's own filter has loaded (`currentSavedFilterLoadedFor` matches the active channel and source). Until then `currentSavedFilter` is still the last channel's, and applying the new channel's `randomise` to it reloaded the last channel shuffled before showing the new one
+   - A random order's seed is picked each time a filter loads. Showing the temporary channel again with what it already shows loads nothing, so `showTemporarySource()` picks a new seed itself (see [channels](channels.md) § "Temporary channel")
 5. **Mutations:** updates (rating, tags, o-count, play count…) go to the Stash API and update the Apollo cache, and the affected slide re-renders via `useLiveMediaItem`
 6. **Deletion:** `removeMediaItem(id)` takes the position out (and releases its item) after Stash's delete dialog confirms. Every later position moves back one, as it does on the server
 

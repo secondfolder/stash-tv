@@ -41,4 +41,4 @@ What's typed is suggested as the first two rows, then what it matches, each kind
 
 ## What it shows
 
-Everything but a channel is shown in the **temporary channel** with `showTemporaryFilter()`, which always replaces whatever the temporary channel showed. Unlike a tag's popover, the search never adds to that filter. The feedback overlay then names the channel for 3 seconds (e.g. "Scenes: Carol Chase", "Scenes: “sunset”"), as `change-channel`'s cycling does. See [channels](channels.md) § "Searching" for the filters.
+Everything but a channel is shown in the **temporary channel** with `showTemporaryFilter()`, which always replaces whatever the temporary channel showed. Performers, tags and studios (and a tag's markers) are shown in **random order**; a search for text keeps Stash's default sort, and another filter its own. Unlike a tag's popover, the search never adds to that filter. The feedback overlay then names the channel for 3 seconds (e.g. "Scenes: Carol Chase", "Scenes: “sunset”"), as `change-channel`'s cycling does. See [channels](channels.md) § "Searching" for the filters.

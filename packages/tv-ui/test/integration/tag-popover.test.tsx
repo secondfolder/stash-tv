@@ -1,12 +1,13 @@
 /**
  * Tags in the scene info panel open a popover with the tag's card (linking to it in Stash) and buttons: show its scenes
- * in the feed (in the temporary channel), or add it to the temporary channel's tag filter or remove it from it.
+ * in the feed (in the temporary channel, in random order), or add it to the temporary channel's tag filter or remove it
+ * from it, keeping its order.
  *
  * @see docs/entity-popovers.md
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { setupIntegrationTest } from "./helpers/harness";
 import { bootWithPanelOpenShowing, entityLink, openEntityPopover, showTemporaryEntityFilter, temporaryChannelFilter } from "./helpers/entity-popovers";
 import { feedShows, click, feedDoesNotShow } from "./helpers/feed";
@@ -19,6 +20,12 @@ const NOT_BETA_SCENE = "Foothill Flight";
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+/** The temporary channel's source, saying whether it's in random order */
+async function temporarySource() {
+  const { useTvConfig } = await import("../../src/store/tvConfig");
+  return useTvConfig.getState().channels.find((channel) => channel.id === "temporary")?.sources[0];
+}
 
 describe("Tag popover", () => {
   it("opens with the tag's card when a tag is clicked", async () => {
@@ -85,6 +92,44 @@ describe("Tag popover", () => {
     await app.unmount();
   });
 
+  it("shows the tag's scenes in random order, as the search does", async () => {
+    const app = await bootWithPanelOpenShowing(["tags"]);
+
+    const popover = await openEntityPopover(app, "Beta");
+    click(within(popover).getByRole("button", { name: "Show scenes with this tag" }));
+
+    await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe("Beta"));
+    expect(await temporarySource()).toMatchObject({ randomise: true });
+
+    await app.unmount();
+  });
+
+  it("keeps the temporary channel's order when adding a tag to its filter or removing one", async () => {
+    const app = await bootWithPanelOpenShowing(["tags"]);
+    // In the filter's own order: "Foothill Flight", the newest with "Alpha", is first, and also has "Epsilon"
+    await showTemporaryEntityFilter("tag", { id: "tag-alpha", name: "Alpha" });
+    await feedShows(app, "Aurora Ascending");
+
+    let popover = await openEntityPopover(app, "Epsilon");
+    click(within(popover).getByRole("button", { name: "Add to channel filter" }));
+    await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe("Alpha & Epsilon"));
+    expect(await temporarySource()).toMatchObject({ randomise: false });
+
+    // Randomised: "Foothill Flight" is the only scene with both, so it's still the one showing
+    await act(async () => {
+      const { useTvConfig } = await import("../../src/store/tvConfig");
+      useTvConfig.getState().set("channels", (channels) => channels.map((channel) => channel.id === "temporary"
+        ? { ...channel, sources: channel.sources.map((source) => ({ ...source, randomise: true })) }
+        : channel));
+    });
+    popover = await openEntityPopover(app, "Epsilon");
+    click(within(popover).getByRole("button", { name: "Remove from channel filter" }));
+    await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe("Alpha"));
+    expect(await temporarySource()).toMatchObject({ randomise: true });
+
+    await app.unmount();
+  });
+
   it("offers to add the tag to the temporary channel's tag filter, showing scenes with all of its tags", async () => {
     const app = await bootWithPanelOpenShowing(["tags"]);
     // "Alpha" is on "Aurora Ascending", "Drift Duration" and "Foothill Flight", the newest, which is also "Epsilon"
@@ -139,12 +184,12 @@ describe("Tag popover", () => {
   it("offers to add the tag to a temporary channel filtering by something else, requiring both", async () => {
     const app = await bootWithPanelOpenShowing(["performers", "tags"]);
 
-    // "Bob Bold" is in "Grotto Glow" (tagged "Beta"), "Blueprint Boulevard" (also "Beta") and "Ember Evening" (not)
-    let popover = await openEntityPopover(app, "Bob Bold");
-    click(within(popover).getByRole("button", { name: "Show scenes with this performer" }));
+    // "Bob Bold" is in "Grotto Glow" (tagged "Beta"), "Blueprint Boulevard" (also "Beta") and "Ember Evening" (not). In
+    // the filter's own order (not random, as "Show scenes with this performer" would be), "Grotto Glow" is first.
+    await showTemporaryEntityFilter("performer", { id: "performer-bob", name: "Bob Bold" });
     await feedShows(app, "Ember Evening");
 
-    popover = await openEntityPopover(app, "Beta");
+    const popover = await openEntityPopover(app, "Beta");
     expect(within(popover).getByRole("button", { name: "Show scenes with this tag" })).toBeInTheDocument();
     click(within(popover).getByRole("button", { name: "Add to channel filter" }));
 

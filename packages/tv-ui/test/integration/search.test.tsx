@@ -1,9 +1,10 @@
 /**
  * The search palette, opened by the search action button or `/`: typing suggests searching for the text, and the
  * channels, filters that aren't channels yet, performers, tags and studios it matches. Picking one shows it in the temporary channel, always replacing
- * what that showed, except a channel, which the feed switches to.
+ * what that showed (in random order for a performer, tag or studio), except a channel, which the feed switches to.
  *
  * @see docs/search.md
+ * @see docs/channels.md § "Searching"
  */
 
 import { describe, expect, it } from "vitest";
@@ -15,7 +16,7 @@ import { showTemporaryEntityFilter, temporaryChannelFilter } from "./helpers/ent
 import { openSearch, searchField, suggestion, suggestionsIn, typeSearch } from "./helpers/search";
 import type { ChannelConfig } from "../../src/components/channels/channel-config";
 
-setupIntegrationTest();
+const integration = setupIntegrationTest();
 
 // The feed starts on the newest scene, "Grotto Glow" (fixture scene-7)
 const FIRST_SCENE = "Grotto Glow";
@@ -83,6 +84,59 @@ describe("Search", () => {
     await feedShows(app, "Cascade Calm");
     await feedDoesNotShow(app, FIRST_SCENE);
     expect((await temporaryChannelFilter())?.name).toBe("Carol Chase");
+
+    await app.unmount();
+  });
+
+  it("shows a performer, tag or studio picked in random order, but not a search for text", async () => {
+    const temporarySource = async () => (await tvConfig()).channels.find((channel) => channel.id === "temporary")?.sources[0];
+    const app = await bootApp(FIRST_SCENE);
+
+    // With its shortcut, as the feed may be reloading for the last pick, with no slide's search button to click
+    const openSearchWithShortcut = async () => {
+      await userEvent.keyboard("/");
+      await waitFor(searchField);
+    };
+
+    for (const [text, heading, name] of [
+      ["carol", "Performers", "Carol Chase"],
+      ["gamma", "Tags", "Gamma"],
+      ["gamma", "Markers by tag", "Gamma"],
+      ["prism", "Studios", "Prism Pictures"],
+    ]) {
+      await openSearchWithShortcut();
+      click(suggestion(await typeSearch(text), heading, name));
+      await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe(name));
+      expect(await temporarySource()).toMatchObject({ randomise: true });
+
+      // A search for the text in between, so the wait above sees the next pick's filter
+      await openSearchWithShortcut();
+      await typeSearch(text);
+      await userEvent.keyboard("{Enter}");
+      await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe(`“${text}”`));
+      expect(await temporarySource()).toMatchObject({ randomise: false });
+    }
+
+    await app.unmount();
+  });
+
+  it("shuffles a performer's scenes afresh when they're picked again while showing", async () => {
+    const seedsSent = () => integration.server.getRequests()
+      .filter((request) => request.operationName === "FindFullScenesForTv")
+      .map((request) => (request.variables.filter as { sort?: string } | undefined)?.sort)
+      .filter((sort) => sort?.startsWith("random_"));
+    const app = await bootApp(FIRST_SCENE);
+
+    await openSearch(app);
+    click(suggestion(await typeSearch("carol"), "Performers", "Carol Chase"));
+    await waitFor(() => expect(seedsSent()).toHaveLength(1));
+
+    // From the shortcut, as the feed may still be reloading, with no slide's search button to click
+    await userEvent.keyboard("/");
+    await waitFor(searchField);
+    click(suggestion(await typeSearch("carol"), "Performers", "Carol Chase"));
+
+    await waitFor(() => expect(new Set(seedsSent()).size).toBe(2));
 
     await app.unmount();
   });

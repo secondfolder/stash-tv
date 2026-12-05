@@ -90,11 +90,18 @@ export function normalizeChannels(channels: ChannelConfig[]) {
   return temporaryChannel ? [...persisted, temporaryChannel] : persisted
 }
 
-/** The channels with the temporary channel showing what's given, replacing any temporary channel there was */
-export function withTemporaryChannel(channels: ChannelConfig[], target: ChannelSourceTarget): ChannelConfig[] {
+/**
+ * The channels with the temporary channel showing what's given, replacing any temporary channel there was. It's in the
+ * filter's own order unless `randomise` is given.
+ */
+export function withTemporaryChannel(
+  channels: ChannelConfig[],
+  target: ChannelSourceTarget,
+  { randomise = false }: { randomise?: boolean } = {},
+): ChannelConfig[] {
   return [
     ...persistedChannels(channels),
-    { id: TEMPORARY_CHANNEL_ID, sources: [{ ...target, randomise: false }] },
+    { id: TEMPORARY_CHANNEL_ID, sources: [{ ...target, randomise }] },
   ]
 }
 

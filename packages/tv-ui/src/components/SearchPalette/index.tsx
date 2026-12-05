@@ -34,8 +34,8 @@ import "./SearchPalette.scss";
 /**
  * The search palette: typing into it suggests a search for the text itself (for scenes or markers), and the channels,
  * filters that aren't channels yet, performers, tags and studios it matches. Picking one shows it in the feed, in the
- * temporary channel (always replacing whatever it showed), except a channel, which the feed switches to. Enter picks the first, searching scenes for the
- * text. Opened by the search action button, or the `search` shortcut (`/`).
+ * temporary channel (always replacing whatever it showed, and in random order for a performer, tag or studio), except a
+ * channel, which the feed switches to. Enter picks the first, searching scenes for the text. Opened by the search action button, or the `search` shortcut (`/`).
  *
  * @see docs/search.md
  */
@@ -136,8 +136,8 @@ function useSearchItems(
     return prefix + name;
   };
 
-  const showFilter = (filter: TemporaryFilter) => {
-    showTemporaryFilter(filter);
+  const showFilter = (filter: TemporaryFilter, options?: { randomise?: boolean }) => {
+    showTemporaryFilter(filter, options);
     close();
     const temporaryChannel = useTvConfig.getState().channels.find((channel) => channel.id === TEMPORARY_CHANNEL_ID);
     if (temporaryChannel) setFeedback(channelLabel(temporaryChannel), { displayDuration: 3000 });
@@ -226,7 +226,7 @@ function useSearchItems(
       details={performerDetails(performer, searched)}
     />,
     description: count(performer.scene_count, "scene"),
-    onSelect: () => showFilter(makeEntityFilter("performer", performer)),
+    onSelect: () => showFilter(makeEntityFilter("performer", performer), { randomise: true }),
   }));
 
   const tagItem = (tag: SearchTag, markers: boolean): CommandPaletteItem => ({
@@ -238,7 +238,10 @@ function useSearchItems(
       details={tagDetails(tag, searched)}
     />,
     description: markers ? count(tag.scene_marker_count, "marker") : count(tag.scene_count, "scene"),
-    onSelect: () => showFilter(makeEntityFilter("tag", tag, markers ? GQL.FilterMode.SceneMarkers : GQL.FilterMode.Scenes)),
+    onSelect: () => showFilter(
+      makeEntityFilter("tag", tag, markers ? GQL.FilterMode.SceneMarkers : GQL.FilterMode.Scenes),
+      { randomise: true },
+    ),
   });
 
   const studioItems = studios.map((studio): CommandPaletteItem => ({
@@ -247,7 +250,7 @@ function useSearchItems(
     icon: <Thumbnail kind="studio" imagePath={studio.image_path} fallback={<Building />} />,
     label: <SuggestionLabel name={withMatch(studio.name, searched)} details={studioDetails(studio, searched)} />,
     description: count(studio.scene_count, "scene"),
-    onSelect: () => showFilter(makeEntityFilter("studio", studio)),
+    onSelect: () => showFilter(makeEntityFilter("studio", studio), { randomise: true }),
   }));
 
   return [
