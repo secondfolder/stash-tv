@@ -70,6 +70,16 @@ async function iconFramesDuring(page: Page, action: () => Promise<void>): Promis
   return page.evaluate(() => window.iconFrames ?? []);
 }
 
+/**
+ * Slows the page's animations and transitions down, so a short one (the arrow's 60ms fade) spans enough frames to be
+ * seen part way even when CI's frames come slowly. Short enough still for `iconFramesDuring`'s frames to see it end.
+ */
+async function slowAnimations(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Animation.enable');
+  await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.25 });
+}
+
 const centre = (box: Box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
 const distance = (a: Box, b: Box) => Math.hypot(centre(a).x - centre(b).x, centre(a).y - centre(b).y);
 
@@ -178,6 +188,7 @@ test.describe('Action button folder preview', () => {
     });
 
     test('fades in the open folder\'s arrow once the icons are on their way', async ({ page }) => {
+      await slowAnimations(page);
       const frames = await iconFramesDuring(page, () =>
         currentSlide(page).getByRole('button', { name: 'Open folder' }).click()
       );
@@ -197,6 +208,7 @@ test.describe('Action button folder preview', () => {
 
     test('fades out the open folder\'s arrow before the icons are back', async ({ page }) => {
       await openFolder(page);
+      await slowAnimations(page);
 
       const frames = await iconFramesDuring(page, () =>
         currentSlide(page).getByRole('button', { name: 'Close folder' }).click()

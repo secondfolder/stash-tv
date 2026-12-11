@@ -135,6 +135,12 @@ export async function startMockStash(
     yoga(req as never, res as never);
   });
 
+  // Keeps idle connections well past when clients drop them (Node's fetch, undici, after 4s), so the client's always
+  // the one closing them. With Node's default 5s, a busy test process (app and server share its one thread) could
+  // close a connection just as the client reused it, failing that request with ECONNRESET: an unhandled rejection
+  // where the caller doesn't catch it (Stash's pickers don't), failing a test run that had passed.
+  server.keepAliveTimeout = 10 * 60 * 1000;
+
   // Reject on listen errors (e.g. EADDRINUSE) rather than hanging forever.
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);

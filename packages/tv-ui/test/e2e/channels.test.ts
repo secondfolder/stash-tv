@@ -66,16 +66,16 @@ test('a filter added as a channel flies up from its row into the channels', asyn
   const filterRow = page.locator('.ChannelList .not-a-channel').filter({ hasText: 'Beta Markers' });
   await stoppedMoving(page.locator('.ChannelList'));
   const from = await box(filterRow);
-  // Slowed down, to catch it on its way
+  // Held at its start, to catch it there however slowly the box is read (slowed down instead, CI read it too late)
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Animation.enable');
-  await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.1 });
+  await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 });
 
   await filterRow.getByRole('button', { name: 'Add as channel' }).click();
 
   const channelRow = page.locator('.ChannelList .channel:not(.not-a-channel, .new-filter)').filter({ hasText: 'Beta Markers' });
   // It starts where the filter's row was, below the list, and comes up into it
-  expect(Math.abs((await box(channelRow)).y - from.y)).toBeLessThan(40);
+  await expect.poll(async () => Math.abs((await box(channelRow)).y - from.y)).toBeLessThan(5);
   await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
   await stoppedMoving(channelRow);
   const to = await box(channelRow);
