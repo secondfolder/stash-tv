@@ -347,6 +347,21 @@
         flex: 0 1 auto;
       }
 
+      // The last chip (or text) and the pencil, kept together on a line: as separate items of the button's lines, the
+      // pencil could wrap onto one alone (seen in CI's fonts)
+      .entity-last {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 100%;
+
+        > .tag-item {
+          min-width: 0;
+        }
+      }
+
       .tag-item {
         margin: 0;
         // A long name (a scene's, say) wraps within the line rather than running out of it

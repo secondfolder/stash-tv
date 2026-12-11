@@ -85,11 +85,15 @@ export function FilterField({ label, criterion, isSet, changed, setCriterion, cl
                 onClick(event)
               }}
             >
-              <EntitySummary criterion={criterion} />
-              {/* The same as the channels' edit buttons. What the popover's placed by, so its arrow points at it */}
-              <span ref={ref} className="entity-edit btn btn-link" aria-hidden>
-                <FontAwesomeIcon icon={faPenToSquare} />
-              </span>
+              <EntitySummary
+                criterion={criterion}
+                trailing={
+                  // The same as the channels' edit buttons. What the popover's placed by, so its arrow points at it
+                  <span ref={ref} className="entity-edit btn btn-link" aria-hidden>
+                    <FontAwesomeIcon icon={faPenToSquare} />
+                  </span>
+                }
+              />
             </button>
           )}
         </PopoverPanel>
@@ -121,8 +125,11 @@ export function ChangedDot({ label, revert }: { label: string, revert: () => voi
   )
 }
 
-/** What an entity criterion has picked, as chips: those excluded struck through. Nothing while it's unset. */
-function EntitySummary({ criterion }: { criterion: Criterion }) {
+/**
+ * What an entity criterion has picked, as chips: those excluded struck through. Nothing while it's unset. Then
+ * `trailing`, kept on the same line as the last thing shown (`.entity-last`), so it never wraps onto a line alone.
+ */
+function EntitySummary({ criterion, trailing }: { criterion: Criterion, trailing: React.ReactNode }) {
   const intl = useIntl()
   const raw = (criterion as ModifierCriterion<CriterionValue>).value as
     | ILabeledId[]
@@ -132,18 +139,24 @@ function EntitySummary({ criterion }: { criterion: Criterion }) {
   const value = Array.isArray(raw) ? { items: raw } : raw
   const items = value?.items ?? []
   const excluded = value?.excluded ?? []
-  if (!items.length && !excluded.length) {
-    return criterion.isValid() ? <span className="entity-summary-text">{criterion.getLabel(intl)}</span> : null
-  }
+  const shown = !items.length && !excluded.length
+    ? criterion.isValid() ? [<span key="label" className="entity-summary-text">{criterion.getLabel(intl)}</span>] : []
+    : [
+      ...items.map(item => <span key={item.id} className="tag-item badge badge-secondary">{item.label}</span>),
+      ...excluded.map(item => (
+        <span key={`excluded-${item.id}`} className="tag-item badge badge-secondary excluded">{item.label}</span>
+      )),
+      ...(!!value && "depth" in value && !!value.depth
+        ? [<span key="depth" className="entity-summary-text text-muted">+ sub-tags</span>]
+        : []),
+    ]
   return (
     <span className="entity-chips">
-      {items.map(item => <span key={item.id} className="tag-item badge badge-secondary">{item.label}</span>)}
-      {excluded.map(item => (
-        <span key={item.id} className="tag-item badge badge-secondary excluded">{item.label}</span>
-      ))}
-      {!!value && "depth" in value && !!value.depth && (
-        <span className="entity-summary-text text-muted">+ sub-tags</span>
-      )}
+      {shown.slice(0, -1)}
+      <span className="entity-last">
+        {shown.at(-1)}
+        {trailing}
+      </span>
     </span>
   )
 }

@@ -250,27 +250,45 @@ test("a field's edit button is right after what's picked, or its name if nothing
   // Many tags picked, over several lines (more of the chip shown, as far as the layout's concerned)
   const tags = page.locator('.filter-field[data-criterion="tags"]');
   await tags.evaluate(field => {
+    // Before the last thing shown (here "+ sub-tags"), which is kept with the pencil
     const chip = field.querySelector('.tag-item')!;
+    const last = field.querySelector('.entity-last')!;
     for (let i = 0; i < 14; i++) {
       const more = chip.cloneNode(true) as HTMLElement;
       more.textContent = `Another tag ${i}`;
-      chip.parentElement!.appendChild(more);
+      last.before(more);
     }
   });
   const box = async (locator: ReturnType<Page['locator']>) => (await locator.boundingBox())!;
   const middle = (b: { y: number, height: number }) => b.y + b.height / 2;
   const label = await box(tags.locator('.field-label'));
   const firstChip = await box(tags.locator('.tag-item').first());
-  const lastChip = await box(tags.locator('.tag-item').last());
+  // The last thing shown: the chips, then "+ sub-tags"
+  const lastChip = await box(tags.locator('.entity-last > :first-child'));
   const pencil = await box(tags.locator('.entity-edit'));
   const clear = await box(tags.locator('.field-clear'));
   const tagsField = await box(tags);
   const tagsPadding = await tags.evaluate(field => parseFloat(getComputedStyle(field).paddingRight));
   expect(lastChip.y).toBeGreaterThan(firstChip.y + 40);
-  // The pencil follows the last one, on its line
+  // The pencil follows the last thing shown, on its line
   expect(Math.abs(middle(pencil) - middle(lastChip))).toBeLessThan(2);
   expect(pencil.x - (lastChip.x + lastChip.width)).toBeGreaterThanOrEqual(0);
   expect(pencil.x - (lastChip.x + lastChip.width)).toBeLessThan(10);
+  // Never alone on a line, wherever the last thing shown ends: widened a step at a time, across a line's end, the
+  // pencil goes with it (in CI's fonts it once wrapped onto a line of its own)
+  const offsets = await tags.evaluate(field => {
+    const last = field.querySelector<HTMLElement>('.entity-last > :first-child')!;
+    const pencil = field.querySelector<HTMLElement>('.entity-edit')!;
+    const middle = (element: HTMLElement) => { const { y, height } = element.getBoundingClientRect(); return y + height / 2; };
+    const found: number[] = [];
+    for (let pad = 0; pad <= 300; pad += 5) {
+      last.style.paddingRight = `${pad}px`;
+      found.push(Math.abs(middle(pencil) - middle(last)));
+    }
+    last.style.paddingRight = '';
+    return found;
+  });
+  expect(Math.max(...offsets)).toBeLessThan(2);
   // The name, the first line picked and the clear button along the top, the clear button at its end
   expect(Math.abs(middle(firstChip) - middle(label))).toBeLessThan(2);
   expect(Math.abs(middle(clear) - middle(label))).toBeLessThan(2);
