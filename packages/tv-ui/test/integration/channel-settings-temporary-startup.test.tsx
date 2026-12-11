@@ -32,7 +32,7 @@ describe("Temporary channel", () => {
           tags: { modifier: GQL.CriterionModifier.IncludesAll, value: { items: [{ id: "tag-delta", label: "Delta" }], excluded: [], depth: 0 } },
         },
       },
-      randomise: false,
+      
     }],
   };
 

@@ -3,6 +3,7 @@ import { test, expect } from './helpers/test';
 import { bootFeed, changeSlideWithKeyboard, mousePointer, touchPointer, videoState } from './helpers/gestures';
 import { setTvConfig } from './helpers/stash';
 import { box, currentIndex, currentSlide } from './helpers/feed';
+import { allMarkersChannel, allScenesChannel } from '../helpers/all-media';
 
 /**
  * The feed overview: the handle showing where the feed is, jumping with it, and the columns and grid pulled out of
@@ -394,8 +395,8 @@ test.describe('Feed overview', () => {
   test('with more than one channel, its name in the header is a menu of them, choosing one showing it, staying open', async ({ page, request }) => {
     await bootFeed(page, request, {
       channels: [
-        { id: 'all-scenes', sources: [{ type: 'all', entityType: 'scene', randomise: false }] },
-        { id: 'all-markers', sources: [{ type: 'all', entityType: 'marker', randomise: false }] },
+        allScenesChannel,
+        allMarkersChannel,
       ],
       lastViewedChannelId: 'all-scenes',
     });

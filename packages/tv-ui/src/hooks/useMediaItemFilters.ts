@@ -15,7 +15,9 @@ import {
   entityTypeToFilterMode,
   getSourceTargetKey,
   isDroppedWhenLeft,
+  isRandomSort,
   isTemporaryChannel,
+  makeAllMediaFilter,
   makeEmptySavedFilter,
   persistedChannels,
   StartupChannel,
@@ -25,7 +27,15 @@ import {
 } from "../components/channels/channel-config";
 import { getStashQueue, removeStashQueueParamsFromUrl } from "../components/channels/stash-queue";
 import { getQueryStringFilter } from "../components/channels/query-string-filter";
-import { startFeedAt } from "./useMediaItems";
+import { getCurrentFeedPosition, resumeFeedAt, startFeedAt } from "./useMediaItems";
+import { useGlobalState } from "../store/globalState";
+import {
+  getChannelDraft,
+  getEffectiveSource,
+  normalizeFilter,
+  setChannelDraft,
+  useChannelDraft,
+} from "../components/channels/channel-drafts";
 
 /** In Stash a filter has a different format when it's saved vs when it's used in a search. The stash codebase doesn't
  * seem to do a great job of naming these different formats to make that clear. When a filter is saved it usually just
@@ -72,6 +82,11 @@ const useGlobalFilterState = create<{
   loading: boolean,
   error: unknown,
   randomSeed?: number,
+  /**
+   * Where the active channel was when a preview of another took the feed from it, to go back to once it's over: what
+   * it was loaded for (see `getLoadedForKey`), its seed and its position
+   */
+  beforePreview?: { loadedFor: string, randomSeed?: number, position: number },
 }>(() => ({
   activeChannelId: undefined,
   currentSavedFilter: undefined,
@@ -114,38 +129,75 @@ export function setActiveChannel(channelId: string) {
 
 /**
  * Switch the feed to the temporary channel showing what's given (e.g. a filter saved in Stash that isn't a channel),
- * replacing the temporary channel if there's one. It's in random order if `randomise` is given, shuffled afresh even
- * if the feed was already showing the same thing (e.g. the same performer picked in the search again).
+ * replacing the temporary channel if there's one. One sorted randomly is shuffled afresh even if the feed was already
+ * showing the same thing (e.g. the same performer picked in the search again).
  *
  * @see docs/channels.md § "Temporary channel"
  */
-export function showTemporarySource(target: ChannelSourceTarget, options?: { randomise?: boolean }) {
+export function showTemporarySource(target: ChannelSourceTarget) {
   const { channels, set: setTvConfig } = useTvConfig.getState()
   const { activeChannelId } = useGlobalFilterState.getState()
   const shownSource = channels.find(channel => channel.id === TEMPORARY_CHANNEL_ID)?.sources[0]
   // Showing something else gets a new seed once it's loaded, but the same thing wouldn't be loaded again
   const alreadyShown = activeChannelId === TEMPORARY_CHANNEL_ID
     && !!shownSource && getSourceTargetKey(shownSource) === getSourceTargetKey(target)
-  setTvConfig("channels", channels => withTemporaryChannel(channels, target, options))
+  setTvConfig("channels", channels => withTemporaryChannel(channels, target))
   setActiveChannel(TEMPORARY_CHANNEL_ID)
-  if (alreadyShown && options?.randomise) useGlobalFilterState.setState({ randomSeed: getRandomSeed() })
+  if (alreadyShown && isSortedRandomly(target)) useGlobalFilterState.setState({ randomSeed: getRandomSeed() })
+}
+
+/** Whether what a source shows is in random order (as far as can be told without loading a Stash filter) */
+function isSortedRandomly(source: ChannelSourceTarget) {
+  if (source.type === "temporary-filter") return isRandomSort(source.filter.find_filter?.sort)
+  if (source.type === "all") return isRandomSort(makeAllMediaFilter(source).find_filter?.sort)
+  return false
+}
+
+/** Switch the feed to a temporary channel showing the given filter, replacing the temporary channel if there's one */
+export function showTemporaryFilter(filter: TemporaryFilter) {
+  showTemporarySource({ type: "temporary-filter", filter })
 }
 
 /**
- * Switch the feed to a temporary channel showing the given filter, replacing the temporary channel if there's one. It's
- * in random order if `randomise` is given.
- */
-export function showTemporaryFilter(filter: TemporaryFilter, options?: { randomise?: boolean }) {
-  showTemporarySource({ type: "temporary-filter", filter }, options)
-}
-
-/**
- * Change the temporary channel's filter (e.g. adding an entity to it), switching the feed to it, in the order it was in:
- * still random if it was
+ * Change the temporary channel's filter (e.g. adding an entity to it), switching the feed to it. Its order's part of
+ * the filter, so it's still random if it was.
  */
 export function changeTemporaryFilter(filter: TemporaryFilter) {
-  const temporaryChannel = useTvConfig.getState().channels.find(channel => channel.id === TEMPORARY_CHANNEL_ID)
-  showTemporaryFilter(filter, { randomise: !!temporaryChannel?.sources[0]?.randomise })
+  showTemporaryFilter(filter)
+}
+
+/**
+ * Change what the channel shows to the edited filter, without saving it to Stash. The temporary channel's own filter
+ * is changed; any other channel gets a draft (see `ChannelDraft`) against `savedFilter`, the filter it shows as it's
+ * saved, or loses its draft if the filter's been edited back to that.
+ *
+ * @see docs/channels.md § "Editing a channel's filter"
+ */
+export function editChannelFilter(
+  channel: ChannelConfig,
+  filter: TemporaryFilter,
+  savedFilter: TemporaryFilter & Partial<Pick<GQL.SavedFilterDataFragment, "ui_options">>,
+  config?: GQL.ConfigDataFragment,
+) {
+  if (isTemporaryChannel(channel)) {
+    const { set: setTvConfig } = useTvConfig.getState()
+    setTvConfig("channels", channels => channels.map(c => c.id === channel.id
+      ? { ...c, sources: c.sources.map((source, index) => index === 0 ? { ...source, type: "temporary-filter", filter } : source) }
+      : c))
+    return
+  }
+  const baseline = getChannelDraft(channel.id)?.baseline ?? normalizeFilter(savedFilter, config)
+  setChannelDraft(channel.id, { filter, baseline, uiOptions: savedFilter.ui_options })
+}
+
+/**
+ * The channel the feed previews in place of the active one, if any: the one whose filter is open in the settings'
+ * editor, while they're open
+ *
+ * @see docs/channels.md § "Previewing a channel being edited"
+ */
+function usePreviewChannelId() {
+  return useGlobalState(state => state.showSettings ? state.channelFilterEditor?.channelId : undefined)
 }
 
 export function useMediaItemFilters() {
@@ -176,12 +228,14 @@ export function useMediaItemFilters() {
   const { orientation } = useWindowSize()
 
   const activeChannel = channels.find(channel => channel.id === activeChannelId)
-  // Channels have a single source for now
-  const activeSource = activeChannel?.sources[0]
-  const randomise = !!activeSource?.randomise
-  // Until the active channel's filter has loaded, `currentSavedFilter` is still the last channel's, and its `randomise`
-  // isn't this channel's: applying this one's to it would reload the last channel in another order first
-  const currentSavedFilterIsActive = currentSavedFilterLoadedFor === getLoadedForKey(activeChannelId, activeSource)
+  // What the feed shows: the channel being edited while it's previewed, otherwise the active channel
+  const previewChannelId = usePreviewChannelId()
+  const shownChannel = channels.find(channel => channel.id === previewChannelId) ?? activeChannel
+  const shownChannelId = shownChannel ? shownChannel.id : activeChannelId
+  // What it shows: its unsaved draft's filter, if it has one (see docs/channels.md § "Editing a channel's filter")
+  const shownSource = getEffectiveSource(shownChannel, useChannelDraft(shownChannelId))
+  // Until the shown channel's filter has loaded, `currentSavedFilter` is still the last channel's
+  const currentSavedFilterIsActive = currentSavedFilterLoadedFor === getLoadedForKey(shownChannelId, shownSource)
 
   let limitOrientation: "landscape" | "portrait" | undefined = undefined
   if (onlyShowMatchingOrientation && orientation !== "square") {
@@ -189,8 +243,9 @@ export function useMediaItemFilters() {
   }
 
   const currentSearchableFilter = useMemo(
-    () => currentSavedFilter ? convertSavedToSearchableFilter(currentSavedFilter, { randomise }) : undefined,
-    [currentSavedFilter, randomise, randomise && randomSeed, limitOrientation]
+    () => currentSavedFilter ? convertSavedToSearchableFilter(currentSavedFilter) : undefined,
+    // A new seed shuffles a filter sorted randomly afresh, and changes nothing else's
+    [currentSavedFilter, isRandomSort(currentSavedFilter?.find_filter?.sort) && randomSeed, limitOrientation]
   )
   const lastLoadedCurrentMediaItemFilter = useConditionalMemo(
     () => currentSearchableFilter,
@@ -198,16 +253,14 @@ export function useMediaItemFilters() {
     !loadingDataRequiredBeforeLoadingCurrentFilter && !mediaItemFiltersLoading && currentSavedFilterIsActive
   )
 
-  function convertSavedToSearchableFilter(
-    savedFilter: SavedMediaItemFilter,
-    { randomise }: { randomise: boolean },
-  ): SearchableMediaItemFilter {
+  function convertSavedToSearchableFilter(savedFilter: SavedMediaItemFilter): SearchableMediaItemFilter {
     function getGeneralFilter() {
       const filter = new ListFilterModel(savedFilter.mode)
       filter.configureFromSavedFilter(savedFilter);
       const updatedFilter = { ...filter.makeFindFilter() };
 
-      if (updatedFilter.sort?.match(/^random_\d*$/) || randomise) {
+      // Shuffled with the feed's own seed, new for each channel loaded, rather than the one it was saved with
+      if (isRandomSort(updatedFilter.sort)) {
         updatedFilter.sort = `random_${randomSeed}`
       }
 
@@ -298,7 +351,15 @@ export function useMediaItemFilters() {
     lastLoadedCurrentMediaItemFilter,
     /** The orientation scenes are limited to, when only showing those matching the window's */
     limitOrientation,
+    /** The channel chosen to watch (and the one shown at startup, if it's the last viewed) */
     activeChannel,
+    /**
+     * The channel the feed shows: the active one, unless another's previewed while it's edited (see
+     * docs/channels.md § "Previewing a channel being edited")
+     */
+    shownChannel,
+    shownChannelId,
+    shownSource,
     setActiveChannel,
     showTemporaryFilter,
     availableSavedFilters
@@ -317,6 +378,8 @@ export function useMediaItemFilterLoading() {
   const { activeChannelId } = useGlobalFilterState()
   const {
     activeChannel,
+    shownChannelId,
+    shownSource,
     availableSavedFilters,
     availableSavedFiltersLoading: loadingDataRequiredBeforeLoadingCurrentFilter,
   } = useMediaItemFilters()
@@ -332,9 +395,19 @@ export function useMediaItemFilterLoading() {
     } = {},
   } = useConfigurationContext()
 
-  // Channels have a single source for now
-  const activeSource = activeChannel?.sources[0]
-  const activeSourceTargetKey = getSourceTargetKey(activeSource)
+  const shownSourceTargetKey = getSourceTargetKey(shownSource)
+
+  // Note where the active channel is when a preview of another takes the feed from it, to go back there after
+  const previewing = shownChannelId !== activeChannelId
+  useEffect(() => {
+    if (!previewing) return
+    const { currentSavedFilterLoadedFor, randomSeed } = useGlobalFilterState.getState()
+    const activeLoadedFor = getLoadedForKey(activeChannelId, getEffectiveSource(activeChannel, getChannelDraft(activeChannelId ?? "")))
+    if (currentSavedFilterLoadedFor !== activeLoadedFor) return
+    useGlobalFilterState.setState({
+      beforePreview: { loadedFor: activeLoadedFor, randomSeed, position: getCurrentFeedPosition() },
+    })
+  }, [previewing])
 
   // Choose the startup channel on initial load, and move to another channel if the active one is deleted
   useEffect(() => {
@@ -363,17 +436,18 @@ export function useMediaItemFilterLoading() {
     }
   }, [activeChannelId, activeChannel, channels])
 
-  // Load the active channel's filter whenever what it points at changes
+  // Load the shown channel's filter (the active one's, or a previewed one's) whenever what it points at changes
   useEffect(() => {
     if (loadingDataRequiredBeforeLoadingCurrentFilter) return;
     if (activeChannelId === undefined || (activeChannelId !== null && !activeChannel)) return;
+    const loadedFor = getLoadedForKey(shownChannelId, shownSource)
 
     let cancelled = false
     useGlobalFilterState.setState({ loading: true, error: undefined });
 
     // Place most of the logic into a separate function so we can use async/await
-    async function loadActiveSource(): Promise<SavedMediaItemFilter> {
-      if (!activeSource) {
+    async function loadShownSource(): Promise<SavedMediaItemFilter> {
+      if (!shownSource) {
         // No channels so we use the default Stash filter, or if there's none an empty filter
         if (stashDefaultScenesFilter) {
           return {
@@ -384,11 +458,9 @@ export function useMediaItemFilterLoading() {
         }
         return makeEmptySavedFilter(GQL.FilterMode.Scenes)
       }
-      if (activeSource.type === "all") {
-        return makeEmptySavedFilter(entityTypeToFilterMode(activeSource.entityType))
-      }
-      if (activeSource.type === "stash-saved-filter") {
-        const id = activeSource.savedFilterId
+      if (shownSource.type === "all") return makeAllMediaFilter(shownSource)
+      if (shownSource.type === "stash-saved-filter") {
+        const id = shownSource.savedFilterId
         const {name, entityType} = availableSavedFilters.find(f => f.id === id) || {}
         if (name && entityType) {
           // Optimistically set the filter so change is immediately reflected in the UI
@@ -410,25 +482,30 @@ export function useMediaItemFilterLoading() {
           filter: '', // See the comment above about the `filter` prop
         }
       }
-      if (activeSource.type === "temporary-filter") {
+      if (shownSource.type === "temporary-filter") {
         return {
-          ...activeSource.filter,
+          ...shownSource.filter,
           id: "",
           filter: '', // See the comment above about the `filter` prop
         }
       }
-      activeSource satisfies never
-      throw new Error(`Unsupported channel source: ${JSON.stringify(activeSource)}`)
+      shownSource satisfies never
+      throw new Error(`Unsupported channel source: ${JSON.stringify(shownSource)}`)
     }
 
-    loadActiveSource()
+    loadShownSource()
       .then(savedFilter => {
         if (cancelled) return;
+        // Back from a preview: where it was, in the same order
+        const { beforePreview } = useGlobalFilterState.getState()
+        const resuming = beforePreview?.loadedFor === loadedFor
+        if (resuming) resumeFeedAt(beforePreview.position)
         useGlobalFilterState.setState({
-          randomSeed: getRandomSeed(),
+          randomSeed: resuming ? beforePreview.randomSeed : getRandomSeed(),
           currentSavedFilter: savedFilter,
-          currentSavedFilterLoadedFor: getLoadedForKey(activeChannelId, activeSource),
+          currentSavedFilterLoadedFor: loadedFor,
           loading: false,
+          ...(resuming || !previewing ? { beforePreview: undefined } : {}),
         });
       })
       .catch(error => {
@@ -437,7 +514,7 @@ export function useMediaItemFilterLoading() {
       })
 
     return () => { cancelled = true }
-  }, [loadingDataRequiredBeforeLoadingCurrentFilter, activeChannelId, activeSourceTargetKey, stashDefaultScenesFilter]);
+  }, [loadingDataRequiredBeforeLoadingCurrentFilter, activeChannelId, shownChannelId, shownSourceTargetKey, stashDefaultScenesFilter]);
 }
 
 async function fetchSavedFilterFromStash(apolloClient: ApolloClient<NormalizedCacheObject>, filterId: string): Promise<GQL.SavedFilterDataFragment | null> {
@@ -449,7 +526,7 @@ async function fetchSavedFilterFromStash(apolloClient: ApolloClient<NormalizedCa
   return data?.findSavedFilter ?? null;
 }
 
-/** What a filter was loaded for: the channel, and what its source points at (not its settings, like `randomise`) */
+/** What a filter was loaded for: the channel, and what its source points at */
 function getLoadedForKey(channelId: string | null | undefined, source: ChannelSourceTarget | undefined) {
   return JSON.stringify([channelId, getSourceTargetKey(source)])
 }

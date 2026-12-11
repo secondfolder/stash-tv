@@ -1,5 +1,6 @@
 import * as React from "react";
 import * as RadixSlider from "@radix-ui/react-slider";
+import cx from "classnames";
 import "./Slider.css";
 
 type props = RadixSlider.SliderProps & {
@@ -8,17 +9,19 @@ type props = RadixSlider.SliderProps & {
   onThumbMouseUp?: (event: React.PointerEvent<HTMLDivElement>) => void;
   /** What the thumb is for, for assistive tech */
   thumbLabel?: string;
+  /** Whether it's unset (e.g. a filter's field that isn't): nothing filled, and its thumb faded */
+  unset?: boolean;
 }
 
 const Slider = (props: props) => {
-  const { marks, onThumbMouseDown, onThumbMouseUp, thumbLabel = "Volume", ...sliderProps } = props;
+  const { marks, onThumbMouseDown, onThumbMouseUp, thumbLabel = "Volume", unset, ...sliderProps } = props;
   // Radix's defaults, for props that aren't given. `??` rather than `||`, so a max or min of 0 is kept.
   const { min = 0, max = 100, step = 1 } = sliderProps;
   // A step of 0 or less would never reach max, so treat the range as one step
   // (the tolerance stops floating point error dropping a mark, e.g. 0.3 / 0.1 is 2.9999999999999996)
   const numMarks = (step > 0 ? Math.floor((max - min) / step + 1e-9) : 1) + 1;
   return (
-    <RadixSlider.Root className="Slider" {...sliderProps}>
+    <RadixSlider.Root {...sliderProps} className={cx("Slider", sliderProps.className, { unset })}>
       <div className="slider-body">
         <RadixSlider.Track className="track">
           <RadixSlider.Range className="range" />

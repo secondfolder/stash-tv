@@ -1,5 +1,5 @@
 /**
- * Editing, switching to and deleting channels in the settings panel.
+ * Switching to and deleting channels in the settings panel. Editing their filters: channel-filter-editing.test.tsx
  *
  * @see docs/channels.md
  */
@@ -9,48 +9,11 @@ import { waitFor, within } from "@testing-library/react";
 import { savedTvConfig } from "./helpers/harness";
 import { bootWithTvConfig, feedShows, click, tvConfig } from "./helpers/feed";
 import { setupChannelSettingsTest, ALPHA_SCENE, MARKER, alphaChannel } from "./helpers/channel-settings";
-import { allMarkersChannel, openChannelSettings, listedChannels, channelItem, channelModal } from "../helpers/channelSettings";
+import { allMarkersChannel, openChannelSettings, listedChannels, channelItem } from "../helpers/channelSettings";
 
 const integration = setupChannelSettingsTest();
 
 describe("Channel settings", () => {
-  it("edits whether a channel is randomised, but not what it shows", async () => {
-    const app = await bootWithTvConfig((config) => config.set("channels", [alphaChannel]), ALPHA_SCENE);
-    await openChannelSettings();
-
-    click(within(channelItem("Alpha Scenes")).getByRole("button", { name: "Edit channel" }));
-    const modal = await channelModal();
-    expect(within(modal).getByText("Scenes: Alpha Scenes")).toBeInTheDocument();
-    expect(within(modal).queryByRole("combobox")).not.toBeInTheDocument();
-    click(within(modal).getByLabelText("Randomise order"));
-    click(within(modal).getByRole("button", { name: "Save" }));
-
-    const editedChannels = [
-      { id: "alpha", sources: [{ type: "stash-saved-filter", savedFilterId: "2", randomise: true }] },
-    ];
-    await waitFor(async () => expect((await tvConfig()).channels).toEqual(editedChannels));
-    expect(listedChannels()).toEqual(["Alpha Scenes"]);
-    await feedShows(app, ALPHA_SCENE);
-    await waitFor(() => expect(savedTvConfig(integration).channels).toEqual(editedChannels));
-
-    await app.unmount();
-  });
-
-  it("changes nothing when editing is cancelled", async () => {
-    const app = await bootWithTvConfig((config) => config.set("channels", [alphaChannel]), ALPHA_SCENE);
-    await openChannelSettings();
-
-    click(within(channelItem("Alpha Scenes")).getByRole("button", { name: "Edit channel" }));
-    const modal = await channelModal();
-    click(within(modal).getByLabelText("Randomise order"));
-    click(within(modal).getByRole("button", { name: "Cancel" }));
-
-    await waitFor(() => expect(document.querySelector(".ChannelSettingsModal")).not.toBeInTheDocument());
-    expect((await tvConfig()).channels).toEqual([alphaChannel]);
-
-    await app.unmount();
-  });
-
   it("switches the feed to a channel when it's clicked", async () => {
     const app = await bootWithTvConfig((config) => {
       config.set("channels", [alphaChannel, allMarkersChannel]);
@@ -92,7 +55,7 @@ describe("Channel settings", () => {
     const app = await bootWithTvConfig((config) => {
       config.set("channels", [
         allMarkersChannel,
-        { id: "deleted", sources: [{ type: "stash-saved-filter", savedFilterId: "deleted-filter", randomise: false }] },
+        { id: "deleted", sources: [{ type: "stash-saved-filter", savedFilterId: "deleted-filter" }] },
       ]);
       config.set("lastViewedChannelId", "all-markers");
     }, MARKER);

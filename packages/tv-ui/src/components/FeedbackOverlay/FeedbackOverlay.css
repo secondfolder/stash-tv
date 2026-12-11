@@ -1,7 +1,8 @@
 .FeedbackOverlay {
   position: fixed;
   top: calc(var(--safe-inset-top) + 5vh);
-  left: 50%;
+  /* In the middle of the feed, which may be beside a drawer (see SideDrawer's `besideFeed`) */
+  left: calc(50% + (var(--feed-inset-left) - var(--feed-inset-right)) / 2);
   pointer-events: none;
   z-index: 1000;
   background: rgb(from var(--body-bg) r g b / 70%);
@@ -13,7 +14,7 @@
   opacity: 0.9;
   text-align: center;
   width: max-content;
-  max-width: calc(100% - 2em);
+  max-width: calc(100% - 2em - var(--feed-inset-left) - var(--feed-inset-right));
   min-height: 1.5lh;
 
   &.muted {

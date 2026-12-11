@@ -49,7 +49,7 @@ export async function bootWithTvConfig(
  */
 export function setChannel(tvConfig: ReturnType<typeof useTvConfig.getState>, source: string | ChannelSource) {
   const channelSource: ChannelSource = typeof source === "string"
-    ? { type: "stash-saved-filter", savedFilterId: source, randomise: false }
+    ? { type: "stash-saved-filter", savedFilterId: source }
     : source
   tvConfig.set("channels", [{ id: "test-channel", sources: [channelSource] }]);
   tvConfig.set("lastViewedChannelId", "test-channel");

@@ -22,11 +22,6 @@ afterEach(() => {
 });
 
 /** The temporary channel's source, saying whether it's in random order */
-async function temporarySource() {
-  const { useTvConfig } = await import("../../src/store/tvConfig");
-  return useTvConfig.getState().channels.find((channel) => channel.id === "temporary")?.sources[0];
-}
-
 describe("Tag popover", () => {
   it("opens with the tag's card when a tag is clicked", async () => {
     const app = await bootWithPanelOpenShowing(["tags"]);
@@ -99,7 +94,7 @@ describe("Tag popover", () => {
     click(within(popover).getByRole("button", { name: "Show scenes with this tag" }));
 
     await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe("Beta"));
-    expect(await temporarySource()).toMatchObject({ randomise: true });
+    expect((await temporaryChannelFilter())?.find_filter?.sort).toBe("random");
 
     await app.unmount();
   });
@@ -113,19 +108,25 @@ describe("Tag popover", () => {
     let popover = await openEntityPopover(app, "Epsilon");
     click(within(popover).getByRole("button", { name: "Add to channel filter" }));
     await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe("Alpha & Epsilon"));
-    expect(await temporarySource()).toMatchObject({ randomise: false });
+    expect((await temporaryChannelFilter())?.find_filter?.sort).toBeUndefined();
 
-    // Randomised: "Foothill Flight" is the only scene with both, so it's still the one showing
+    // Sorted randomly: "Foothill Flight" is the only scene with both, so it's still the one showing
     await act(async () => {
       const { useTvConfig } = await import("../../src/store/tvConfig");
+      const { inRandomOrder } = await import("../../src/components/channels/temporary-filter");
       useTvConfig.getState().set("channels", (channels) => channels.map((channel) => channel.id === "temporary"
-        ? { ...channel, sources: channel.sources.map((source) => ({ ...source, randomise: true })) }
+        ? {
+          ...channel,
+          sources: channel.sources.map((source) => source.type === "temporary-filter"
+            ? { ...source, filter: inRandomOrder(source.filter) }
+            : source),
+        }
         : channel));
     });
     popover = await openEntityPopover(app, "Epsilon");
     click(within(popover).getByRole("button", { name: "Remove from channel filter" }));
     await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe("Alpha"));
-    expect(await temporarySource()).toMatchObject({ randomise: true });
+    expect((await temporaryChannelFilter())?.find_filter?.sort).toBe("random");
 
     await app.unmount();
   });

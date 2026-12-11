@@ -7,6 +7,12 @@ import { useMediaItemFilters } from "../../../hooks/useMediaItemFilters";
 import SideDrawer from "../SideDrawer";
 import { SettingsSectionPicker } from "../SettingsSectionPicker";
 import { useSettingsSections } from "../sections";
+import {
+  ChannelFilterEditorBody,
+  ChannelFilterEditorFooter,
+  ChannelFilterEditorHeader,
+  FILTER_EDITOR_COLUMN_WIDTH,
+} from "../ChannelFilterEditor";
 
 /**
  * The settings, in a drawer from the side of the screen, its open section chosen from the list its title expands.
@@ -16,7 +22,11 @@ import { useSettingsSections } from "../sections";
 const SettingsPanel = memo(() => {
   const { mediaItemFiltersLoading, mediaItemFiltersError } = useMediaItemFilters()
   const { set: setTvConfig } = useTvConfig();
-  const { set: setGlobalState, settingsSection } = useGlobalState();
+  const { set: setGlobalState, settingsSection, channelFilterEditor } = useGlobalState();
+  // How many columns the channel filter editor's fields are in, the drawer widening to fit them
+  const [filterEditorLayout, setFilterEditorLayout] = React.useState({ columns: 1, scrollBarWidth: 0 });
+  // Where, in the header, the channel filter editor puts its box finding a field
+  const [filterEditorFindBar, setFilterEditorFindBar] = React.useState<HTMLDivElement | null>(null);
   const { positions: mediaItems, mediaItemsLoading, mediaItemsNeverLoaded, mediaItemsError } = useMediaItems()
 
   const sections = useSettingsSections();
@@ -61,8 +71,34 @@ const SettingsPanel = memo(() => {
   // Only the open section is rendered
   const Section = sections.find(section => section.id === activeSection)!.Component;
 
+  const title = useMemo(() => <span ref={titleRef}>Settings</span>, []);
+
+  // A channel's filter being edited takes the place of the sections
+  if (channelFilterEditor) {
+    const { channelId, isNew } = channelFilterEditor;
+    return <SideDrawer
+      title={title}
+      closeDisabled={disableClose}
+      className="SettingsPanel editing-channel-filter"
+      // The feed previews the channel beside it (see docs/channels.md § "Previewing a channel being edited")
+      besideFeed
+      width={filterEditorLayout.columns * FILTER_EDITOR_COLUMN_WIDTH + filterEditorLayout.scrollBarWidth}
+      header={<ChannelFilterEditorHeader channelId={channelId} isNew={isNew} findBarRef={setFilterEditorFindBar} />}
+      footer={<ChannelFilterEditorFooter channelId={channelId} />}
+      scrollKey={channelId}
+    >
+      <ChannelFilterEditorBody
+        channelId={channelId}
+        columns={filterEditorLayout.columns}
+        findBarContainer={filterEditorFindBar}
+        onLayoutChange={layout => setFilterEditorLayout(previous =>
+          previous.columns === layout.columns && previous.scrollBarWidth === layout.scrollBarWidth ? previous : layout)}
+      />
+    </SideDrawer>
+  }
+
   return <SideDrawer
-    title={useMemo(() => <span ref={titleRef}>Settings</span>, [])}
+    title={title}
     closeDisabled={disableClose}
     className="SettingsPanel"
     header={<SettingsSectionPicker

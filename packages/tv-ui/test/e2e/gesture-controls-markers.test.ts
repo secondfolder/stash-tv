@@ -11,6 +11,7 @@ import {
 import { type Page } from '@playwright/test';
 import { expect, test } from './helpers/test';
 import { currentIndex, currentSlide } from './helpers/feed';
+import { allMarkersChannel } from '../helpers/all-media';
 
 /**
  * E2E: gestures on markers, which play a clip of their scene (the offset plugin), have no end timestamp of their own,
@@ -20,7 +21,7 @@ import { currentIndex, currentSlide } from './helpers/feed';
  */
 
 const markersChannel = {
-  channels: [{ id: 'all-markers', sources: [{ type: 'all', entityType: 'marker', randomise: false }] }],
+  channels: [allMarkersChannel],
   lastViewedChannelId: 'all-markers',
 };
 

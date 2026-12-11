@@ -1,5 +1,5 @@
 /**
- * Channel settings. The settings panel lists the user's channels: editing one opens a modal to randomise it, clicking
+ * Channel settings. The settings panel lists the user's channels: editing one opens its filter in the editor, clicking
  * one switches the feed to it, and "Channel on Startup" picks which one shows on load.
  *
  * Naming channels showing Stash's saved filters. Adding them, editing, switching and deleting them, the
@@ -22,7 +22,7 @@ describe("Channel settings", () => {
     const app = await bootWithTvConfig((config) => {
       config.set("channels", [defaultChannel, alphaChannel, allMarkersChannel, {
         id: "beta-markers",
-        sources: [{ type: "stash-saved-filter", savedFilterId: "4", randomise: false }],
+        sources: [{ type: "stash-saved-filter", savedFilterId: "4" }],
       }]);
       config.set("lastViewedChannelId", "all-scenes");
     });

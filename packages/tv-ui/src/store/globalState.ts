@@ -18,6 +18,18 @@ type GlobalState = {
    * first tab is open instead
    */
   settingsSection: SettingsSection;
+  /**
+   * The channel whose filter is being edited in the settings panel, in place of its sections, or null. `isNew` for one
+   * just made with "New scene filter" or "New marker filter", which can still change what kind of media it shows
+   *
+   * @see docs/channels.md § "Editing a channel's filter"
+   */
+  channelFilterEditor: { channelId: string; isNew?: boolean } | null;
+  /**
+   * Whether the feed's squeezed into the room beside the settings drawer, rather than covered by it (see SideDrawer's
+   * `besideFeed`): only when there's room for it
+   */
+  feedBesideDrawer: boolean;
   fullscreen: boolean;
   sceneInfoOpen: boolean;
   /**
@@ -67,6 +79,8 @@ type GlobalStateActions = {
 const defaults = {
   showSettings: false,
   settingsSection: "channels",
+  channelFilterEditor: null,
+  feedBesideDrawer: false,
   fullscreen: false,
   sceneInfoOpen: false,
   sceneInfoDraft: null,

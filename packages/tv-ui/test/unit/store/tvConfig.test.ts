@@ -152,11 +152,11 @@ describe("tvConfig store", () => {
   describe("temporary channel", () => {
     const savedChannel: ChannelConfig = {
       id: "saved",
-      sources: [{ type: "all", entityType: "scene", randomise: false }],
+      sources: [{ type: "all", entityType: "scene" }],
     };
     const temporaryChannel = (name: string): ChannelConfig => ({
       id: "temporary",
-      sources: [{ type: "temporary-filter", filter: { mode: GQL.FilterMode.Scenes, name }, randomise: false }],
+      sources: [{ type: "temporary-filter", filter: { mode: GQL.FilterMode.Scenes, name } }],
     });
 
     it("keeps only the newest temporary channel, last in the list", () => {

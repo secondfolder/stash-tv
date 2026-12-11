@@ -70,18 +70,17 @@ describe("Temporary channel", () => {
           tags: { modifier: GQL.CriterionModifier.IncludesAll, value: { items: [{ id: "tag-delta", label: "Delta" }], excluded: [], depth: 0 } },
         },
       },
-      randomise: false,
+      
     }],
   };
 
-  it("is listed last, marked temporary, and can't be edited or moved", async () => {
+  it("is listed last, marked temporary, and can't be moved", async () => {
     setChannels([defaultChannel, allMarkersChannel, deltaChannel]);
     await renderChannelSettings();
 
     await waitFor(() => expect(listedChannels()).toEqual(["All scenes", "All markers", "Tagged Delta"]));
     const item = channelItem("Tagged Delta");
-    expect(within(item).getByText("Temporary")).toBeInTheDocument();
-    expect(within(item).queryByRole("button", { name: "Edit channel" })).not.toBeInTheDocument();
+    expect(within(item).getByText("Unsaved")).toBeInTheDocument();
     expect(item.querySelector(".drag-handle")).toHaveClass("disable");
   });
 

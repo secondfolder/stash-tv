@@ -10,11 +10,11 @@ import type { ChannelConfig } from "../../src/components/channels/channel-config
 // The channel new users start with
 export const defaultChannel: ChannelConfig = {
   id: "all-scenes",
-  sources: [{ type: "all", entityType: "scene", randomise: false }],
+  sources: [{ type: "all", entityType: "scene" }],
 };
 export const allMarkersChannel: ChannelConfig = {
   id: "all-markers",
-  sources: [{ type: "all", entityType: "marker", randomise: false }],
+  sources: [{ type: "all", entityType: "marker" }],
 };
 
 export async function openChannelSettings() {
@@ -36,11 +36,14 @@ export function startupChannelSelect() {
 
 /** The channels listed in the settings, as their names (not the filters that aren't channels, listed after them) */
 export function listedChannels() {
-  return [...document.querySelectorAll<HTMLElement>(".ChannelList .channel:not(.not-a-channel) .channel-name")]
+  return [...document.querySelectorAll<HTMLElement>(".ChannelList .channel:not(.not-a-channel, .new-filter) .channel-name")]
     .map((element) => element.textContent);
 }
 
-/** The filters that aren't channels yet, listed greyed out in "Other filters" (or showing, in the temporary channel's place) */
+/**
+ * The filters that aren't channels yet, listed greyed out in "Add channel from filter" (or showing, in the temporary
+ * channel's place), not its new filters
+ */
 export function listedFiltersNotChannels() {
   return [...document.querySelectorAll<HTMLElement>(".ChannelList .channel.not-a-channel .channel-title")]
     .map((element) => element.textContent);
@@ -54,10 +57,15 @@ export function channelItem(name: string) {
   return item;
 }
 
-export async function channelModal() {
-  return await waitFor(() => {
-    const modal = document.querySelector<HTMLElement>(".ChannelSettingsModal");
-    if (!modal) throw new Error("Channel modal not shown");
-    return modal;
-  });
+/** The toggle expanding and collapsing "Add channel from filter" */
+export function addFromFilterToggle() {
+  return screen.getByRole("button", { name: "Add channel from filter" });
+}
+
+/** Clicks "New scene filter" or "New marker filter" in "Add channel from filter", expanding it first if it's collapsed */
+export async function startNewFilter(name: "New scene filter" | "New marker filter") {
+  const toggle = await waitFor(() => addFromFilterToggle());
+  if (toggle.getAttribute("aria-expanded") !== "true") act(() => toggle.click());
+  const row = await waitFor(() => screen.getByRole("button", { name }));
+  act(() => row.click());
 }

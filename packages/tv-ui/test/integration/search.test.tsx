@@ -15,6 +15,7 @@ import { bootWithTvConfig, click, feedDoesNotShow, feedShows, tvConfig } from ".
 import { showTemporaryEntityFilter, temporaryChannelFilter } from "./helpers/entity-popovers";
 import { openSearch, searchField, suggestion, suggestionsIn, typeSearch } from "./helpers/search";
 import type { ChannelConfig } from "../../src/components/channels/channel-config";
+import { allScenesChannel } from "../helpers/all-media";
 
 const integration = setupIntegrationTest();
 
@@ -89,7 +90,6 @@ describe("Search", () => {
   });
 
   it("shows a performer, tag or studio picked in random order, but not a search for text", async () => {
-    const temporarySource = async () => (await tvConfig()).channels.find((channel) => channel.id === "temporary")?.sources[0];
     const app = await bootApp(FIRST_SCENE);
 
     // With its shortcut, as the feed may be reloading for the last pick, with no slide's search button to click
@@ -107,14 +107,15 @@ describe("Search", () => {
       await openSearchWithShortcut();
       click(suggestion(await typeSearch(text), heading, name));
       await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe(name));
-      expect(await temporarySource()).toMatchObject({ randomise: true });
+      // In random order, so it's a mix of their scenes rather than the same ones first every time
+      expect((await temporaryChannelFilter())?.find_filter?.sort).toBe("random");
 
       // A search for the text in between, so the wait above sees the next pick's filter
       await openSearchWithShortcut();
       await typeSearch(text);
       await userEvent.keyboard("{Enter}");
       await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe(`“${text}”`));
-      expect(await temporarySource()).toMatchObject({ randomise: false });
+      expect((await temporaryChannelFilter())?.find_filter?.sort).toBeUndefined();
     }
 
     await app.unmount();
@@ -176,8 +177,8 @@ describe("Search", () => {
 
   it("suggests the user's channels, switching to one picked rather than making a temporary channel", async () => {
     const channels: ChannelConfig[] = [
-      { id: "all-scenes", sources: [{ type: "all", entityType: "scene", randomise: false }] },
-      { id: "alpha", sources: [{ type: "stash-saved-filter", savedFilterId: "2", randomise: false }] },
+      allScenesChannel,
+      { id: "alpha", sources: [{ type: "stash-saved-filter", savedFilterId: "2" }] },
     ];
     const app = await bootWithTvConfig((config) => {
       config.set("channels", channels);
@@ -197,7 +198,7 @@ describe("Search", () => {
   });
 
   it("suggests filters that aren't channels below the channels, showing one picked in the temporary channel", async () => {
-    const alphaChannel: ChannelConfig = { id: "alpha", sources: [{ type: "stash-saved-filter", savedFilterId: "2", randomise: false }] };
+    const alphaChannel: ChannelConfig = { id: "alpha", sources: [{ type: "stash-saved-filter", savedFilterId: "2" }] };
     const app = await bootWithTvConfig((config) => {
       config.set("channels", [alphaChannel]);
       config.set("lastViewedChannelId", "alpha");
@@ -218,7 +219,7 @@ describe("Search", () => {
     await feedShows(app, FIRST_SCENE);
     expect((await tvConfig()).channels).toEqual([
       alphaChannel,
-      { id: "temporary", sources: [{ type: "stash-saved-filter", savedFilterId: "1", randomise: false }] },
+      { id: "temporary", sources: [{ type: "stash-saved-filter", savedFilterId: "1" }] },
     ]);
     expect((await tvConfig()).lastViewedChannelId).toBe("alpha");
 

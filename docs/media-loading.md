@@ -50,7 +50,7 @@ The feed is keyed by a hash of the filter's contents plus the page size, not by 
 2. **Loading what's near:** whenever the current position changes, VideoScroller asks for the positions from 2 before it to 5 after it (`requestMediaItems(from, to)`), and the pages holding any that aren't loaded are fetched
 3. **Jumping:** `jumpToPosition(position)` moves the feed anywhere, loaded or not (see [A feed with gaps](#a-feed-with-gaps))
 4. **Filtering:** applied via GraphQL variables from the active channel's source, resolved to a saved filter by `useMediaItemFilters()` (see [channels](channels.md))
-   - ⚠️ The feed's filter (`lastLoadedCurrentMediaItemFilter`) only changes once the active channel's own filter has loaded (`currentSavedFilterLoadedFor` matches the active channel and source). Until then `currentSavedFilter` is still the last channel's, and applying the new channel's `randomise` to it reloaded the last channel shuffled before showing the new one
+   - ⚠️ The feed's filter (`lastLoadedCurrentMediaItemFilter`) only changes once the active channel's own filter has loaded (`currentSavedFilterLoadedFor` matches the active channel and source). Until then `currentSavedFilter` is still the last channel's (applying the new channel's `randomise`, since removed, to it once reloaded the last channel shuffled before showing the new one)
    - A random order's seed is picked each time a filter loads. Showing the temporary channel again with what it already shows loads nothing, so `showTemporarySource()` picks a new seed itself (see [channels](channels.md) § "Temporary channel")
 5. **Mutations:** updates (rating, tags, o-count, play count…) go to the Stash API and update the Apollo cache, and the affected slide re-renders via `useLiveMediaItem`
 6. **Deletion:** `removeMediaItem(id)` takes the position out (and releases its item) after Stash's delete dialog confirms. Every later position moves back one, as it does on the server
@@ -91,6 +91,7 @@ The feed can be told to start at an item rather than its top (`startFeedAt({ ite
 
 - **Loaded in one fetch.** The item could be far down the list, and fetching a page at a time to find it would take many requests. So the first fetch after a start is set gets the first `withinFirst` items (rounded up to whole pages, so later pages still line up), where the caller expects the item to be.
 - **Moved to once loaded.** `useMediaItems()` returns its `startIndex` once it's in the list. `VideoScroller` then scrolls there and makes it current, and clears the start (`clearFeedStart()`). The items before it stay loaded, so the user can go back up.
+- **Or a position:** `resumeFeedAt(position)` goes back to a position rather than an item, once the first page is in (the total's known then), with a jump (`jumpToPosition()`), as it can be anywhere in the list: where the active channel was before a channel was previewed while it's edited ([channels](channels.md) § "Previewing a channel being edited"). `resetFeed` keeps it too.
 - **One-shot.** If the first fetch doesn't contain the item (e.g. it's been deleted, or the list is sorted randomly), the start is dropped and the feed stays at its top, so a later load never jumps unexpectedly.
 
 ### The current slide

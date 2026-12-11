@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import "./useOverflowIndicators.css";
-import { useResizeObserver } from "./useResizeObserver";
 
 type ScrollClasses = "top-overflowing" | "bottom-overflowing" | "indicators-on-overflow" | "overflowing";
 
@@ -29,9 +28,29 @@ export default function useOverflowIndicators(stackElmRef: React.MutableRefObjec
     };
   }, [stackElmRef.current]);
 
-  useResizeObserver(() => stackElmRef.current, () => {
-    if (stackElmRef.current) updateStackScrollClasses(stackElmRef.current);
-  }, { deps: [stackElmRef.current] });
+  // As it changes size, and as what's in it does: content growing (e.g. a field opened) can make it overflow without the
+  // element itself changing size. What's in it is observed afresh as it's replaced.
+  useEffect(() => {
+    const element = stackElmRef.current;
+    if (!element) return;
+    const update = () => updateStackScrollClasses(element);
+    const resizeObserver = new ResizeObserver(update);
+    const observeChildren = () => {
+      resizeObserver.disconnect();
+      resizeObserver.observe(element);
+      for (const child of element.children) resizeObserver.observe(child);
+    };
+    observeChildren();
+    const mutationObserver = new MutationObserver(() => {
+      observeChildren();
+      update();
+    });
+    mutationObserver.observe(element, { childList: true });
+    return () => {
+      resizeObserver.disconnect();
+      mutationObserver.disconnect();
+    };
+  }, [stackElmRef.current]);
 
   function updateStackScrollClasses(element: HTMLElement) {
     const style = getComputedStyle(element);

@@ -1,0 +1,458 @@
+// @see docs/channels.md § "Editing a channel's filter"
+// Finding a field, and showing only those set: above the fields, or wherever the editor's given to put it (e.g. a
+// header that stays put as they scroll)
+.FilterEditorFind {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+
+  .set-only {
+    flex: none;
+    margin: 0;
+    white-space: nowrap;
+
+    // The size of the text beside it, not the larger size Stash gives switches' labels
+    .custom-control-label {
+      font-size: 1rem;
+    }
+  }
+}
+
+.FilterEditor {
+  // What's picked in Stash's pickers (react-select's chips): a long name (a scene's, say) wraps rather than being cut
+  // off at the picker's edge
+  .react-select__multi-value {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .react-select__multi-value__label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  // Room for a field's "changed" dot to the left of its name
+  --field-inset: 24px;
+
+  > .FilterEditorFind {
+    padding: 0 var(--field-inset) 8px;
+  }
+
+  // The fields and headings in columns, each placed by useFlowColumns() (a transform), which sets the height too
+  .filter-editor-groups {
+    position: relative;
+
+    .field-group-title,
+    .field-group-continued,
+    .filter-field {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+    }
+
+    // At the top of a column a group carries on into: its heading, as the group's heading is, then "(continued)",
+    // smaller and muted
+    .field-group-continued {
+      padding: 0 var(--field-inset) 8px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #fff;
+
+      .continued-note {
+        font-size: 0.9rem;
+        font-weight: 400;
+        color: var(--text-muted, #bfccd6);
+      }
+
+      &:not([data-shown]) {
+        visibility: hidden;
+      }
+    }
+  }
+
+  // Each group set apart: space and a rule above it, and a heading well above its fields' names in size and weight. The
+  // space is padding, not margin, so it's part of the heading's height the columns are laid out with. At the top of a
+  // column, where there's nothing above to set it apart from, the space goes (useFlowColumns() draws the heading that
+  // much higher: --collapse-at-column-top) and the rule's hidden. Groups are only there for headings and fields to be
+  // read in order: it's those that are laid out
+  .field-group {
+    display: contents;
+
+    .field-group-title {
+      margin: 0;
+      padding: 16px var(--field-inset) 8px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    // Any but the first thing listed: after another group, or what it's sorted by, above the groups
+    &:not(:first-child) .field-group-title {
+      --collapse-at-column-top: 18px;
+      padding-top: 34px;
+
+      &::before {
+        content: "";
+        position: absolute;
+        top: 18px;
+        left: 0;
+        right: 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      &[data-column-top]::before {
+        visibility: hidden;
+      }
+    }
+  }
+
+  .filter-field {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    // Room on the right for the clear button
+    padding: 7px 10px 7px var(--field-inset);
+    font-size: 15px;
+
+    &.is-set {
+      background-color: rgba(19, 124, 189, 0.16);
+
+      .field-label {
+        color: #fff;
+      }
+    }
+
+    // Absolutely placed in the margin, so marking a field changed doesn't move anything: a dot, turning into a revert
+    // button on hover. It's in the name (`.field-label`), level with it: the field's first line, not its middle
+    .changed-dot {
+      position: absolute;
+      left: calc(3px - var(--field-inset));
+      top: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      margin-top: -10px;
+      padding: 0;
+      border: none;
+      background: none;
+      color: var(--warning, #d9822b);
+
+      &::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background-color: currentColor;
+      }
+
+      .revert-icon {
+        display: none;
+      }
+
+      &:hover,
+      &:focus-visible {
+        &::before {
+          display: none;
+        }
+
+        .revert-icon {
+          display: block;
+        }
+      }
+    }
+
+    // The whole name, never cut short: the value goes onto the next line instead
+    .field-label {
+      position: relative;
+      white-space: nowrap;
+      color: var(--text-muted, #bfccd6);
+    }
+
+    // The modifier as a word in the line, not a button, only as wide as the modifier chosen
+    .field-modifier .modifier-selector {
+      field-sizing: content;
+      width: auto;
+      height: auto;
+      padding: 0 1.15em 0 0;
+      border: none;
+      background-color: transparent;
+      // Its own arrows, big enough to see and the same in every browser, rather than the browser's (tiny in Chrome)
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%2348aff0'%3E%3Cpath fill-rule='evenodd' d='M3.646 9.146a.5.5 0 0 1 .708 0L8 12.793l3.646-3.647a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 0-.708zm0-2.292a.5.5 0 0 0 .708 0L8 3.207l3.646 3.647a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 0 0 0 .708z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right center;
+      background-size: 0.95em;
+      box-shadow: none;
+      color: var(--link-color, #48aff0);
+      font-size: inherit;
+      cursor: pointer;
+
+      option {
+        color: initial;
+      }
+    }
+
+    &:not(.is-set) .field-modifier .modifier-selector {
+      color: #7fb8dc;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%237fb8dc'%3E%3Cpath fill-rule='evenodd' d='M3.646 9.146a.5.5 0 0 1 .708 0L8 12.793l3.646-3.647a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 0-.708zm0-2.292a.5.5 0 0 0 .708 0L8 3.207l3.646 3.647a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 0 0 0 .708z'/%3E%3C/svg%3E");
+    }
+
+    // A yes or no only as wide as its buttons, its clear button beside them rather than at the line's end
+    .field-value:has(> .YesNo) {
+      flex: none;
+      min-width: 0;
+    }
+
+    // Duplicated's options (phash, title…): each its name then its buttons beside it (not lined up with the others'),
+    // in as many columns as fit
+    .DuplicatedEditor {
+      display: grid;
+      // As many columns as fit: each at least as wide as the widest option once set (with its clear button, ~162px),
+      // since that's what decides how many there are, so a column never overflows
+      grid-template-columns: repeat(auto-fill, minmax(11em, max-content));
+      gap: 6px 1em;
+
+      .duplicated-option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+      }
+    }
+
+    // Fields whose editor is on lines of its own below the name (custom fields, Duplicated's options, and Stash's
+    // pickers of galleries, groups and scenes: see `editsInPopover`)
+    &:has(.CustomFieldsEditor),
+    &:has(.DuplicatedEditor),
+    &.value-below {
+      // The name and modifier, and the clear button at the line's end, rather than below the editor
+      > .field-label {
+        order: -3;
+      }
+
+      > .field-modifier {
+        order: -2;
+      }
+
+      > .field-clear {
+        order: -1;
+        margin-left: auto;
+      }
+    }
+
+    // What's picked can take several lines: the name, its first line and the clear button along the top
+    &:has(> .entity-summary) {
+      align-items: flex-start;
+
+      // Centred on the name's line (1.5em) rather than against its top, being shorter
+      > .field-clear {
+        margin-top: calc((1.5em - 16px) / 2);
+      }
+    }
+
+    // A picker, below the name
+    &.value-below > .field-value {
+      flex-basis: 100%;
+    }
+
+    .field-value {
+      flex: 1 1 140px;
+      min-width: 140px;
+
+      // A date, time or duration with its picker's button: wide enough to read its placeholder
+      &:has(.input-group) {
+        flex-basis: 220px;
+        min-width: 220px;
+      }
+
+      // The picker's button is in two of react-datepicker's wrappers: stretched through them, as tall as the input
+      .input-group-append > .react-datepicker-wrapper,
+      .input-group-append .react-datepicker__input-container {
+        display: flex;
+      }
+
+      // Custom fields, a line each: below the field's name
+      &:has(.CustomFieldsEditor),
+      &:has(.DuplicatedEditor) {
+        flex-basis: 100%;
+      }
+
+      // Nested under the name, a little in from it
+      &:has(.DuplicatedEditor) {
+        padding-left: 16px;
+      }
+
+      // Stash's editors space themselves out with margins; the line's gap does that here
+      .form-group,
+      .form-check {
+        margin-bottom: 0;
+      }
+
+      .boolean-filter,
+      .option-list-filter {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 1em;
+      }
+
+      // Stash's number, date and similar editors give a range as two boxes: side by side here
+      > div:has(> .form-group + .form-group) {
+        display: flex;
+        gap: 6px;
+      }
+    }
+
+    .resolution-slider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+
+      .resolution-value {
+        flex: 0 0 3.2em;
+      }
+
+      .Slider {
+        flex: 1 1 auto;
+      }
+    }
+
+    // What's picked and the edit button, together a button opening the editor in a popover
+    // What's picked, then the edit button right after it (after the name, if nothing is), wrapping together, so the
+    // pencil follows the last one picked. The button takes the rest of the name's line, so however many are picked, the
+    // clear button stays at that line's end
+    .entity-summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      align-content: flex-start;
+      gap: 4px;
+      cursor: pointer;
+      padding: 0;
+      border: none;
+      background: none;
+      color: inherit;
+      text-align: left;
+
+      // Its chips laid out in the button's own lines, with the pencil
+      .entity-chips {
+        display: contents;
+      }
+
+      .entity-summary-text {
+        flex: 0 1 auto;
+      }
+
+      .tag-item {
+        margin: 0;
+        // A long name (a scene's, say) wraps within the line rather than running out of it
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-align: left;
+
+        &.excluded {
+          text-decoration: line-through;
+          opacity: 0.75;
+        }
+      }
+
+      // Opening Stash's editor for it
+      .entity-edit {
+        flex: none;
+        padding: 2px 4px;
+        line-height: 1;
+        color: var(--text-muted, #bfccd6);
+      }
+
+      &:hover .entity-edit,
+      &:focus-visible .entity-edit {
+        color: #fff;
+      }
+    }
+
+    // Only there once the field's set, at its line's end
+    .field-clear {
+      flex: none;
+      padding: 0;
+      line-height: 1;
+      color: var(--text-muted, #bfccd6);
+    }
+  }
+
+  // The settings panel's labels are headings; here they're a field's name
+  label {
+    font-size: inherit;
+  }
+}
+
+// Each custom field on a line of its own, below the field's name: its name, modifier and value, then a button adding
+// it (the last line) or removing it
+.CustomFieldsEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+
+  .custom-field-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .custom-field-name {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .custom-field-values {
+      flex: 1 1 0;
+      display: flex;
+      gap: 4px;
+      min-width: 0;
+
+      .form-control {
+        min-width: 0;
+      }
+    }
+
+    .custom-field-button {
+      flex: none;
+      display: flex;
+      align-items: center;
+      padding: 6px 8px;
+    }
+  }
+}
+
+// Yes or no, as segments, neither pressed while unset
+.YesNo {
+  flex: none;
+
+  .btn {
+    min-width: 3em;
+    padding-block: 2px;
+  }
+
+  // Plainly the one chosen (as specific as Bootstrap's own pressed style, to win over it)
+  .btn-secondary.active:not(:disabled):not(.disabled) {
+    background-color: var(--primary, #137cbd);
+    border-color: var(--primary, #137cbd);
+    color: #fff;
+  }
+}
+
+// Stash's editor for a field picking entities (e.g. tags), opened from its edit button: wide enough for its picker,
+// rather than a popover's usual narrow width
+// Outlined (`.outlined`, see PopoverPanel.css): over the drawer, the same colour as it
+.popover.PopoverPanel.FilterFieldPopover {
+  width: 22rem;
+  max-width: calc(100vw - 2rem);
+
+  .form-group {
+    margin-bottom: 0;
+  }
+}

@@ -19,6 +19,7 @@ import { useChannelShortcuts } from "../../hooks/useChannelStepping";
 import { useHeldKeyTracking, useSyncRatingSystem } from "../../hooks/useKeyboardShortcuts";
 import { useUiAutoHide } from "../../hooks/useUiAutoHide";
 import { useOrientationLimitFeedback } from "../../hooks/useOrientationLimitFeedback";
+import { useChannelPreviewFeedback } from "../../hooks/useChannelPreviewFeedback";
 
 interface FeedPageProps {
   className?: string;
@@ -80,6 +81,9 @@ const FeedPage: React.FC<FeedPageProps> = memo(({className}) => {
 
   /* --------------------------- Orientation limit ---------------------------- */
   useOrientationLimitFeedback();
+
+  /* ---------------------------- Channel preview ----------------------------- */
+  useChannelPreviewFeedback();
 
   /* -------------------------------- component ------------------------------- */
 

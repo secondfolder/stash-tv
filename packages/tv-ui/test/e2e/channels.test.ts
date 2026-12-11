@@ -3,6 +3,7 @@ import { test, expect } from './helpers/test';
 import { setTvConfig } from './helpers/stash';
 import { box, currentSlide } from './helpers/feed';
 import { stoppedMoving } from './helpers/layout';
+import { allMarkersChannel, allScenesChannel } from '../helpers/all-media';
 
 /**
  * E2E tests: reordering channels in the Settings tab, which needs pointer events and layout.
@@ -12,7 +13,7 @@ import { stoppedMoving } from './helpers/layout';
 
 /** The channels listed in the settings panel, as their names (not the filters that aren't channels, below them) */
 function listedChannels(page: Page) {
-  return page.locator('.ChannelList .channel:not(.not-a-channel) .channel-name');
+  return page.locator('.ChannelList .channel:not(.not-a-channel, .new-filter) .channel-name');
 }
 
 test.afterEach(async ({ request }) => {
@@ -22,8 +23,8 @@ test.afterEach(async ({ request }) => {
 test("keeps the temporary channel last when a channel's dragged below it", async ({ page, request }) => {
   await setTvConfig(request, {
     channels: [
-      { id: 'all-scenes', sources: [{ type: 'all', entityType: 'scene', randomise: false }] },
-      { id: 'all-markers', sources: [{ type: 'all', entityType: 'marker', randomise: false }] },
+      allScenesChannel,
+      allMarkersChannel,
     ],
     lastViewedChannelId: 'all-scenes',
   });
@@ -53,10 +54,10 @@ test("keeps the temporary channel last when a channel's dragged below it", async
   await expect(listedChannels(page)).toHaveText(['All markers', 'All scenes', 'Beta']);
 });
 
-// @see docs/channels.md § "Other filters"
+// @see docs/channels.md § "Add channel from filter"
 test('a filter added as a channel flies up from its row into the channels', async ({ page, request }) => {
   await setTvConfig(request, {
-    channels: [{ id: 'all-scenes', sources: [{ type: 'all', entityType: 'scene', randomise: false }] }],
+    channels: [allScenesChannel],
     lastViewedChannelId: 'all-scenes',
     otherFiltersExpanded: true,
   });
@@ -72,7 +73,7 @@ test('a filter added as a channel flies up from its row into the channels', asyn
 
   await filterRow.getByRole('button', { name: 'Add as channel' }).click();
 
-  const channelRow = page.locator('.ChannelList .channel:not(.not-a-channel)').filter({ hasText: 'Beta Markers' });
+  const channelRow = page.locator('.ChannelList .channel:not(.not-a-channel, .new-filter)').filter({ hasText: 'Beta Markers' });
   // It starts where the filter's row was, below the list, and comes up into it
   expect(Math.abs((await box(channelRow)).y - from.y)).toBeLessThan(40);
   await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });

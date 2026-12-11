@@ -59,4 +59,15 @@
       opacity: 0.8;
     }
   }
+
+  /* Unset (`unset`): nothing filled, the thumb faded where it'd start, until it's moved */
+  &.unset {
+    .range {
+      visibility: hidden;
+    }
+
+    .thumb {
+      opacity: 0.5;
+    }
+  }
 }

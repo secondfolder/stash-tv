@@ -9,6 +9,7 @@ import {
   canRemoveEntityFromFilter,
   FilterEntity,
   FilterEntityType,
+  inRandomOrder,
   makeEntityFilter,
   removeEntityFromFilter,
 } from "../channels/temporary-filter";
@@ -34,7 +35,7 @@ export function EntityActions({ entityType, entity, mediaLabel }: {
       id="show-in-feed"
       label={`Show ${mediaLabel}`}
       icon={<Funnel aria-hidden />}
-      onClick={() => showTemporaryFilter(makeEntityFilter(entityType, entity), { randomise: true })}
+      onClick={() => showTemporaryFilter(inRandomOrder(makeEntityFilter(entityType, entity)))}
     />
     {canAddEntityToFilter(temporaryFilter, entityType, entity) && <EntityPopoverAction
       id="add-to-filter"

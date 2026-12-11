@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { act, waitFor } from "@testing-library/react";
 import { setupIntegrationTest, bootApp } from "./helpers/harness";
 import { bootWithTvConfig, setChannel, tvConfig } from "./helpers/feed";
+import { allMediaInFixedOrder } from "../helpers/all-media";
 
 setupIntegrationTest();
 
@@ -63,7 +64,7 @@ describe("Orientation limit feedback", () => {
     await resizeWindow(1024, 768);
     const app = await bootWithTvConfig((config) => {
       config.set("onlyShowMatchingOrientation", true);
-      setChannel(config, { type: "all", entityType: "marker", randomise: false });
+      setChannel(config, allMediaInFixedOrder("marker"));
     });
 
     await resizeWindow(768, 1024);

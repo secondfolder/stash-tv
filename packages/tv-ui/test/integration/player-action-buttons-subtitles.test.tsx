@@ -21,7 +21,9 @@ describe("Subtitles button", () => {
   }
 
   function setSubtitleLanguage(language: string) {
-    integration.server.store.pluginConfig = { "stash-tv": { subtitleLanguage: language } };
+    const { pluginConfig } = integration.server.store;
+    // Beside the config every test starts with (its channel)
+    integration.server.store.pluginConfig = { ...pluginConfig, "stash-tv": { ...pluginConfig["stash-tv"], subtitleLanguage: language } };
   }
 
   /** Boot with the subtitles button pinned, waiting on another pinned button so a missing one isn't missed */

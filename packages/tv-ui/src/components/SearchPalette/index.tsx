@@ -19,6 +19,7 @@ import { useFeedback } from "../FeedbackOverlay";
 import {
   channelForTarget,
   getChannelName,
+  getChannelSourceInfo,
   getFiltersNotChannels,
   getSourceTargetKey,
   isTemporaryChannel,
@@ -26,7 +27,7 @@ import {
   type ChannelConfig,
   type TemporaryFilter,
 } from "../channels/channel-config";
-import { makeEntityFilter, makeSearchFilter } from "../channels/temporary-filter";
+import { inRandomOrder, makeEntityFilter, makeSearchFilter } from "../channels/temporary-filter";
 import { useSearchResults } from "./useSearchResults";
 import type { SearchPerformer, SearchStudio, SearchTag } from "./search-queries";
 import "./SearchPalette.scss";
@@ -136,8 +137,8 @@ function useSearchItems(
     return prefix + name;
   };
 
-  const showFilter = (filter: TemporaryFilter, options?: { randomise?: boolean }) => {
-    showTemporaryFilter(filter, options);
+  const showFilter = (filter: TemporaryFilter) => {
+    showTemporaryFilter(filter);
     close();
     const temporaryChannel = useTvConfig.getState().channels.find((channel) => channel.id === TEMPORARY_CHANNEL_ID);
     if (temporaryChannel) setFeedback(channelLabel(temporaryChannel), { displayDuration: 3000 });
@@ -173,11 +174,12 @@ function useSearchItems(
     .map(({ channel, label }): CommandPaletteItem => {
       const source = channel.sources[0];
       const kind = source?.type === "stash-saved-filter" ? "Saved filter" : source?.type === "temporary-filter" ? "Temporary" : undefined;
+      const sortedRandomly = !!source && getChannelSourceInfo(source, availableSavedFilters, availableSavedFiltersLoading).sortedRandomly;
       return {
         id: `channel-${channel.id}`,
         group: "Channels",
         icon: <SuggestionIcon><TvChannelOutlineIcon /></SuggestionIcon>,
-        label: <SuggestionLabel name={withMatch(label, text)} details={joinDetails(kind, source?.randomise && "Random order")} />,
+        label: <SuggestionLabel name={withMatch(label, text)} details={joinDetails(kind, sortedRandomly && "Random order")} />,
         description: channel.id === activeChannel?.id ? "Showing" : undefined,
         onSelect: () => {
           setActiveChannel(channel.id);
@@ -226,7 +228,7 @@ function useSearchItems(
       details={performerDetails(performer, searched)}
     />,
     description: count(performer.scene_count, "scene"),
-    onSelect: () => showFilter(makeEntityFilter("performer", performer), { randomise: true }),
+    onSelect: () => showFilter(inRandomOrder(makeEntityFilter("performer", performer))),
   }));
 
   const tagItem = (tag: SearchTag, markers: boolean): CommandPaletteItem => ({
@@ -238,10 +240,9 @@ function useSearchItems(
       details={tagDetails(tag, searched)}
     />,
     description: markers ? count(tag.scene_marker_count, "marker") : count(tag.scene_count, "scene"),
-    onSelect: () => showFilter(
+    onSelect: () => showFilter(inRandomOrder(
       makeEntityFilter("tag", tag, markers ? GQL.FilterMode.SceneMarkers : GQL.FilterMode.Scenes),
-      { randomise: true },
-    ),
+    )),
   });
 
   const studioItems = studios.map((studio): CommandPaletteItem => ({
@@ -250,7 +251,7 @@ function useSearchItems(
     icon: <Thumbnail kind="studio" imagePath={studio.image_path} fallback={<Building />} />,
     label: <SuggestionLabel name={withMatch(studio.name, searched)} details={studioDetails(studio, searched)} />,
     description: count(studio.scene_count, "scene"),
-    onSelect: () => showFilter(makeEntityFilter("studio", studio), { randomise: true }),
+    onSelect: () => showFilter(inRandomOrder(makeEntityFilter("studio", studio))),
   }));
 
   return [

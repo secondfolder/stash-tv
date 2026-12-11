@@ -9,6 +9,7 @@
  * - v4 → v5: the feed overview's thumbnail size, a fraction of the screen → a width in px
  * - v5 → v6: forced landscape → the viewport rotation, its button → the rotate button, its shortcut action renamed
  * - v6 → v7: a UI auto-hide delay of 0 (off) → -1, as 0 became "immediately"
+ * - v7 → v8: a source's randomise option → an "all" source's sort (its filter override); dropped from a Stash filter's
  *
  * These are real user-upgrade paths — when a user upgrades the plugin, their
  * persisted config should be automatically migrated to the current version.
@@ -187,13 +188,13 @@ describe("tvConfig migration", () => {
   });
 
   describe("v2 → v3 migration", () => {
-    it("turns the selected filter and randomise option into the last viewed channel", async () => {
+    it("turns the selected filter into the last viewed channel (its randomise option since dropped, in v8)", async () => {
       seedPersistedState(2, { currentFilterId: "7", isRandomised: true });
 
       const config = await reimportStore();
 
       expect(config.channels).toEqual([
-        { id: expect.any(String), sources: [{ type: "stash-saved-filter", savedFilterId: "7", randomise: true }] },
+        { id: expect.any(String), sources: [{ type: "stash-saved-filter", savedFilterId: "7" }] },
       ]);
       expect(config.lastViewedChannelId).toBe(config.channels[0].id);
       expect(config.startupChannel).toBe("last-viewed");
@@ -207,7 +208,7 @@ describe("tvConfig migration", () => {
       const config = await reimportStore();
 
       expect(config.channels).toEqual([
-        { id: "all-scenes", sources: [{ type: "all", entityType: "scene", randomise: false }] },
+        { id: "all-scenes", sources: [{ type: "all", entityType: "scene" }] },
       ]);
       expect(config.lastViewedChannelId).toBeUndefined();
       expect("isRandomised" in config).toBe(false);
@@ -341,10 +342,31 @@ describe("tvConfig migration", () => {
     });
   });
 
-  describe("current version (v7) remains unchanged", () => {
-    it("loads v7 state without migrating it", async () => {
-      const channels = [{ id: "c1", sources: [{ type: "all", entityType: "marker", randomise: false }] }];
+  describe("v7 → v8 migration", () => {
+    it("turns a randomised \"all\" source into one sorted randomly, and drops randomise from the rest", async () => {
       seedPersistedState(7, {
+        channels: [
+          { id: "all-random", sources: [{ type: "all", entityType: "scene", randomise: true }] },
+          { id: "all-ordered", sources: [{ type: "all", entityType: "marker", randomise: false }] },
+          { id: "saved-random", sources: [{ type: "stash-saved-filter", savedFilterId: "7", randomise: true }] },
+        ],
+      });
+
+      const config = await reimportStore();
+
+      expect(config.channels).toEqual([
+        { id: "all-random", sources: [{ type: "all", entityType: "scene", filterOverride: { find_filter: { sort: "random" } } }] },
+        { id: "all-ordered", sources: [{ type: "all", entityType: "marker" }] },
+        // In the filter's own order: keeping it random would mean changing the filter in Stash
+        { id: "saved-random", sources: [{ type: "stash-saved-filter", savedFilterId: "7" }] },
+      ]);
+    });
+  });
+
+  describe("current version (v8) remains unchanged", () => {
+    it("loads v8 state without migrating it", async () => {
+      const channels = [{ id: "c1", sources: [{ type: "all", entityType: "marker" }] }];
+      seedPersistedState(8, {
         uiAutoHideDelay: 0,
         volume: 0.5,
         autoPlay: false,
@@ -365,8 +387,8 @@ describe("tvConfig migration", () => {
       expect(buttonsIn(config).some((button) => button.buttonType === "volume")).toBe(true);
     });
 
-    it("loads v7 state from Stash's config without migrating it", async () => {
-      seedStashState(7, { uiAutoHideDelay: 0 });
+    it("loads v8 state from Stash's config without migrating it", async () => {
+      seedStashState(8, { uiAutoHideDelay: 0 });
 
       const config = await reimportStore();
 

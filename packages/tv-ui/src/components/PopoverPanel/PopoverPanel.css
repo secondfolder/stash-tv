@@ -76,6 +76,21 @@
     display: none;
   }
 
+  /* Set apart from what's behind it when that's the same colour (e.g. the settings drawer), its arrow outlined too */
+  &.outlined {
+    --popover-border-color: rgba(255, 255, 255, 0.15);
+    border: 1px solid var(--popover-border-color);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+    &.bs-popover-bottom > .arrow::before {
+      border-bottom-color: var(--popover-border-color);
+    }
+
+    &.bs-popover-top > .arrow::before {
+      border-top-color: var(--popover-border-color);
+    }
+  }
+
   /* Scrolls when the panel is limited to the space available (see setMaxSizeModifier) */
   > .contents {
     width: 100%;

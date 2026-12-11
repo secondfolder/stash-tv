@@ -1,9 +1,36 @@
+// The room the feed keeps clear on either side for a drawer beside it (see `besideFeed`), set on <html>. Registered,
+// so a change animates, along with the drawer's width
+@property --feed-inset-left {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --feed-inset-right {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+:root {
+  --drawer-resize-duration: 300ms;
+  --drawer-resize-easing: cubic-bezier(0.4, 0, 0.1, 1);
+  transition:
+    --feed-inset-left var(--drawer-resize-duration) var(--drawer-resize-easing),
+    --feed-inset-right var(--drawer-resize-duration) var(--drawer-resize-easing);
+}
+
 .SideDrawer {
   height: calc(var(--y-unit-dynamic) * 100);
   position: fixed;
   top: var(--safe-inset-top);
+  // Against the screen's edge, slid off it by a transform as it closes
+  right: 0;
+  // Changes of width (see `width`) animate, with the filter editor's fields sliding to their new columns at the same pace
+  transition: width var(--drawer-resize-duration) var(--drawer-resize-easing);
   --safe-inset-draw-side: var(--safe-inset-right);
-  width: min(calc(400px + var(--safe-inset-draw-side)), 80%);
+  // --drawer-width: wider for something that needs the room (see `width`)
+  width: min(calc(var(--drawer-width, 400px) + var(--safe-inset-draw-side)), 80%);
   --content-padding: 1.5em;
   // Since a safe area inset suggests there is some display in the inset area visually it looks better to have slightly
   // less padding than areas that touch the true edge of the screen.
@@ -17,6 +44,8 @@
   z-index: 10;
 
   &.left-handed {
+    right: auto;
+    left: 0;
     --safe-inset-draw-side: var(--safe-inset-left);
     padding-inline-end: unset;
     padding-inline-start: var(--side-padding);
@@ -72,12 +101,19 @@
 
     .footer {
       display: flex;
-      align-items: center;
+      // Against the bottom, the close button in the corner however tall what's beside it is (e.g. the filter editor's
+      // buttons, wrapped)
+      align-items: flex-end;
       grid-row: footer-top / footer-bottom;
 
       h2 {
         margin-right: auto;
         margin-bottom: 0;
+      }
+
+      // Spaced from what's beside it (e.g. the filter editor's buttons)
+      > .close-button {
+        margin-left: 0.5em;
       }
 
       > .action {

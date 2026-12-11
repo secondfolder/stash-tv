@@ -11,6 +11,7 @@
 import { describe, expect, it } from "vitest";
 import { setupIntegrationTest } from "./helpers/harness";
 import { bootWithTvConfig, setChannel } from "./helpers/feed";
+import { allMediaInFixedOrder } from "../helpers/all-media";
 
 setupIntegrationTest();
 
@@ -37,7 +38,7 @@ describe("Filter loading integration", () => {
   it("boots into every marker for an \"All markers\" channel", async () => {
     // "Intro" is a fixture marker title, never a scene title
     const app = await bootWithTvConfig(
-      (tvConfig) => setChannel(tvConfig, { type: "all", entityType: "marker", randomise: false }),
+      (tvConfig) => setChannel(tvConfig, allMediaInFixedOrder("marker")),
       "Intro"
     );
 

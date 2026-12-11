@@ -14,13 +14,14 @@ import { bootWithTvConfig, feedShows, pinActionButtons } from "./helpers/feed";
 import { openChannelSettings } from "../helpers/channelSettings";
 import { openSettingsSection } from "../helpers/settingsPanel";
 import type { ChannelConfig } from "../../src/components/channels/channel-config";
+import { allMarkersChannel, allScenesChannel } from "../helpers/all-media";
 
 const integration = setupIntegrationTest();
 
 const channels: ChannelConfig[] = [
-  { id: "all-scenes", sources: [{ type: "all", entityType: "scene", randomise: false }] },
-  { id: "alpha", sources: [{ type: "stash-saved-filter", savedFilterId: "2", randomise: false }] },
-  { id: "all-markers", sources: [{ type: "all", entityType: "marker", randomise: false }] },
+  allScenesChannel,
+  { id: "alpha", sources: [{ type: "stash-saved-filter", savedFilterId: "2" }] },
+  allMarkersChannel,
 ];
 
 // "Intro" is a marker, never a scene title. "Drift Duration" is a scene in "Alpha Scenes".

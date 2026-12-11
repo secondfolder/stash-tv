@@ -59,6 +59,8 @@ type FeedState = {
   loading: boolean;
   error: Error | undefined;
   start: FeedStart | undefined;
+  // A position for the feed to go back to once it next loads (see resumeFeedAt())
+  resumePosition: number | undefined;
   // Whether the feed has ever had anything in it (not reset with the feed), to tell a first load from a later one
   everLoaded: boolean;
   // The position VideoScroller has as current, and one it's been asked to jump to (see jumpToPosition())
@@ -76,6 +78,7 @@ const initialFeedState: FeedState = {
   loading: false,
   error: undefined,
   start: undefined,
+  resumePosition: undefined,
   everLoaded: false,
   currentPosition: 0,
   jumpRequest: undefined,
@@ -144,6 +147,7 @@ function resetFeed(client: ApolloClient<object>, source: FeedSource) {
     source,
     loading: true,
     start: state.start,
+    resumePosition: state.resumePosition,
     everLoaded: state.everLoaded,
   }))
 }
@@ -151,6 +155,20 @@ function resetFeed(client: ApolloClient<object>, source: FeedSource) {
 /** Start the feed at the given item the next time it loads (see `FeedStart`) */
 export function startFeedAt(start: FeedStart) {
   useFeedStore.setState({ start })
+}
+
+/**
+ * Go back to a position the next time the feed loads, once its first page is in: where the active channel was before
+ * a preview of another took the feed from it (see docs/channels.md § "Previewing a channel being edited"). By position
+ * rather than by item, like a start, as it can be anywhere in the channel.
+ */
+export function resumeFeedAt(position: number) {
+  useFeedStore.setState({ resumePosition: position })
+}
+
+/** The position the feed has as current */
+export function getCurrentFeedPosition() {
+  return useFeedStore.getState().currentPosition
 }
 
 /** Forget the feed's start, once it's been moved to */
@@ -180,9 +198,14 @@ async function fetchIntoFeed(client: ApolloClient<object>, source: FeedSource, o
     for (const ref of placed.added) retain(client, ref.cacheId)
     // A start that isn't where it was expected is dropped, so a later load doesn't jump there unexpectedly
     const startFound = !state.start || offset !== 0 || placed.positions.some(entry => isLoadedItem(entry) && entry.id === state.start?.itemId)
+    // Its first page in, the total's known: it can go back to where it was (see resumeFeedAt())
+    const resume = offset === 0 && state.resumePosition !== undefined && placed.positions.length > 0
+      ? { jumpRequest: { position: Math.min(state.resumePosition, placed.positions.length - 1) }, resumePosition: undefined }
+      : {}
     useFeedStore.setState({
       positions: placed.positions,
       ...(startFound ? {} : { start: undefined }),
+      ...resume,
       total: placed.positions.length,
       pagesInFlight: settle(state),
       loading: false,

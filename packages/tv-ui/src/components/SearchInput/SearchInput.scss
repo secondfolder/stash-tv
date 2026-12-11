@@ -1,0 +1,39 @@
+.SearchInput {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+
+  .search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted, #bfccd6);
+    pointer-events: none;
+  }
+
+  .form-control {
+    padding-left: 32px;
+    padding-right: 32px;
+
+    // Its own clear button instead of the browser's (which only some browsers show)
+    &::-webkit-search-cancel-button {
+      appearance: none;
+    }
+  }
+
+  .search-clear {
+    position: absolute;
+    right: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 4px 8px;
+    line-height: 1;
+    color: var(--text-muted, #bfccd6);
+
+    &:hover,
+    &:focus-visible {
+      color: #fff;
+    }
+  }
+}

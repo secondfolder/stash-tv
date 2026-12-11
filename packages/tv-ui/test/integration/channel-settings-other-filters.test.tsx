@@ -1,32 +1,61 @@
 /**
- * The channel settings' "Other filters": a section below the channels, kept expanded or collapsed, listing the filters
- * saved in Stash that aren't channels yet, greyed out. Clicking one shows it in the temporary channel, and its button
- * adds it as a channel.
+ * The channel settings' "Add channel from filter": a section below the channels, kept expanded or collapsed, listing a
+ * new scene and marker filter, then the filters saved in Stash that aren't channels yet, greyed out. A new filter opens
+ * in the editor; clicking a saved one shows it in the temporary channel, and its button adds it as a channel.
  *
- * @see docs/channels.md § "Other filters"
+ * @see docs/channels.md § "Add channel from filter"
  */
 
 import { describe, expect, it, onTestFinished } from "vitest";
+import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { screen, waitFor, within } from "@testing-library/react";
 import { savedTvConfig } from "./helpers/harness";
 import type { ChannelConfig } from "../../src/components/channels/channel-config";
 import { bootWithTvConfig, click, feedShows, tvConfig } from "./helpers/feed";
 import { setupChannelSettingsTest, ALPHA_SCENE, alphaChannel } from "./helpers/channel-settings";
 import {
+  addFromFilterToggle,
   channelItem,
   defaultChannel,
   listedChannels,
   listedFiltersNotChannels,
   openChannelSettings,
+  startNewFilter,
 } from "../helpers/channelSettings";
 
 const integration = setupChannelSettingsTest();
 
 /** The toggle expanding and collapsing the section */
-function otherFiltersToggle() {
-  const toggle = document.querySelector<HTMLElement>(".ChannelList .other-filters-toggle");
-  if (!toggle) throw new Error("No Other filters toggle");
-  return toggle;
+const otherFiltersToggle = addFromFilterToggle;
+
+/** The new filters listed first in the section */
+function listedNewFilters() {
+  return [...document.querySelectorAll<HTMLElement>(".ChannelList .new-filter .channel-name")]
+    .map((element) => element.textContent);
+}
+
+/** Every row in the section, new filters and filters that aren't channels alike, in order */
+function listedRows() {
+  return [...document.querySelectorAll<HTMLElement>(".ChannelList .filters-not-channels .channel-title")]
+    .map((element) => element.textContent);
+}
+
+/** The editor's open, for a new channel of the type */
+async function editorOpensNew(type: "Scene Filter" | "Marker Filter") {
+  const header = await waitFor(() => {
+    const found = document.querySelector<HTMLElement>(".ChannelFilterEditorHeader");
+    if (!found) throw new Error("The filter editor isn't open");
+    return found;
+  });
+  await waitFor(() => expect(within(header).getByRole("button", { name: type })).toHaveAttribute("aria-pressed", "true"));
+}
+
+/** A new filter's row in the section, found by its name */
+function newFilterRow(name: string) {
+  const row = [...document.querySelectorAll<HTMLElement>(".ChannelList .new-filter")]
+    .find((element) => element.querySelector(".channel-name")?.textContent === name);
+  if (!row) throw new Error(`"${name}" isn't listed`);
+  return row;
 }
 
 /** A filter's row in the section (or in the temporary channel's place), found by its name */
@@ -37,7 +66,7 @@ function filterRow(name: string) {
   return row;
 }
 
-describe("Other filters", () => {
+describe("Add channel from filter", () => {
   it("is collapsed until expanded, then lists the filters that aren't channels, by type then name, and stays expanded", async () => {
     const app = await bootWithTvConfig((config) => {
       config.set("channels", [defaultChannel, alphaChannel]);
@@ -50,13 +79,20 @@ describe("Other filters", () => {
 
     click(otherFiltersToggle());
 
-    // "Alpha Scenes" is already a channel. Our own "All scenes" and "All markers" are left out, as Stash has filters
-    // with the same names.
+    // Each type's new filter first. "Alpha Scenes" is already a channel. Our own "All scenes" and "All markers" are left out, as
+    // Stash has filters with the same names.
     await waitFor(() => expect(listedFiltersNotChannels()).toEqual([
       "Scenes: All Scenes",
       "Markers: All Markers",
       "Markers: Beta Markers",
     ]));
+    expect(listedRows()).toEqual([
+      "New scene filter",
+      "Scenes: All Scenes",
+      "New marker filter",
+      "Markers: All Markers",
+      "Markers: Beta Markers",
+    ]);
     expect(otherFiltersToggle()).toHaveAttribute("aria-expanded", "true");
     expect(listedChannels()).toEqual(["All scenes", "Alpha Scenes"]);
     // A setting, so it's kept
@@ -95,9 +131,9 @@ describe("Other filters", () => {
     await app.unmount();
   });
 
-  it("isn't shown while every filter is a channel", async () => {
+  it("lists only the new filters while every filter is a channel", async () => {
     const savedFilterChannel = (id: string): ChannelConfig =>
-      ({ id: `saved-${id}`, sources: [{ type: "stash-saved-filter", savedFilterId: id, randomise: false }] });
+      ({ id: `saved-${id}`, sources: [{ type: "stash-saved-filter", savedFilterId: id }] });
     const app = await bootWithTvConfig((config) => {
       config.set("channels", ["1", "2", "3"].map(savedFilterChannel));
       config.set("otherFiltersExpanded", true);
@@ -108,8 +144,36 @@ describe("Other filters", () => {
 
     click(within(filterRow("Beta Markers")).getByRole("button", { name: "Add as channel" }));
 
-    await waitFor(() => expect(document.querySelector(".ChannelList .other-filters")).toBeNull());
-    expect(screen.queryByText("Other filters")).not.toBeInTheDocument();
+    await waitFor(() => expect(listedFiltersNotChannels()).toEqual([]));
+    expect(listedNewFilters()).toEqual(["New scene filter", "New marker filter"]);
+
+    await app.unmount();
+  });
+
+  it("opens a new scene or marker filter in the editor from its row or its +", async () => {
+    const app = await bootWithTvConfig((config) => {
+      config.set("channels", [alphaChannel]);
+    }, ALPHA_SCENE);
+    await openChannelSettings();
+
+    // Collapsed, so it's expanded first
+    await startNewFilter("New marker filter");
+    await editorOpensNew("Marker Filter");
+    expect((await tvConfig()).channels).toEqual([
+      alphaChannel,
+      {
+        id: "temporary",
+        sources: [expect.objectContaining({
+          type: "temporary-filter",
+          filter: expect.objectContaining({ mode: GQL.FilterMode.SceneMarkers }),
+        })],
+      },
+    ]);
+
+    // Back to the channels, to start the other kind with its +
+    click(document.querySelector<HTMLElement>(".ChannelFilterEditorHeader .back-to-channels")!);
+    click(await waitFor(() => within(newFilterRow("New scene filter")).getByRole("button", { name: "Start new scene filter" })));
+    await editorOpensNew("Scene Filter");
 
     await app.unmount();
   });
@@ -128,7 +192,7 @@ describe("Other filters", () => {
     expect(listedFiltersNotChannels()).not.toContain("Markers: Beta Markers");
     expect((await tvConfig()).channels).toEqual([
       alphaChannel,
-      { id: expect.any(String), sources: [{ type: "stash-saved-filter", savedFilterId: "4", randomise: false }] },
+      { id: expect.any(String), sources: [{ type: "stash-saved-filter", savedFilterId: "4" }] },
     ]);
     expect(within(channelItem("Alpha Scenes")).getByRole("button", { name: /Alpha Scenes/ }))
       .toHaveAttribute("aria-current", "true");
@@ -150,11 +214,11 @@ describe("Other filters", () => {
 
     // "Peak" is a marker with the beta tag
     await feedShows(app, "Peak");
-    const temporaryChannel = { id: "temporary", sources: [{ type: "stash-saved-filter", savedFilterId: "4", randomise: false }] };
+    const temporaryChannel = { id: "temporary", sources: [{ type: "stash-saved-filter", savedFilterId: "4" }] };
     expect((await tvConfig()).channels).toEqual([alphaChannel, temporaryChannel]);
     await waitFor(() => expect(within(filterRow("Beta Markers")).getByRole("button", { name: /Beta Markers/ }))
       .toHaveAttribute("aria-current", "true"));
-    expect(screen.queryByText("Temporary")).not.toBeInTheDocument();
+    expect(screen.queryByText("Unsaved")).not.toBeInTheDocument();
     expect(listedChannels()).toEqual(["Alpha Scenes"]);
     // Not saved, nor remembered as the channel last viewed
     expect((await tvConfig()).lastViewedChannelId).toBe("alpha");
@@ -211,7 +275,7 @@ describe("Other filters", () => {
     const channels = (await tvConfig()).channels;
     expect(channels).toEqual([
       alphaChannel,
-      { id: expect.not.stringMatching(/^temporary$/), sources: [{ type: "stash-saved-filter", savedFilterId: "4", randomise: false }] },
+      { id: expect.not.stringMatching(/^temporary$/), sources: [{ type: "stash-saved-filter", savedFilterId: "4" }] },
     ]);
     expect(within(channelItem("Beta Markers")).getByRole("button", { name: /Beta Markers/ }))
       .toHaveAttribute("aria-current", "true");

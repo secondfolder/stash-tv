@@ -22,7 +22,7 @@ What's typed is suggested as the first two rows, then what it matches, each kind
 | Scenes matching "…" | — | Searches scenes for the text (`makeSearchFilter`) |
 | Markers matching "…" | — | Searches markers for the text |
 | **Channels** | Whether it's a saved filter or temporary, whether it's in random order, and "Showing" for the one the feed is showing | Switches the feed to it (`setActiveChannel`), with no temporary channel |
-| **Other filters** | What isn't a channel yet, as the channel settings' "Other filters" lists it (`getFiltersNotChannels()`): whether it's a saved filter, and "Showing" for the one the temporary channel is showing | Shows it in the temporary channel (`showTemporarySource`), as clicking it in the channel settings does |
+| **Other filters** | What isn't a channel yet, as the channel settings' "Add channel from filter" lists it (bar its new filters) (`getFiltersNotChannels()`): whether it's a saved filter, and "Showing" for the one the temporary channel is showing | Shows it in the temporary channel (`showTemporarySource`), as clicking it in the channel settings does |
 | **Performers** | Image, disambiguation, favourite heart, the alias that matched (if their name didn't), otherwise country and age; scene count | Their scenes |
 | **Tags** | Image (an icon if it has none of its own), as Stash's tag badge; the alias that matched, or its first parent; scene count | Its scenes |
 | **Markers by tag** | The same tags again, only those with markers; marker count | Its markers |

@@ -109,4 +109,14 @@ describe("Slider", () => {
     expect(onThumbMouseDown).toHaveBeenCalledTimes(1)
     expect(onThumbMouseUp).toHaveBeenCalledTimes(1)
   })
+
+  it("is marked unset when it's given as unset (its range hidden, its thumb faded), keeping a class it's given", () => {
+    const { container, rerender } = render(<Slider {...defaultProps} className="extra" unset />)
+    const root = container.querySelector(".Slider")
+    expect(root).toHaveClass("unset")
+    expect(root).toHaveClass("extra")
+
+    rerender(<Slider {...defaultProps} className="extra" />)
+    expect(root).not.toHaveClass("unset")
+  })
 })

@@ -1,5 +1,6 @@
 .ChannelList {
-  // The section listing the filters that aren't channels yet, collapsed to its toggle
+  // "Add channel from filter": the section listing new filters and the filters that aren't channels yet, collapsed to
+  // its toggle
   .other-filters {
     margin-top: 1.5em;
 
@@ -33,16 +34,30 @@
       font-size: inherit;
       color: var(--text-color);
       text-align: left;
+      // Underlining only the name on hover, not the button's padding
+      text-decoration: none;
+
+      &:hover .channel-title {
+        text-decoration: underline;
+      }
     }
 
-    .randomised-icon {
-      opacity: 0.6;
-    }
-
-    .temporary-badge {
-      margin-left: 0.5em;
+    // Stash's warning colour, as the filter editor marks unsaved changes. Beside the name (the row's a flex line with a
+    // gap), a button opening the channel's filter when it can be edited
+    .unsaved-badge {
+      flex: none;
       font-size: 0.65em;
-      vertical-align: middle;
+      background-color: var(--warning, #d9822b);
+      color: #1c2329;
+    }
+
+    button.unsaved-badge {
+      border: 0;
+      cursor: pointer;
+
+      &:hover {
+        filter: brightness(1.1);
+      }
     }
 
     // An accent bar down the left edge of the row, plus a bold name
@@ -72,13 +87,14 @@
       opacity: 0.7;
     }
 
-    // A filter that isn't a channel yet: greyed out (but not its button to add it), unless it's the one showing
-    &.not-a-channel:not(.active) .channel-title {
+    // A filter that isn't a channel yet, or a new one: greyed out (but not its button to add it), unless it's the one
+    // showing
+    &:is(.not-a-channel, .new-filter):not(.active) .channel-title {
       opacity: 0.45;
     }
 
     // Not draggable, so without even the room for a drag handle
-    &.not-a-channel .drag-handle {
+    &:is(.not-a-channel, .new-filter) .drag-handle {
       display: none;
     }
   }

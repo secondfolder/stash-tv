@@ -12,13 +12,14 @@ import { setupIntegrationTest, bootApp, savedTvConfig, type BootedApp } from "./
 import { bootWithTvConfig, currentSlide, pinActionButtons, click } from "./helpers/feed";
 import { holdActionButton, isSidePanelOpen, sidePanel } from "../helpers/actionButtons";
 import type { ChannelConfig } from "../../src/components/channels/channel-config";
+import { allMarkersChannel, allScenesChannel } from "../helpers/all-media";
 
 const integration = setupIntegrationTest();
 
 const channels: ChannelConfig[] = [
-  { id: "all-scenes", sources: [{ type: "all", entityType: "scene", randomise: false }] },
-  { id: "alpha", sources: [{ type: "stash-saved-filter", savedFilterId: "2", randomise: false }] },
-  { id: "all-markers", sources: [{ type: "all", entityType: "marker", randomise: false }] },
+  allScenesChannel,
+  { id: "alpha", sources: [{ type: "stash-saved-filter", savedFilterId: "2" }] },
+  allMarkersChannel,
 ];
 const channelNames = ["All scenes", "Scenes: Alpha Scenes", "All markers"];
 

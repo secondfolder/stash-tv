@@ -1,0 +1,40 @@
+import { useEffect } from "react";
+import { useFeedback } from "../components/FeedbackOverlay";
+import { getChannelName } from "../components/channels/channel-config";
+import { useGlobalState } from "../store/globalState";
+import { useMediaItemFilters } from "./useMediaItemFilters";
+
+/**
+ * While a channel's filter is open in the settings' editor, say the feed's previewing it, for as long as the settings
+ * are open. Put back if other feedback (e.g. the volume) takes its place. Only while the feed's beside the drawer: with
+ * no room for that (a phone), the drawer covers the feed, and the notice with it.
+ *
+ * @see docs/channels.md § "Previewing a channel being edited"
+ */
+export function useChannelPreviewFeedback() {
+  const { showSettings, channelFilterEditor, feedBesideDrawer } = useGlobalState()
+  const { shownChannel, shownSource, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters()
+  const editing = showSettings && feedBesideDrawer && !!channelFilterEditor && shownChannel?.id === channelFilterEditor.channelId
+  // By the name it has in the editor, which may not be saved yet
+  const name = editing && shownChannel && shownSource
+    ? getChannelName({ ...shownChannel, sources: [shownSource] }, availableSavedFilters, availableSavedFiltersLoading).name
+    : undefined
+  const message = name === undefined ? undefined : `Previewing “${name}”`
+  const feedbackCleared = useFeedback(state => !state.contents)
+
+  useEffect(() => {
+    if (!message) return
+    const { contents, setFeedback } = useFeedback.getState()
+    if (contents && contents !== message) return // Other feedback's showing: put back once it's gone
+    setFeedback(message, { hold: true })
+  }, [message, feedbackCleared])
+
+  // Gone with the editor (or the settings)
+  useEffect(() => {
+    if (!message) return
+    return () => {
+      const { contents, setFeedback } = useFeedback.getState()
+      if (contents === message) setFeedback(null)
+    }
+  }, [message])
+}

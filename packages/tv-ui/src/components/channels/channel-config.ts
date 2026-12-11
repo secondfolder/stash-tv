@@ -12,29 +12,32 @@ import { generateConfigId } from "../../helpers/config-ids";
 
 export type ChannelSourceEntityType = "scene" | "marker"
 
-/** Fields every kind of source has */
-type SharedSourceFields = {
-  /** Randomise the order of this source's media (ignored if its filter is already sorted randomly) */
-  randomise: boolean
-}
-
 /** A filter saved in Stash */
-export type StashSavedFilterSource = SharedSourceFields & {
+export type StashSavedFilterSource = {
   type: "stash-saved-filter"
   savedFilterId: string
 }
 
 /** Every scene, or every marker, in Stash */
-export type AllMediaSource = SharedSourceFields & {
+export type AllMediaSource = {
   type: "all"
   entityType: ChannelSourceEntityType
+  /**
+   * Parts of a filter merged over the blank one everything's loaded with (see `makeAllMediaFilter`). It could be any
+   * part of a filter, but only the sort order can be set (in the channel's filter editor): anything more is a filter of
+   * its own, saved in Stash.
+   */
+  filterOverride?: FilterOverride
 }
+
+/** Parts of a filter, merged over another: its search and sort, and criteria (each replacing the same criterion) */
+export type FilterOverride = Partial<Pick<GQL.SavedFilter, "find_filter" | "object_filter">>
 
 /**
  * A filter held in the channel itself rather than saved in Stash, e.g. made by "View in feed" in a tag's popover. It's
  * in the same shape as a Stash saved filter. Only the temporary channel has one, as it isn't saved anywhere else.
  */
-export type TemporaryFilterSource = SharedSourceFields & {
+export type TemporaryFilterSource = {
   type: "temporary-filter"
   filter: TemporaryFilter
 }
@@ -68,7 +71,7 @@ export function isTemporaryChannel(channel: ChannelConfig) {
 
 /**
  * Whether the channel is a temporary one that goes once another channel is shown: one showing a filter that isn't a
- * channel yet (chosen from the channel settings' "Other filters"), as it can be chosen from there again. A temporary
+ * channel yet (chosen from the channel settings' "Add channel from filter"), as it can be chosen from there again. A temporary
  * filter (e.g. from a search) is kept, as nothing else would bring it back.
  */
 export function isDroppedWhenLeft(channel: ChannelConfig) {
@@ -90,19 +93,9 @@ export function normalizeChannels(channels: ChannelConfig[]) {
   return temporaryChannel ? [...persisted, temporaryChannel] : persisted
 }
 
-/**
- * The channels with the temporary channel showing what's given, replacing any temporary channel there was. It's in the
- * filter's own order unless `randomise` is given.
- */
-export function withTemporaryChannel(
-  channels: ChannelConfig[],
-  target: ChannelSourceTarget,
-  { randomise = false }: { randomise?: boolean } = {},
-): ChannelConfig[] {
-  return [
-    ...persistedChannels(channels),
-    { id: TEMPORARY_CHANNEL_ID, sources: [{ ...target, randomise }] },
-  ]
+/** The channels with the temporary channel showing what's given, replacing any temporary channel there was */
+export function withTemporaryChannel(channels: ChannelConfig[], target: ChannelSourceTarget): ChannelConfig[] {
+  return [...persistedChannels(channels), { id: TEMPORARY_CHANNEL_ID, sources: [target] }]
 }
 
 /** The temporary channel's filter, if there's a temporary channel */
@@ -117,7 +110,6 @@ export function getTemporaryFilter(channels: ChannelConfig[]): TemporaryFilter |
 
 const sourceSchema = yup.object({
   type: yup.string().oneOf(["stash-saved-filter", "all"]).required(),
-  randomise: yup.boolean().required(),
   savedFilterId: yup.string().when("type", {
     is: "stash-saved-filter",
     then: schema => schema.required("Choose a filter"),
@@ -126,6 +118,11 @@ const sourceSchema = yup.object({
   entityType: yup.string().when("type", {
     is: "all",
     then: schema => schema.oneOf(["scene", "marker"]).required(),
+    otherwise: schema => schema.strip(),
+  }),
+  filterOverride: yup.mixed<FilterOverride>().when("type", {
+    is: "all",
+    then: schema => schema.optional(),
     otherwise: schema => schema.strip(),
   }),
 })
@@ -145,6 +142,28 @@ export function filterModeToEntityType(mode: GQL.FilterMode): ChannelSourceEntit
   return undefined
 }
 
+/** Whether a filter's sort is random: Stash's "random", saved with its seed (`random_1234`) */
+export function isRandomSort(sort: string | null | undefined) {
+  return !!sort && /^random(_\d*)?$/.test(sort)
+}
+
+/** How an "all" source is sorted unless its override says otherwise: shuffled (the feed gives it a seed) */
+export const ALL_MEDIA_DEFAULT_SORT = "random"
+
+/**
+ * The filter an "all" source loads: everything of its type, in random order, with its override (its sort, say) merged
+ * over it, each part of the override replacing the same part of the blank filter
+ */
+export function makeAllMediaFilter(source: AllMediaSource): GQL.SavedFilter {
+  const filter = makeEmptySavedFilter(entityTypeToFilterMode(source.entityType))
+  const { find_filter, object_filter } = source.filterOverride ?? {}
+  return {
+    ...filter,
+    find_filter: { sort: ALL_MEDIA_DEFAULT_SORT, ...filter.find_filter, ...find_filter },
+    ...(object_filter && { object_filter: { ...filter.object_filter, ...object_filter } }),
+  }
+}
+
 /**
  * A saved filter that matches everything of the given mode. The `filter` prop is deprecated in favour of find_filter
  * and object_filter so an empty string is safe.
@@ -162,18 +181,21 @@ export function getAllMediaSourceName(entityType: ChannelSourceEntityType) {
   return entityType === "scene" ? "All scenes" : "All markers"
 }
 
-/** What a source points at, without its settings (like `randomise`) */
-export type ChannelSourceTarget =
-  | Omit<StashSavedFilterSource, keyof SharedSourceFields>
-  | Omit<AllMediaSource, keyof SharedSourceFields>
-  | Omit<TemporaryFilterSource, keyof SharedSourceFields>
+/** What a source points at (sources have no settings of their own, so it's the source) */
+export type ChannelSourceTarget = ChannelSource
 
-/** A key that changes when a source would load different media, but not when only its settings (e.g. randomise) do */
+/** A key that changes when a source would load different media (or the same in another order) */
 export function getSourceTargetKey(source: ChannelSourceTarget | undefined) {
   if (!source) return "none"
   if (source.type === "stash-saved-filter") return `stash-saved-filter:${source.savedFilterId}`
-  if (source.type === "all") return `all:${source.entityType}`
-  if (source.type === "temporary-filter") return `temporary-filter:${JSON.stringify(source.filter)}`
+  if (source.type === "all") {
+    return source.filterOverride ? `all:${source.entityType}:${JSON.stringify(source.filterOverride)}` : `all:${source.entityType}`
+  }
+  if (source.type === "temporary-filter") {
+    // Not its name, which changes nothing it loads: renaming a filter being edited would reload the feed every key
+    const { name: _name, ...filter } = source.filter
+    return `temporary-filter:${JSON.stringify(filter)}`
+  }
   source satisfies never
   return "unknown"
 }
@@ -192,7 +214,12 @@ export function getChannelSourceInfo(
   availableSavedFiltersLoading: boolean,
 ): { name: string, entityType?: ChannelSourceEntityType, missing: boolean, sortedRandomly: boolean } {
   if (source.type === "all") {
-    return { name: getAllMediaSourceName(source.entityType), entityType: source.entityType, missing: false, sortedRandomly: false }
+    return {
+      name: getAllMediaSourceName(source.entityType),
+      entityType: source.entityType,
+      missing: false,
+      sortedRandomly: isRandomSort(makeAllMediaFilter(source).find_filter?.sort),
+    }
   }
   if (source.type === "stash-saved-filter") {
     const savedFilter = availableSavedFilters.find(filter => filter.id === source.savedFilterId)
@@ -205,7 +232,7 @@ export function getChannelSourceInfo(
       name: savedFilter.name,
       entityType: savedFilter.entityType,
       missing: false,
-      sortedRandomly: !!savedFilter.find_filter?.sort?.startsWith("random_"),
+      sortedRandomly: isRandomSort(savedFilter.find_filter?.sort),
     }
   }
   if (source.type === "temporary-filter") {
@@ -213,7 +240,7 @@ export function getChannelSourceInfo(
       name: source.filter.name,
       entityType: filterModeToEntityType(source.filter.mode),
       missing: false,
-      sortedRandomly: !!source.filter.find_filter?.sort?.startsWith("random"),
+      sortedRandomly: isRandomSort(source.filter.find_filter?.sort),
     }
   }
   source satisfies never
@@ -245,26 +272,29 @@ export function getSourceTargetOptions(
 
 /**
  * Everything a channel could show that no saved channel does yet (all scenes, all markers, and Stash's filters), scenes
- * then markers, as the channel settings' "Other filters" lists them. The temporary channel doesn't count: it's gone next
+ * then markers, as the channel settings' "Add channel from filter" lists them. The temporary channel doesn't count: it's gone next
  * time.
  */
 export function getFiltersNotChannels(channels: ChannelConfig[], availableSavedFilters: AvailableSavedFilter[]) {
-  const channelTargets = new Set(persistedChannels(channels).map(channel => getSourceTargetKey(channel.sources[0])))
+  // What they point at, whatever their order: all scenes sorted their own way are still all scenes
+  const keyOf = (source: ChannelSourceTarget | undefined) =>
+    getSourceTargetKey(source?.type === "all" ? { type: "all", entityType: source.entityType } : source)
+  const channelTargets = new Set(persistedChannels(channels).map(channel => keyOf(channel.sources[0])))
   return (["scene", "marker"] as const)
-    .flatMap(entityType => getSourceTargetOptions(entityType, availableSavedFilters))
-    .filter(({ target }) => !channelTargets.has(getSourceTargetKey(target)))
+    .flatMap(entityType => getSourceTargetOptions(entityType, availableSavedFilters).map(option => ({ ...option, entityType })))
+    .filter(({ target }) => !channelTargets.has(keyOf(target)))
 }
 
 /** A channel that would show what the source points at, for naming it as one (see `getChannelName`) before it is one */
 export function channelForTarget(target: ChannelSourceTarget): ChannelConfig {
-  return { id: getSourceTargetKey(target), sources: [{ ...target, randomise: false }] }
+  return { id: getSourceTargetKey(target), sources: [target] }
 }
 
 /** A new channel showing what the source points at */
 export function createChannelFromTarget(target: ChannelSourceTarget): ChannelConfig {
   return {
     id: generateConfigId(),
-    sources: [{ ...target, randomise: false }],
+    sources: [target],
   }
 }
 

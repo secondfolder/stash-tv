@@ -124,7 +124,10 @@ export function usePreventOverflowModifier({
       padding: padding,
       tether: false,
       boundary,
-      rootBoundary: "document",
+      // Within the boundary, which can reach past the viewport (a media slide, behind iOS Safari's toolbar), or else
+      // the viewport: the document is the whole feed, far taller, so a popper outside a slide (e.g. one opened from the
+      // settings) was sized to run off the screen rather than fit or flip
+      rootBoundary: boundary ? "document" : "viewport",
     },
     effect: ({instance}) => {
       // Measure the padding afresh as the popper opens (effects run before Popper first positions it). It was last

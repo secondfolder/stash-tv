@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext } from '@playwright/test';
+import { allScenesChannel } from '../../helpers/all-media';
 
 /** Run a GraphQL operation against mock-stash, failing the test if it errors. */
 export async function graphql(request: APIRequestContext, query: string, variables: Record<string, unknown> = {}) {
@@ -14,13 +15,16 @@ export async function graphql(request: APIRequestContext, query: string, variabl
  * settings, with the first-run guide overlay dismissed so it doesn't cover the page. `null` resets the config to
  * defaults.
  *
+ * The channel new users start with is in a fixed order unless the settings give channels of their own, as the fixtures
+ * expect: an "all" channel is otherwise shuffled (see `allMediaInFixedOrder()`).
+ *
  * Videos start from the beginning unless the settings say otherwise, rather than where they were last left: the app
  * saves a scene's play position to mock-stash as it plays, which outlives each test, so a video could otherwise start
  * near its end, and the feed move on to the next once it ends.
  */
 export async function setTvConfig(request: APIRequestContext, state: Record<string, unknown> | null) {
   const input = state
-    ? { 'app-state': JSON.stringify({ state: { startPosition: 'beginning', ...state, showGuideOverlay: false }, version: 4 }) }
+    ? { 'app-state': JSON.stringify({ state: { startPosition: 'beginning', channels: [allScenesChannel], ...state, showGuideOverlay: false }, version: 4 }) }
     : {};
   await graphql(
     request,

@@ -22,5 +22,5 @@ export const MARKER = "Intro";
 
 export const alphaChannel: ChannelConfig = {
   id: "alpha",
-  sources: [{ type: "stash-saved-filter", savedFilterId: "2", randomise: false }],
+  sources: [{ type: "stash-saved-filter", savedFilterId: "2" }],
 };

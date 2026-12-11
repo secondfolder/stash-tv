@@ -3,6 +3,7 @@ import { setTvConfig } from './helpers/stash';
 import { bootFeed, changeSlideWithKeyboard, waitForPlayback } from './helpers/gestures';
 import { expect, test } from './helpers/test';
 import { currentSlide } from './helpers/feed';
+import { allMarkersChannel } from '../helpers/all-media';
 
 /**
  * E2E: a marker plays just its clip of the scene, never the scene from its beginning (issue #1).
@@ -11,7 +12,7 @@ import { currentSlide } from './helpers/feed';
  */
 
 const markersChannel = {
-  channels: [{ id: 'all-markers', sources: [{ type: 'all', entityType: 'marker', randomise: false }] }],
+  channels: [allMarkersChannel],
   lastViewedChannelId: 'all-markers',
 };
 

@@ -135,7 +135,7 @@ const FeedOverview: React.FC = () => {
   const [dragging, setDragging] = useState(false);
 
   // Close it when the channel or its filter changes, unless the channel was chosen from its header
-  const { activeChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
+  const { shownChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
   const feedSourceKey = useFeedSourceKey();
   const previousSourceKeyRef = useRef(feedSourceKey);
   useEffect(() => {
@@ -148,7 +148,7 @@ const FeedOverview: React.FC = () => {
     if (useGlobalState.getState().thumbnailPanel?.kind === "feed") setPanelColumns(0);
   }, [feedSourceKey]);
   const chooseChannel = (channelId: string) => {
-    if (channelId === activeChannel?.id) return;
+    if (channelId === shownChannel?.id) return;
     keepingOpenThroughChannelChange = true;
     setActiveChannel(channelId);
   };
@@ -378,7 +378,8 @@ const FeedOverview: React.FC = () => {
     : undefined;
   const nameOf = (channel: typeof channels[number]) =>
     (({ prefix, name }) => prefix + name)(getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading));
-  const channelName = activeChannel ? nameOf(activeChannel) : undefined;
+  // What the feed shows, which may be a channel previewed while it's edited
+  const channelName = shownChannel ? nameOf(shownChannel) : undefined;
 
   return (
     <div
@@ -420,7 +421,7 @@ const FeedOverview: React.FC = () => {
                   <TitlePicker
                     className="channel-picker"
                     items={channels.map(channel => ({ id: channel.id, title: nameOf(channel) }))}
-                    activeId={activeChannel?.id}
+                    activeId={shownChannel?.id}
                     onSelect={chooseChannel}
                     title={channelName}
                     toggleLabel="Choose a channel"

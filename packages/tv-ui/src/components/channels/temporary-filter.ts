@@ -80,6 +80,14 @@ export function makeEntityFilter(
 }
 
 /**
+ * The filter sorted randomly (Stash's "random" sort, shuffled by the feed with a seed of its own): how an entity's
+ * scenes are shown from the search or its popover, so it's a mix of them rather than the same ones first every time
+ */
+export function inRandomOrder(filter: TemporaryFilter): TemporaryFilter {
+  return { ...filter, find_filter: { ...filter.find_filter, sort: "random" } }
+}
+
+/**
  * A filter showing the scenes or markers matching text, as Stash's own search field does (its `q`: for scenes, their
  * title, details, file paths and markers' titles; for markers, their title, their scene's title and their tags). Named
  * after the text, in quotes.

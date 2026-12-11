@@ -98,6 +98,24 @@ export const CASES: ConformanceCase[] = [
   },
   {
     group: "queries",
+    name: "findScenes, as Stash's scene picker lists them (e.g. a marker filter's Scenes field)",
+    document: GQL.FindScenesForSelectDocument,
+    variables: () => ({ filter: { q: "", page: 1, per_page: 200, sort: "title", direction: "ASC" }, scene_filter: {} }),
+  },
+  {
+    group: "queries",
+    name: "findGalleries, as Stash's gallery picker lists them (a scene filter's Galleries field)",
+    document: GQL.FindGalleriesForSelectDocument,
+    variables: () => ({ filter: { q: "", page: 1, per_page: 200, sort: "title", direction: "ASC" }, gallery_filter: {} }),
+  },
+  {
+    group: "queries",
+    name: "findGroups, as Stash's group picker lists them (a scene filter's Groups field)",
+    document: GQL.FindGroupsForSelectDocument,
+    variables: () => ({ filter: { q: "", page: 1, per_page: 200, sort: "name", direction: "ASC" }, group_filter: {} }),
+  },
+  {
+    group: "queries",
     name: "findSceneMarkers, filtered by a tag",
     document: GQL.FindSceneMarkersForTvDocument,
     variables: (id) => ({

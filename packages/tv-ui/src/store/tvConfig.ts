@@ -62,8 +62,8 @@ type TvConfig = {
   startupChannel: StartupChannel;
   lastViewedChannelId?: string;
   /**
-   * Whether the channel settings' section listing the filters that aren't channels yet is expanded (see
-   * docs/channels.md § "Other filters")
+   * Whether the channel settings' "Add channel from filter" section is expanded (see
+   * docs/channels.md § "Add channel from filter")
    */
   otherFiltersExpanded: boolean;
   /** The keyboard shortcuts the user has changed from their defaults (see docs/keyboard-shortcuts.md) */
@@ -158,7 +158,7 @@ const defaults = {
   sceneInfoFieldOptions: {},
   // New users start with one channel showing every scene
   channels: [
-    {id: "all-scenes", sources: [{type: "all", entityType: "scene", randomise: false}]},
+    {id: "all-scenes", sources: [{type: "all", entityType: "scene"}]},
   ],
   startupChannel: 'last-viewed',
   otherFiltersExpanded: false,
@@ -302,7 +302,7 @@ export const useTvConfig = create<TvConfig & AppAction>()(
       onRehydrateStorage: (state) => {
         return () => useGlobalState.setState({tvConfigLoaded: true})
       },
-      version: 7,
+      version: 8,
       migrate: (persistedState, version) => {
         if (version === 0 && persistedState && typeof persistedState === "object") {
           if ('audioMuted' in persistedState) {
@@ -332,12 +332,12 @@ export const useTvConfig = create<TvConfig & AppAction>()(
         }
         if (version < 3 && persistedState && typeof persistedState === "object") {
           // The single selected filter and global randomise option became a list of channels with a per-source
-          // randomise option
+          // randomise option (since gone: see version 8)
           const state = persistedState as Record<string, unknown>
           if (typeof state.currentFilterId === "string" && state.currentFilterId) {
             const channel: ChannelConfig = {
               id: generateConfigId(),
-              sources: [{ type: "stash-saved-filter", savedFilterId: state.currentFilterId, randomise: !!state.isRandomised }],
+              sources: [{ type: "stash-saved-filter", savedFilterId: state.currentFilterId }],
             }
             state.channels = [channel]
             state.lastViewedChannelId = channel.id
@@ -404,6 +404,22 @@ export const useTvConfig = create<TvConfig & AppAction>()(
           // A UI auto-hide delay of 0, which was off, became hiding as soon as the mouse stops, with -1 off
           const state = persistedState as Record<string, unknown>
           if (state.uiAutoHideDelay === 0) state.uiAutoHideDelay = -1
+        }
+        if (version < 8 && persistedState && typeof persistedState === "object") {
+          // A source's "randomise" option went, now that a channel's filter can be edited (and sorted randomly) itself.
+          // An "all" source's became its sort, in its filter override; a Stash filter's is dropped, as keeping it would
+          // mean changing the filter in Stash: the channel's in the filter's own order.
+          const state = persistedState as Record<string, unknown>
+          if (Array.isArray(state.channels)) {
+            for (const channel of state.channels) {
+              for (const source of Array.isArray(channel?.sources) ? channel.sources : []) {
+                if (source?.type === "all" && source.randomise) {
+                  source.filterOverride = { find_filter: { sort: "random" } }
+                }
+                delete source?.randomise
+              }
+            }
+          }
         }
         return persistedState
       }

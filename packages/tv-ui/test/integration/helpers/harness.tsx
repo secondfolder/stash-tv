@@ -3,6 +3,7 @@ import { act, cleanup, configure, render, waitFor } from "@testing-library/react
 import React from "react";
 import { ApolloProvider } from "@apollo/client";
 import { startMockStash, stashVersionFromEnv, type MockStashServer } from "mock-stash";
+import { allScenesChannel } from "../../helpers/all-media";
 
 /**
  * Boots the app against a real in-memory Stash API for integration tests.
@@ -21,6 +22,15 @@ import { startMockStash, stashVersionFromEnv, type MockStashServer } from "mock-
 
 let server: MockStashServer;
 
+/**
+ * The plugin config every test starts with: the channel new users start with, but in a fixed order, as the fixtures
+ * expect (an "all" channel is otherwise shuffled: see `allMediaInFixedOrder()`). A test of the random order sets its
+ * own channels.
+ */
+function startingPluginConfig(): MockStashServer["store"]["pluginConfig"] {
+  return { "stash-tv": { "app-state": JSON.stringify({ state: { channels: [allScenesChannel] }, version: 8 }) } };
+}
+
 // For each app booted in the current test, waits for the config writes it has sent towards the server
 let configWritesSettledPerBoot: (() => Promise<void>)[] = [];
 
@@ -35,6 +45,7 @@ export function setupIntegrationTest() {
     // Each integration project runs the suite against one Stash version (its MOCK_STASH_VERSION)
     // @see docs/stash-compatibility.md
     server = await startMockStash({ stashVersion: stashVersionFromEnv() });
+    server.store.pluginConfig = startingPluginConfig();
     // Must be stubbed before any app module import — the Apollo link captures it at
     // construction (DEV mode reads VITE_APP_PLATFORM_URL).
     vi.stubEnv("VITE_APP_PLATFORM_URL", server.url);
@@ -58,7 +69,7 @@ export function setupIntegrationTest() {
     document.body.className = "";
     // Config written through the app's hybrid storage lands in the server's
     // plugin config; reset it so tests can't rehydrate each other's state.
-    server.store.pluginConfig = {};
+    server.store.pluginConfig = startingPluginConfig();
     server.store.uiConfig = {};
     server.resetRequestCounts();
   });

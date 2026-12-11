@@ -1,0 +1,197 @@
+// @see docs/channels.md § "Editing a channel's filter"
+.ChannelFilterEditorHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 8px;
+
+  .back-to-channels {
+    align-self: flex-start;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+  }
+
+  // A new channel's: what kind of filter, and one to copy, side by side if they fit, set apart from the name below
+  // The filter type on the left and "Copy existing filter" on the right when they share a row
+  .new-channel-options {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1em 1.5em;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+
+    .new-channel-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+  }
+
+  // The filter's name and the box finding a field (with "Only show set"): side by side if there's room, each only so
+  // wide, with the space between them growing past that
+  .filter-name-and-find {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 32px;
+  }
+
+  .filter-name {
+    flex: 1 1 300px;
+    max-width: 440px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    // Not a heading, as the panel's labels are
+    .filter-name-prefix {
+      flex: 0 0 auto;
+      margin: 0;
+      font-size: 1rem;
+      color: var(--text-muted, #bfccd6);
+    }
+
+    .form-control {
+      font-size: 1.2rem;
+      font-weight: 500;
+      // The larger text in a line as tall as the other boxes' (21px), so the box is as tall as theirs (Bootstrap's
+      // height is in ems, so taller for larger text: here it's the line's and padding's)
+      line-height: 1.25;
+      height: auto;
+    }
+  }
+
+  // The editor's box finding a field, here so it stays put as the fields scroll
+  .filter-editor-find-bar {
+    flex: 1 1 340px;
+    max-width: 480px;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+}
+
+// A line saying the filter's missing from Stash
+.ChannelFilterEditorHeader .filter-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 10px;
+  border-radius: 4px;
+  // Never smaller than 16px
+  font-size: max(1rem, 16px);
+
+  &.missing {
+    background-color: rgba(219, 55, 55, 0.18);
+  }
+}
+
+.ChannelFilterEditorBody {
+  // The fields' stripes go from edge to edge of the drawer
+  margin: 0 calc(-1 * var(--content-padding));
+
+  // The columns at their final width, against the drawer's outer edge (see ChannelFilterEditorBody): while the drawer
+  // widens, what isn't in it yet overflows the other way, out of sight
+  .FilterEditor {
+    display: flex;
+    flex-direction: column;
+
+    .filter-editor-groups {
+      align-self: flex-end;
+      flex: none;
+      width: var(--filter-editor-groups-width, 100%);
+    }
+  }
+}
+
+.ChannelFilterEditorFooter {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  // Revert (or the note) on the left and the buttons saving it on the right, all against the bottom: the buttons wrap
+  // among themselves, so Revert's level with their last line
+  .footer-buttons {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+
+    .revert,
+    .filter-status-note {
+      flex: none;
+      margin-right: auto;
+    }
+
+    .save-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .filter-status-note {
+      flex: 1 1 auto;
+      min-width: 0;
+      color: #f0b37a;
+    }
+  }
+
+  .save-error {
+    text-align: right;
+  }
+}
+
+.SettingsPanel.editing-channel-filter .content .body {
+  overflow-x: hidden;
+}
+
+.SideDrawer.left-handed .ChannelFilterEditorBody .FilterEditor .filter-editor-groups {
+  align-self: flex-start;
+}
+
+// The list of filters saved in Stash a new channel can copy (`SavedFilterPicker`), opened from "Copy existing filter".
+// Outlined (`.outlined`, see PopoverPanel.css): over the drawer, the same colour as it
+.popover.PopoverPanel.CopyFilterPopover {
+  width: 20rem;
+  max-width: calc(100vw - 2rem);
+
+  .SearchInput {
+    margin-bottom: 6px;
+  }
+
+  .saved-filters {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 4px 6px;
+      text-align: left;
+      color: inherit;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+
+      &:hover,
+      &:focus-visible {
+        background-color: rgba(255, 255, 255, 0.1);
+      }
+    }
+  }
+
+  .no-matches {
+    margin: 4px 6px;
+    font-style: italic;
+    opacity: 0.7;
+  }
+}

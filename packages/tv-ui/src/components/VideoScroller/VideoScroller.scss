@@ -1,5 +1,8 @@
 .VideoScroller {
   position: relative;
+  // Out from under a drawer beside it (see SideDrawer's `besideFeed`)
+  margin-left: var(--feed-inset-left);
+  margin-right: var(--feed-inset-right);
 
   .debugStats {
     position: fixed;

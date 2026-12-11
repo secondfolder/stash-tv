@@ -98,6 +98,11 @@ export const queryResolvers = {
       return { studios: paginate(studios, args.filter), count: studios.length };
     },
 
+    // The fixtures have no galleries or groups (nor does the seeded Stash), but Stash's pickers for them (in the filter
+    // editor's Galleries and Groups fields) list them as they're shown, and wait on an answer
+    findGalleries: () => ({ galleries: [], count: 0 }),
+    findGroups: () => ({ groups: [], count: 0 }),
+
     sceneStreams: (_src: unknown, args: { id?: string | null }, ctx: MockContext) => {
       const scene = args.id ? ctx.store.scenes.get(args.id) : null;
       return scene ? sceneStreamEndpoints(scene, ctx.baseUrl) : [];
