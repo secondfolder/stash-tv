@@ -34,18 +34,9 @@ export function startupChannelSelect() {
   return within(group).getByLabelText("Channel on Startup");
 }
 
-/** The channels listed in the settings, as their names (not a filter the temporary channel shows, listed after them) */
+/** The channels listed in the settings, as their names, the unsaved (temporary) channel last if there is one */
 export function listedChannels() {
-  return [...document.querySelectorAll<HTMLElement>(".ChannelList .channel:not(.not-a-channel) .channel-name")]
-    .map((element) => element.textContent);
-}
-
-/**
- * A filter that isn't a channel yet listed below the channels, greyed out, as the temporary channel's showing it: as
- * its title, prefix and all
- */
-export function listedFiltersNotChannels() {
-  return [...document.querySelectorAll<HTMLElement>(".ChannelList .channel.not-a-channel .channel-title")]
+  return [...document.querySelectorAll<HTMLElement>(".ChannelList .channel .channel-name")]
     .map((element) => element.textContent);
 }
 

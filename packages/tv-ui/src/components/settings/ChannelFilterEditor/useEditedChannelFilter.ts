@@ -17,8 +17,9 @@ export type SavedChannelFilter = TemporaryFilter & Partial<Pick<GQL.SavedFilterD
 /**
  * The filter of the channel being edited: as it's saved (in Stash, or for "All scenes" an empty filter with the
  * channel's override, its sort) and as edited,
- * and how to change it. The temporary channel's filter isn't saved anywhere, so it has no `baseline` and every change
- * is to its own filter.
+ * and how to change it. A filter of the channel's own (a `temporary-filter` source, as the temporary channel can have)
+ * isn't saved anywhere, so it has no `baseline` and every change is to that filter. The temporary channel showing a
+ * Stash filter or everything is edited as any channel is, with a draft.
  *
  * @see docs/channels.md § "Editing a channel's filter"
  */
@@ -29,6 +30,7 @@ export function useEditedChannelFilter(channelId: string) {
   // Channels have a single source for now
   const source = channel?.sources[0]
   const temporary = !!channel && isTemporaryChannel(channel)
+  const ownFilter = source?.type === "temporary-filter"
 
   const savedFilterQuery = GQL.useFindSavedFilterQuery({
     variables: { id: source?.type === "stash-saved-filter" ? source.savedFilterId : "" },
@@ -49,10 +51,10 @@ export function useEditedChannelFilter(channelId: string) {
   }, [source, savedStashFilter])
 
   const baseline = useMemo(
-    () => temporary ? undefined : draft?.baseline ?? (savedFilter && normalizeFilter(savedFilter, configuration)),
-    [temporary, draft?.baseline, savedFilter, configuration],
+    () => ownFilter ? undefined : draft?.baseline ?? (savedFilter && normalizeFilter(savedFilter, configuration)),
+    [ownFilter, draft?.baseline, savedFilter, configuration],
   )
-  const filter = temporary ? savedFilter : draft?.filter ?? baseline
+  const filter = ownFilter ? savedFilter : draft?.filter ?? baseline
 
   function setFilter(edited: TemporaryFilter) {
     if (!channel || !savedFilter) return
@@ -63,12 +65,14 @@ export function useEditedChannelFilter(channelId: string) {
     channel,
     source,
     temporary,
-    /** The filter as it's saved, undefined while it loads (or for the temporary channel, whose filter isn't saved) */
-    savedFilter: temporary ? undefined : savedFilter,
+    /** Whether the channel shows a filter of its own, not saved anywhere (so there's nothing to revert to) */
+    ownFilter,
+    /** The filter as it's saved, undefined while it loads (or for a filter of the channel's own, which isn't saved) */
+    savedFilter: ownFilter ? undefined : savedFilter,
     baseline,
     filter,
-    /** Whether there are changes that aren't saved to Stash: always, for the temporary channel */
-    unsaved: temporary || !!draft,
+    /** Whether there are changes that aren't saved to Stash: always, for a filter of the channel's own */
+    unsaved: ownFilter || !!draft,
     loading: savedFilterQuery.loading,
     missing: source?.type === "stash-saved-filter" && !savedFilterQuery.loading && !savedStashFilter,
     setFilter,

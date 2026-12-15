@@ -11,9 +11,9 @@ import { allMarkersChannel, allScenesChannel } from '../helpers/all-media';
  * @see docs/channels.md § "Settings UI"
  */
 
-/** The channels listed in the settings panel, as their names (not a filter the temporary channel shows, below them) */
+/** The channels listed in the settings panel, as their names, the unsaved (temporary) channel last if there is one */
 function listedChannels(page: Page) {
-  return page.locator('.ChannelList .channel:not(.not-a-channel) .channel-name');
+  return page.locator('.ChannelList .channel .channel-name');
 }
 
 test.afterEach(async ({ request }) => {

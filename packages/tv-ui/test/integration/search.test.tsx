@@ -197,7 +197,7 @@ describe("Search", () => {
     await app.unmount();
   });
 
-  it("suggests filters that aren't channels below the channels, showing one picked in the temporary channel", async () => {
+  it("suggests filters that aren't channels below the channels, one picked becoming the unsaved channel", async () => {
     const alphaChannel: ChannelConfig = { id: "alpha", sources: [{ type: "stash-saved-filter", savedFilterId: "2" }] };
     const app = await bootWithTvConfig((config) => {
       config.set("channels", [alphaChannel]);
@@ -223,11 +223,16 @@ describe("Search", () => {
     ]);
     expect((await tvConfig()).lastViewedChannelId).toBe("alpha");
 
-    // Suggested as the filter it is, showing, rather than as a temporary channel
+    // Suggested as the unsaved channel it is now, as the channel settings list it, not as another filter as well
     await openSearch(app);
     const nextListbox = await typeSearch("scenes");
-    await waitFor(() => expect(suggestion(nextListbox, "Other filters", "Scenes: All Scenes")).toHaveTextContent("Showing"));
-    expect(suggestionsIn(nextListbox, "Channels")).toEqual([expect.stringContaining("Scenes: Alpha Scenes")]);
+    await waitFor(() => expect(suggestionsIn(nextListbox, "Channels")).toEqual([
+      expect.stringContaining("Scenes: Alpha Scenes"),
+      expect.stringContaining("Scenes: All Scenes"),
+    ]));
+    expect(suggestion(nextListbox, "Channels", "Scenes: All Scenes")).toHaveTextContent("Unsaved");
+    expect(suggestion(nextListbox, "Channels", "Scenes: All Scenes")).toHaveTextContent("Showing");
+    expect(within(nextListbox).queryByRole("group", { name: "Other filters" })).not.toBeInTheDocument();
 
     await app.unmount();
   });

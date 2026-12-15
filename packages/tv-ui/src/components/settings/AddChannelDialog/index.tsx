@@ -16,6 +16,7 @@ import {
 import { FIND_SAVED_FILTER_FROM, startNewChannel } from "../ChannelFilterEditor";
 import { ChoiceButtons } from "../ChoiceButtons";
 import { SearchInput } from "../../SearchInput";
+import { useFeedback } from "../../FeedbackOverlay";
 import "./AddChannelDialog.scss";
 
 const entityTypeLabels = { scene: "Scenes", marker: "Markers" } as const satisfies Record<ChannelSourceEntityType, string>
@@ -85,7 +86,7 @@ export function AddChannelDialog({ show, onClose }: { show: boolean, onClose: ()
             startNewChannel(filterModes[entityType])
           }}
         >
-          <PlusLg className="new-filter-icon" aria-hidden />
+          <PlusLg className="new-filter-icon bold-icon" aria-hidden />
           <span className="new-filter-name">New filter</span>
           <ChevronRight aria-hidden />
         </Button>
@@ -127,7 +128,7 @@ export function AddChannelDialog({ show, onClose }: { show: boolean, onClose: ()
                       removeChannels(targetChannels)
                     }}
                   >
-                    <DashLg />
+                    <DashLg className="bold-icon" />
                   </Button>
                 ) : (<>
                   <Button
@@ -140,7 +141,7 @@ export function AddChannelDialog({ show, onClose }: { show: boolean, onClose: ()
                       onClose()
                     }}
                   >
-                    <PlayFill />
+                    <PlayFill className="bold-icon" />
                   </Button>
                   <Button
                     variant="link"
@@ -149,10 +150,13 @@ export function AddChannelDialog({ show, onClose }: { show: boolean, onClose: ()
                     title="Add as a channel"
                     onClick={() => {
                       setMovingKey(key)
-                      addChannel(target)
+                      addChannel(target).catch((caught: unknown) => useFeedback.getState().setFeedback(
+                        `Couldn't add the channel: ${caught instanceof Error ? caught.message : String(caught)}`,
+                        { displayDuration: 5000 },
+                      ))
                     }}
                   >
-                    <PlusLg />
+                    <PlusLg className="bold-icon" />
                   </Button>
                 </>)}
               </motion.li>

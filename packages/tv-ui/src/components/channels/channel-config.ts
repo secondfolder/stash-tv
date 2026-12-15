@@ -58,6 +58,9 @@ export type ChannelConfig = {
 
 export type StartupChannel = "last-viewed" | "first"
 
+/** The name a new filter starts with, which isn't a name to save it under (see `needsNameToSave()`) */
+export const NEW_FILTER_NAME = "New filter"
+
 /** The id of the temporary channel. There's only ever one, so its id never needs to tell it apart from another. */
 export const TEMPORARY_CHANNEL_ID = "temporary"
 
@@ -67,15 +70,6 @@ export const TEMPORARY_CHANNEL_ID = "temporary"
  */
 export function isTemporaryChannel(channel: ChannelConfig) {
   return channel.id === TEMPORARY_CHANNEL_ID
-}
-
-/**
- * Whether the channel is a temporary one that goes once another channel is shown: one showing a filter that isn't a
- * channel yet (chosen from the channel settings' "Add channel" dialog), as it can be chosen from there again. A temporary
- * filter (e.g. from a search) is kept, as nothing else would bring it back.
- */
-export function isDroppedWhenLeft(channel: ChannelConfig) {
-  return isTemporaryChannel(channel) && channel.sources.every(source => source.type !== "temporary-filter")
 }
 
 /** The channels that are persisted: all but the temporary one */

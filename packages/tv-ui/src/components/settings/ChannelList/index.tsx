@@ -1,23 +1,20 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Badge, Button, Form } from "react-bootstrap";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPenToSquare, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import { PlusLg } from "react-bootstrap-icons";
 import cx from "classnames";
 import { useTvConfig } from "../../../store/tvConfig";
-import { showTemporarySource, useMediaItemFilters } from "../../../hooks/useMediaItemFilters";
+import { useMediaItemFilters } from "../../../hooks/useMediaItemFilters";
 import { useChannelListEditing } from "../../../hooks/useChannelListEditing";
 import { ConfigList, ConfigListItem } from "../ConfigList";
 import { AddChannelDialog } from "../AddChannelDialog";
+import { AddAsChannelButton } from "../AddAsChannelButton";
 import { useGlobalState } from "../../../store/globalState";
 import { getEffectiveSource, useChannelDrafts } from "../../channels/channel-drafts";
 import {
   ChannelConfig,
-  ChannelSourceTarget,
-  channelForTarget,
   getChannelName,
-  getFiltersNotChannels,
-  getSourceTargetKey,
   isTemporaryChannel,
   persistedChannels,
 } from "../../channels/channel-config";
@@ -25,15 +22,15 @@ import "./ChannelList.scss";
 
 /**
  * The user's list of channels: reorder, edit, delete, and click one to show it in the feed. Below it, "Add channel"
- * opens a dialog for adding them (`AddChannelDialog`). The temporary channel showing a filter that isn't a channel yet
- * is listed as that filter, greyed out, with a button adding it as a channel in its place.
+ * opens a dialog for adding them (`AddChannelDialog`). The temporary channel, whatever it shows, is last, not draggable,
+ * marked unsaved, with a button adding it to the list for good (`AddAsChannelButton`).
  *
  * @see docs/channels.md § "Settings UI"
  */
 export function ChannelList() {
   const { channels, set: setTvConfig } = useTvConfig()
   const { activeChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters()
-  const { addChannel, canRemoveChannels, removeChannels } = useChannelListEditing()
+  const { canRemoveChannels, removeChannels } = useChannelListEditing()
   const [addingChannel, setAddingChannel] = useState(false)
 
   const { set: setGlobalState } = useGlobalState()
@@ -42,16 +39,6 @@ export function ChannelList() {
   // The temporary channel goes when Stash TV closes, so it doesn't count towards there being one to show
   const savedChannels = persistedChannels(channels)
   const temporaryChannel = channels.find(isTemporaryChannel)
-  const temporaryTargetKey = temporaryChannel && getSourceTargetKey(temporaryChannel.sources[0])
-
-  const filtersNotChannels = useMemo(
-    () => getFiltersNotChannels(channels, availableSavedFilters),
-    [channels, availableSavedFilters],
-  )
-
-  // Whether the temporary channel is showing one of those (chosen from them), which is shown as theirs (greyed out, with
-  // a button adding it as a channel), not as the temporary channel
-  const temporaryIsOtherFilter = filtersNotChannels.some(({ target }) => getSourceTargetKey(target) === temporaryTargetKey)
 
   /**
    * Edit the channel's filter. The feed previews it while it's edited, so the changes can be seen, without it becoming
@@ -75,8 +62,6 @@ export function ChannelList() {
 
   /** A channel's row, which can be dragged by `dragHandleProps` if given */
   const renderChannel = (channel: ChannelConfig, dragHandleProps?: object) => {
-    // Channels have a single source for now
-    const source = channel.sources[0]
     const { sourceInfo } = getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading)
     const isActive = channel.id === activeChannel?.id
     const temporary = isTemporaryChannel(channel)
@@ -121,6 +106,7 @@ export function ChannelList() {
         >
           <FontAwesomeIcon icon={faPenToSquare} />
         </Button>}
+        {temporary && <AddAsChannelButton channel={channel} />}
         {/* There must always be a channel to show */}
         {canRemoveChannels([channel]) && <Button
           variant="link"
@@ -134,42 +120,8 @@ export function ChannelList() {
     />
   }
 
-  /**
-   * The row of a filter that isn't a channel yet, greyed out: clicking it shows it in the temporary channel (marking it
-   * as the one showing), and its button adds it as a channel
-   */
-  const renderFilterNotChannel = (target: ChannelSourceTarget) => {
-    const isActive = temporaryChannel?.id === activeChannel?.id && getSourceTargetKey(target) === temporaryTargetKey
-    return <ConfigListItem
-      className={cx("channel", "not-a-channel", { active: isActive })}
-      title={<Button
-        variant="link"
-        className="select-channel"
-        aria-current={isActive ? "true" : undefined}
-        onClick={() => showTemporarySource(target)}
-      >
-        {/* Named as the channel it would be */}
-        {renderChannelTitle(channelForTarget(target))}
-      </Button>}
-      controls={<Button
-        variant="link"
-        className="add-as-channel"
-        onClick={() => addChannel(target)}
-        aria-label="Add as channel"
-        title="Add as channel"
-      >
-        <PlusLg />
-      </Button>}
-    />
-  }
-
   // Lists after the first carry on its stripes
   const continuedListItemClass = (index: number) => ({ "odd-row": index % 2 === 0 })
-
-  // Shown after the channels: the temporary channel, or the filter that isn't a channel yet it's showing
-  const temporaryRow = temporaryChannel && (
-    temporaryIsOtherFilter ? renderFilterNotChannel(temporaryChannel.sources[0]) : renderChannel(temporaryChannel)
-  )
 
   return <>
     <Form.Group className="ChannelList">
@@ -185,8 +137,8 @@ export function ChannelList() {
       />
       {/* Always last, so it isn't in the list the others are dragged about in: the list would try to put a channel
           dragged below it there, and with the channels always put back in order, kept trying, crashing the page */}
-      {temporaryRow && <ul className={cx("ConfigList", "channel-list", "continued-channel-list")}>
-        <li className={cx(continuedListItemClass(savedChannels.length))}>{temporaryRow}</li>
+      {temporaryChannel && <ul className={cx("ConfigList", "channel-list", "continued-channel-list")}>
+        <li className={cx(continuedListItemClass(savedChannels.length))}>{renderChannel(temporaryChannel)}</li>
       </ul>}
       {!channels.length && <Form.Text className="text-muted">
         Showing all scenes. Add a channel to choose what the feed shows.

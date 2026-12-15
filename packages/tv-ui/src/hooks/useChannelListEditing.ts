@@ -1,5 +1,5 @@
 import { useTvConfig } from "../store/tvConfig";
-import { useMediaItemFilters } from "./useMediaItemFilters";
+import { useChannelFilterSaving } from "./useChannelFilterSaving";
 import { discardChannelDraft } from "../components/channels/channel-drafts";
 import {
   ChannelConfig,
@@ -18,23 +18,20 @@ import {
  */
 export function useChannelListEditing() {
   const { channels, set: setTvConfig } = useTvConfig()
-  const { setActiveChannel } = useMediaItemFilters()
+  const { addTemporaryChannel } = useChannelFilterSaving()
   const savedChannels = persistedChannels(channels)
   const temporaryChannel = channels.find(isTemporaryChannel)
 
   /**
-   * Adds a channel showing what the target points at to the end of the list, without switching the feed to it, unless
-   * the temporary channel's showing it: then the new channel takes the temporary channel's place, and is active.
+   * Adds a channel showing what the target points at to the end of the list, without switching the feed to it. If the
+   * temporary channel's showing it, that's added instead, as its + does (`addTemporaryChannel()`): with any edits to it.
    */
-  function addChannel(target: ChannelSourceTarget) {
-    const channel = createChannelFromTarget(target)
+  async function addChannel(target: ChannelSourceTarget) {
     if (temporaryChannel && getSourceTargetKey(target) === getSourceTargetKey(temporaryChannel.sources[0])) {
-      setTvConfig("channels", [...savedChannels, channel])
-      setActiveChannel(channel.id)
-    } else {
-      setTvConfig("channels", [...channels, channel])
+      await addTemporaryChannel(temporaryChannel)
+      return
     }
-    return channel
+    setTvConfig("channels", [...channels, createChannelFromTarget(target)])
   }
 
   /**

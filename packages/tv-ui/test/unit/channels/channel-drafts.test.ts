@@ -86,14 +86,11 @@ describe("channel drafts", () => {
     expect(getEffectiveSource(savedChannel)).toEqual({ type: "temporary-filter", filter })
   })
 
-  it("never shows a draft for the temporary channel, whose own filter is edited instead", () => {
-    const temporary: ChannelConfig = {
-      id: "temporary",
-      sources: [{ type: "temporary-filter", filter: favourites }],
-    }
+  it("shows the temporary channel's draft of a Stash filter it shows, as any channel's", () => {
+    const temporary: ChannelConfig = { id: "temporary", sources: [{ type: "stash-saved-filter", savedFilterId: "7" }] }
     const baseline = normalizeFilter(favourites)
     setChannelDraft(temporary.id, { filter: withOrganized(baseline), baseline })
-    expect(getEffectiveSource(temporary)).toBe(temporary.sources[0])
+    expect(getEffectiveSource(temporary)).toEqual({ type: "temporary-filter", filter: withOrganized(baseline) })
   })
 
   it("tells which criteria have changed since the filter was saved", () => {

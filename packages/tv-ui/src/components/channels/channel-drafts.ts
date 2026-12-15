@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { ListFilterModel } from "stash-ui/dist/src/models/list-filter/filter";
-import { ChannelConfig, ChannelSource, isRandomSort, isTemporaryChannel, TemporaryFilter } from "./channel-config";
+import { ChannelConfig, ChannelSource, isRandomSort, TemporaryFilter } from "./channel-config";
 
 /**
  * Edits to a channel's Stash filter that haven't been saved to Stash. They're never persisted, so they're gone once
@@ -60,14 +60,17 @@ export function clearChannelDrafts() {
   useChannelDraftsStore.setState({ drafts: {} })
 }
 
-/** What the channel's source shows: its draft's filter if it has one (as a temporary filter), otherwise the source */
+/**
+ * What the channel's source shows: its draft's filter if it has one (as a temporary filter), otherwise the source. A
+ * filter of the channel's own (a `temporary-filter` source) never has a draft: it's edited itself.
+ */
 export function getEffectiveSource(
   channel: ChannelConfig | undefined,
   draft: ChannelDraft | undefined = getChannelDraft(channel?.id),
 ): ChannelSource | undefined {
   // Channels have a single source for now
   const source = channel?.sources[0]
-  if (!source || !draft || isTemporaryChannel(channel)) return source
+  if (!source || !draft) return source
   return { type: "temporary-filter", filter: draft.filter }
 }
 

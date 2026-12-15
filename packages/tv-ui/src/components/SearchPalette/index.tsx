@@ -159,21 +159,20 @@ function useSearchItems(
     },
   ];
 
-  // What isn't a channel yet. The temporary channel showing one of them is suggested as that, not as a channel, as in the
-  // channel settings.
-  const filtersNotChannels = getFiltersNotChannels(channels, availableSavedFilters);
+  // What isn't a channel yet, bar what the temporary channel's showing: that's suggested as the channel it is, as the
+  // channel settings list it
   const temporaryChannel = channels.find(isTemporaryChannel);
   const temporaryTargetKey = temporaryChannel && getSourceTargetKey(temporaryChannel.sources[0]);
-  const isOtherFilter = (channel: ChannelConfig) => isTemporaryChannel(channel)
-    && filtersNotChannels.some(({ target }) => getSourceTargetKey(target) === temporaryTargetKey);
+  const filtersNotChannels = getFiltersNotChannels(channels, availableSavedFilters)
+    .filter(({ target }) => getSourceTargetKey(target) !== temporaryTargetKey);
 
   const channelItems = channels
-    .filter((channel) => !isOtherFilter(channel))
     .map((channel) => ({ channel, label: channelLabel(channel) }))
     .filter(({ label }) => label.toLowerCase().includes(text.toLowerCase()))
     .map(({ channel, label }): CommandPaletteItem => {
       const source = channel.sources[0];
-      const kind = source?.type === "stash-saved-filter" ? "Saved filter" : source?.type === "temporary-filter" ? "Temporary" : undefined;
+      // Not added to the list (as its "Unsaved" badge there says), whatever it shows
+      const kind = isTemporaryChannel(channel) ? "Unsaved" : source?.type === "stash-saved-filter" ? "Saved filter" : undefined;
       const sortedRandomly = !!source && getChannelSourceInfo(source, availableSavedFilters, availableSavedFiltersLoading).sortedRandomly;
       return {
         id: `channel-${channel.id}`,
@@ -194,8 +193,6 @@ function useSearchItems(
     .map(({ target }) => ({ target, label: channelLabel(channelForTarget(target)) }))
     .filter(({ label }) => label.toLowerCase().includes(text.toLowerCase()))
     .map(({ target, label }): CommandPaletteItem => {
-      const showing = !!temporaryChannel && temporaryChannel.id === activeChannel?.id
-        && getSourceTargetKey(target) === temporaryTargetKey;
       return {
         id: `other-filter-${getSourceTargetKey(target)}`,
         group: "Other filters",
@@ -204,8 +201,7 @@ function useSearchItems(
           name={withMatch(label, text)}
           details={target.type === "stash-saved-filter" ? "Saved filter" : undefined}
         />,
-        description: showing ? "Showing" : undefined,
-        // In the temporary channel, as clicking it in the channel settings does
+        // In the temporary channel, as watching it for now from the channel settings does
         onSelect: () => {
           showTemporarySource(target);
           close();

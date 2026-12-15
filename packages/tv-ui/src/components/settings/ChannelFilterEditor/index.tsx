@@ -1,19 +1,20 @@
 import React, { useEffect, useId, useRef, useState } from "react";
-import { Button, Form, Modal } from "react-bootstrap";
+import { Button, Form } from "react-bootstrap";
 import { ChevronLeft } from "react-bootstrap-icons";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useFindSavedFilters } from "stash-ui/dist/src/core/StashService";
 import { useGlobalState } from "../../../store/globalState";
 import { useTvConfig } from "../../../store/tvConfig";
 import { useResizeObserver } from "../../../hooks/useResizeObserver";
-import { SaveAsNewOutcome, useChannelFilterSaving } from "../../../hooks/useChannelFilterSaving";
+import { needsNameToSave, useChannelFilterSaving } from "../../../hooks/useChannelFilterSaving";
 import { showTemporaryFilter } from "../../../hooks/useMediaItemFilters";
-import { makeEmptySavedFilter, TemporaryFilter } from "../../channels/channel-config";
+import { makeEmptySavedFilter, NEW_FILTER_NAME, TemporaryFilter } from "../../channels/channel-config";
 import { discardChannelDraft } from "../../channels/channel-drafts";
 import { FilterEditor, passOnWaitingChanges } from "../../FilterEditor";
 import { FLOW_ROWS } from "../../FilterEditor/useFlowColumns";
 import { PopoverPanel } from "../../PopoverPanel";
 import { SearchInput } from "../../SearchInput";
+import { SaveAsNewDialog } from "../SaveAsNewDialog";
 import { useEditedChannelFilter } from "./useEditedChannelFilter";
 import { columnCount, Widened } from "./column-count";
 import "./ChannelFilterEditor.scss";
@@ -29,8 +30,6 @@ import "./ChannelFilterEditor.scss";
 
 /** The width of one of the editor's columns: the drawer widens by this for each more it has room for */
 export const FILTER_EDITOR_COLUMN_WIDTH = 400
-
-const NEW_FILTER_NAME = "New filter"
 
 type NewChannelMode = GQL.FilterMode.Scenes | GQL.FilterMode.SceneMarkers
 
@@ -256,7 +255,7 @@ function SavedFilterPicker({ savedFilters, pick }: {
 }
 
 export function ChannelFilterEditorFooter({ channelId }: { channelId: string }) {
-  const { channel, filter, savedFilter, source, unsaved, temporary } = useEditedChannelFilter(channelId)
+  const { channel, filter, savedFilter, source, unsaved, temporary, ownFilter } = useEditedChannelFilter(channelId)
   const { saveToChannelFilter, saveOrderToChannel, saveAsNewFilter } = useChannelFilterSaving()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string>()
@@ -268,15 +267,11 @@ export function ChannelFilterEditorFooter({ channelId }: { channelId: string }) 
   // An "all" channel keeps its order (and only that: it's all that can be edited) itself
   const allMedia = source?.type === "all"
 
-  /**
-   * Save as a new filter straight away if its name will do, else ask for one: not given (blank, or still a new
-   * channel's "New filter"), or the name of a filter saved in Stash already (its own, say, unrenamed)
-   */
+  /** Save as a new filter straight away if its name will do (see `needsNameToSave()`), else ask for one */
   function startSavingAsNew() {
     passOnWaitingChanges()
     const name = filter!.name.trim()
-    const taken = (savedFiltersOfMode?.findSavedFilters ?? []).some(other => other.name.trim() === name)
-    if (!name || name === NEW_FILTER_NAME || taken) {
+    if (needsNameToSave(name, savedFiltersOfMode?.findSavedFilters ?? [])) {
       setSavingAsNew(true)
       return
     }
@@ -305,7 +300,8 @@ export function ChannelFilterEditorFooter({ channelId }: { channelId: string }) 
     <div className="ChannelFilterEditorFooter">
       {error && <Form.Text className="text-danger save-error">Couldn't save: {error}</Form.Text>}
       <div className="footer-buttons">
-        {temporary ? (
+        {/* A filter of its own isn't saved anywhere, so there's nothing to revert to */}
+        {ownFilter ? (
           <span className="filter-status-note">Unsaved changes</span>
         ) : (
           // Against the left, away from the buttons saving it; only usable with something to revert
@@ -346,7 +342,7 @@ export function ChannelFilterEditorFooter({ channelId }: { channelId: string }) 
               // The main way to save, unless it can be saved over the channel's filter
               variant={canSaveOver ? "secondary" : "primary"}
               className="save-button"
-              disabled={(!unsaved && !temporary) || saving}
+              disabled={!unsaved || saving}
               onClick={startSavingAsNew}
             >
               Save as new filter
@@ -372,64 +368,3 @@ export function ChannelFilterEditorFooter({ channelId }: { channelId: string }) 
     </div>
   )
 }
-
-type SaveAsNewDialogProps = {
-  initialName: string
-  /** The name of the Stash filter the channel shows, if it shows one, which it can keep showing */
-  savedFilterName?: string
-  saving: boolean
-  error?: string
-  onClose: () => void
-  onSave: (name: string, outcome: SaveAsNewOutcome) => void
-}
-
-/** Naming a filter saved as a new one in Stash, and whether the channel then shows it or keeps showing its own */
-function SaveAsNewDialog({ initialName, savedFilterName, saving, error, onClose, onSave }: SaveAsNewDialogProps) {
-  const [name, setName] = useState(initialName === savedFilterName ? `${initialName} (copy)` : initialName)
-  const [outcome, setOutcome] = useState<SaveAsNewOutcome>("switch")
-  const nameId = useId()
-  return (
-    <Modal show onHide={onClose} className="SaveAsNewDialog" centered>
-      <Form onSubmit={event => {
-        event.preventDefault()
-        if (name.trim()) onSave(name.trim(), outcome)
-      }}>
-        <Modal.Header closeButton>
-          <Modal.Title>Save as a new filter</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <Form.Group>
-            <Form.Label htmlFor={nameId}>Name</Form.Label>
-            <Form.Control id={nameId} className="btn-secondary" value={name} autoFocus onChange={e => setName(e.target.value)} />
-          </Form.Group>
-          {savedFilterName !== undefined && (
-            <Form.Group>
-              <Form.Check
-                type="radio"
-                id={`${nameId}-switch`}
-                checked={outcome === "switch"}
-                onChange={() => setOutcome("switch")}
-                label="Show the new filter in this channel"
-              />
-              <Form.Check
-                type="radio"
-                id={`${nameId}-add`}
-                checked={outcome === "add"}
-                onChange={() => setOutcome("add")}
-                label={`Keep showing “${savedFilterName}”, and add the new filter as a channel`}
-              />
-            </Form.Group>
-          )}
-          {error && <Form.Text className="text-danger">Couldn't save: {error}</Form.Text>}
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={!name.trim() || saving}>
-            {saving ? "Saving…" : "Save"}
-          </Button>
-        </Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
-

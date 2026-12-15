@@ -93,12 +93,6 @@
     }
   }
 
-  // Bootstrap's icons are drawn as fills: a stroke the colour of the fill makes their lines bolder
-  :is(.existing-filter .btn-link, .new-filter-icon) path {
-    stroke: currentColor;
-    stroke-width: 0.6px;
-  }
-
   .no-matches {
     margin: 0.5rem 0 0;
     font-style: italic;

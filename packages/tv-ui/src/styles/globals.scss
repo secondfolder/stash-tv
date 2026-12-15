@@ -54,6 +54,12 @@ html:has(dialog[open]) {
 /* -------------------------------------------------------------------------- */
 /*                                  Utilities                                 */
 /* -------------------------------------------------------------------------- */
+/* A Bootstrap icon with bolder lines: they're drawn as fills, so a stroke the colour of the fill thickens them */
+.bold-icon path {
+  stroke: currentColor;
+  stroke-width: 0.6px;
+}
+
 .sr-only {
   clip: rect(0 0 0 0);
   clip-path: inset(100%);

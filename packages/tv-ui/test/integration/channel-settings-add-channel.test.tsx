@@ -18,7 +18,6 @@ import {
   channelItem,
   defaultChannel,
   listedChannels,
-  listedFiltersNotChannels,
   openAddChannelDialog,
   openChannelSettings,
   startNewFilter,
@@ -188,7 +187,7 @@ describe("Add channel", () => {
     await app.unmount();
   });
 
-  it("watches a filter for now in the temporary channel, listed below the channels as the filter, until a channel's chosen", async () => {
+  it("watches a filter for now as the unsaved channel, marked as showing in the dialog", async () => {
     const app = await bootWithTvConfig((config) => {
       config.set("channels", [alphaChannel]);
       config.set("lastViewedChannelId", "alpha");
@@ -204,30 +203,23 @@ describe("Add channel", () => {
     await feedShows(app, "Peak");
     expect(dialogOpen()).toBe(false);
     expect((await tvConfig()).channels).toEqual([alphaChannel, { id: "temporary", sources: [{ type: "stash-saved-filter", savedFilterId: "4" }] }]);
-    await waitFor(() => expect(listedFiltersNotChannels()).toEqual(["Markers: Beta Markers"]));
-    expect(listedChannels()).toEqual(["Alpha Scenes"]);
-    expect(screen.queryByText("Unsaved")).not.toBeInTheDocument();
+    // Listed as the unsaved channel, as whatever the feed shows that isn't a channel is (see channel-settings-unsaved-channel)
+    await waitFor(() => expect(listedChannels()).toEqual(["Alpha Scenes", "Beta Markers"]));
+    expect(within(channelItem("Beta Markers")).getByText("Unsaved")).toBeInTheDocument();
     // Not saved, nor remembered as the channel last viewed
     expect((await tvConfig()).lastViewedChannelId).toBe("alpha");
     await waitFor(() => expect(savedTvConfig(integration).channels).toEqual([alphaChannel]));
 
-    // Marked as showing in the dialog
+    // Not a channel yet in the dialog, but marked as showing
     const reopened = await openAddChannelDialog();
     showMarkers(reopened);
     await waitFor(() => expect(filterRow(reopened, "Beta Markers")).toHaveAttribute("aria-current", "true"));
-    click(within(reopened).getByRole("button", { name: "Done" }));
-    await waitFor(() => expect(dialogOpen()).toBe(false));
-
-    // @see docs/channels.md § "Temporary channel"
-    click(within(channelItem("Alpha Scenes")).getByRole("button", { name: /Alpha Scenes/ }));
-    await feedShows(app, ALPHA_SCENE);
-    expect((await tvConfig()).channels).toEqual([alphaChannel]);
-    expect(listedFiltersNotChannels()).toEqual([]);
+    expect(listedFilters(reopened)).toContain("Beta Markers");
 
     await app.unmount();
   });
 
-  it("makes the filter showing a channel in the temporary channel's place, still showing", async () => {
+  it("adds the filter the unsaved channel's showing as that channel, still showing", async () => {
     const app = await bootWithTvConfig((config) => config.set("channels", [alphaChannel]), ALPHA_SCENE);
     await openChannelSettings();
     const dialog = await openAddChannelDialog();
@@ -236,18 +228,16 @@ describe("Add channel", () => {
     click(within(filterRow(dialog, "Beta Markers")).getByRole("button", { name: "Watch Beta Markers for now" }));
     await feedShows(app, "Peak");
 
-    // Its row below the channels
-    const row = await waitFor(() => document.querySelector<HTMLElement>(".ChannelList .not-a-channel")!);
-    click(within(row).getByRole("button", { name: "Add as channel" }));
+    const reopened = await openAddChannelDialog();
+    showMarkers(reopened);
+    click(within(await waitFor(() => filterRow(reopened, "Beta Markers"))).getByRole("button", { name: "Add Beta Markers as a channel" }));
 
-    await waitFor(() => expect(listedChannels()).toEqual(["Alpha Scenes", "Beta Markers"]));
+    await waitFor(() => expect(listedFilters(reopened)).toContain("Beta Markers (channel)"));
     const channels = (await tvConfig()).channels;
     expect(channels).toEqual([
       alphaChannel,
       { id: expect.not.stringMatching(/^temporary$/), sources: [{ type: "stash-saved-filter", savedFilterId: "4" }] },
     ]);
-    expect(within(channelItem("Beta Markers")).getByRole("button", { name: /Beta Markers/ }))
-      .toHaveAttribute("aria-current", "true");
     expect((await tvConfig()).lastViewedChannelId).toBe(channels[1].id);
 
     await app.unmount();

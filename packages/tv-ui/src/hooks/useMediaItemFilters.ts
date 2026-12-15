@@ -14,12 +14,10 @@ import {
   ChannelSourceTarget,
   entityTypeToFilterMode,
   getSourceTargetKey,
-  isDroppedWhenLeft,
   isRandomSort,
   isTemporaryChannel,
   makeAllMediaFilter,
   makeEmptySavedFilter,
-  persistedChannels,
   StartupChannel,
   TEMPORARY_CHANNEL_ID,
   TemporaryFilter,
@@ -30,6 +28,7 @@ import { getQueryStringFilter } from "../components/channels/query-string-filter
 import { getCurrentFeedPosition, resumeFeedAt, startFeedAt } from "./useMediaItems";
 import { useGlobalState } from "../store/globalState";
 import {
+  discardChannelDraft,
   getChannelDraft,
   getEffectiveSource,
   normalizeFilter,
@@ -113,24 +112,21 @@ export function getStartupChannel(
 }
 
 /**
- * Switch the feed to the given channel. Switching from a filter that isn't a channel yet to a channel removes its
- * temporary channel (see `isDroppedWhenLeft`).
+ * Switch the feed to the given channel. The temporary channel stays (see docs/channels.md § "Temporary channel"), but
+ * isn't remembered as the last viewed: it won't be there next time, so the last channel chosen before it is shown.
  */
 export function setActiveChannel(channelId: string) {
   useGlobalFilterState.setState({ activeChannelId: channelId });
-  // The temporary channel won't be there next time, so the last channel chosen before it is shown instead
   const { channels, set: setTvConfig } = useTvConfig.getState()
   const channel = channels.find(channel => channel.id === channelId)
-  if (channel && !isTemporaryChannel(channel)) {
-    setTvConfig("lastViewedChannelId", channelId)
-    if (channels.some(isDroppedWhenLeft)) setTvConfig("channels", persistedChannels(channels))
-  }
+  if (channel && !isTemporaryChannel(channel)) setTvConfig("lastViewedChannelId", channelId)
 }
 
 /**
  * Switch the feed to the temporary channel showing what's given (e.g. a filter saved in Stash that isn't a channel),
- * replacing the temporary channel if there's one. One sorted randomly is shuffled afresh even if the feed was already
- * showing the same thing (e.g. the same performer picked in the search again).
+ * replacing the temporary channel if there's one, with any edits made to what it showed. One sorted randomly is
+ * shuffled afresh even if the feed was already showing the same thing (e.g. the same performer picked in the search
+ * again).
  *
  * @see docs/channels.md § "Temporary channel"
  */
@@ -141,6 +137,8 @@ export function showTemporarySource(target: ChannelSourceTarget) {
   // Showing something else gets a new seed once it's loaded, but the same thing wouldn't be loaded again
   const alreadyShown = activeChannelId === TEMPORARY_CHANNEL_ID
     && !!shownSource && getSourceTargetKey(shownSource) === getSourceTargetKey(target)
+  // Its edits were to what it showed, kept by its id, which the new one shares
+  discardChannelDraft(TEMPORARY_CHANNEL_ID)
   setTvConfig("channels", channels => withTemporaryChannel(channels, target))
   setActiveChannel(TEMPORARY_CHANNEL_ID)
   if (alreadyShown && isSortedRandomly(target)) useGlobalFilterState.setState({ randomSeed: getRandomSeed() })
@@ -167,9 +165,10 @@ export function changeTemporaryFilter(filter: TemporaryFilter) {
 }
 
 /**
- * Change what the channel shows to the edited filter, without saving it to Stash. The temporary channel's own filter
- * is changed; any other channel gets a draft (see `ChannelDraft`) against `savedFilter`, the filter it shows as it's
- * saved, or loses its draft if the filter's been edited back to that.
+ * Change what the channel shows to the edited filter, without saving it to Stash. A filter of the channel's own (a
+ * `temporary-filter` source, only ever the temporary channel's) is changed; a channel showing a Stash filter or
+ * everything, the temporary channel too, gets a draft (see `ChannelDraft`) against `savedFilter`, the filter it shows
+ * as it's saved, or loses its draft if the filter's been edited back to that.
  *
  * @see docs/channels.md § "Editing a channel's filter"
  */
@@ -179,7 +178,7 @@ export function editChannelFilter(
   savedFilter: TemporaryFilter & Partial<Pick<GQL.SavedFilterDataFragment, "ui_options">>,
   config?: GQL.ConfigDataFragment,
 ) {
-  if (isTemporaryChannel(channel)) {
+  if (channel.sources[0]?.type === "temporary-filter") {
     const { set: setTvConfig } = useTvConfig.getState()
     setTvConfig("channels", channels => channels.map(c => c.id === channel.id
       ? { ...c, sources: c.sources.map((source, index) => index === 0 ? { ...source, type: "temporary-filter", filter } : source) }
