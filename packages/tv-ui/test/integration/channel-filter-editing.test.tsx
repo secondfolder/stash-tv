@@ -489,6 +489,74 @@ describe("Editing a channel's filter", () => {
 
     await app.unmount();
   });
+
+  it("picks a tag field's modifier from its dropdown, and whether sub-tags match from one below its tags", async () => {
+    const app = await bootWithTvConfig((config) => config.set("channels", [alphaChannel]), OTHER_ALPHA_SCENE);
+    await openChannelSettings();
+
+    const editor = await editChannel("Alpha Scenes");
+    const tags = () => editor.querySelector<HTMLElement>('.filter-field[data-criterion="tags"]')!;
+    const modifier = () => tags().querySelector<HTMLSelectElement>(".field-modifier select")!;
+    expect([...modifier().options].map(option => option.textContent))
+      .toEqual(["includes all of", "includes any of", "includes exactly", "is null", "is not null"]);
+    expect(modifier()).toHaveDisplayValue("includes any of");
+
+    click(within(tags()).getByRole("button", { name: "Edit Tags" }));
+    const popover = await waitFor(() => document.querySelector<HTMLElement>(".FilterFieldPopover")!);
+    // The tags found, with none of Stash's "(Any)", "(Only)"… among them
+    await within(popover).findByText("Beta");
+    expect(within(popover).queryByText(/^\(/)).not.toBeInTheDocument();
+    expect(within(popover).getByRole("button", { name: "Exclude Beta" })).toBeInTheDocument();
+    // Saved matching every sub-tag: the switch on, which sub-tags below it
+    const subTags = within(popover).getByLabelText("Also match sub-tags");
+    expect(subTags).toBeChecked();
+    expect(within(popover).getByLabelText("Which sub-tags")).toHaveDisplayValue("Any descending sub-tags");
+
+    // Exactly those tags: none can be excluded
+    fireEvent.change(modifier(), { target: { value: GQL.CriterionModifier.Equals } });
+    await waitFor(() => expect(within(popover).queryByRole("button", { name: "Exclude Beta" })).not.toBeInTheDocument());
+
+    // Off, nothing more to choose; on again, as it was
+    click(subTags);
+    await waitFor(() => expect(within(popover).queryByLabelText("Which sub-tags")).not.toBeInTheDocument());
+    click(within(popover).getByLabelText("Also match sub-tags"));
+    const which = await within(popover).findByLabelText("Which sub-tags");
+    expect(which).toHaveDisplayValue("Any descending sub-tags");
+    expect([...(which as HTMLSelectElement).options].map(option => option.textContent)).toEqual([
+      "Direct sub-tags only", "Any descending sub-tags", "Descending sub-tags up to...",
+    ]);
+
+    // Only a tag's own sub-tags, then so many steps down, how many in a box of its own
+    fireEvent.change(which, { target: { value: "direct" } });
+    expect(within(popover).queryByLabelText("Steps down to match sub-tags")).not.toBeInTheDocument();
+    fireEvent.change(within(popover).getByLabelText("Which sub-tags"), { target: { value: "some" } });
+    const steps = await within(popover).findByLabelText("Steps down to match sub-tags");
+    expect(steps).toHaveValue(2);
+    // 1 can be typed too, without it turning into "Direct sub-tags only"
+    fireEvent.input(steps, { target: { value: "1" } });
+    await waitFor(() => expect(within(popover).getByLabelText("Which sub-tags")).toHaveDisplayValue("Descending sub-tags up to..."));
+    expect(within(popover).getByLabelText("Steps down to match sub-tags")).toHaveValue(1);
+    fireEvent.input(within(popover).getByLabelText("Steps down to match sub-tags"), { target: { value: "3" } });
+    click(within(popover).getByText("Beta"));
+    await clickOnceEnabled("Update “Alpha Scenes” filter");
+    await waitFor(() => expect(integration.server.store.savedFilters.get("2")?.object_filter).toEqual(expect.objectContaining({
+      tags: expect.objectContaining({
+        modifier: GQL.CriterionModifier.Equals,
+        value: expect.objectContaining({ items: expect.arrayContaining([expect.objectContaining({ id: "tag-beta" })]), depth: 3 }),
+      }),
+    })));
+
+    // Whether it has any tags at all: nothing more to pick, so no tags beside the name nor a button editing them
+    fireEvent.change(modifier(), { target: { value: GQL.CriterionModifier.IsNull } });
+    await waitFor(() => expect(within(tags()).queryByRole("button", { name: "Edit Tags" })).not.toBeInTheDocument());
+    expect(tags().querySelector(".entity-chips")).not.toBeInTheDocument();
+    await clickOnceEnabled("Update “Alpha Scenes” filter");
+    await waitFor(() => expect(integration.server.store.savedFilters.get("2")?.object_filter).toEqual(expect.objectContaining({
+      tags: expect.objectContaining({ modifier: GQL.CriterionModifier.IsNull }),
+    })));
+
+    await app.unmount();
+  });
 });
 
 /** @see docs/channels.md § "Previewing a channel being edited" */

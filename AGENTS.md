@@ -207,7 +207,7 @@ App.tsx (main entry point)
 
 Settings & UI Overlays:
 ├── SettingsPanel (a SideDrawer showing one section from SETTINGS_SECTIONS, chosen with SettingsSectionPicker at its top)
-│   ├── ChannelFilterEditor (in place of the sections: a channel's filter in FilterEditor, every field on a line, Stash's editors for their values)
+│   ├── ChannelFilterEditor (in place of the sections: a channel's filter in FilterEditor, every field on a line, Stash's editors for their values, bar tags' TagsEditor)
 │   └── ItemListEditor (in place of the sections: a list of scenes or markers, as rows or a grid, reordered, added to and removed from)
 ├── CommandPalette (generic palette: text search with results, or custom input like ShortcutRecorder's keys typed)
 ├── AddChannelDialog (the channel settings' "Add channel": a new filter, a new list of scenes or markers, or a filter to watch for now or add as a channel)

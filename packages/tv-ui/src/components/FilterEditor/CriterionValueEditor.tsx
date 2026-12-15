@@ -36,6 +36,7 @@ import { OptionSelect } from "./OptionSelect";
 import { YesNo } from "./YesNo";
 import { DuplicatedEditor } from "./DuplicatedEditor";
 import { ResolutionSlider } from "./ResolutionSlider";
+import { TagsEditor } from "./TagsEditor";
 import {
   CountrySelect,
   DateFilter,
@@ -52,26 +53,25 @@ import {
   RatingFilter,
   StashIDFilter,
   StudiosFilter,
-  TagsFilter,
   TimestampFilter,
 } from "stash-ui/wrappers/components/CriterionEditors";
 
 /*
  * Which of Stash's editors a criterion's value gets, as Stash's `CriterionEditor` picks them, but for a resolution (a
- * slider), a choice of one of a list (a dropdown), which Stash shows as radio buttons, and yes or no ("Yes | No", for
- * each of Duplicated's options too). That component isn't
+ * slider), a choice of one of a list (a dropdown), which Stash shows as radio buttons, yes or no ("Yes | No", for
+ * each of Duplicated's options too), and tags (`TagsEditor`). That component isn't
  * reused because it shows the modifiers as a row of buttons, where the filter editor has a dropdown on the field's line.
  * Keep these in step with it when updating Stash.
  */
 
 /**
- * Whether Stash's editor for the criterion picks the modifier itself, as it does for performers, studios, tags and
- * folders (Stash's own dialog hides the modifiers for those)
+ * Whether Stash's editor for the criterion picks the modifier itself, as it does for performers, studios and folders
+ * (Stash's own dialog hides the modifiers for those). Tags did too, among the tags ("(Any)", "(Only)"…), but have an
+ * editor of our own (`TagsEditor`), so their modifier's in the field's dropdown, as any other field's is.
  */
 function picksOwnModifier(criterion: Criterion) {
   return criterion instanceof PerformersCriterion
     || criterion instanceof StudiosCriterion
-    || criterion instanceof TagsCriterion
     || criterion instanceof FolderCriterion
     || criterion instanceof ParentFolderCriterion
 }
@@ -175,14 +175,15 @@ export function CriterionValueEditor({ criterion, setCriterion, label }: Props) 
   if (criterion instanceof StudiosCriterion) {
     return <StudiosFilter criterion={criterion} setCriterion={setCriterion} />
   }
-  if (criterion instanceof TagsCriterion) {
-    return <TagsFilter criterion={criterion} setCriterion={setCriterion} />
-  }
   if (criterion instanceof FolderCriterion || criterion instanceof ParentFolderCriterion) {
     return <FolderFilter criterion={criterion} setCriterion={setCriterion} />
   }
   // Whether something's set or not has no value
   if (criterion.modifier === CriterionModifier.IsNull || criterion.modifier === CriterionModifier.NotNull) return null
+
+  if (criterion instanceof TagsCriterion) {
+    return <TagsEditor criterion={criterion} setCriterion={setCriterion} />
+  }
 
   if (criterion instanceof ILabeledIdCriterion) {
     return <LabeledIdFilter criterion={criterion} onValueChanged={onValueChanged} />

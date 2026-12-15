@@ -8,7 +8,20 @@ import { ModifierCriterion } from "stash-ui/dist/src/models/list-filter/criteria
  * Modifiers named for what they do with a particular field, where Stash's names for them (shared by every field) leave
  * it unclear, by criterion type
  */
+/** A tag field's: which of the tags picked a scene has to have */
+const TAG_MODIFIER_LABELS: Partial<Record<CriterionModifier, string>> = {
+  [CriterionModifier.IncludesAll]: "includes all of",
+  [CriterionModifier.Includes]: "includes any of",
+  // Those tags and no others, so none can be excluded
+  [CriterionModifier.Equals]: "includes exactly",
+  [CriterionModifier.IsNull]: "is null",
+  [CriterionModifier.NotNull]: "is not null",
+}
+
 const MODIFIER_LABELS: Record<string, Partial<Record<CriterionModifier, string>>> = {
+  tags: TAG_MODIFIER_LABELS,
+  scene_tags: TAG_MODIFIER_LABELS,
+  performer_tags: TAG_MODIFIER_LABELS,
   galleries: {
     [CriterionModifier.Includes]: "includes any",
     // Stash finds only those with a gallery, none of them those given

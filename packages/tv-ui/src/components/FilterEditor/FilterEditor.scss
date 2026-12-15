@@ -471,3 +471,132 @@
     margin-bottom: 0;
   }
 }
+
+// A tag field's editor (`TagsEditor`): the tags picked and found as Stash's picker lists them, then whether sub-tags count
+.TagsEditor {
+  // Room for a focused box's ring (Bootstrap's, 0.2rem) at its edges: the popover's contents scroll, so clip anything
+  // drawn outside them, and the dropdown and the box for steps reach its right and bottom
+  padding: 0.2rem;
+
+  .tags-editor-list {
+    list-style: none;
+    margin: 0.5rem 0;
+    padding: 0 0 0.15rem;
+    max-height: 300px;
+    overflow-y: auto;
+
+    > li {
+      display: flex;
+      align-items: center;
+      min-height: 2em;
+      margin-bottom: 0.25rem;
+
+      &:hover,
+      &:focus-within {
+        background-color: rgba(138, 155, 168, 0.15);
+      }
+    }
+
+    .unpicked-tag {
+      opacity: 0.8;
+    }
+
+    .tag-include {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 0.4em;
+      min-width: 0;
+      min-height: 2em;
+      padding: 0 0.25rem;
+      border: none;
+      background: none;
+      color: inherit;
+      text-align: left;
+      outline: none;
+    }
+
+    .tag-label {
+      overflow-wrap: anywhere;
+    }
+
+    .picked-tag .tag-label,
+    .excluded-tag .tag-label {
+      font-size: 16px;
+    }
+
+    .include-icon {
+      color: var(--success, #0f9960);
+    }
+
+    .exclude-icon {
+      color: var(--danger, #db3737);
+    }
+
+    // A picked tag's tick (or cross) turns into one removing it while it's pointed at
+    .remove-icon {
+      display: none;
+    }
+
+    .picked-tag,
+    .excluded-tag {
+      &:hover,
+      &:focus-within {
+        .picked-icon {
+          display: none;
+        }
+
+        .remove-icon {
+          display: inline;
+        }
+      }
+    }
+
+    .tag-exclude {
+      display: flex;
+      align-items: center;
+      gap: 0.25em;
+      padding: 0 0.25rem;
+      color: var(--danger, #db3737);
+
+      .tag-exclude-text {
+        display: none;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      &:hover .tag-exclude-text,
+      &:focus-visible .tag-exclude-text {
+        display: inline;
+      }
+    }
+  }
+
+  // "Also match sub-tags" a switch, and once it's on, which sub-tags and the box for how many steps each on a line below
+  // it, set in
+  .sub-tags-depth {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+
+    select,
+    .sub-tags-steps {
+      margin-left: 1rem;
+    }
+
+    select {
+      width: calc(100% - 1rem);
+    }
+
+    .sub-tags-steps {
+      display: flex;
+      align-items: center;
+      gap: 0.5em;
+      white-space: nowrap;
+
+      input {
+        width: 5em;
+      }
+    }
+  }
+}
