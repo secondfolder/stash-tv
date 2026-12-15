@@ -34,7 +34,7 @@ export type { SettingsSection };
 /** The sections shown: all but the game controller's while none is connected, and the developer options until on */
 export function useSettingsSections() {
   const { isConnected: gamepadConnected } = useGamepadStatus();
-  const { showDevOptions } = useTvConfig();
+  const showDevOptions = useTvConfig(state => state.showDevOptions);
   return SETTINGS_SECTIONS.filter(section =>
     (section.id !== "gamepad" || gamepadConnected)
     && (section.id !== "developer-options" || showDevOptions)

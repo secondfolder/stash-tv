@@ -7,6 +7,7 @@ import VerticalEllipsisOutlineIcon from '../../../assets/vertical-ellipsis-outli
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
 import { sharedActionButtonSchema } from "../action-button-config";
+import { useShallow } from "zustand/react/shallow";
 
 const id = "ui-visibility";
 
@@ -29,7 +30,10 @@ export const buttonDefinition = {
 } as const satisfies ActionButtonDefinitionInput;
 
 export function UiVisibilityActionButton() {
-  const { uiVisible, set: setTvConfig } = useTvConfig();
+  const { uiVisible, set: setTvConfig } = useTvConfig(useShallow(state => ({
+    uiVisible: state.uiVisible,
+    set: state.set,
+  })));
 
   return <ActionButtonBase
     state={uiVisible ? "active" : "inactive"}

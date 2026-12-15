@@ -7,8 +7,8 @@ import { useGlobalState } from "../../../../store/globalState";
 
 /** The settings panel's Help / Info section: the guide, the shortcut list, the version, and how to donate */
 export function HelpSettings() {
-  const { set: setTvConfig } = useTvConfig();
-  const { set: setGlobalState } = useGlobalState();
+  const setTvConfig = useTvConfig(state => state.set);
+  const setGlobalState = useGlobalState(state => state.set);
 
   return <>
     <Form.Group className="inline">

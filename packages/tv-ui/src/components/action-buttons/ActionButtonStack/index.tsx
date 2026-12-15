@@ -19,6 +19,7 @@ import { animateFolderIcons } from "./folderIconAnimation";
 import { useUiVisible } from "../../../hooks/useUiVisible";
 import { useHoverTooltip } from "../../../hooks/useHoverTooltip";
 import { useGlobalState } from "../../../store/globalState";
+import { useShallow } from "zustand/react/shallow";
 
 const logger = getLogger(["stash-tv", "ActionButtonStack"]);
 
@@ -43,7 +44,10 @@ export function ActionButtonStack({mediaItem, sceneInfoOpen, setSceneInfoOpen, p
   const {
     leftHandedUi,
     actionButtonStackConfig,
-  } = useTvConfig();
+  } = useTvConfig(useShallow(state => ({
+    leftHandedUi: state.leftHandedUi,
+    actionButtonStackConfig: state.actionButtonStackConfig,
+  })));
   const { shown: uiShown, uiIdle } = useUiVisible(mediaItem.id);
 
   const scene = mediaItem.entityType === "scene" ? mediaItem.entity : mediaItem.entity.scene;
@@ -143,7 +147,7 @@ const Folder = ({
   /** Whether the slide's UI is auto-hidden (`useUiVisible().uiIdle`), which fades it out slowly */
   uiIdle: boolean,
 }): JSX.Element => {
-  const { leftHandedUi } = useTvConfig();
+  const leftHandedUi = useTvConfig(state => state.leftHandedUi);
   const preventOverflowModifier = usePreventOverflowModifier({
     boundary: playerRef.current?.el(),
   })
@@ -209,7 +213,7 @@ const Folder = ({
   // ⚠️ A layout effect so close()'s updates are rendered together: the media item store's update is always rendered
   // synchronously, but state set in a passive effect isn't, so it'd be rendered first, with the folder neither open nor
   // closing. That unmounts it, cancelling the animation that would end the closing, and it'd stay on screen.
-  const { sceneInfoOpen } = useGlobalState()
+  const sceneInfoOpen = useGlobalState(state => state.sceneInfoOpen)
   useLayoutEffect(() => {
     if (sceneInfoOpen && isOpen) close()
   }, [sceneInfoOpen])

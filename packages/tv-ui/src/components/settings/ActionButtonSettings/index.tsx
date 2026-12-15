@@ -15,6 +15,7 @@ import { ActionButtonConfig, allButtonDefinition, getActionButtonDefinition } fr
 import { createNewActionButtonConfig } from "../../action-buttons/action-button-config";
 import { ActionButtonStackConfig } from "../../action-buttons/ActionButtonStack";
 import { InfoButton } from "../InfoButton";
+import { useShallow } from "zustand/react/shallow";
 
 /**
  * The action button stack's editor: which buttons it has, their order, pinning, folders, and each button's options.
@@ -28,7 +29,12 @@ export function ActionButtonSettings() {
     set: setTvConfig,
     setToDefault: setDefaultAppSetting,
     getDefault: getDefaultAppSetting,
-  } = useTvConfig();
+  } = useTvConfig(useShallow(state => ({
+    actionButtonStackConfig: state.actionButtonStackConfig,
+    set: state.set,
+    setToDefault: state.setToDefault,
+    getDefault: state.getDefault,
+  })));
 
   const actionButtonStackConfigIsDefault = useMemo(() => {
     const defaultConfig = getDefaultAppSetting("actionButtonStackConfig");

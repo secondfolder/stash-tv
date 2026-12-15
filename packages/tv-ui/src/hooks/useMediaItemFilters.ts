@@ -35,6 +35,7 @@ import {
   setChannelDraft,
   useChannelDraft,
 } from "../components/channels/channel-drafts";
+import { useShallow } from "zustand/react/shallow";
 
 /** In Stash a filter has a different format when it's saved vs when it's used in a search. The stash codebase doesn't
  * seem to do a great job of naming these different formats to make that clear. When a filter is saved it usually just
@@ -207,7 +208,14 @@ export function useMediaItemFilters() {
     error: mediaItemFiltersError,
     randomSeed,
     currentSavedFilterLoadedFor,
-  } = useGlobalFilterState()
+  } = useGlobalFilterState(useShallow(state => ({
+    activeChannelId: state.activeChannelId,
+    currentSavedFilter: state.currentSavedFilter,
+    loading: state.loading,
+    error: state.error,
+    randomSeed: state.randomSeed,
+    currentSavedFilterLoadedFor: state.currentSavedFilterLoadedFor,
+  })))
   const {
     data: { findSavedFilters: availableSavedSceneFilters = []} = {},
     loading: loadingAvailableSavedSceneFilters,
@@ -223,7 +231,10 @@ export function useMediaItemFilters() {
   const {
     onlyShowMatchingOrientation,
     channels,
-  } = useTvConfig();
+  } = useTvConfig(useShallow(state => ({
+    onlyShowMatchingOrientation: state.onlyShowMatchingOrientation,
+    channels: state.channels,
+  })));
   const { orientation } = useWindowSize()
 
   const activeChannel = channels.find(channel => channel.id === activeChannelId)
@@ -374,7 +385,7 @@ export function useMediaItemFilters() {
  * @see docs/channels.md § "Active channel"
  */
 export function useMediaItemFilterLoading() {
-  const { activeChannelId } = useGlobalFilterState()
+  const activeChannelId = useGlobalFilterState(state => state.activeChannelId)
   const {
     activeChannel,
     shownChannelId,
@@ -383,7 +394,11 @@ export function useMediaItemFilterLoading() {
     availableSavedFiltersLoading: loadingDataRequiredBeforeLoadingCurrentFilter,
   } = useMediaItemFilters()
   const apolloClient = useApolloClient() as ApolloClient<NormalizedCacheObject>;
-  const { channels, startupChannel, lastViewedChannelId } = useTvConfig();
+  const { channels, startupChannel, lastViewedChannelId } = useTvConfig(useShallow(state => ({
+    channels: state.channels,
+    startupChannel: state.startupChannel,
+    lastViewedChannelId: state.lastViewedChannelId,
+  })));
   const {
     configuration: {
       ui: {

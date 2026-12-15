@@ -4,6 +4,7 @@ import { useTvConfig } from "../../../../store/tvConfig";
 import Select from "../../Select";
 import Switch from "../../Switch";
 import { ActionButtonSettings } from "../../ActionButtonSettings";
+import { useShallow } from "zustand/react/shallow";
 
 const uiAutoHideDelayOptions = [
   { value: 0, label: "Immediately" },
@@ -16,7 +17,11 @@ const uiAutoHideDelayOptions = [
 
 /** The settings panel's UI section: handedness, auto-hiding, and the action buttons */
 export function UiSettings() {
-  const { leftHandedUi, uiAutoHideDelay, set: setTvConfig } = useTvConfig();
+  const { leftHandedUi, uiAutoHideDelay, set: setTvConfig } = useTvConfig(useShallow(state => ({
+    leftHandedUi: state.leftHandedUi,
+    uiAutoHideDelay: state.uiAutoHideDelay,
+    set: state.set,
+  })));
 
   return <>
     <Form.Group>

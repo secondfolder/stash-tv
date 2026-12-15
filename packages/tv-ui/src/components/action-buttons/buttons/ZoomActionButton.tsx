@@ -17,6 +17,7 @@ import {
   VIDEO_ZOOM_LEVEL_DESCRIPTIONS,
   VIDEO_ZOOM_LEVELS,
 } from "../../../helpers/video-zoom";
+import { useShallow } from "zustand/react/shallow";
 
 const id = "zoom";
 
@@ -47,7 +48,10 @@ export const buttonDefinition = {
  * @see docs/video-player.md § "Zoom"
  */
 export function ZoomActionButton() {
-  const { videoZoomLevel, set: setTvConfig } = useTvConfig();
+  const { videoZoomLevel, set: setTvConfig } = useTvConfig(useShallow(state => ({
+    videoZoomLevel: state.videoZoomLevel,
+    set: state.set,
+  })));
   // Outside a slide (e.g. in a story) there's no video, so every level is offered
   const videoZoom = hasMediaItemStateContext() ? useMediaItemState().videoZoom : null;
   const currentLevel = videoZoom?.level ?? videoZoomLevel;

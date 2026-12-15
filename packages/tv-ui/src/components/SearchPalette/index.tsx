@@ -30,6 +30,7 @@ import {
 import { inRandomOrder, makeEntityFilter, makeSearchFilter } from "../channels/temporary-filter";
 import { useSearchResults } from "./useSearchResults";
 import type { SearchPerformer, SearchStudio, SearchTag } from "./search-queries";
+import { useShallow } from "zustand/react/shallow";
 import "./SearchPalette.scss";
 
 /**
@@ -41,7 +42,10 @@ import "./SearchPalette.scss";
  * @see docs/search.md
  */
 export function SearchPalette() {
-  const { searchOpen, set: setGlobalState } = useGlobalState();
+  const { searchOpen, set: setGlobalState } = useGlobalState(useShallow(state => ({
+    searchOpen: state.searchOpen,
+    set: state.set,
+  })));
   const [query, setQuery] = useState("");
 
   useEffect(() => onShortcut("press", (trigger) => {
@@ -128,7 +132,7 @@ function useSearchItems(
   const text = query.trim();
   const channels = useTvConfig((state) => state.channels);
   const { activeChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
-  const { setFeedback } = useFeedback();
+  const setFeedback = useFeedback(state => state.setFeedback);
 
   if (!text) return [];
 

@@ -22,6 +22,7 @@ import {
   type Rotation,
   type RotationDirection,
 } from "../../../helpers/viewport-rotation";
+import { useShallow } from "zustand/react/shallow";
 
 const logger = getLogger(["stash-tv", "RotateActionButton"])
 
@@ -119,7 +120,10 @@ export function RotateActionButton({
   } catch (error) {
     logger.warn("Invalid config for rotate action button, falling back to rotating the screen", { error, config })
   }
-  const { viewportRotation, set: setTvConfig } = useTvConfig();
+  const { viewportRotation, set: setTvConfig } = useTvConfig(useShallow(state => ({
+    viewportRotation: state.viewportRotation,
+    set: state.set,
+  })));
   // Outside a slide (e.g. in a story) there's no video to turn
   const videoRotation = hasMediaItemStateContext() ? useMediaItemState().videoRotation : null;
   // The window's size is the turned page's, so turned sideways the screen's own orientation is the other one

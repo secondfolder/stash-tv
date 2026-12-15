@@ -24,6 +24,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faThumbtack,
 } from "@fortawesome/free-solid-svg-icons";
+import { useShallow } from "zustand/react/shallow";
 
 const id = "resolution";
 
@@ -50,7 +51,10 @@ export function ResolutionActionButton({
 }: {
   playerRef: React.RefObject<VideoJsPlayer>,
 }) {
-  const { preferredStreamLabel, set: setTvConfig } = useTvConfig();
+  const { preferredStreamLabel, set: setTvConfig } = useTvConfig(useShallow(state => ({
+    preferredStreamLabel: state.preferredStreamLabel,
+    set: state.set,
+  })));
 
   const [currentlyChanging, setCurrentlyChanging] = React.useState(false);
 

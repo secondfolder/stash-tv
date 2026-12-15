@@ -9,6 +9,7 @@ import {
   isTemporaryChannel,
   persistedChannels,
 } from "../components/channels/channel-config";
+import { useShallow } from "zustand/react/shallow";
 
 /**
  * Adding channels to the user's list and removing them, shared by the channel settings' list and its "Add channel"
@@ -17,7 +18,10 @@ import {
  * @see docs/channels.md § "Adding a channel"
  */
 export function useChannelListEditing() {
-  const { channels, set: setTvConfig } = useTvConfig()
+  const { channels, set: setTvConfig } = useTvConfig(useShallow(state => ({
+    channels: state.channels,
+    set: state.set,
+  })))
   const { addTemporaryChannel } = useChannelFilterSaving()
   const savedChannels = persistedChannels(channels)
   const temporaryChannel = channels.find(isTemporaryChannel)

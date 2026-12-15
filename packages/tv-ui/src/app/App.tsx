@@ -18,12 +18,18 @@ import { useDevConsoleHelpers } from "../hooks/useDevConsoleHelpers";
 import { useGlobalState } from "../store/globalState";
 import { useGamepad } from "../hooks/useGamepad";
 import { useFakeGamepad } from "../hooks/useFakeGamepad";
+import { useShallow } from "zustand/react/shallow";
 
 await setupLogging()
 
 const App = () => {
-  const { viewportRotation, logLevel, loggersToShow, loggersToHide } = useTvConfig()
-  const { tvConfigLoaded } = useGlobalState()
+  const { viewportRotation, logLevel, loggersToShow, loggersToHide } = useTvConfig(useShallow(state => ({
+    viewportRotation: state.viewportRotation,
+    logLevel: state.logLevel,
+    loggersToShow: state.loggersToShow,
+    loggersToHide: state.loggersToHide,
+  })))
+  const tvConfigLoaded = useGlobalState(state => state.tvConfigLoaded)
   useEffect(() => {
     setupLogging({logLevel, logCategoriesToShow: loggersToShow, logCategoriesToHide: loggersToHide});
   }, [logLevel, loggersToShow, loggersToHide]);

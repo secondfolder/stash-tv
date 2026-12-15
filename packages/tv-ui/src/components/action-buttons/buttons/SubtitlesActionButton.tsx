@@ -10,6 +10,7 @@ import cx from "classnames";
 import useStashTvConfig from "../../../hooks/useStashTvConfig";
 import ISO6391 from "iso-639-1";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import { useShallow } from "zustand/react/shallow";
 
 const id = "subtitles";
 
@@ -37,7 +38,10 @@ export function SubtitlesActionButton({
 }: {
   scene: GQL.SceneDataFragment
 }) {
-  const { showSubtitles, set: setTvConfig } = useTvConfig();
+  const { showSubtitles, set: setTvConfig } = useTvConfig(useShallow(state => ({
+    showSubtitles: state.showSubtitles,
+    set: state.set,
+  })));
   const { data: { subtitleLanguage } } = useStashTvConfig()
   /** Only render captions track if available, and it matches the user's chosen
   * language. Fails accessibility if missing, but there's no point rendering

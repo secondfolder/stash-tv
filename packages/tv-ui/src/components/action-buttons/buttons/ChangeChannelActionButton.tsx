@@ -40,7 +40,7 @@ export const buttonDefinition = {
  * @see docs/action-buttons.md § "Per-Button Behaviour"
  */
 export function ChangeChannelActionButton() {
-  const { channels } = useTvConfig()
+  const channels = useTvConfig(state => state.channels)
   const { activeChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters()
   const stepChannel = useChannelStepping()
 

@@ -10,6 +10,7 @@ import { getFunctionFromString } from "../helpers/getFunctionFromString";
 import { MediaItem, MediaItemRef, markerMediaItem, readMediaItem, sceneMediaItem } from "../helpers/mediaItem";
 import { FeedEntry, FeedPositions, PageItem, isLoadedItem, missingPages, placePage } from "../helpers/feed-positions";
 import { useTrackPreviewLengths } from "./usePreviewLengths";
+import { useShallow } from "zustand/react/shallow";
 
 export type { MediaItem, MediaItemRef } from "../helpers/mediaItem";
 export type { FeedEntry, FeedPositions } from "../helpers/feed-positions";
@@ -303,7 +304,14 @@ export function useMediaItems() {
     pageSize,
     showDevOptions,
     mediaItemsModifierFunction
-  } = useTvConfig()
+  } = useTvConfig(useShallow(state => ({
+    maxMedia: state.maxMedia,
+    scenePreviewOnly: state.scenePreviewOnly,
+    markerPreviewOnly: state.markerPreviewOnly,
+    pageSize: state.pageSize,
+    showDevOptions: state.showDevOptions,
+    mediaItemsModifierFunction: state.mediaItemsModifierFunction,
+  })))
   const client = useApolloClient()
   const positions = useFeedStore(state => state.positions)
   const loading = useFeedStore(state => state.loading)

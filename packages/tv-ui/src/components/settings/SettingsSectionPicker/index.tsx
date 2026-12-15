@@ -23,7 +23,7 @@ export function SettingsSectionPicker({
   titleId: string;
 }) {
   // Collapsed again when the panel closes
-  const { showSettings } = useGlobalState();
+  const showSettings = useGlobalState(state => state.showSettings);
   return <TitlePicker
     className="SettingsSectionPicker"
     // The size the section titles were

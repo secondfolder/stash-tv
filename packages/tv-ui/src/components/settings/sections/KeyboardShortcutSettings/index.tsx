@@ -20,6 +20,7 @@ import {
 import { formatKeySequence, type KeySequence } from "../../../../helpers/keyboard-shortcuts/key-sequences";
 import { describeClashRemoval, ShortcutRecorder } from "../../ShortcutRecorder";
 import { ShortcutKeys } from "../../ShortcutKeys";
+import { useShallow } from "zustand/react/shallow";
 import "./KeyboardShortcutSettings.scss";
 
 /**
@@ -29,8 +30,11 @@ import "./KeyboardShortcutSettings.scss";
  * @see docs/keyboard-shortcuts.md § "Changing shortcuts"
  */
 export function KeyboardShortcutSettings() {
-  const { keyboardShortcuts: overrides, set: setTvConfig } = useTvConfig();
-  const { ratingSystem } = useGlobalState();
+  const { keyboardShortcuts: overrides, set: setTvConfig } = useTvConfig(useShallow(state => ({
+    keyboardShortcuts: state.keyboardShortcuts,
+    set: state.set,
+  })));
+  const ratingSystem = useGlobalState(state => state.ratingSystem);
   const bindings = useShortcutBindings();
 
   /** The binding whose keys are being typed: a new one for an action (no sequence), or one being changed */

@@ -33,7 +33,7 @@ export function usePlaybackPositionOptions(): {
   startPositionOptions: WithResolvedLabels<typeof START_POSITION_OPTIONS[number]>[],
   endPositionOptions: WithResolvedLabels<typeof END_POSITION_OPTIONS[number]>[],
 } {
-  const { playLength } = useTvConfig();
+  const playLength = useTvConfig(state => state.playLength);
 
   return useMemo(() => {
     const context: PlaybackPositionLabelContext = {

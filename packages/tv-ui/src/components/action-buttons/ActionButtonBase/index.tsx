@@ -63,7 +63,7 @@ const ActionButtonBase = <State extends string>(props: ActionButtonBaseProps<Sta
     config,
   } = props;
   const ButtonElement = displayOnly ? "div" : "button";
-  const { leftHandedUi } = useTvConfig();
+  const leftHandedUi = useTvConfig(state => state.leftHandedUi);
   const folderContext = useContext(ActionButtonFolderContext);
   const { shown: uiShown } = useUiVisible();
   // On the whole button, side info included, so the tooltip is beside that rather than over it

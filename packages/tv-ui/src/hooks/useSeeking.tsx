@@ -46,7 +46,7 @@ export function useSeeking(options: {
   const { isCurrentVideo, videoRef, playerRef } = options;
   // The timer and callbacks read the latest options, not the ones from when seeking started
   const latest = useLatest(options);
-  const { setFeedback } = useFeedback();
+  const setFeedback = useFeedback(state => state.setFeedback);
   const sessionRef = useRef<Session | null>(null);
 
   const seeking = useMemo(() => {

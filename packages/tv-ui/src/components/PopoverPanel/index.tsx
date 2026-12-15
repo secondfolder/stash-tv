@@ -45,7 +45,7 @@ export const PopoverPanel = ({
   children: Children,
 }): JSX.Element => {
   const currentOpenPopover = useCurrentOpenPopover()
-  const { leftHandedUi } = useTvConfig();
+  const leftHandedUi = useTvConfig(state => state.leftHandedUi);
   const id = `popover-panel-${useId()}`
   const isOpen = id === currentOpenPopover
   let boundary

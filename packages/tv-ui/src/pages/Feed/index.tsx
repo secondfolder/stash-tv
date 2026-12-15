@@ -20,14 +20,24 @@ import { useHeldKeyTracking, useSyncRatingSystem } from "../../hooks/useKeyboard
 import { useUiAutoHide } from "../../hooks/useUiAutoHide";
 import { useOrientationLimitFeedback } from "../../hooks/useOrientationLimitFeedback";
 import { useChannelPreviewFeedback } from "../../hooks/useChannelPreviewFeedback";
+import { useShallow } from "zustand/react/shallow";
 
 interface FeedPageProps {
   className?: string;
 }
 
 const FeedPage: React.FC<FeedPageProps> = memo(({className}) => {
-  const { showDebuggingInfo, showGuideOverlay, set: setTvConfig } = useTvConfig();
-  const { showSettings, fullscreen, keyboardShortcutsOpen, set: setGlobalState } = useGlobalState()
+  const { showDebuggingInfo, showGuideOverlay, set: setTvConfig } = useTvConfig(useShallow(state => ({
+    showDebuggingInfo: state.showDebuggingInfo,
+    showGuideOverlay: state.showGuideOverlay,
+    set: state.set,
+  })));
+  const { showSettings, fullscreen, keyboardShortcutsOpen, set: setGlobalState } = useGlobalState(useShallow(state => ({
+    showSettings: state.showSettings,
+    fullscreen: state.fullscreen,
+    keyboardShortcutsOpen: state.keyboardShortcutsOpen,
+    set: state.set,
+  })))
   // Here as the feed page is always mounted, so the active channel's filter is always loaded
   useMediaItemFilterLoading()
   const {

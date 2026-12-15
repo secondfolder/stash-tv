@@ -8,6 +8,7 @@ import { faRepeat } from "@fortawesome/free-solid-svg-icons";
 import LoopOutlineIcon from '../../../assets/loop-outline.svg?react';
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
+import { useShallow } from "zustand/react/shallow";
 
 const id = "loop";
 
@@ -30,7 +31,7 @@ export const buttonDefinition = {
 } as const satisfies ActionButtonDefinitionInput;
 
 export function LoopActionButton() {
-  const { looping, set: setTvConfig } = useTvConfig();
+  const { looping, set: setTvConfig } = useTvConfig(useShallow(state => ({ looping: state.looping, set: state.set })));
 
   return <ActionButtonBase
     state={looping ? "active" : "inactive"}

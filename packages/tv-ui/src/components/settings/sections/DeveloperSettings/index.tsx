@@ -8,6 +8,7 @@ import { resetStashTvConfig } from "../../../../helpers/stash-config-storage";
 import Select from "../../Select";
 import Switch from "../../Switch";
 import { videoJsEvents } from "./video-js-events";
+import { useShallow } from "zustand/react/shallow";
 
 /** The pretend gamepads that can be connected (see `useFakeGamepad`) */
 const fakeGamepadOptions = [
@@ -66,7 +67,20 @@ export function DeveloperSettings() {
     fakeGamepad,
     set: setTvConfig,
     getDefault: getDefaultAppSetting,
-  } = useTvConfig();
+  } = useTvConfig(useShallow(state => ({
+    videoJsEventsToLog: state.videoJsEventsToLog,
+    logLevel: state.logLevel,
+    loggersToShow: state.loggersToShow,
+    loggersToHide: state.loggersToHide,
+    showDebuggingInfo: state.showDebuggingInfo,
+    pageSize: state.pageSize,
+    maxMedia: state.maxMedia,
+    renderedMediaItemsBuffer: state.renderedMediaItemsBuffer,
+    mediaItemsModifierFunction: state.mediaItemsModifierFunction,
+    fakeGamepad: state.fakeGamepad,
+    set: state.set,
+    getDefault: state.getDefault,
+  })));
 
   // Loggers are created as they're first used, so keep checking for new ones
   const [loggers, setLoggers] = useState(getLoggers());

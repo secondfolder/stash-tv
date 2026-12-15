@@ -26,6 +26,7 @@ import {
   SceneInfoLayout,
   SceneInfoLayoutEntry,
 } from "./scene-info-config";
+import { useShallow } from "zustand/react/shallow";
 
 const shownValuesLabels: Record<SceneInfoEditorPillContent, string> = {
   names: "Field name",
@@ -55,7 +56,10 @@ export function SceneInfoEditor({
   beforePillsChange?: () => void;
 }) {
   // Global state, as each slide has its own editor, so it's kept moving to another slide while editing
-  const { sceneInfoEditorPillContent: shownValues, set: setGlobalState } = useGlobalState();
+  const { sceneInfoEditorPillContent: shownValues, set: setGlobalState } = useGlobalState(useShallow(state => ({
+    sceneInfoEditorPillContent: state.sceneInfoEditorPillContent,
+    set: state.set,
+  })));
   const setShownValues = (content: SceneInfoEditorPillContent) => {
     if (content === shownValues) return;
     beforePillsChange?.();

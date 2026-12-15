@@ -13,6 +13,7 @@ import {
   ChannelFilterEditorHeader,
   FILTER_EDITOR_COLUMN_WIDTH,
 } from "../ChannelFilterEditor";
+import { useShallow } from "zustand/react/shallow";
 
 /**
  * The settings, in a drawer from the side of the screen, its open section chosen from the list its title expands.
@@ -21,8 +22,12 @@ import {
  */
 const SettingsPanel = memo(() => {
   const { mediaItemFiltersLoading, mediaItemFiltersError } = useMediaItemFilters()
-  const { set: setTvConfig } = useTvConfig();
-  const { set: setGlobalState, settingsSection, channelFilterEditor } = useGlobalState();
+  const setTvConfig = useTvConfig(state => state.set);
+  const { set: setGlobalState, settingsSection, channelFilterEditor } = useGlobalState(useShallow(state => ({
+    set: state.set,
+    settingsSection: state.settingsSection,
+    channelFilterEditor: state.channelFilterEditor,
+  })));
   // How many columns the channel filter editor's fields are in, the drawer widening to fit them
   const [filterEditorLayout, setFilterEditorLayout] = React.useState({ columns: 1, scrollBarWidth: 0 });
   // Where, in the header, the channel filter editor puts its box finding a field

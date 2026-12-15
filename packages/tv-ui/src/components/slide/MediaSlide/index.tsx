@@ -62,6 +62,7 @@ import {
   isDirectStream,
   ORIGINAL_RESOLUTION_LABEL,
 } from "../../ScenePlayer/video.js/source-selector-access";
+import { useShallow } from "zustand/react/shallow";
 
 videojs.registerPlugin('styledBigPlayButton', styledBigPlayButton);
 
@@ -105,7 +106,27 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     showGuideOverlay,
     leftHandedUi,
     set: setTvConfig,
-  } = useTvConfig();
+  } = useTvConfig(useShallow(state => ({
+    volume: state.volume,
+    playbackRate: state.playbackRate,
+    looping: state.looping,
+    showSubtitles: state.showSubtitles,
+    crtEffect: state.crtEffect,
+    crtEffectStrength: state.crtEffectStrength,
+    scenePreviewOnly: state.scenePreviewOnly,
+    markerPreviewOnly: state.markerPreviewOnly,
+    showDevOptions: state.showDevOptions,
+    showDebuggingInfo: state.showDebuggingInfo,
+    autoPlay: state.autoPlay,
+    startPosition: state.startPosition,
+    endPosition: state.endPosition,
+    playLength: state.playLength,
+    minPlayLength: state.minPlayLength,
+    maxPlayLength: state.maxPlayLength,
+    showGuideOverlay: state.showGuideOverlay,
+    leftHandedUi: state.leftHandedUi,
+    set: state.set,
+  })));
   const { shown: uiShown, uiIdle } = useUiVisible(props.mediaItem.id);
 
   const mediaSlideElementRef = useRef<HTMLDivElement>(null)
@@ -585,7 +606,10 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     props.changeItemHandler(props.index, { behavior: "instant" });
   }, [props.removeMediaItem, props.mediaItem.id, props.changeItemHandler, props.index]);
   const { open: openDeleteConfirmation, dialog: deleteConfirmationDialog } = useDeleteMediaItemDialog(props.mediaItem, handleMediaItemDeleted);
-  const { set: setGlobalState, sceneInfoOpen } = useGlobalState();
+  const { set: setGlobalState, sceneInfoOpen } = useGlobalState(useShallow(state => ({
+    set: state.set,
+    sceneInfoOpen: state.sceneInfoOpen,
+  })));
   const setSceneInfoOpen = useCallback((open: boolean) => {
     // Opening the panel closes any side panel (each slide's open folder closes itself, see ActionButtonStack)
     if (open) useCurrentOpenPopover.setState(null);

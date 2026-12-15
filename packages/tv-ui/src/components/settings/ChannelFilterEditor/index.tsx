@@ -115,7 +115,7 @@ type BodyProps = {
 export function ChannelFilterEditorBody({ channelId, columns, onLayoutChange, findBarContainer }: BodyProps) {
   const { channel, filter, baseline, setFilter, loading, temporary } = useEditedChannelFilter(channelId)
   const ref = useRef<HTMLDivElement>(null)
-  const { leftHandedUi } = useTvConfig()
+  const leftHandedUi = useTvConfig(state => state.leftHandedUi)
 
   // What it last widened to, so it doesn't narrow again until the fields are shorter (see columnCount())
   const widened = useRef<Widened>()

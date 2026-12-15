@@ -24,6 +24,7 @@ import { SceneInfoEditor } from "./SceneInfoEditor";
 import { useResizeObserver } from "../../../hooks/useResizeObserver";
 import { useMorphTransition } from "../../../hooks/useMorphTransition";
 import { lineSides } from "../../LineLayoutEditor/line-layout";
+import { useShallow } from "zustand/react/shallow";
 
 export type Props = {
   style?: React.CSSProperties;
@@ -34,11 +35,24 @@ export type Props = {
 }
 
 const SceneInfo = forwardRef(({scene, open, className, style, onExternalLinkClick}: Props, ref: React.ForwardedRef<HTMLDivElement>) => {
-    const { sceneInfoLayout, sceneInfoFieldOptions, set: setTvConfig, getDefault: getTvConfigDefault } = useTvConfig();
+    const {
+      sceneInfoLayout,
+      sceneInfoFieldOptions,
+      set: setTvConfig,
+      getDefault: getTvConfigDefault,
+    } = useTvConfig(useShallow(state => ({
+      sceneInfoLayout: state.sceneInfoLayout,
+      sceneInfoFieldOptions: state.sceneInfoFieldOptions,
+      set: state.set,
+      getDefault: state.getDefault,
+    })));
     // The layout and field options being edited, which are only saved when the user chooses to. It's global state so
     // editing carries on if the feed moves to another slide (e.g. when a video ends). Every rendered slide's panel shows
     // it, so the next slide's is already the editor as it scrolls into view.
-    const { sceneInfoDraft: draft, set: setGlobalState } = useGlobalState();
+    const { sceneInfoDraft: draft, set: setGlobalState } = useGlobalState(useShallow(state => ({
+      sceneInfoDraft: state.sceneInfoDraft,
+      set: state.set,
+    })));
     const setDraft = (newDraft: typeof draft) => setGlobalState("sceneInfoDraft", newDraft);
     const editing = draft !== null;
     const fieldOptions = useMemo(() => resolveFieldOptions(sceneInfoFieldOptions), [sceneInfoFieldOptions]);

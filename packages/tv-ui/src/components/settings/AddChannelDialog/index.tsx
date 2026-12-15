@@ -45,7 +45,7 @@ export function AddChannelDialog({ show, onClose }: { show: boolean, onClose: ()
   const [movingKey, setMovingKey] = useState<string>()
   const reduceMotion = useReducedMotion()
   const typeLabelId = useId()
-  const { channels } = useTvConfig()
+  const channels = useTvConfig(state => state.channels)
   const { activeChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters()
   const { addChannel, canRemoveChannels, removeChannels } = useChannelListEditing()
 

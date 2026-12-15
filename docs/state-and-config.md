@@ -26,7 +26,7 @@ Store mutations go through the typed setter methods, never direct state modifica
 
 ```ts
 // ✅ CORRECT — use the typed setter (type-checks the value and, for tvConfig, routes persistence correctly)
-const { set, get } = useTvConfig();
+const { set, get } = useTvConfig(useShallow(state => ({ set: state.set, get: state.get })));
 set("volume", 0.5);
 set("volume", (prev) => Math.min(prev + 0.1, 1));
 const current = get("volume");
@@ -35,6 +35,10 @@ const current = get("volume");
 // hybrid storage routing
 useTvConfig.setState({ volume: 0.5 });
 ```
+
+### Reading a store: always with a selector
+
+⚠️ **Pass every store hook a selector of just what the component reads**, never call it bare. That's these stores and every other Zustand store in the app too (`useFeedback`, `useMediaItemFilters()`'s filter state, the channel drafts…): `useTvConfig(state => state.volume)`, or for several values `useTvConfig(useShallow(state => ({ volume: state.volume, set: state.set })))` (`useShallow` from `zustand/react/shallow`). Called bare (`const { volume } = useTvConfig()`), the selector is the whole state, which is a new object after every `set` of anything, so the component re-renders on every change to the store: destructuring only picks what's read after subscribing. Every slide read globalState bare, so each swipe (which sets `currentMediaItemId`) re-rendered every slide and the whole feed page. Outside React, read with `useTvConfig.getState()`.
 
 ### The `tvConfigLoaded` Guard
 
@@ -55,7 +59,7 @@ useTvConfig.setState({ volume: 0.5 });
 
 ⚠️ The temporary channel in `channels` isn't persisted at all: tvConfig's `partialize` leaves it out of what's stored (see [channels](channels.md) § "Temporary channel").
 
-⚠️ **Every `set` writes the whole config to Stash**, and re-renders everything reading tvConfig (every slide, through `useTvConfig()`). For a setting changed continuously (a slider dragged, a pinch), keep a local draft and save it once it's still with `useDraftValue()` (`src/hooks/`), as the thumbnail panels' sizes do: setting it on every step made the panel jerk.
+⚠️ **Every `set` writes the whole config to Stash**, and re-renders everything whose selector reads that setting, which for many settings is every slide. For a setting changed continuously (a slider dragged, a pinch), keep a local draft and save it once it's still with `useDraftValue()` (`src/hooks/`), as the thumbnail panels' sizes do: setting it on every step made the panel jerk.
 
 ⚠️ **Not all config keys persist to the same backend.** Check `localStorageKeys` before assuming where a key lives. Changing which backend an existing key uses can affect users' saved settings — ask first.
 
@@ -67,7 +71,7 @@ useTvConfig.setState({ volume: 0.5 });
 2. Add a default value in the `defaults` object
 3. Decide the storage backend — add to `localStorageKeys` only if device-specific
 4. Create a UI control in the settings panel, in its section's component (`src/components/settings/sections/`, see [settings panel](settings-panel.md))
-5. Access via `useTvConfig()` in components
+5. Read it in components with a selector, `useTvConfig(state => state.newOption)` (see § "Reading a store: always with a selector")
 6. Add tests for the new config option (see [Testing](docs/testing.md))
 
 ## UI visibility & auto-hide

@@ -8,6 +8,7 @@ import ExpandOutlineIcon from '../../../assets/expand-outline.svg?react';
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
 import { useGlobalState } from "../../../store/globalState";
+import { useShallow } from "zustand/react/shallow";
 
 const id = "fullscreen";
 
@@ -31,7 +32,10 @@ export const buttonDefinition = {
 } as const satisfies ActionButtonDefinitionInput;
 
 export function FullscreenActionButton() {
-  const { fullscreen, set: setGlobalState } = useGlobalState();
+  const { fullscreen, set: setGlobalState } = useGlobalState(useShallow(state => ({
+    fullscreen: state.fullscreen,
+    set: state.set,
+  })));
   if (!('exitFullscreen' in document)) return null
 
   return <ActionButtonBase

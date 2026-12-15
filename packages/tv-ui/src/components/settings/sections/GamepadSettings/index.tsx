@@ -83,7 +83,7 @@ const findOption = (actionId: ShortcutActionId | null): ActionOption =>
   actionId === null ? noAction : { value: actionId, label: getShortcutAction(actionId).title };
 
 export function GamepadSettings() {
-  const { set: setTvConfig } = useTvConfig();
+  const setTvConfig = useTvConfig(state => state.set);
   const gamepadMapping = useTvConfig((state) => state.gamepadMapping);
   const layout = useGamepadState((state) => state.layout);
   const pressedControls = useGamepadState((state) => state.pressedControls);

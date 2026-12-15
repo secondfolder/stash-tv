@@ -25,6 +25,7 @@ import ThumbnailPanel from "../ThumbnailPanel";
 import ThumbnailPanelHeader, { ThumbnailPanelHeaderSlider } from "../ThumbnailPanelHeader";
 import { INSIDE_TAB_LENGTH, TAB_WIDTH } from "../ThumbnailPanelTab";
 import { useFeedback } from "../FeedbackOverlay";
+import { useShallow } from "zustand/react/shallow";
 import "./TimelineFrames.scss";
 
 const logger = getLogger(["stash-tv", "TimelineFrames"]);
@@ -107,7 +108,15 @@ export type TimelineFramesProps = {
  * @see docs/thumbnail-panels.md § "Timeline frames"
  */
 const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, scene, isCurrentVideo, clip, playedRange, onOpenChange }) => {
-  const { timelineFrameWidth: savedFrameWidth, timelineFrameStep: savedFrameStep, set: setTvConfig } = useTvConfig();
+  const {
+    timelineFrameWidth: savedFrameWidth,
+    timelineFrameStep: savedFrameStep,
+    set: setTvConfig,
+  } = useTvConfig(useShallow(state => ({
+    timelineFrameWidth: state.timelineFrameWidth,
+    timelineFrameStep: state.timelineFrameStep,
+    set: state.set,
+  })));
   // Shown as they're dragged or pinched, saved once they're still. The width's kept within its range: one saved before
   // the range last changed may be outside it
   const [frameWidth, setFrameWidth] = useDraftValue(
@@ -258,7 +267,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
 
   // Opened by the `timeline-frames` button: a strip, as dragging up from the progress bar gives, with the video paused
   // where it was, to go back to on closing
-  const { setFeedback } = useFeedback();
+  const setFeedback = useFeedback(state => state.setFeedback);
   const show = () => {
     if (!player || player.isDisposed() || extentRef.current > 0) return;
     if (!frames.length) {

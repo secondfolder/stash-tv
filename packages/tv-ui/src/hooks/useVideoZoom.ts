@@ -134,7 +134,7 @@ export function useAnimateVideoZoom(): boolean {
  */
 export function useCycleVideoZoom(videoZoom: VideoZoom | null) {
   const setTvConfig = useTvConfig((state) => state.set);
-  const { setFeedback } = useFeedback();
+  const setFeedback = useFeedback(state => state.setFeedback);
   return useCallback(() => {
     if (!videoZoom) return;
     const level = nextVideoZoomLevel(videoZoom.options, videoZoom.level);

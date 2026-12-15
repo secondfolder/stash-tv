@@ -11,6 +11,7 @@ import cx from "classnames";
 import { UAParser } from "ua-parser-js";
 import Slider from "../../controls/slider";
 import { toggleMute } from "../../../helpers/volume";
+import { useShallow } from "zustand/react/shallow";
 
 const id = "volume";
 
@@ -40,7 +41,7 @@ export const buttonDefinition = {
  * @see docs/action-buttons.md § "Per-Button Behaviour"
  */
 export function VolumeActionButton() {
-  const { volume, set: setTvConfig } = useTvConfig();
+  const { volume, set: setTvConfig } = useTvConfig(useShallow(state => ({ volume: state.volume, set: state.set })));
 
   // iOS does not let us control a video's volume programmatically, just mute toggling
   const canSetVolume = !UAParser().os.name?.includes("iOS")

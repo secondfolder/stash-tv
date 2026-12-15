@@ -6,6 +6,7 @@ import LocationPlayIcon from '../../../assets/location-play-outline.svg?react';
 import type { ActionButtonDefinitionInput } from "./index";
 import { usePlaybackPositionOptions } from "../../../hooks/usePlaybackPositionOptions";
 import { CycleOptionActionButton, cycleOptionTitle } from "./CycleOptionActionButton";
+import { useShallow } from "zustand/react/shallow";
 
 const id = "start-position";
 const name = "Start point";
@@ -24,7 +25,10 @@ export const buttonDefinition = {
 } as const satisfies ActionButtonDefinitionInput;
 
 export function StartPositionActionButton() {
-  const { startPosition, set: setTvConfig } = useTvConfig();
+  const { startPosition, set: setTvConfig } = useTvConfig(useShallow(state => ({
+    startPosition: state.startPosition,
+    set: state.set,
+  })));
   const { startPositionOptions } = usePlaybackPositionOptions();
 
   return <CycleOptionActionButton

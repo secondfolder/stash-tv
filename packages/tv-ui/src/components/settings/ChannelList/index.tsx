@@ -18,6 +18,7 @@ import {
   isTemporaryChannel,
   persistedChannels,
 } from "../../channels/channel-config";
+import { useShallow } from "zustand/react/shallow";
 import "./ChannelList.scss";
 
 /**
@@ -28,12 +29,15 @@ import "./ChannelList.scss";
  * @see docs/channels.md § "Settings UI"
  */
 export function ChannelList() {
-  const { channels, set: setTvConfig } = useTvConfig()
+  const { channels, set: setTvConfig } = useTvConfig(useShallow(state => ({
+    channels: state.channels,
+    set: state.set,
+  })))
   const { activeChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters()
   const { canRemoveChannels, removeChannels } = useChannelListEditing()
   const [addingChannel, setAddingChannel] = useState(false)
 
-  const { set: setGlobalState } = useGlobalState()
+  const setGlobalState = useGlobalState(state => state.set)
   // Channels with unsaved changes to their filters
   const drafts = useChannelDrafts()
   // The temporary channel goes when Stash TV closes, so it doesn't count towards there being one to show

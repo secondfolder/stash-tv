@@ -8,6 +8,7 @@ import { usePlaybackPositionOptions } from "../../../../hooks/usePlaybackPositio
 import Slider from "../../../controls/slider";
 import Select from "../../Select";
 import Switch from "../../Switch";
+import { useShallow } from "zustand/react/shallow";
 
 type LanguageOption = { label: string; value: string };
 
@@ -33,7 +34,19 @@ export function MediaPlayerSettings() {
     crtEffect,
     crtEffectStrength,
     set: setTvConfig,
-  } = useTvConfig();
+  } = useTvConfig(useShallow(state => ({
+    autoPlay: state.autoPlay,
+    scenePreviewOnly: state.scenePreviewOnly,
+    markerPreviewOnly: state.markerPreviewOnly,
+    startPosition: state.startPosition,
+    endPosition: state.endPosition,
+    playLength: state.playLength,
+    minPlayLength: state.minPlayLength,
+    maxPlayLength: state.maxPlayLength,
+    crtEffect: state.crtEffect,
+    crtEffectStrength: state.crtEffectStrength,
+    set: state.set,
+  })));
 
   const subtitlesList = useMemo(() => ISO6391.getAllNames()
     .map((name): LanguageOption => ({

@@ -53,7 +53,7 @@ export function CycleOptionActionButton<Value extends string>({
   icon: ActionButtonIconSource,
   title: React.FC<{state: string}>,
 }) {
-  const { setFeedback } = useFeedback();
+  const setFeedback = useFeedback(state => state.setFeedback);
   const currentOption = options.find(option => option.value === value)
 
   return <ActionButtonBase

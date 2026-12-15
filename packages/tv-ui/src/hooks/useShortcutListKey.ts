@@ -7,7 +7,7 @@ import { onShortcut } from "../helpers/shortcut-actions/input";
  * while typing in a text field.
  */
 export function useShortcutListKey() {
-  const { set: setGlobalState } = useGlobalState();
+  const setGlobalState = useGlobalState(state => state.set);
   useEffect(() => {
     return onShortcut("press", (trigger) => {
       if (trigger.match(["show-shortcuts"])) setGlobalState("keyboardShortcutsOpen", true);

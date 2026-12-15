@@ -31,7 +31,7 @@ export const buttonDefinition = {
  * @see docs/search.md
  */
 export function SearchActionButton() {
-  const { set: setGlobalState } = useGlobalState();
+  const setGlobalState = useGlobalState(state => state.set);
   return <ActionButtonBase
     state="inactive"
     icon={buttonDefinition.icon}

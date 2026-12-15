@@ -14,9 +14,9 @@ import { onShortcut } from "../helpers/shortcut-actions/input";
  * @see docs/channels.md § "Active channel"
  */
 export function useChannelStepping() {
-  const { channels } = useTvConfig();
+  const channels = useTvConfig(state => state.channels);
   const { activeChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
-  const { setFeedback } = useFeedback();
+  const setFeedback = useFeedback(state => state.setFeedback);
 
   return useCallback((step: 1 | -1 = 1) => {
     if (channels.length <= 1) return;

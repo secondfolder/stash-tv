@@ -10,9 +10,9 @@ import { useMediaItemFilters } from "./useMediaItemFilters";
  * @see docs/channels.md § "Limiting scenes to the window's orientation"
  */
 export function useOrientationLimitFeedback() {
-  const { onlyShowMatchingOrientation } = useTvConfig();
+  const onlyShowMatchingOrientation = useTvConfig(state => state.onlyShowMatchingOrientation);
   const { limitOrientation, currentMediaItemFilter } = useMediaItemFilters();
-  const { setFeedback } = useFeedback();
+  const setFeedback = useFeedback(state => state.setFeedback);
   const previousLimitOrientation = usePrevious(limitOrientation);
   const previousOnlyShowMatchingOrientation = usePrevious(onlyShowMatchingOrientation);
   // Only scenes have an orientation: a channel of markers isn't limited

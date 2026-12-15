@@ -41,7 +41,7 @@ export function RateSceneActionButton({
   scene: GQL.SceneDataFragment,
 }) {
   const { configuration: stashConfig } = useConfigurationContext();
-  const { leftHandedUi } = useTvConfig();
+  const leftHandedUi = useTvConfig(state => state.leftHandedUi);
   const ratingSystemOptions =
     stashConfig?.ui.ratingSystemOptions ?? defaultRatingSystemOptions;
 

@@ -51,7 +51,7 @@ export function PlaybackRateActionButton({
 }: {
   playerRef: React.RefObject<VideoJsPlayer>,
 }) {
-  const {playbackRate: desiredPlaybackRate} = useTvConfig();
+  const desiredPlaybackRate = useTvConfig(state => state.playbackRate);
   const [playbackRate, setPlaybackRate] = useState(desiredPlaybackRate);
   const active = useMemo(() => playbackRate !== 1, [playbackRate])
   useEffect(() => {
@@ -61,7 +61,7 @@ export function PlaybackRateActionButton({
     player.on("ratechange", onRateChange)
     return () => player.off("ratechange", onRateChange)
   }, [playerRef.current])
-  const { setFeedback } = useFeedback();
+  const setFeedback = useFeedback(state => state.setFeedback);
   const stepPlaybackRate = () => {
     const player = playerRef.current
     if (!player) return

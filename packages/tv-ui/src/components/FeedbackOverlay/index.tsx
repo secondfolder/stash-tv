@@ -5,6 +5,7 @@ import cx from "classnames";
 import { usePrevious } from "react-use";
 import { getLogger } from "@logtape/logtape";
 import { useUiVisible } from "../../hooks/useUiVisible";
+import { useShallow } from "zustand/react/shallow";
 
 const defaultDisplayDuration = 1000; // milliseconds
 
@@ -47,7 +48,11 @@ export const useFeedback = create<{
 
 const FeedbackOverlay = memo(() => {
   const { shown: uiShown } = useUiVisible()
-  const { contents, icon, fade } = useFeedback()
+  const { contents, icon, fade } = useFeedback(useShallow(state => ({
+    contents: state.contents,
+    icon: state.icon,
+    fade: state.fade,
+  })))
   const previousContents = usePrevious(contents)
   const previousIcon = usePrevious(icon)
 

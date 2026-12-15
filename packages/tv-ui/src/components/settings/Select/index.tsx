@@ -27,7 +27,7 @@ function Select<Option = unknown, IsMulti extends boolean = false, Group extends
   // Disabling isSearchable on mobile resolves the issue of keyboard popping up on mobile devices and messing up the layout, particularly when the viewport's rotated
   const isSearchable = props.isSearchable !== undefined ? props.isSearchable : !hasTouchScreen;
 
-  const { leftHandedUi } = useTvConfig();
+  const leftHandedUi = useTvConfig(state => state.leftHandedUi);
   // Set by containers where scrolling to reveal a menu would do harm, e.g. action button side panels
   const menuShouldScrollIntoView = useContext(MenuShouldScrollIntoViewContext);
 

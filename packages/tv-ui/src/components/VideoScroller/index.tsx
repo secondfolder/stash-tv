@@ -17,6 +17,7 @@ import { getLogger } from "@logtape/logtape";
 import { useCurrentOpenPopover } from "../PopoverPanel";
 import { useGlobalState } from "../../store/globalState";
 import { onShortcut } from "../../helpers/shortcut-actions/input";
+import { useShallow } from "zustand/react/shallow";
 
 interface VideoScrollerProps {}
 
@@ -33,7 +34,15 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
     markerPreviewOnly,
     renderedMediaItemsBuffer,
     set: setTvConfig
-  } = useTvConfig();
+  } = useTvConfig(useShallow(state => ({
+    viewportRotation: state.viewportRotation,
+    onlyShowMatchingOrientation: state.onlyShowMatchingOrientation,
+    showDebuggingInfo: state.showDebuggingInfo,
+    scenePreviewOnly: state.scenePreviewOnly,
+    markerPreviewOnly: state.markerPreviewOnly,
+    renderedMediaItemsBuffer: state.renderedMediaItemsBuffer,
+    set: state.set,
+  })));
   // A rotated page scrolls its body rather than the window (see useViewportRotate.css)
   const isViewportRotated = viewportRotation !== 0;
   const { orientation } = useWindowSize()

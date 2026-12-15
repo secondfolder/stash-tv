@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useTvConfig } from "../store/tvConfig";
 import { useGlobalState } from "../store/globalState";
+import { useShallow } from "zustand/react/shallow";
 
 declare global {
   interface Window {
@@ -12,8 +13,12 @@ declare global {
 }
 
 export function useDevConsoleHelpers() {
-  const { showDevOptions, get: getAppState, set: setTvConfig } = useTvConfig()
-  const { set: setGlobalState } = useGlobalState()
+  const { showDevOptions, get: getAppState, set: setTvConfig } = useTvConfig(useShallow(state => ({
+    showDevOptions: state.showDevOptions,
+    get: state.get,
+    set: state.set,
+  })))
+  const setGlobalState = useGlobalState(state => state.set)
   useEffect(() => {
     if (showDevOptions) {
       window.freeze = (countdown = 2) => {

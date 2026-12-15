@@ -7,6 +7,7 @@ import { StartupChannel } from "../../../channels/channel-config";
 import { ChannelList } from "../../ChannelList";
 import Select from "../../Select";
 import Switch from "../../Switch";
+import { useShallow } from "zustand/react/shallow";
 
 const startupChannelOptions: { value: StartupChannel, label: string }[] = [
   { value: "last-viewed", label: "Last viewed" },
@@ -20,7 +21,11 @@ const startupChannelOptions: { value: StartupChannel, label: string }[] = [
  * @see docs/channels.md § "Settings UI"
  */
 export function ChannelSettings() {
-  const { startupChannel, onlyShowMatchingOrientation, set: setTvConfig } = useTvConfig()
+  const { startupChannel, onlyShowMatchingOrientation, set: setTvConfig } = useTvConfig(useShallow(state => ({
+    startupChannel: state.startupChannel,
+    onlyShowMatchingOrientation: state.onlyShowMatchingOrientation,
+    set: state.set,
+  })))
   const { mediaItemFiltersLoading, mediaItemFiltersError } = useMediaItemFilters()
   const { positions: mediaItems, mediaItemsLoading } = useMediaItems()
   const noMediaItemsAvailable = !mediaItemFiltersLoading && !mediaItemsLoading && mediaItems.length === 0

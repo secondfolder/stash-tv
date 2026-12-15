@@ -34,6 +34,7 @@ import ThumbnailPanelHeader from "../ThumbnailPanelHeader";
 import { mediaItemThumbnail, shownIndexOf, shownPositions } from "./feed-overview-items";
 import { useActionButtonsBeside } from "./useActionButtonsBeside";
 import HandleBar from "./HandleBar";
+import { useShallow } from "zustand/react/shallow";
 import "./FeedOverview.scss";
 
 /** How far a press must move before it counts as a drag, and which way */
@@ -88,7 +89,19 @@ const FeedOverview: React.FC = () => {
   const { positions, requestMediaItems } = useMediaItems();
   const currentPosition = useCurrentFeedPosition();
   const { shown: uiShown, uiIdle } = useUiVisible();
-  const { leftHandedUi, viewportRotation, channels, feedOverviewThumbnailWidth: savedThumbnailWidth, set: setTvConfig } = useTvConfig();
+  const {
+    leftHandedUi,
+    viewportRotation,
+    channels,
+    feedOverviewThumbnailWidth: savedThumbnailWidth,
+    set: setTvConfig,
+  } = useTvConfig(useShallow(state => ({
+    leftHandedUi: state.leftHandedUi,
+    viewportRotation: state.viewportRotation,
+    channels: state.channels,
+    feedOverviewThumbnailWidth: state.feedOverviewThumbnailWidth,
+    set: state.set,
+  })));
   // Shown as it's dragged or pinched, saved once it's still. Kept within its range: one saved before the range last
   // changed may be outside it
   const sizeRange = FEED_OVERVIEW_THUMBNAIL_WIDTH_RANGE;

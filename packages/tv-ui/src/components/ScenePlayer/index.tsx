@@ -14,6 +14,7 @@ import "./video.js/pause-loading-plugin"
 import "./video.js/hide-stale-frames-plugin"
 import { usePlayerManager } from "./video.js/usePlayerManager";
 import { MediaItem } from "../../hooks/useMediaItems";
+import { useShallow } from "zustand/react/shallow";
 
 declare module "video.js" {
   interface VideoJsPlayer {
@@ -185,7 +186,10 @@ const ScenePlayer = forwardRef<
 }: ScenePlayerProps, ref) => {
     const logger = getLogger(["stash-tv", "ScenePlayer", otherProps.scene.id]);
 
-    const { videoJsEventsToLog, showDebuggingInfo } = useTvConfig();
+    const { videoJsEventsToLog, showDebuggingInfo } = useTvConfig(useShallow(state => ({
+      videoJsEventsToLog: state.videoJsEventsToLog,
+      showDebuggingInfo: state.showDebuggingInfo,
+    })));
 
     useMemo(() => {
       if (!showDebuggingInfo.includes("render-debugging")) return

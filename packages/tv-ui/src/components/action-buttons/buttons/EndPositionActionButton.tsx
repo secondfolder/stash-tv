@@ -6,6 +6,7 @@ import LocationStopIcon from '../../../assets/location-stop-outline.svg?react';
 import type { ActionButtonDefinitionInput } from "./index";
 import { usePlaybackPositionOptions } from "../../../hooks/usePlaybackPositionOptions";
 import { CycleOptionActionButton, cycleOptionTitle } from "./CycleOptionActionButton";
+import { useShallow } from "zustand/react/shallow";
 
 const id = "end-position";
 const name = "End point";
@@ -24,7 +25,10 @@ export const buttonDefinition = {
 } as const satisfies ActionButtonDefinitionInput;
 
 export function EndPositionActionButton() {
-  const { endPosition, set: setTvConfig } = useTvConfig();
+  const { endPosition, set: setTvConfig } = useTvConfig(useShallow(state => ({
+    endPosition: state.endPosition,
+    set: state.set,
+  })));
   const { endPositionOptions } = usePlaybackPositionOptions();
 
   return <CycleOptionActionButton

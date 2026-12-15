@@ -178,7 +178,7 @@ Semantic Release, Commitlint, Yarn Workspaces.
 
 ### State Management
 
-Three Zustand stores, each exposing the same typed `set` / `get` / `setToDefault` / `getDefault` API. Always mutate through these — never `useStore.setState`, which bypasses type safety and, for tvConfig, the persistence routing. 🚫 Never modify state before `tvConfigLoaded` is true. Full details (hybrid storage, adding config options): [state & config](docs/state-and-config.md)
+Three Zustand stores, each exposing the same typed `set` / `get` / `setToDefault` / `getDefault` API. Always mutate through these — never `useStore.setState`, which bypasses type safety and, for tvConfig, the persistence routing. ⚠️ Always read them, and every other Zustand store, with a selector (`useTvConfig(state => state.volume)`, or `useShallow` for several values): called bare, a component re-renders on every change to the store, not just to what it reads ([state & config](docs/state-and-config.md) § "Reading a store: always with a selector"). 🚫 Never modify state before `tvConfigLoaded` is true. Full details (hybrid storage, adding config options): [state & config](docs/state-and-config.md)
 
 - `tvConfig.ts` — persisted user preferences/plugin settings (hybrid Stash-config + localStorage storage)
 - `globalState.ts` — transient UI state (settings panel and its open section, the channel whose filter is being edited, whether the feed's beside the settings drawer, fullscreen, keyboard shortcuts modal, the search palette, whether a shortcut's key is being recorded, Stash's rating system for the shortcuts, the current slide's media item, which slide's UI is auto-hidden, which thumbnail panel is open, the volume to unmute to, `tvConfigLoaded`)

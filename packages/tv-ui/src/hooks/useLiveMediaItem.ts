@@ -8,6 +8,7 @@ import { makeMediaItemPreviewOnly } from "../helpers/makeMediaItemPreviewOnly";
 import { useTvConfig } from "../store/tvConfig";
 import { usePreviewLengths } from "./usePreviewLengths";
 import { useDefaultMarkerLength } from "./useDefaultMarkerLength";
+import { useShallow } from "zustand/react/shallow";
 
 const logger = getLogger(["stash-tv", "useLiveMediaItem"]);
 
@@ -53,7 +54,10 @@ export function useLiveMediaItem(ref: MediaItemRef): MediaItem | undefined {
       }))
   }, [client, sceneIdToRefetch])
 
-  const { scenePreviewOnly, markerPreviewOnly } = useTvConfig()
+  const { scenePreviewOnly, markerPreviewOnly } = useTvConfig(useShallow(state => ({
+    scenePreviewOnly: state.scenePreviewOnly,
+    markerPreviewOnly: state.markerPreviewOnly,
+  })))
   const previewOnly = ref.entityType === "scene" ? scenePreviewOnly : markerPreviewOnly
   const previewLength = usePreviewLengths(previewLengths => previewLengths[ref.id])
   const { configuration: stashConfig } = useConfigurationContext()

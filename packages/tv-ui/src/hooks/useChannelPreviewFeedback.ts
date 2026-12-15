@@ -3,6 +3,7 @@ import { useFeedback } from "../components/FeedbackOverlay";
 import { getChannelName } from "../components/channels/channel-config";
 import { useGlobalState } from "../store/globalState";
 import { useMediaItemFilters } from "./useMediaItemFilters";
+import { useShallow } from "zustand/react/shallow";
 
 /**
  * While a channel's filter is open in the settings' editor, say the feed's previewing it, for as long as the settings
@@ -12,7 +13,11 @@ import { useMediaItemFilters } from "./useMediaItemFilters";
  * @see docs/channels.md § "Previewing a channel being edited"
  */
 export function useChannelPreviewFeedback() {
-  const { showSettings, channelFilterEditor, feedBesideDrawer } = useGlobalState()
+  const { showSettings, channelFilterEditor, feedBesideDrawer } = useGlobalState(useShallow(state => ({
+    showSettings: state.showSettings,
+    channelFilterEditor: state.channelFilterEditor,
+    feedBesideDrawer: state.feedBesideDrawer,
+  })))
   const { shownChannel, shownSource, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters()
   const editing = showSettings && feedBesideDrawer && !!channelFilterEditor && shownChannel?.id === channelFilterEditor.channelId
   // By the name it has in the editor, which may not be saved yet

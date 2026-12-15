@@ -9,6 +9,7 @@ import useOverflowIndicators from "../../../hooks/useOverflowIndicators";
 import { useGlobalState } from "../../../store/globalState";
 import { useWindowSize } from "../../../hooks/useWindowSize";
 import { useSafeInsets } from "../../../hooks/useSafeInsets";
+import { useShallow } from "zustand/react/shallow";
 
 const AnimatedDivPure = memo(animated.div) as AnimatedComponent<"div">;
 
@@ -48,8 +49,14 @@ export default function SideDrawer({children, title, closeDisabled, className, v
   const bodyRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
 
-  const { showGuideOverlay, leftHandedUi } = useTvConfig();
-  const { showSettings, set: setGlobalState } = useGlobalState();
+  const { showGuideOverlay, leftHandedUi } = useTvConfig(useShallow(state => ({
+    showGuideOverlay: state.showGuideOverlay,
+    leftHandedUi: state.leftHandedUi,
+  })));
+  const { showSettings, set: setGlobalState } = useGlobalState(useShallow(state => ({
+    showSettings: state.showSettings,
+    set: state.set,
+  })));
 
   // How wide it is with its safe area inset, as its CSS has it (never more than 80% of the screen)
   const { width: windowWidth } = useWindowSize();

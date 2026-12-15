@@ -8,6 +8,7 @@ import { sharedActionButtonSchema } from "../action-button-config";
 import { faGear } from "@fortawesome/free-solid-svg-icons";
 import CogOutlineIcon from '../../../assets/cog-outline.svg?react';
 import { useGlobalState } from "../../../store/globalState";
+import { useShallow } from "zustand/react/shallow";
 
 const id = "settings";
 
@@ -30,7 +31,10 @@ export const buttonDefinition = {
 } as const satisfies ActionButtonDefinitionInput;
 
 export function SettingsActionButton() {
-  const { showSettings, set: setGlobalState } = useGlobalState();
+  const { showSettings, set: setGlobalState } = useGlobalState(useShallow(state => ({
+    showSettings: state.showSettings,
+    set: state.set,
+  })));
   return <ActionButtonBase
     state={showSettings ? "active" : "inactive"}
     icon={buttonDefinition.icon}
