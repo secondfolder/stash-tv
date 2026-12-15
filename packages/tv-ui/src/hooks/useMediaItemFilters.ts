@@ -48,18 +48,21 @@ import { useShallow } from "zustand/react/shallow";
  * for specifically a media item filter).
  */
 
-/** A temporary filter can also be limited to particular scenes (see `TemporaryFilter`) */
-type SavedMediaItemFilter = GQL.SavedFilter & Pick<TemporaryFilter, "scene_ids">
+/** A list of scenes or markers is loaded as a blank filter with their ids (see `ItemListSource`) */
+type SavedMediaItemFilter = GQL.SavedFilter & { ids?: string[] }
 
 export type SearchableMediaItemFilter = {
   savedFilter?: SavedMediaItemFilter,
   generalFilter: GQL.FindFullScenesForTvQueryVariables["filter"],
+  /**
+   * Only these scenes or markers, in this order, for a list of them (see `ItemListSource`). The filter's ignored, and
+   * the feed pages through the ids itself (see `fetchPage()` in `useMediaItems`).
+   */
+  ids?: string[]
 } & (
   {
     entityFilter: GQL.FindFullScenesForTvQueryVariables["scene_filter"]
     entityType: "scene"
-    /** Only these scenes */
-    ids?: string[]
   } |
   {
     entityFilter: GQL.FindSceneMarkersForTvQueryVariables["scene_marker_filter"]
@@ -330,13 +333,14 @@ export function useMediaItemFilters() {
         ...sharedProps,
         entityFilter: getSceneFilter(),
         entityType: "scene",
-        ids: savedFilter.scene_ids,
+        ids: savedFilter.ids,
       }
     } else if (savedFilter.mode === GQL.FilterMode.SceneMarkers) {
       return {
         ...sharedProps,
         entityFilter: getMarkerFilter(),
         entityType: "marker",
+        ids: savedFilter.ids,
       }
     } else {
       throw new Error(`Unsupported saved filter mode: ${savedFilter.mode}`);
@@ -441,7 +445,7 @@ export function useMediaItemFilterLoading() {
       const stashQueue = getStashQueue(new URLSearchParams(window.location.search))
       if (stashQueue) {
         if (stashQueue.start) startFeedAt(stashQueue.start)
-        showTemporaryFilter(stashQueue.filter)
+        showTemporarySource(stashQueue.source)
         removeStashQueueParamsFromUrl()
         return
       }
@@ -512,6 +516,13 @@ export function useMediaItemFilterLoading() {
           ...shownSource.filter,
           id: "",
           filter: '', // See the comment above about the `filter` prop
+        }
+      }
+      if (shownSource.type === "item-list") {
+        return {
+          ...makeEmptySavedFilter(entityTypeToFilterMode(shownSource.entityType)),
+          name: shownSource.name,
+          ids: shownSource.ids,
         }
       }
       shownSource satisfies never

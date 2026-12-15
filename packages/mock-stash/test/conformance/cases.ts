@@ -7,6 +7,11 @@ import {
   SearchStudiosForTvDocument,
   SearchTagsForTvDocument,
 } from "../../../tv-ui/src/components/SearchPalette/search-queries";
+import {
+  FindMarkersForItemListDocument,
+  FindScenesForItemListDocument,
+  listSearchVariables,
+} from "../../../tv-ui/src/components/settings/ItemListEditor/item-list-queries";
 
 /**
  * Every conformance case, in the order the session runs them. Each group leaves both servers as it found them, so a
@@ -57,6 +62,51 @@ export const CASES: ConformanceCase[] = [
     name: "every marker",
     document: GQL.FindSceneMarkersForTvDocument,
     variables: () => ({ filter: { ...ALL, sort: "scene_id" } }),
+  },
+  // A list of scenes or markers in a channel: exactly those, in the order given, whatever the filter's sort and paging
+  {
+    group: "seeded data",
+    name: "scenes by id, in the order given, ignoring the filter",
+    document: GQL.FindFullScenesForTvDocument,
+    variables: (id) => ({ ids: [id("Scene", "scene-5"), id("Scene", "scene-2"), id("Scene", "scene-7")], filter: { ...ALL, per_page: 1 } }),
+  },
+  {
+    group: "seeded data",
+    name: "markers by id, in the order given, ignoring the filter",
+    document: GQL.FindSceneMarkersForTvDocument,
+    variables: (id) => ({ ids: [id("SceneMarker", "marker-3"), id("SceneMarker", "marker-1")], filter: { ...ALL, per_page: 1 } }),
+  },
+  // What the list editor shows of a list's scenes or markers, and of those found to add to it
+  {
+    group: "seeded data",
+    name: "a list's scenes, for the list editor",
+    document: FindScenesForItemListDocument,
+    variables: (id) => ({ ids: [id("Scene", "scene-8"), id("Scene", "scene-1")] }),
+  },
+  {
+    group: "seeded data",
+    name: "a list's markers, for the list editor",
+    document: FindMarkersForItemListDocument,
+    variables: (id) => ({ ids: [id("SceneMarker", "marker-2"), id("SceneMarker", "marker-5")] }),
+  },
+  {
+    group: "seeded data",
+    name: "scenes found to add to a list",
+    document: FindScenesForItemListDocument,
+    variables: () => listSearchVariables("ember"),
+  },
+  {
+    group: "seeded data",
+    name: "markers found to add to a list",
+    document: FindMarkersForItemListDocument,
+    variables: () => listSearchVariables("intro"),
+  },
+  {
+    group: "seeded data",
+    name: "scenes by id, one of which doesn't exist",
+    document: GQL.FindFullScenesForTvDocument,
+    variables: (id) => ({ ids: [id("Scene", "scene-5"), "999999"] }),
+    expectError: true,
   },
   {
     group: "seeded data",

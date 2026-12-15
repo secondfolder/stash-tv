@@ -11,8 +11,10 @@ import {
   ChannelFilterEditorBody,
   ChannelFilterEditorFooter,
   ChannelFilterEditorHeader,
-  FILTER_EDITOR_COLUMN_WIDTH,
 } from "../ChannelFilterEditor";
+import { DrawerLayout, drawerWidth } from "../SideDrawer/drawer-columns";
+import { ItemListEditorBody, ItemListEditorFooter, ItemListEditorHeader } from "../ItemListEditor";
+import { useChannel } from "../../channels/channel-lists";
 import { useShallow } from "zustand/react/shallow";
 
 /**
@@ -28,11 +30,16 @@ const SettingsPanel = memo(() => {
     settingsSection: state.settingsSection,
     channelFilterEditor: state.channelFilterEditor,
   })));
-  // How many columns the channel filter editor's fields are in, the drawer widening to fit them
-  const [filterEditorLayout, setFilterEditorLayout] = React.useState({ columns: 1, scrollBarWidth: 0 });
+  // How many columns the editor of a channel's filter or list is, the drawer widening to fit them
+  const [editorLayout, setEditorLayout] = React.useState<DrawerLayout>({ columns: 1, scrollBarWidth: 0 });
+  const onEditorLayoutChange = React.useCallback((layout: DrawerLayout) => setEditorLayout(previous =>
+    previous.columns === layout.columns && previous.scrollBarWidth === layout.scrollBarWidth ? previous : layout), []);
   // Where, in the header, the channel filter editor puts its box finding a field
   const [filterEditorFindBar, setFilterEditorFindBar] = React.useState<HTMLDivElement | null>(null);
   const { positions: mediaItems, mediaItemsLoading, mediaItemsNeverLoaded, mediaItemsError } = useMediaItems()
+  // A list of scenes or markers is edited as a list, not a filter
+  const { channel: editedChannel } = useChannel(channelFilterEditor?.channelId)
+  const editingList = editedChannel?.sources[0]?.type === "item-list"
 
   const sections = useSettingsSections();
   // The section chosen may not be listed, e.g. the game controller's once it's disconnected
@@ -78,7 +85,25 @@ const SettingsPanel = memo(() => {
 
   const title = useMemo(() => <span ref={titleRef}>Settings</span>, []);
 
-  // A channel's filter being edited takes the place of the sections
+  // A channel being edited takes the place of the sections: a list of scenes or markers in the list editor
+  if (channelFilterEditor && editingList) {
+    const { channelId } = channelFilterEditor;
+    return <SideDrawer
+      title={title}
+      closeDisabled={disableClose}
+      className="SettingsPanel editing-item-list"
+      // The feed previews the list beside it (see docs/channels.md § "Previewing a channel being edited")
+      besideFeed
+      width={drawerWidth(editorLayout)}
+      header={<ItemListEditorHeader channelId={channelId} />}
+      footer={<ItemListEditorFooter channelId={channelId} />}
+      scrollKey={channelId}
+    >
+      <ItemListEditorBody channelId={channelId} columns={editorLayout.columns} onLayoutChange={onEditorLayoutChange} />
+    </SideDrawer>
+  }
+
+  // Otherwise its filter, in the filter editor
   if (channelFilterEditor) {
     const { channelId, isNew } = channelFilterEditor;
     return <SideDrawer
@@ -87,17 +112,16 @@ const SettingsPanel = memo(() => {
       className="SettingsPanel editing-channel-filter"
       // The feed previews the channel beside it (see docs/channels.md § "Previewing a channel being edited")
       besideFeed
-      width={filterEditorLayout.columns * FILTER_EDITOR_COLUMN_WIDTH + filterEditorLayout.scrollBarWidth}
+      width={drawerWidth(editorLayout)}
       header={<ChannelFilterEditorHeader channelId={channelId} isNew={isNew} findBarRef={setFilterEditorFindBar} />}
       footer={<ChannelFilterEditorFooter channelId={channelId} />}
       scrollKey={channelId}
     >
       <ChannelFilterEditorBody
         channelId={channelId}
-        columns={filterEditorLayout.columns}
+        columns={editorLayout.columns}
         findBarContainer={filterEditorFindBar}
-        onLayoutChange={layout => setFilterEditorLayout(previous =>
-          previous.columns === layout.columns && previous.scrollBarWidth === layout.scrollBarWidth ? previous : layout)}
+        onLayoutChange={onEditorLayoutChange}
       />
     </SideDrawer>
   }

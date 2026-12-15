@@ -1,6 +1,6 @@
 import React, { useId, useState } from "react";
 import { Button, Modal } from "react-bootstrap";
-import { ChevronRight, DashLg, PlayFill, PlusLg } from "react-bootstrap-icons";
+import { ChevronRight, DashLg, ListUl, PlayFill, PlusLg } from "react-bootstrap-icons";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import cx from "classnames";
 import { motion, Transition, useReducedMotion } from "framer-motion";
@@ -10,12 +10,18 @@ import { useChannelListEditing } from "../../../hooks/useChannelListEditing";
 import { ChannelSourceEntityType, getChannelTargetOptions, getSourceTargetKey } from "../../channels/channel-config";
 import { useGlobalState } from "../../../store/globalState";
 import { FIND_SAVED_FILTER_FROM, startNewChannel } from "../ChannelFilterEditor";
+import { startNewItemList } from "../../channels/item-lists";
 import { ChoiceButtons } from "../ChoiceButtons";
 import { SearchInput } from "../../SearchInput";
 import { useFeedback } from "../../FeedbackOverlay";
 import "./AddChannelDialog.scss";
 
 const entityTypeLabels = { scene: "Scenes", marker: "Markers" } as const satisfies Record<ChannelSourceEntityType, string>
+
+const newListLabels = {
+  scene: "New list of scenes",
+  marker: "New list of markers",
+} as const satisfies Record<ChannelSourceEntityType, string>
 
 /** How a filter's row slides to its new place once it's added as a channel or removed as one */
 const moveTransition: Transition = { duration: 0.3, ease: [0.4, 0, 0.2, 1] }
@@ -27,7 +33,8 @@ const filterModes = {
 
 /**
  * Adding a channel, opened from the channel settings' "Add channel": scenes or markers, then a new filter of that type,
- * opening it in the editor, and everything a channel of that type could show. Each of those can be watched for now, in
+ * opening it in the editor, a new list of them, opening it in the list editor, and everything a channel of that type
+ * could show. Each of those can be watched for now, in
  * a temporary channel, or added as a channel (the dialog staying open, to add several). Those already channels are
  * greyed out, below the rest, and can only be removed as channels (their filter staying in Stash). A filter added or
  * removed slides to its new place.
@@ -85,6 +92,19 @@ export function AddChannelDialog({ show, onClose }: { show: boolean, onClose: ()
         >
           <PlusLg className="new-filter-icon bold-icon" aria-hidden />
           <span className="new-filter-name">New filter</span>
+          <ChevronRight aria-hidden />
+        </Button>
+
+        <Button
+          variant="secondary"
+          className="new-filter new-list"
+          onClick={() => {
+            onClose()
+            startNewItemList(entityType)
+          }}
+        >
+          <ListUl className="new-filter-icon" aria-hidden />
+          <span className="new-filter-name">{newListLabels[entityType]}</span>
           <ChevronRight aria-hidden />
         </Button>
 

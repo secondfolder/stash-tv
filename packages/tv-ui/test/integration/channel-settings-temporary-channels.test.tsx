@@ -200,13 +200,21 @@ describe("Temporary channels", () => {
     await app.unmount();
   });
 
-  it("can't save a queue of hand-picked scenes, which a Stash filter can't hold", async () => {
+  /** @see docs/channels.md § "Lists of scenes or markers" */
+  it("saves a list of hand-picked scenes with the channel, not as a Stash filter", async () => {
     const app = await bootWithTvConfig((config) => config.set("channels", [alphaChannel]), ALPHA_SCENE);
     await openChannelSettings();
-    const { showTemporaryFilter } = await import("../../src/hooks/useMediaItemFilters");
-    await act(async () => showTemporaryFilter({ mode: GQL.FilterMode.Scenes, name: "Queue", scene_ids: ["scene-1"] }));
+    const { showTemporarySource } = await import("../../src/hooks/useMediaItemFilters");
+    const list = { type: "item-list" as const, entityType: "scene" as const, name: "Queue", ids: ["scene-5", "scene-1"] };
+    await act(async () => { showTemporarySource(list) });
+    const savedFilters = integration.server.store.savedFilters.size;
 
-    await waitFor(() => expect(saveChannelButton("Queue")).toBeDisabled());
+    click(await waitFor(() => saveChannelButton("Queue")));
+
+    await waitFor(() => expect(listedChannels()).toEqual(["Alpha Scenes", "Queue"]));
+    expect(listedTemporaryChannels()).toEqual([]);
+    expect((await tvConfig()).channels.at(-1)?.sources).toEqual([list]);
+    expect(integration.server.store.savedFilters.size).toBe(savedFilters);
 
     await app.unmount();
   });

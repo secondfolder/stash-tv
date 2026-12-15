@@ -135,7 +135,7 @@ The project uses a monorepo structure with Yarn workspaces containing three pack
 - **Purpose:** The core React application for Stash TV
 - **Technology:** React 18, TypeScript, Vite, Zustand (state management)
 - **Key Directories:**
-  - `src/components/` - Reusable React components (CrtEffect, DraggableList, channels, VideoScroller, ScenePlayer, tags, controls, etc.)
+  - `src/components/` - Reusable React components (CrtEffect, DraggableList, DraggableGrid, channels, VideoScroller, ScenePlayer, tags, controls, etc.)
   - `src/hooks/` - Custom React hooks for data fetching, state, and UI behavior
   - `src/store/` - Zustand stores for global and TV configuration state
   - `src/pages/Feed/` - Main feed page implementation
@@ -181,7 +181,7 @@ Semantic Release, Commitlint, Yarn Workspaces.
 Three Zustand stores, each exposing the same typed `set` / `get` / `setToDefault` / `getDefault` API. Always mutate through these — never `useStore.setState`, which bypasses type safety and, for tvConfig, the persistence routing. ⚠️ Always read them, and every other Zustand store, with a selector (`useTvConfig(state => state.volume)`, or `useShallow` for several values): called bare, a component re-renders on every change to the store, not just to what it reads ([state & config](docs/state-and-config.md) § "Reading a store: always with a selector"). 🚫 Never modify state before `tvConfigLoaded` is true. Full details (hybrid storage, adding config options): [state & config](docs/state-and-config.md)
 
 - `tvConfig.ts` — persisted user preferences/plugin settings (hybrid Stash-config + localStorage storage)
-- `globalState.ts` — transient UI state (settings panel and its open section, the channel whose filter is being edited, the temporary channels and unsaved edits to channels' filters (through `src/components/channels/channel-lists.ts` and `channel-drafts.ts`), whether the feed's beside the settings drawer, fullscreen, keyboard shortcuts modal, the search palette, whether a shortcut's key is being recorded, Stash's rating system for the shortcuts, the current slide's media item, which slide's UI is auto-hidden, which thumbnail panel is open, the volume to unmute to, `tvConfigLoaded`)
+- `globalState.ts` — transient UI state (settings panel and its open section, the channel whose filter (or list) is being edited and how the list editor shows a list, the temporary channels and unsaved edits to channels' filters (through `src/components/channels/channel-lists.ts` and `channel-drafts.ts`), whether the feed's beside the settings drawer, fullscreen, keyboard shortcuts modal, the search palette, whether a shortcut's key is being recorded, Stash's rating system for the shortcuts, the current slide's media item, which slide's UI is auto-hidden, which thumbnail panel is open, the volume to unmute to, `tvConfigLoaded`)
 - `mediaItemState.tsx` — per-slide UI state provided via context (e.g. open action-button folder, o-counter display, the slide's video zoom). Feed pagination is a separate store inside `useMediaItems` (see [media loading](docs/media-loading.md))
 
 ### Key Hooks (`src/hooks/`)
@@ -207,9 +207,10 @@ App.tsx (main entry point)
 
 Settings & UI Overlays:
 ├── SettingsPanel (a SideDrawer showing one section from SETTINGS_SECTIONS, chosen with SettingsSectionPicker at its top)
-│   └── ChannelFilterEditor (in place of the sections: a channel's filter in FilterEditor, every field on a line, Stash's editors for their values)
+│   ├── ChannelFilterEditor (in place of the sections: a channel's filter in FilterEditor, every field on a line, Stash's editors for their values)
+│   └── ItemListEditor (in place of the sections: a list of scenes or markers, as rows or a grid, reordered, added to and removed from)
 ├── CommandPalette (generic palette: text search with results, or custom input like ShortcutRecorder's keys typed)
-├── AddChannelDialog (the channel settings' "Add channel": a new filter, or one to watch for now or add as a channel)
+├── AddChannelDialog (the channel settings' "Add channel": a new filter, a new list of scenes or markers, or a filter to watch for now or add as a channel)
 ├── SearchPalette (the search: suggests channels, other filters, performers, tags and studios, shown in a temporary channel)
 ├── GuideOverlay (help/tutorial)
 ├── EditTagsContents (tag editing interface)
@@ -256,7 +257,7 @@ Settings & UI Overlays:
 
 ## Notable Features
 
-- **Channels**: a user-curated, reorderable list of what the feed shows (every scene/marker or a saved Stash filter, added from the "Add channel" dialog), each in its filter's order (an "All scenes" channel is shuffled unless it's given an order of its own), followed by temporary channels, never saved (kept in memory), which everything shown that isn't a saved channel goes through, listed under "Temporary Channels" with a + to save each. A channel's filter can be edited, previewed in the feed beside the settings while it is, unsaved until it's saved to Stash, over its filter or as a new one ([channels](docs/channels.md))
+- **Channels**: a user-curated, reorderable list of what the feed shows (every scene/marker, a saved Stash filter, or a list of particular scenes or markers, added from the "Add channel" dialog), each in its filter's (or list's) order (an "All scenes" channel is shuffled unless it's given an order of its own), followed by temporary channels, never saved (kept in memory), which everything shown that isn't a saved channel goes through, listed under "Temporary Channels" with a + to save each. A channel's filter can be edited, previewed in the feed beside the settings while it is, unsaved until it's saved to Stash, over its filter or as a new one; a list is edited in a list editor, its changes saved as they're made ([channels](docs/channels.md))
 - **Search** — the `search` button or `/` opens a palette suggesting a search for what's typed and the channels, filters that aren't channels yet, performers, tags and studios it matches; picking one shows it in a temporary channel ([search](docs/search.md))
 - **Feed of scenes/markers**, loading the pages around wherever it is, so it can jump anywhere in a channel ([media loading](docs/media-loading.md))
 - **Feed overview** — a handle on the screen's edge shows where the feed is, in place of the browser's scroll bar (which is hidden). Dragging it jumps through the channel; pulling it into the screen pulls out columns of thumbnails, then a grid ([thumbnail panels](docs/thumbnail-panels.md))

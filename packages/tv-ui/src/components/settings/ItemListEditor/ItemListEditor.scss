@@ -1,0 +1,273 @@
+// @see docs/channels.md § "Lists of scenes or markers"
+.ItemListEditorHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 8px;
+
+  .header-top {
+    display: flex;
+    align-items: center;
+  }
+
+  // As the filter editor's way back
+  .back-to-channels {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+  }
+
+  // The name, and the buttons choosing how the list's shown at the end of its line
+  .list-name-and-view {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+
+  // As the filter editor's name
+  .list-name {
+    flex: 1 1 240px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .list-name-prefix {
+      flex: 0 0 auto;
+      margin: 0;
+      font-size: 1rem;
+      color: var(--text-muted, #bfccd6);
+    }
+
+    .form-control {
+      font-size: 1.2rem;
+      font-weight: 500;
+      line-height: 1.25;
+      height: auto;
+    }
+  }
+
+  .list-view {
+    flex: none;
+  }
+}
+
+.ItemListEditorBody {
+  .list-count {
+    margin: 0 0 4px;
+  }
+
+  .empty-list {
+    font-style: italic;
+  }
+
+  .item-thumbnail {
+    position: relative;
+    flex: none;
+    width: 64px;
+    aspect-ratio: 16 / 9;
+    border-radius: 3px;
+    overflow: hidden;
+    background-color: rgba(0, 0, 0, 0.3);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  .item-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+  }
+
+  .item-title {
+    overflow-wrap: anywhere;
+  }
+
+  .item-details {
+    font-size: 0.85em;
+  }
+
+  .remove-item {
+    color: inherit;
+    line-height: 1;
+
+    &:hover {
+      color: var(--link-color);
+    }
+  }
+
+  // Rows: the handle, then the thumbnail, title and length, which show it in the feed, then the button removing it
+  .item-list-rows {
+    .config-list-item-row > .inline:first-child {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .show-item {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 2px 0;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .item-time {
+      flex: none;
+      font-size: 0.85em;
+    }
+
+    .list-item.playing .item-title {
+      font-weight: bold;
+    }
+  }
+
+  // A grid of thumbnails, each numbered in its top left corner, the button removing it in its top right (see DraggableGrid)
+  .item-grid {
+    --grid-item-min-width: 120px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--grid-item-min-width), 1fr));
+    gap: 10px;
+
+    .grid-item {
+      // The button removing it's over its corner
+      position: relative;
+      border-radius: 4px;
+
+      &.playing .item-thumbnail {
+        outline: 2px solid var(--link-color);
+        outline-offset: 1px;
+      }
+    }
+
+    .show-item {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      padding: 0;
+      color: inherit;
+      text-align: left;
+      text-decoration: none;
+      // Dragged from anywhere, so not grabbed as a link
+      cursor: inherit;
+    }
+
+    .item-thumbnail {
+      width: 100%;
+      border-radius: 4px;
+    }
+
+    .item-number {
+      position: absolute;
+      left: 4px;
+      top: 4px;
+      padding: 0 5px;
+      border-radius: 3px;
+      background-color: rgba(0, 0, 0, 0.65);
+      font-size: 0.8em;
+    }
+
+    .item-title {
+      max-width: 100%;
+      margin-top: 2px;
+      font-size: 0.85em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .remove-item {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      padding: 3px 5px;
+      border-radius: 3px;
+      background-color: rgba(0, 0, 0, 0.55);
+      font-size: 0.9em;
+    }
+
+    // Nothing to press while one's dragged
+    &.is-dragging .remove-item {
+      visibility: hidden;
+    }
+  }
+
+  .add-items {
+    margin-top: 1.5em;
+
+    .add-items-heading {
+      margin-bottom: 0.5rem;
+    }
+
+    .found-items {
+      list-style: none;
+      margin: 0.5rem 0 0;
+      padding: 0;
+    }
+
+    .found-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 3px 4px;
+
+      &:nth-child(odd) {
+        background: rgba(0, 0, 0, 0.15);
+      }
+
+      .add-item {
+        flex: none;
+        padding: 2px 6px;
+        color: var(--link-color);
+        font-size: 1.2em;
+        line-height: 1;
+      }
+
+      &.added .add-item {
+        color: inherit;
+        opacity: 0.6;
+      }
+    }
+
+    .no-matches {
+      margin: 0.5rem 0 0;
+      font-style: italic;
+    }
+  }
+}
+
+.ItemListEditorFooter {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+
+  .saved-note {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.9em;
+  }
+
+  .save-error {
+    flex: 1 1 100%;
+    text-align: right;
+  }
+}
+
+// Not grown as the settings' rows grow their muted text (`.SettingsPanel .inline .text-muted`), which in a row's column
+// made it 100px tall
+.SettingsPanel .ItemListEditorBody .inline .text-muted {
+  flex: none;
+}

@@ -10,6 +10,7 @@ import { getFunctionFromString } from "../helpers/getFunctionFromString";
 import { MediaItem, MediaItemRef, markerMediaItem, readMediaItem, sceneMediaItem } from "../helpers/mediaItem";
 import { FeedEntry, FeedPositions, PageItem, isLoadedItem, missingPages, placePage } from "../helpers/feed-positions";
 import { useTrackPreviewLengths } from "./usePreviewLengths";
+import { fetchByIdsSkippingMissing } from "../helpers/fetch-by-ids";
 import { useShallow } from "zustand/react/shallow";
 
 export type { MediaItem, MediaItemRef } from "../helpers/mediaItem";
@@ -118,10 +119,11 @@ async function fetchPage(client: ApolloClient<object>, filter: SearchableMediaIt
     return ref ? [{ ref }] : []
   }
   // Fetched once and never watched: there's no list query for Stash's evictions to trigger refetches of
+  if (filter.ids) return fetchListPage(client, filter, filter.ids, page, perPage, pageItem)
   if (filter.entityType === "scene") {
     const { data } = await client.query<GQL.FindFullScenesForTvQuery, GQL.FindFullScenesForTvQueryVariables>({
       query: GQL.FindFullScenesForTvDocument,
-      variables: { filter: pageFilter, scene_filter: filter.entityFilter, ids: filter.ids },
+      variables: { filter: pageFilter, scene_filter: filter.entityFilter },
       fetchPolicy: "network-only",
     })
     return { items: data.findScenes.scenes.flatMap(scene => pageItem(sceneMediaItem(scene))), total: data.findScenes.count }
@@ -135,6 +137,57 @@ async function fetchPage(client: ApolloClient<object>, filter: SearchableMediaIt
     // A marker that can't be played still takes up its position in the server's list
     items: data.findSceneMarkers.scene_markers.flatMap(marker => markerIsPlayable(marker) ? pageItem(markerMediaItem(marker)) : [{ unplayable: true as const }]),
     total: data.findSceneMarkers.count,
+  }
+}
+
+/**
+ * A page of a list of scenes or markers (see `ItemListSource`): its ids, fetched by id. Given ids, Stash returns all of
+ * them, ignoring the filter's paging, so the feed pages through the ids itself. One deleted from Stash since it was
+ * listed still takes up its position, showing nothing, as a marker that can't be played does.
+ *
+ * @see docs/channels.md § "Lists of scenes or markers"
+ */
+async function fetchListPage(
+  client: ApolloClient<object>,
+  filter: SearchableMediaItemFilter,
+  listIds: string[],
+  page: number,
+  perPage: number,
+  pageItem: (item: MediaItem) => PageItem[],
+): Promise<{ items: PageItem[], total: number }> {
+  const ids = listIds.slice((page - 1) * perPage, page * perPage)
+  const unplayable = { unplayable: true as const }
+  if (filter.entityType === "scene") {
+    const { found } = await fetchByIdsSkippingMissing(ids, async pageIds => {
+      const { data } = await client.query<GQL.FindFullScenesForTvQuery, GQL.FindFullScenesForTvQueryVariables>({
+        query: GQL.FindFullScenesForTvDocument,
+        variables: { ids: pageIds },
+        fetchPolicy: "network-only",
+      })
+      return data.findScenes.scenes
+    })
+    return {
+      items: ids.flatMap(id => {
+        const scene = found.get(id)
+        return scene ? pageItem(sceneMediaItem(scene)) : [unplayable]
+      }),
+      total: listIds.length,
+    }
+  }
+  const { found } = await fetchByIdsSkippingMissing(ids, async pageIds => {
+    const { data } = await client.query<GQL.FindSceneMarkersForTvQuery, GQL.FindSceneMarkersForTvQueryVariables>({
+      query: GQL.FindSceneMarkersForTvDocument,
+      variables: { ids: pageIds },
+      fetchPolicy: "network-only",
+    })
+    return data.findSceneMarkers.scene_markers
+  })
+  return {
+    items: ids.flatMap(id => {
+      const marker = found.get(id)
+      return marker && markerIsPlayable(marker) ? pageItem(markerMediaItem(marker)) : [unplayable]
+    }),
+    total: listIds.length,
   }
 }
 
@@ -323,8 +376,9 @@ export function useMediaItems() {
   // What the feed would be loaded from: when it differs from the feed's source, the feed is reset below
   const filterKey = useMemo(() => {
     if (!lastLoadedCurrentMediaItemFilter) return undefined;
-    const { entityType, generalFilter, entityFilter } = lastLoadedCurrentMediaItemFilter
-    return hashObject({ entityType, generalFilter, entityFilter, pageSize })
+    const { entityType, generalFilter, entityFilter, ids } = lastLoadedCurrentMediaItemFilter
+    // Its ids too: two lists differ only in them
+    return hashObject({ entityType, generalFilter, entityFilter, ids: ids ?? null, pageSize })
   }, [lastLoadedCurrentMediaItemFilter, pageSize])
 
   useEffect(() => {

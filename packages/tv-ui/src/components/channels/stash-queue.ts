@@ -1,6 +1,6 @@
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { SceneQueue } from "stash-ui/dist/src/models/sceneQueue";
-import type { TemporaryFilter } from "./channel-config";
+import type { ChannelSourceTarget } from "./channel-config";
 import { STASH_QUEUE_PARAMS, STASH_QUEUE_SCENE_PARAM } from "../../constants";
 import type { FeedStart } from "../../hooks/useMediaItems";
 
@@ -14,10 +14,10 @@ import type { FeedStart } from "../../hooks/useMediaItems";
 const QUEUE_FILTER_NAME = "Queue"
 
 /**
- * The queue described by Stash's queue params, if there's one: the temporary filter showing it, and where in it the feed
- * starts (the scene Stash was playing, in `STASH_QUEUE_SCENE_PARAM`)
+ * The queue described by Stash's queue params, if there's one: what shows it (a filter of its own, or a list of the
+ * scenes picked), and where in it the feed starts (the scene Stash was playing, in `STASH_QUEUE_SCENE_PARAM`)
  */
-export function getStashQueue(params: URLSearchParams): { filter: TemporaryFilter, start?: FeedStart } | undefined {
+export function getStashQueue(params: URLSearchParams): { source: ChannelSourceTarget, start?: FeedStart } | undefined {
   const queue = SceneQueue.fromQueryParameters(params)
   const sceneId = params.get(STASH_QUEUE_SCENE_PARAM)
   const startAt = (withinFirst: number) => sceneId ? { start: { itemId: `scene:${sceneId}`, withinFirst } } : {}
@@ -26,22 +26,22 @@ export function getStashQueue(params: URLSearchParams): { filter: TemporaryFilte
     // the queue's page Stash was showing, so the feed loads up to the end of it to find the scene.
     const { q, sort, direction } = queue.query.makeFindFilter()
     return {
-      filter: {
-        mode: GQL.FilterMode.Scenes,
-        name: QUEUE_FILTER_NAME,
-        find_filter: { q, sort, direction },
-        object_filter: queue.query.makeSavedFilter(),
+      source: {
+        type: "temporary-filter",
+        filter: {
+          mode: GQL.FilterMode.Scenes,
+          name: QUEUE_FILTER_NAME,
+          find_filter: { q, sort, direction },
+          object_filter: queue.query.makeSavedFilter(),
+        },
       },
       ...startAt(queue.query.currentPage * queue.query.itemsPerPage),
     }
   }
   if (queue.sceneIDs?.length) {
+    // Each once, as a list has them (Stash's own queue can't have a scene twice either)
     return {
-      filter: {
-        mode: GQL.FilterMode.Scenes,
-        name: QUEUE_FILTER_NAME,
-        scene_ids: queue.sceneIDs.map(String),
-      },
+      source: { type: "item-list", entityType: "scene", name: QUEUE_FILTER_NAME, ids: [...new Set(queue.sceneIDs.map(String))] },
       ...startAt(queue.sceneIDs.length),
     }
   }

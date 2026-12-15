@@ -55,9 +55,8 @@ describe("Feed overview", () => {
     const globalState = await openGrid();
     await app.rendered.findByTestId("ThumbnailPanel");
 
-    const { showTemporaryFilter } = await import("../../src/hooks/useMediaItemFilters");
-    const GQL = await import("stash-ui/dist/src/core/generated-graphql");
-    act(() => showTemporaryFilter({ mode: GQL.FilterMode.Scenes, name: "Queue", scene_ids: ["scene-5"] }));
+    const { showTemporarySource } = await import("../../src/hooks/useMediaItemFilters");
+    act(() => { showTemporarySource({ type: "item-list", entityType: "scene", name: "Queue", ids: ["scene-5"] }) });
     await waitFor(() => expect(sceneIdOf(currentSlide(app))).toBe("scene-5"));
 
     await waitFor(() => expect(globalState.getState().thumbnailPanel).toBeNull());

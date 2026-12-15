@@ -63,11 +63,12 @@ describe("Opening Stash's queue", () => {
     await app.unmount();
   });
 
-  it("shows only the scenes a temporary filter is limited to", async () => {
+  /** @see docs/channels.md § "Lists of scenes or markers" */
+  it("shows only the scenes a list has", async () => {
     const app = await bootWithTvConfig(startWithAlphaChannel, ALPHA_SCENE);
-    const { showTemporaryFilter } = await import("../../src/hooks/useMediaItemFilters");
+    const { showTemporarySource } = await import("../../src/hooks/useMediaItemFilters");
 
-    act(() => showTemporaryFilter({ mode: GQL.FilterMode.Scenes, name: "Queue", scene_ids: ["scene-5", "scene-8"] }));
+    act(() => { showTemporarySource({ type: "item-list", entityType: "scene", name: "Queue", ids: ["scene-5", "scene-8"] }) });
 
     await feedShows(app, "Ember Evening");
     await feedShows(app, "Horizon Hush");

@@ -11,7 +11,8 @@ import { SaveAsNewDialog } from "../SaveAsNewDialog";
 /**
  * A temporary channel's + in the channel settings, saving it (`saveTemporaryChannel()`), so it moves to the saved
  * channels. A filter of its own is saved to Stash as a new filter, under its name, or one asked for if that won't do
- * (see `needsNameToSave()`). One limited to hand-picked scenes (a queue from Stash) can't be: a Stash filter can't say which.
+ * (see `needsNameToSave()`). A list of scenes or markers (e.g. a queue of hand-picked scenes from Stash) is saved with
+ * the channel, as is a channel showing a Stash filter or everything.
  *
  * @see docs/channels.md § "Temporary channels"
  */
@@ -23,7 +24,6 @@ export function AddAsChannelButton({ channel }: { channel: ChannelConfig }) {
   const [naming, setNaming] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string>()
-  const handPicked = !!ownFilter?.scene_ids
 
   async function add(name?: string) {
     setSaving(true)
@@ -46,10 +46,8 @@ export function AddAsChannelButton({ channel }: { channel: ChannelConfig }) {
       variant="link"
       className="add-as-channel"
       aria-label="Save channel"
-      title={handPicked
-        ? "A queue of hand-picked scenes can't be saved as a Stash filter, so can't be added as a channel"
-        : ownFilter ? "Save channel, saving its filter to Stash" : "Save channel"}
-      disabled={saving || handPicked}
+      title={ownFilter ? "Save channel, saving its filter to Stash" : "Save channel"}
+      disabled={saving}
       onClick={() => {
         if (ownFilter && needsNameToSave(ownFilter.name, data?.findSavedFilters ?? [])) setNaming(true)
         else void add(ownFilter?.name.trim())

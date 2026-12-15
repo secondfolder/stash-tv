@@ -180,6 +180,19 @@ export function sceneMatchesFilter(
   return true;
 }
 
+/**
+ * What Stash's `findScenes` and `findSceneMarkers` return given `ids` (their stores' `FindMany`): exactly those, in the
+ * order given, whatever the filter and its paging say, or an error naming the first that doesn't exist, as Stash's does
+ * ("scene with id 5 not found").
+ */
+export function findManyByIds<Record>(records: Map<string, Record>, ids: string[], kind: "scene" | "scene marker"): Record[] {
+  return ids.map((id) => {
+    const record = records.get(String(id));
+    if (!record) throw new Error(`${kind} with id ${id} not found`);
+    return record;
+  });
+}
+
 export function filterScenes(
   store: MockStore,
   args: {

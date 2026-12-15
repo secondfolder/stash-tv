@@ -5,7 +5,6 @@ import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useFindSavedFilters } from "stash-ui/dist/src/core/StashService";
 import { useGlobalState } from "../../../store/globalState";
 import { useTvConfig } from "../../../store/tvConfig";
-import { useResizeObserver } from "../../../hooks/useResizeObserver";
 import { needsNameToSave, useChannelFilterSaving } from "../../../hooks/useChannelFilterSaving";
 import { showTemporaryFilter } from "../../../hooks/useMediaItemFilters";
 import { makeEmptySavedFilter, NEW_FILTER_NAME, TemporaryFilter } from "../../channels/channel-config";
@@ -16,7 +15,7 @@ import { PopoverPanel } from "../../PopoverPanel";
 import { SearchInput } from "../../SearchInput";
 import { SaveAsNewDialog } from "../SaveAsNewDialog";
 import { useEditedChannelFilter } from "./useEditedChannelFilter";
-import { columnCount, Widened } from "./column-count";
+import { DRAWER_COLUMN_WIDTH, DrawerLayout, useDrawerColumns } from "../SideDrawer/drawer-columns";
 import "./ChannelFilterEditor.scss";
 
 /**
@@ -27,9 +26,6 @@ import "./ChannelFilterEditor.scss";
  *
  * @see docs/channels.md § "Editing a channel's filter"
  */
-
-/** The width of one of the editor's columns: the drawer widens by this for each more it has room for */
-export const FILTER_EDITOR_COLUMN_WIDTH = 400
 
 type NewChannelMode = GQL.FilterMode.Scenes | GQL.FilterMode.SceneMarkers
 
@@ -107,7 +103,7 @@ type BodyProps = {
    * Called with how many columns the fields need to be seen without scrolling (up to as many as there's room for), and
    * the width of the body's scroll bar, which the drawer needs room for as well as the columns
    */
-  onLayoutChange: (layout: { columns: number, scrollBarWidth: number }) => void
+  onLayoutChange: (layout: DrawerLayout) => void
   /** Where the editor puts its box finding a field (see `ChannelFilterEditorHeader`'s `findBarRef`) */
   findBarContainer?: HTMLElement | null
 }
@@ -117,38 +113,22 @@ export function ChannelFilterEditorBody({ channelId, columns, onLayoutChange, fi
   const ref = useRef<HTMLDivElement>(null)
   const leftHandedUi = useTvConfig(state => state.leftHandedUi)
 
-  // What it last widened to, so it doesn't narrow again until the fields are shorter (see columnCount())
-  const widened = useRef<Widened>()
-
-  // As many columns as it takes to see every field without scrolling, but no wider than two thirds of the screen
-  function measure() {
-    const editor = ref.current
-    const scroller = editor?.closest<HTMLElement>(".body")
-    // Not while some fields are hidden (found by name, or "Set only"): the drawer would narrow as a name's typed
-    if (!editor || !scroller || editor.querySelector(".FilterEditor.narrowed")) return
-    const rows = [...editor.querySelectorAll<HTMLElement>(FLOW_ROWS)]
-    const contentHeight = rows.reduce((total, row) => total + row.offsetHeight, 0)
-    const groups = editor.querySelector<HTMLElement>(".filter-editor-groups")
-    const available = scroller.clientHeight - (groups ? groups.offsetTop - scroller.offsetTop : 0)
-    const maxColumns = Math.max(1, Math.floor(window.innerWidth * 2 / 3 / FILTER_EDITOR_COLUMN_WIDTH))
-    const nextColumns = columnCount({ columns, contentHeight, available, maxColumns, widened: widened.current })
-    if (nextColumns > columns) widened.current = { columns: nextColumns, contentHeight }
-    onLayoutChange({ columns: nextColumns, scrollBarWidth: scroller.offsetWidth - scroller.clientWidth })
-  }
-  // As the fields change size (e.g. one's opened), as the room they have does (e.g. the footer's buttons wrap), and as
-  // the window does: widened, the drawer and the editor stay the width they are, but there may be room for more columns
-  useResizeObserver(() => [ref.current, ref.current?.closest(".body")], measure, { deps: [!!filter] })
-  const measureRef = useRef(measure)
-  measureRef.current = measure
-  useEffect(() => {
-    const onResize = () => {
-      // The room there is has changed, so as many as it needs now, whatever it widened to before
-      widened.current = undefined
-      measureRef.current()
-    }
-    window.addEventListener("resize", onResize)
-    return () => window.removeEventListener("resize", onResize)
-  }, [])
+  // As many columns as it takes to see every field without scrolling
+  useDrawerColumns({
+    ref,
+    columns,
+    onLayoutChange,
+    measure: (editor, scroller) => {
+      // Not while some fields are hidden (found by name, or "Set only"): the drawer would narrow as a name's typed
+      if (editor.querySelector(".FilterEditor.narrowed")) return
+      const rows = [...editor.querySelectorAll<HTMLElement>(FLOW_ROWS)]
+      const contentHeight = rows.reduce((total, row) => total + row.offsetHeight, 0)
+      const groups = editor.querySelector<HTMLElement>(".filter-editor-groups")
+      const available = scroller.clientHeight - (groups ? groups.offsetTop - scroller.offsetTop : 0)
+      return { contentHeight, available }
+    },
+    deps: [!!filter],
+  })
 
   if (!channel) return <p className="text-muted">This channel no longer exists.</p>
   if (!filter) return <p className="text-muted">{loading ? "Loading…" : "This channel's filter couldn't be loaded."}</p>
@@ -161,7 +141,7 @@ export function ChannelFilterEditorBody({ channelId, columns, onLayoutChange, fi
         // The columns' final width, whatever the drawer's while it changes, so the fields don't rewrap on the way: they
         // flow from column to column as it widens or narrows (see useFlowColumns()). One column fits a phone's narrower
         // drawer
-        "--filter-editor-groups-width": columns > 1 ? `${columns * FILTER_EDITOR_COLUMN_WIDTH}px` : `min(100%, ${FILTER_EDITOR_COLUMN_WIDTH}px)`,
+        "--filter-editor-groups-width": columns > 1 ? `${columns * DRAWER_COLUMN_WIDTH}px` : `min(100%, ${DRAWER_COLUMN_WIDTH}px)`,
       } as React.CSSProperties}
     >
       <FilterEditor

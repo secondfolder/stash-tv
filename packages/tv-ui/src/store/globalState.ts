@@ -20,12 +20,15 @@ type GlobalState = {
    */
   settingsSection: SettingsSection;
   /**
-   * The channel whose filter is being edited in the settings panel, in place of its sections, or null. `isNew` for one
-   * just made with the "Add channel" dialog's "New filter", which can still have a filter saved in Stash copied into it
+   * The channel being edited in the settings panel, in place of its sections, or null: its filter, or for a list of
+   * scenes or markers, the list. `isNew` for one just made with the "Add channel" dialog's "New filter", which can still
+   * have a filter saved in Stash copied into it, or "New list"
    *
-   * @see docs/channels.md § "Editing a channel's filter"
+   * @see docs/channels.md § "Editing a channel's filter" and § "Lists of scenes or markers"
    */
   channelFilterEditor: { channelId: string; isNew?: boolean } | null;
+  /** How the list editor shows a list of scenes or markers: in rows, or a grid of thumbnails */
+  itemListView: "list" | "grid";
   /**
    * Channels that aren't saved, in the order they're listed (after the saved ones, tvConfig's `channels`): everything
    * the feed's shown that isn't a saved channel. Never persisted, so they're gone once Stash TV closes, unless they're
@@ -96,6 +99,7 @@ const defaults = {
   showSettings: false,
   settingsSection: "channels",
   channelFilterEditor: null,
+  itemListView: "list",
   temporaryChannels: [],
   modifiedChannels: {},
   feedBesideDrawer: false,

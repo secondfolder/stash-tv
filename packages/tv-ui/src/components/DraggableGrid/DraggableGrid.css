@@ -1,0 +1,35 @@
+/* @see docs/settings-panel.md § "Draggable grid" */
+.DraggableGrid {
+  /* The ghost's laid out against it */
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  .grid-item {
+    /* No wider than its column, however long what's in it */
+    min-width: 0;
+    -webkit-touch-callout: none;
+
+    &.draggable {
+      cursor: grab;
+      user-select: none;
+    }
+
+    &.dragging {
+      position: relative;
+      z-index: 2;
+      cursor: grabbing;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
+    }
+  }
+
+  /* Where the dragged item goes: faded, over its place (the item itself is under the pointer) */
+  .grid-ghost {
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+    /* Not `opacity`, which framer-motion sets inline on what it animates */
+    filter: opacity(0.35);
+  }
+}

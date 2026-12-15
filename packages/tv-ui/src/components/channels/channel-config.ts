@@ -43,12 +43,24 @@ export type TemporaryFilterSource = {
   filter: TemporaryFilter
 }
 
-export type TemporaryFilter = Pick<GQL.SavedFilter, "mode" | "name" | "find_filter" | "object_filter"> & {
-  /** Only these scenes, for what a Stash filter can't express (e.g. a queue of hand-picked scenes) */
-  scene_ids?: string[]
+export type TemporaryFilter = Pick<GQL.SavedFilter, "mode" | "name" | "find_filter" | "object_filter">
+
+/**
+ * Particular scenes, or particular markers, picked one by one and shown in the order they're listed: what a Stash filter
+ * can't express (e.g. a queue of hand-picked scenes from Stash). Kept in the channel itself, so it's saved with the
+ * channel, not in Stash.
+ *
+ * @see docs/channels.md § "Lists of scenes or markers"
+ */
+export type ItemListSource = {
+  type: "item-list"
+  entityType: ChannelSourceEntityType
+  name: string
+  /** The scenes' or markers' ids, in the order they're shown, each once */
+  ids: string[]
 }
 
-export type ChannelSource = StashSavedFilterSource | AllMediaSource | TemporaryFilterSource
+export type ChannelSource = StashSavedFilterSource | AllMediaSource | TemporaryFilterSource | ItemListSource
 
 export type ChannelConfig = {
   /** Stable generated id. Not derived from a source since the same filter can be in more than one channel. */
@@ -78,16 +90,29 @@ export type StartupChannel = "last-viewed" | "first"
 /** The name a new filter starts with, which isn't a name to save it under (see `needsNameToSave()`) */
 export const NEW_FILTER_NAME = "New filter"
 
+/** The name a new list of scenes or markers starts with */
+export const NEW_LIST_NAME = "New list"
+
 const sourceSchema = yup.object({
-  type: yup.string().oneOf(["stash-saved-filter", "all"]).required(),
+  type: yup.string().oneOf(["stash-saved-filter", "all", "item-list"]).required(),
   savedFilterId: yup.string().when("type", {
     is: "stash-saved-filter",
     then: schema => schema.required("Choose a filter"),
     otherwise: schema => schema.strip(),
   }),
   entityType: yup.string().when("type", {
-    is: "all",
+    is: (type: string) => type === "all" || type === "item-list",
     then: schema => schema.oneOf(["scene", "marker"]).required(),
+    otherwise: schema => schema.strip(),
+  }),
+  name: yup.string().when("type", {
+    is: "item-list",
+    then: schema => schema.required(),
+    otherwise: schema => schema.strip(),
+  }),
+  ids: yup.array().of(yup.string().required()).when("type", {
+    is: "item-list",
+    then: schema => schema.required(),
     otherwise: schema => schema.strip(),
   }),
   filterOverride: yup.mixed<FilterOverride>().when("type", {
@@ -166,6 +191,8 @@ export function getSourceTargetKey(source: ChannelSourceTarget | undefined) {
     const { name: _name, ...filter } = source.filter
     return `temporary-filter:${JSON.stringify(filter)}`
   }
+  // Not its name either, for the same reason
+  if (source.type === "item-list") return `item-list:${source.entityType}:${JSON.stringify(source.ids)}`
   source satisfies never
   return "unknown"
 }
@@ -212,6 +239,9 @@ export function getChannelSourceInfo(
       missing: false,
       sortedRandomly: isRandomSort(source.filter.find_filter?.sort),
     }
+  }
+  if (source.type === "item-list") {
+    return { name: source.name, entityType: source.entityType, missing: false, sortedRandomly: false }
   }
   source satisfies never
   return { name: "Unknown source", missing: true, sortedRandomly: false }
@@ -291,8 +321,8 @@ const savedFilterNamePrefixes: Record<ChannelSourceEntityType, string> = {
 }
 
 /**
- * How to label a channel: its source's name, with a prefix saying the type of a saved or temporary filter (an "All …"
- * source's name already says it).
+ * How to label a channel: its source's name, with a prefix saying the type of a saved or temporary filter, or a list
+ * (an "All …" source's name already says it).
  */
 export function getChannelName(
   channel: ChannelConfig,

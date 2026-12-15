@@ -71,7 +71,7 @@ The feed's positions mirror the server's list, so any part of it can be loaded w
 
 Some positions in the server's list have nothing to show. They're **collapsed** (`{ collapsed: … }`), which keeps the positions after them lined up with the server's:
 
-- `"unplayable"`: a marker whose start time is past the end of its scene (`markerIsPlayable`)
+- `"unplayable"`: a marker whose start time is past the end of its scene (`markerIsPlayable`), or an item in a list of scenes or markers that's been deleted from Stash (see [channels](channels.md) § "Lists of scenes or markers")
 - `"duplicate"`: an item already loaded in another position. The server's list changed under the feed: sorts by play count or last played change as you watch, and a filter like "unplayed" drops what you've just played. The item stays in the position it was loaded in first.
 
 A collapsed position has no slide and takes no room in `VideoScroller`'s layout. It's never current: moving to the next or previous slide, by any means (a shortcut, a video ending, a jump), steps over it (`nearestShownPosition()`). When a position before the current slide collapses (its page arriving after a jump), `VideoScroller` scrolls by the room it took, so the current slide stays where it is on screen.

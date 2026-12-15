@@ -1,5 +1,5 @@
 import { buildConfiguration } from "../config";
-import { byName, filterMarkers, filterScenes, matchesSearch, paginate, type FindFilter } from "../filtering";
+import { byName, filterMarkers, filterScenes, findManyByIds, matchesSearch, paginate, type FindFilter } from "../filtering";
 import { sceneStreamEndpoints } from "./entities";
 import type { MockContext } from "../context";
 import { stashVersionDetails } from "../stash-versions";
@@ -29,7 +29,8 @@ export const queryResolvers = {
       args: { ids?: string[] | null; filter?: FindFilter | null; scene_filter?: Record<string, unknown> | null },
       ctx: MockContext,
     ) => {
-      const allMatching = filterScenes(ctx.store, args);
+      // Given ids, exactly those, ignoring the filter and its paging (see findManyByIds)
+      const allMatching = args.ids?.length ? findManyByIds(ctx.store.scenes, args.ids, "scene") : filterScenes(ctx.store, args);
       const totalDuration = allMatching.reduce(
         (sum, s) => sum + (s.files[0]?.duration ?? 0),
         0,
@@ -39,7 +40,7 @@ export const queryResolvers = {
         0,
       );
       return {
-        scenes: paginate(allMatching, args.filter),
+        scenes: args.ids?.length ? allMatching : paginate(allMatching, args.filter),
         count: allMatching.length,
         duration: totalDuration,
         filesize: totalFilesize,
@@ -51,6 +52,10 @@ export const queryResolvers = {
       args: { ids?: string[] | null; filter?: FindFilter | null; scene_marker_filter?: Record<string, unknown> | null },
       ctx: MockContext,
     ) => {
+      if (args.ids?.length) {
+        const markers = findManyByIds(ctx.store.markers, args.ids, "scene marker");
+        return { scene_markers: markers, count: markers.length };
+      }
       const allMatching = filterMarkers(ctx.store, args);
       return {
         scene_markers: paginate(allMatching, args.filter),

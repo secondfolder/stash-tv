@@ -29,20 +29,21 @@ describe("getStashQueue", () => {
   it("shows a queue played from a scene list as its filter, from the top", () => {
     const list = new ListFilterModel(GQL.FilterMode.Scenes)
     list.configureFromQueryString("?sortby=title&sortdir=desc&q=dawn&c=(\"type\":\"rating100\",\"modifier\":\"GREATER_THAN\",\"value\":(\"value\":60))&p=3")
-    const filter = getStashQueue(queueParams(SceneQueue.fromListFilterModel(list)))?.filter
+    const source = getStashQueue(queueParams(SceneQueue.fromListFilterModel(list)))?.source
+    const filter = source?.type === "temporary-filter" ? source.filter : undefined
 
     expect(filter).toMatchObject({ mode: GQL.FilterMode.Scenes, name: "Queue" })
-    expect(filter?.scene_ids).toBeUndefined()
     const { findFilter, sceneFilter } = searchOf(filter!)
     expect(findFilter).toMatchObject({ q: "dawn", sort: "title", direction: GQL.SortDirectionEnum.Desc, page: 1 })
     expect(sceneFilter).toHaveProperty("rating100")
     expect(sceneFilter).toEqual(list.makeFilter())
   })
 
-  it("shows a queue of hand-picked scenes as those scenes", () => {
+  /** @see docs/channels.md § "Lists of scenes or markers" */
+  it("shows a queue of hand-picked scenes as a list of those scenes, in their order", () => {
     const queue = getStashQueue(queueParams(SceneQueue.fromSceneIDList(["4", "1", "6"])))
 
-    expect(queue).toEqual({ filter: { mode: GQL.FilterMode.Scenes, name: "Queue", scene_ids: ["4", "1", "6"] } })
+    expect(queue).toEqual({ source: { type: "item-list", entityType: "scene", name: "Queue", ids: ["4", "1", "6"] } })
   })
 
   it("starts at the scene playing, loading up to the end of the queue's page Stash was showing to find it", () => {
