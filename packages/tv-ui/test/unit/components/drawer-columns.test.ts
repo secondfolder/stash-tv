@@ -26,4 +26,16 @@ describe("columnCount", () => {
     expect(columnCount({ columns: 2, contentHeight: 700, available: 982, maxColumns: 3, widened })).toBe(1);
     expect(columnCount({ columns: 2, contentHeight: 857, available: 982, maxColumns: 1, widened })).toBe(1);
   });
+
+  it("gives what goes beside the rest a column of its own wherever there's room for more than one", () => {
+    // However little the rest is
+    expect(columnCount({ columns: 1, contentHeight: 300, besideHeight: 200, available: 900, maxColumns: 4 })).toBe(2);
+    // The rest in as many as it needs, then one more
+    expect(columnCount({ columns: 1, contentHeight: 1000, besideHeight: 200, available: 900, maxColumns: 4 })).toBe(2);
+    expect(columnCount({ columns: 1, contentHeight: 2000, besideHeight: 200, available: 900, maxColumns: 4 })).toBe(4);
+    // Up to as many as there's room for
+    expect(columnCount({ columns: 1, contentHeight: 5000, besideHeight: 200, available: 900, maxColumns: 3 })).toBe(3);
+    // With room for only one, all in it
+    expect(columnCount({ columns: 1, contentHeight: 5000, besideHeight: 200, available: 900, maxColumns: 1 })).toBe(1);
+  });
 });

@@ -25,9 +25,9 @@ const NOT_DRAGGED = "[data-no-drag]"
  * pointer, lifted, a faded ghost of it shows where it'll go, the others slide aside for it, and let go, it slides into
  * its place.
  *
- * The grid's layout is up to its CSS (a CSS grid, its items all the same size): where an item goes is worked out from
- * where the items are laid out, not where they're seen while sliding, so the place doesn't change under a pointer held
- * still. A touch drags an item once it's held for a moment, so the grid can still be scrolled by touch.
+ * The grid's layout is up to its CSS (a CSS grid, across its rows or down its columns): where an item goes is worked
+ * out from where the items are laid out, not where they're seen while sliding, so the place doesn't change under a
+ * pointer held still. A touch drags an item once it's held for a moment, so the grid can still be scrolled by touch.
  *
  * @see docs/settings-panel.md § "Draggable grid"
  */
@@ -39,9 +39,11 @@ export default function DraggableGrid<Item>({
   renderItem,
   getItemProps,
   disabled = false,
+  style,
   "aria-label": ariaLabel,
 }: {
   className?: string
+  style?: React.CSSProperties
   items: Item[]
   getItemKey: (item: Item) => string
   onItemsOrderChange: (newOrder: Item[]) => void
@@ -97,7 +99,7 @@ export default function DraggableGrid<Item>({
 
   const draggedIndex = items.findIndex(item => getItemKey(item) === dragged)
   return (
-    <ol className={cx("DraggableGrid", className, { "is-dragging": dragged !== undefined })} ref={gridRef} aria-label={ariaLabel}>
+    <ol className={cx("DraggableGrid", className, { "is-dragging": dragged !== undefined })} ref={gridRef} style={style} aria-label={ariaLabel}>
       {items.map((item, index) => {
         const key = getItemKey(item)
         return (
@@ -227,25 +229,40 @@ function itemElements(grid: HTMLElement | null) {
 }
 
 /**
- * The place in the grid a pointer's over: from where the items are laid out (`offsetLeft`/`offsetTop`, without the
- * transforms they slide with), every one the same size. Nothing when it's well above or below the grid.
+ * The place in the grid a pointer's over: the item whose box it's in, with half the gaps around it, or the nearest
+ * one, from where the items are laid out (`offsetLeft`/`offsetTop`, without the transforms they slide with), so it
+ * doesn't change under a pointer held still as items slide past. However the grid's laid out (across its rows, or down
+ * its columns). Nothing when it's well above or below the grid.
  */
 function slotAt(grid: HTMLElement | null, clientX: number, clientY: number): number | undefined {
   const elements = itemElements(grid)
-  const first = elements[0]
-  if (!grid || !first) return undefined
+  if (!grid || !elements.length) return undefined
   const style = getComputedStyle(grid)
   const columnGap = parseFloat(style.columnGap) || 0
   const rowGap = parseFloat(style.rowGap) || 0
-  const width = first.offsetWidth + columnGap
-  const height = first.offsetHeight + rowGap
-  const perRow = Math.max(1, elements.filter(element => element.offsetTop === first.offsetTop).length)
-  const rows = Math.ceil(elements.length / perRow)
   const gridBox = grid.getBoundingClientRect()
-  const x = clientX - gridBox.left - first.offsetLeft
-  const y = clientY - gridBox.top - first.offsetTop
-  if (y < -height / 2 || y > rows * height + height / 2) return undefined
-  const column = Math.min(Math.max(Math.floor((x + columnGap / 2) / width), 0), perRow - 1)
-  const row = Math.min(Math.max(Math.floor((y + rowGap / 2) / height), 0), rows - 1)
-  return Math.min(row * perRow + column, elements.length - 1)
+  const x = clientX - gridBox.left
+  const y = clientY - gridBox.top
+  const boxes = elements.map(element => ({
+    left: element.offsetLeft - columnGap / 2,
+    right: element.offsetLeft + element.offsetWidth + columnGap / 2,
+    top: element.offsetTop - rowGap / 2,
+    bottom: element.offsetTop + element.offsetHeight + rowGap / 2,
+  }))
+  const top = Math.min(...boxes.map(box => box.top))
+  const bottom = Math.max(...boxes.map(box => box.bottom))
+  const margin = (elements[0].offsetHeight + rowGap) / 2
+  if (y < top - margin || y > bottom + margin) return undefined
+  let nearest = 0
+  let nearestDistance = Infinity
+  boxes.forEach((box, index) => {
+    const dx = Math.max(box.left - x, 0, x - box.right)
+    const dy = Math.max(box.top - y, 0, y - box.bottom)
+    const distance = Math.hypot(dx, dy)
+    if (distance < nearestDistance) {
+      nearest = index
+      nearestDistance = distance
+    }
+  })
+  return nearest
 }

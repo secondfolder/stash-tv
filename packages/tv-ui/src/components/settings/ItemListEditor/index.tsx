@@ -7,6 +7,7 @@ import { useApolloClient } from "@apollo/client";
 import cx from "classnames";
 import TextUtils from "stash-ui/dist/src/utils/text";
 import { useGlobalState } from "../../../store/globalState";
+import { useTvConfig } from "../../../store/tvConfig";
 import { useDraftValue } from "../../../hooks/useDraftValue";
 import { useChannelFilterSaving } from "../../../hooks/useChannelFilterSaving";
 import { useMediaItemFilters } from "../../../hooks/useMediaItemFilters";
@@ -14,7 +15,7 @@ import { jumpToPosition, useCurrentFeedPosition } from "../../../hooks/useMediaI
 import { ChannelSourceEntityType, ItemListSource } from "../../channels/channel-config";
 import { useChannel } from "../../channels/channel-lists";
 import { addIds, moveId, updateItemList } from "../../channels/item-lists";
-import { ConfigList, ConfigListItem } from "../ConfigList";
+import { ConfigListItem } from "../ConfigList";
 import DraggableGrid from "../../DraggableGrid";
 import { DRAWER_COLUMN_WIDTH, DrawerLayout, useDrawerColumns } from "../SideDrawer/drawer-columns";
 import { SearchInput } from "../../SearchInput";
@@ -109,24 +110,36 @@ export function ItemListEditorBody({ channelId, columns, onLayoutChange }: {
   const [ids, setIds] = useListIds(channelId, list)
   const view = useGlobalState(state => state.itemListView)
   const ref = useRef<HTMLDivElement>(null)
-  // As the filter editor does, the drawer widens into columns until the grid's seen without scrolling (as rows, the
-  // list's no shorter for being wider, so it's one column)
+  // As the filter editor does, the drawer widens into columns until the list's seen without scrolling, fitting more
+  // rows, or thumbnails, on a line. Wherever there's room for more than one, the box adding to the list is in a column
+  // of its own, the last, beside the list
+  const besideList = columns > 1
+  const listColumns = besideList ? columns - 1 : 1
   useDrawerColumns({
     ref,
     columns,
     onLayoutChange,
-    maxColumns: view === "grid" ? Infinity : 1,
+    deps: [view],
     measure: (editor, scroller) => {
-      const grid = editor.querySelector<HTMLElement>(".item-grid")
-      const addItems = editor.querySelector<HTMLElement>(".add-items")
-      // Up to the box finding more to add: what it finds is a list as long however wide it is
-      const found = addItems?.querySelector<HTMLElement>(".found-items, .no-matches")
-      const height = editor.offsetHeight - (found?.offsetHeight ?? 0)
+      const listPart = editor.querySelector<HTMLElement>(".list-part")
+      const items = editor.querySelector<HTMLElement>(".list-items")
+      // Its heading and search box: what it finds is a list as long however wide it is
+      const addBar = editor.querySelector<HTMLElement>(".add-items-bar")
+      if (!listPart) return
       const available = scroller.clientHeight - (editor.offsetTop - scroller.offsetTop)
-      if (!grid) return { contentHeight: height, available }
-      return { contentHeight: height - grid.offsetHeight + gridHeightInOneColumn(grid, columns), available }
+      // In one column, the list's as wide as a column's content
+      const style = getComputedStyle(scroller)
+      const oneColumnWidth = DRAWER_COLUMN_WIDTH - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0)
+      let listHeight = listPart.offsetHeight
+      if (items) {
+        const inOneColumn = view === "grid" ? gridHeightInWidth(items, oneColumnWidth) : rowsHeightInOneColumn(items)
+        listHeight += inOneColumn - items.offsetHeight
+      }
+      const addHeight = (addBar?.offsetHeight ?? 0) + ADD_ITEMS_SPACING
+      return { contentHeight: listHeight + addHeight, besideHeight: addHeight, available }
     },
   })
+  const leftHandedUi = useTvConfig(state => state.leftHandedUi)
   const client = useApolloClient()
   // What's known of each item, and those no longer in Stash
   const [info, setInfo] = useState<ReadonlyMap<string, ListItemInfo>>(new Map())
@@ -176,31 +189,34 @@ export function ItemListEditorBody({ channelId, columns, onLayoutChange }: {
   })
 
   return (
-    <div className="ItemListEditorBody" ref={ref}>
-      <p className="list-count text-muted">
-        {ids.length === 1 ? `1 ${names.one}` : `${ids.length} ${names.many}`}
-      </p>
-      {loadError && <Form.Text className="text-danger">Couldn't load the list: {loadError}</Form.Text>}
-      {ids.length === 0 && (
-        <p className="text-muted empty-list">No {names.many} in this list yet. Find some below to add them.</p>
-      )}
-      {ids.length > 0 && view === "list" && (
-        <ConfigList<string>
-          className="item-list-rows"
-          items={ids}
-          onItemsOrderChange={setIds}
-          getItemKey={id => id}
-          renderItem={({ item: id, items, getDragHandleProps }) => (
-            <ItemRow
-              {...itemProps(id)}
-              dragHandleProps={items.length > 1 ? getDragHandleProps({ className: "drag-handle" }) : undefined}
-            />
-          )}
-        />
-      )}
-      {ids.length > 0 && view === "grid" && (
-        <ItemGrid ids={ids} setIds={setIds} itemProps={itemProps} />
-      )}
+    <div
+      className={cx("ItemListEditorBody", `anchor-${leftHandedUi ? "start" : "end"}`, { "add-beside": besideList })}
+      ref={ref}
+      style={{
+        // In its final width (its columns'), as the filter editor's fields, against the drawer's outer edge, so nothing
+        // in it rewraps while the drawer widens or narrows, and what's there stays put. One column fits a phone's narrower
+        // drawer
+        width: columns > 1 ? `calc(${columns * DRAWER_COLUMN_WIDTH}px - 2 * var(--content-padding))` : undefined,
+        "--add-items-width": `calc(${DRAWER_COLUMN_WIDTH}px - 2 * var(--content-padding))`,
+      } as React.CSSProperties}
+    >
+      <div className="list-part">
+        <p className="list-count text-muted">
+          {ids.length === 1 ? `1 ${names.one}` : `${ids.length} ${names.many}`}
+        </p>
+        {loadError && <Form.Text className="text-danger">Couldn't load the list: {loadError}</Form.Text>}
+        {ids.length === 0 && (
+          <p className="text-muted empty-list">
+            No {names.many} in this list yet. Find some {besideList ? "beside it" : "below"} to add them.
+          </p>
+        )}
+        {ids.length > 0 && view === "list" && (
+          <ItemRows ids={ids} setIds={setIds} itemProps={itemProps} columns={listColumns} />
+        )}
+        {ids.length > 0 && view === "grid" && (
+          <ItemGrid ids={ids} setIds={setIds} itemProps={itemProps} columns={listColumns} />
+        )}
+      </div>
       <AddItems entityType={list.entityType} ids={ids} onAdd={(item) => {
         setInfo(known => new Map(known).set(item.id, item))
         setIds(current => addIds(current, [item.id]))
@@ -208,6 +224,9 @@ export function ItemListEditorBody({ channelId, columns, onLayoutChange }: {
     </div>
   )
 }
+
+/** The space above the box adding to the list, below the list (`.add-items`'s margin) */
+const ADD_ITEMS_SPACING = 24
 
 type ItemProps = {
   id: string
@@ -238,15 +257,13 @@ function RemoveButton({ title, onRemove }: { title: string, onRemove: () => void
   </Button>
 }
 
-/** An item as a row of the list: dragged by its handle, shown in the feed by clicking it */
-function ItemRow({ dragHandleProps, ...props }: ItemProps & { dragHandleProps?: object }) {
+/** An item as a row of the list: dragged anywhere (its handle's only a cue), shown in the feed by clicking it */
+function ItemRow({ draggable, ...props }: ItemProps & { draggable: boolean }) {
   const { info, missing, playing, onShow, onRemove } = props
   const title = itemTitle(props)
   return <ConfigListItem
     className={cx("list-item", { missing, playing })}
-    data-item-id={props.id}
-    dragHandleProps={dragHandleProps}
-    aria-current={playing ? "true" : undefined}
+    dragHandleProps={draggable ? {} : undefined}
     title={
       <Button variant="link" className="show-item" onClick={onShow}>
         <Thumbnail info={info} />
@@ -261,15 +278,26 @@ function ItemRow({ dragHandleProps, ...props }: ItemProps & { dragHandleProps?: 
   />
 }
 
-/** The list as a grid of numbered thumbnails, any of them dragged to a new place */
-function ItemGrid({ ids, setIds, itemProps }: {
+type ListViewProps = {
   ids: string[]
   setIds: (ids: string[]) => void
   itemProps: (id: string) => ItemProps
+  /** How many of the drawer's columns it's laid out in */
+  columns: number
+}
+
+/** Its items in a `DraggableGrid`, any of them dragged to a new place: the shared part of the rows and the grid */
+function ListItems({ ids, setIds, itemProps, columns, className, style, renderItem, getItemClassName }: ListViewProps & {
+  className: string
+  style?: React.CSSProperties
+  renderItem: (props: ItemProps, index: number) => React.ReactNode
+  getItemClassName?: (index: number) => string | undefined
 }) {
+  const indexes = new Map(ids.map((id, index) => [id, index]))
   return (
     <DraggableGrid<string>
-      className="item-grid"
+      className={cx("list-items", className, { "several-columns": columns > 1 })}
+      style={{ ...style, "--list-columns": columns } as React.CSSProperties}
       items={ids}
       getItemKey={id => id}
       onItemsOrderChange={setIds}
@@ -277,30 +305,50 @@ function ItemGrid({ ids, setIds, itemProps }: {
       getItemProps={id => {
         const { missing, playing } = itemProps(id)
         return {
-          className: cx({ missing, playing }),
+          className: cx({ missing, playing }, getItemClassName?.(indexes.get(id) ?? 0)),
           "data-item-id": id,
           "aria-current": playing ? "true" : undefined,
         }
       }}
-      renderItem={(id, { index }) => {
-        const props = itemProps(id)
-        const title = itemTitle(props)
-        return <>
-          <Button variant="link" className="show-item" onClick={props.onShow} title={title}>
-            <Thumbnail info={props.info}>
-              <span className="item-number">{index + 1}</span>
-            </Thumbnail>
-            <span className="item-title">{title}</span>
-          </Button>
-          <RemoveButton title={title} onRemove={props.onRemove} />
-        </>
-      }}
+      renderItem={(id, { index }) => renderItem(itemProps(id), index)}
     />
   )
 }
 
-/** How tall the grid would be in one of the drawer's columns, from how it's laid out in `columns` of them */
-function gridHeightInOneColumn(grid: HTMLElement, columns: number) {
+/** The list as rows, left to right across the columns, then on to the next line */
+function ItemRows(props: ListViewProps) {
+  return <ListItems
+    {...props}
+    className="item-list-rows ConfigList"
+    // Shaded as a checkerboard: every other one along a line, and the other way on the next, so no two side by side or
+    // one above the other are alike (in one column, every other row, as a ConfigList is)
+    getItemClassName={index => (Math.floor(index / props.columns) + index % props.columns) % 2 === 0 ? "shaded" : undefined}
+    renderItem={(item) => <ItemRow {...item} draggable={props.ids.length > 1} />}
+  />
+}
+
+/** The list as a grid of numbered thumbnails */
+function ItemGrid(props: ListViewProps) {
+  return <ListItems
+    {...props}
+    className="item-grid"
+    renderItem={(item, index) => {
+      const title = itemTitle(item)
+      return <>
+        <Button variant="link" className="show-item" onClick={item.onShow} title={title}>
+          <Thumbnail info={item.info}>
+            <span className="item-number">{index + 1}</span>
+          </Thumbnail>
+          <span className="item-title">{title}</span>
+        </Button>
+        <RemoveButton title={title} onRemove={item.onRemove} />
+      </>
+    }}
+  />
+}
+
+/** How tall the grid would be laid out `width` wide, from how it's laid out now */
+function gridHeightInWidth(grid: HTMLElement, width: number) {
   const items = [...grid.querySelectorAll<HTMLElement>(":scope > .grid-item")]
   const first = items[0]
   if (!first) return grid.offsetHeight
@@ -308,10 +356,14 @@ function gridHeightInOneColumn(grid: HTMLElement, columns: number) {
   const columnGap = parseFloat(style.columnGap) || 0
   const rowGap = parseFloat(style.rowGap) || 0
   const minWidth = parseFloat(style.getPropertyValue("--grid-item-min-width")) || first.offsetWidth
-  const width = grid.clientWidth - (columns - 1) * DRAWER_COLUMN_WIDTH
   const perRow = Math.max(1, Math.floor((width + columnGap) / (minWidth + columnGap)))
   const rows = Math.ceil(items.length / perRow)
   return rows * (first.offsetHeight + rowGap) - rowGap
+}
+
+/** How tall the rows would be in one column: all of them, one after another */
+function rowsHeightInOneColumn(rows: HTMLElement) {
+  return [...rows.querySelectorAll<HTMLElement>(":scope > .grid-item")].reduce((total, row) => total + row.offsetHeight, 0)
 }
 
 /** How long typing has to stop for before what's typed is looked for */
@@ -354,13 +406,16 @@ function AddItems({ entityType, ids, onAdd }: {
 
   return (
     <div className="add-items">
-      <h6 className="add-items-heading">Add {names.many}</h6>
-      <SearchInput
-        value={query}
-        onChange={setQuery}
-        placeholder={`Find ${names.many} to add`}
-        aria-label={`Find ${names.many} to add`}
-      />
+      {/* Beside the list, it stays at the top as the list's scrolled */}
+      <div className="add-items-bar">
+        <h6 className="add-items-heading">Add {names.many}</h6>
+        <SearchInput
+          value={query}
+          onChange={setQuery}
+          placeholder={`Find ${names.many} to add`}
+          aria-label={`Find ${names.many} to add`}
+        />
+      </div>
       {found && found.length === 0 && <p className="text-muted no-matches">No {names.many} match</p>}
       {found && found.length > 0 && (
         <ul className="found-items" aria-label={`${names.title}s found`}>
@@ -392,18 +447,15 @@ function AddItems({ entityType, ids, onAdd }: {
   )
 }
 
-/** For a temporary channel, saving it, as its + in the channel list does; a saved one's changes are saved as they're made */
+/** For a temporary channel, saving it, as its + in the channel list does: nothing for a saved one, whose changes are saved as they're made */
 export function ItemListEditorFooter({ channelId }: { channelId: string }) {
   const { channel, temporary } = useItemList(channelId)
   const { saveTemporaryChannel } = useChannelFilterSaving()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string>()
   if (!channel) return null
-  if (!temporary) {
-    return <div className="ItemListEditorFooter">
-      <span className="text-muted saved-note">Changes are saved as they're made</span>
-    </div>
-  }
+  // Empty, but still there, keeping the close button in its corner
+  if (!temporary) return <div className="ItemListEditorFooter" />
   return (
     <div className="ItemListEditorFooter">
       {error && <Form.Text className="text-danger save-error">Couldn't save: {error}</Form.Text>}

@@ -27,6 +27,11 @@ type Measured = {
   columns: number
   /** The content's height, all in one column */
   contentHeight: number
+  /**
+   * How much of it goes in a column of its own wherever there's room for more than one, however short the rest (e.g.
+   * the list editor's box adding to the list, beside the list), the rest in the others
+   */
+  besideHeight?: number
   /** The height it has to fit in, without scrolling */
   available: number
   /** As many as there's room for across the screen */
@@ -45,8 +50,11 @@ type Measured = {
  *
  * @see docs/channels.md § "Editing a channel's filter"
  */
-export function columnCount({ columns, contentHeight, available, maxColumns, widened }: Measured): number {
-  const needed = available > 0 ? Math.ceil(contentHeight * 1.1 / available) : 1
+export function columnCount({ columns, contentHeight, besideHeight, available, maxColumns, widened }: Measured): number {
+  const columnsFor = (height: number) => available > 0 ? Math.ceil(height * 1.1 / available) : 1
+  let needed = columnsFor(contentHeight)
+  // Wherever there's room for more than one, whether or not the rest would fit in one
+  if (besideHeight !== undefined && maxColumns > 1) needed = 1 + Math.max(1, columnsFor(contentHeight - besideHeight))
   const next = Math.min(Math.max(needed, 1), maxColumns)
   const keepWidened = next < columns && !!widened && widened.columns === columns
     && contentHeight >= widened.contentHeight
@@ -60,14 +68,15 @@ export function columnCount({ columns, contentHeight, available, maxColumns, wid
  * content and the drawer's scrolling body change size, and as the window does: widened, the drawer and the editor stay
  * the width they are, but there may be room for more columns.
  *
- * `measure` gives the content's height in one column and the height it has to fit in, given the editor (`ref`) and the
- * drawer's scrolling body, or nothing to leave the columns as they are.
+ * `measure` gives the content's height in one column (and how much of it goes in a column of its own wherever there's
+ * room for more than one, if any) and the height it has to fit in, given the editor (`ref`) and the drawer's scrolling body, or
+ * nothing to leave the columns as they are.
  */
 export function useDrawerColumns({ ref, columns, onLayoutChange, measure, maxColumns: ownMaxColumns = Infinity, deps = [] }: {
   ref: RefObject<HTMLElement>
   columns: number
   onLayoutChange: (layout: DrawerLayout) => void
-  measure: (editor: HTMLElement, scroller: HTMLElement) => { contentHeight: number, available: number } | undefined
+  measure: (editor: HTMLElement, scroller: HTMLElement) => Pick<Measured, "contentHeight" | "besideHeight" | "available"> | undefined
   /** The most columns the editor has a use for */
   maxColumns?: number
   deps?: DependencyList

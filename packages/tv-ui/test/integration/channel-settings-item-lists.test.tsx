@@ -132,7 +132,8 @@ describe("Lists of scenes or markers", () => {
     expect(listedItems(editor)).toEqual(["Ember Evening", "Blueprint Boulevard"]);
     await waitFor(async () => expect(await savedIds()).toEqual(["scene-5", "scene-2"]));
     await waitFor(async () => expect((await tvConfig()).channels.at(-1)?.sources[0]).toMatchObject({ name: "Evening picks" }));
-    expect(screen.getByText("Changes are saved as they're made")).toBeInTheDocument();
+    // Nothing to save: there's no button saving it, or note saying it's saved
+    expect(screen.queryByRole("button", { name: "Save channel" })).toBeNull();
 
     await app.unmount();
   });

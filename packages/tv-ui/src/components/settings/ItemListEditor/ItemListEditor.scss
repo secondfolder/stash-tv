@@ -55,6 +55,47 @@
 }
 
 .ItemListEditorBody {
+  // In the drawer's final width (set inline) against its outer edge, as the filter editor's fields
+  &.anchor-end {
+    margin-left: auto;
+  }
+
+  // Wherever there's room for more than one column, the box adding to the list in the last, beside the list, its heading and search box
+  // staying at the top as the list's scrolled
+  &.add-beside {
+    display: flex;
+    align-items: stretch;
+    gap: var(--content-padding);
+
+    > .list-part {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    // A row's shading stays in its column, rather than reaching into the gap beside it
+    .item-list-rows > li {
+      margin: 0;
+      padding: 0 0.5em;
+    }
+
+    > .add-items {
+      flex: none;
+      width: var(--add-items-width);
+      margin-top: 0;
+
+      .add-items-bar {
+        position: sticky;
+        // ⚠️ Stuck at the body's content edge, inside its padding: up through the padding, to its top
+        top: calc(var(--content-padding) * -1);
+        z-index: 3;
+        // Over what's found, as it scrolls under, up to the top of the drawer's body
+        margin-top: calc(var(--content-padding) * -1);
+        padding: var(--content-padding) 0 0.5rem;
+        background-color: var(--body-bg);
+      }
+    }
+  }
+
   .list-count {
     margin: 0 0 4px;
   }
@@ -104,8 +145,35 @@
     }
   }
 
-  // Rows: the handle, then the thumbnail, title and length, which show it in the feed, then the button removing it
+
+  // Rows, left to right across the columns, then on to the next line: the handle (a cue: they're dragged anywhere), then the thumbnail, title
+  // and length, which show it in the feed, then the button removing it
   .item-list-rows {
+    display: grid;
+    grid-template-columns: repeat(var(--list-columns), minmax(0, 1fr));
+
+    // Each as tall as the tallest on its line (its shading too), what's in it in the middle of that
+    > li {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    // Shaded as a checkerboard (`.shaded`), rather than ConfigList's every other one
+    > li:nth-child(odd) {
+      background: none;
+    }
+
+    > li.shaded {
+      background: rgba(0, 0, 0, 0.15);
+    }
+
+    // In more than one column, a row's shading stays in its column rather than reaching the drawer's edges
+    &.several-columns > li {
+      margin: 0;
+      padding: 0 0.5em;
+    }
+
     .config-list-item-row > .inline:first-child {
       flex: 1 1 auto;
       min-width: 0;
@@ -127,7 +195,7 @@
       font-size: 0.85em;
     }
 
-    .list-item.playing .item-title {
+    .playing .item-title {
       font-weight: bold;
     }
   }
@@ -264,6 +332,11 @@
     flex: 1 1 100%;
     text-align: right;
   }
+}
+
+// Laid out in its final width as the drawer widens or narrows, so wider than it part way (see `.list-items`)
+.SettingsPanel.editing-item-list .content .body {
+  overflow-x: hidden;
 }
 
 // Not grown as the settings' rows grow their muted text (`.SettingsPanel .inline .text-muted`), which in a row's column

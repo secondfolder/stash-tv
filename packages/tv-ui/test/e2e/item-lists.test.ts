@@ -92,29 +92,93 @@ test('reorders a list by dragging its thumbnails in the grid, a ghost showing wh
   await expect(currentSlide(page)).toHaveAttribute('data-scene-id', 'scene-2');
 });
 
-test('widens the drawer, as the filter editor does, for the grid to be seen without scrolling', async ({ page, request }) => {
-  const longList = {
-    ...listChannel,
-    sources: [{ ...listChannel.sources[0], ids: ['scene-1', 'scene-2', 'scene-3', 'scene-4', 'scene-5', 'scene-6', 'scene-7', 'scene-8'] }],
-  };
+const longList = {
+  ...listChannel,
+  sources: [{ ...listChannel.sources[0], ids: ['scene-1', 'scene-2', 'scene-3', 'scene-4', 'scene-5', 'scene-6', 'scene-7', 'scene-8'] }],
+};
+
+async function openLongList(page: Page, request: Parameters<typeof setTvConfig>[0], viewport: { width: number, height: number }) {
   await setTvConfig(request, { channels: [allScenesChannel, longList], lastViewedChannelId: 'my-list' });
-  await page.setViewportSize({ width: 1600, height: 500 });
+  await page.setViewportSize(viewport);
   await page.goto('/');
   await currentSlide(page).getByRole('button', { name: 'Settings' }).click();
   const row = page.locator('.ChannelList .channel').filter({ has: page.locator('.channel-name', { hasText: 'My list' }) });
   await row.getByRole('button', { name: 'Edit channel' }).click();
-  const drawer = page.locator('.SettingsPanel .content');
-  const drawerWidth = async () => Math.round((await drawer.boundingBox())?.width ?? 0);
+  await expect(page.locator('.ItemListEditorBody .item-list-rows > .grid-item')).toHaveCount(8);
+}
 
-  // As rows, it's no shorter for being wider
-  await expect(page.locator('.ItemListEditorBody .list-item')).toHaveCount(8);
-  await expect.poll(drawerWidth).toBeLessThan(450);
+const drawerWidth = async (page: Page) => Math.round((await page.locator('.SettingsPanel .content').boundingBox())?.width ?? 0);
 
+test('widens the drawer into columns, as the filter editor does, the box adding to the list in the last', async ({ page, request }) => {
+  // Room for three columns in two thirds of the screen
+  await openLongList(page, request, { width: 1900, height: 500 });
+  const rows = page.locator('.ItemListEditorBody .item-list-rows > .grid-item');
+  await expect.poll(() => drawerWidth(page)).toBeGreaterThan(1200);
+  await expect.poll(() => drawerWidth(page)).toBeLessThan(1250);
+  await stoppedMoving(page.locator('.ItemListEditorBody'));
+
+  // The rows in two of them, left to right a line at a time
+  const boxes = await rows.evaluateAll((elements) => elements.map((element) => {
+    const { left, top, right } = element.getBoundingClientRect();
+    return { left: Math.round(left), top: Math.round(top), right: Math.round(right) };
+  }));
+  expect(boxes[1].top).toBe(boxes[0].top);
+  expect(boxes[1].left).toBeGreaterThan(boxes[0].left);
+  expect(boxes[2].left).toBe(boxes[0].left);
+  expect(boxes[2].top).toBeGreaterThan(boxes[0].top);
+  // Shaded as a checkerboard: no two side by side, or one above the other, alike
+  const backgrounds = await rows.evaluateAll((elements) => elements.slice(0, 4).map((element) => getComputedStyle(element).backgroundColor));
+  expect(backgrounds[1]).not.toBe(backgrounds[0]);
+  expect(backgrounds[2]).not.toBe(backgrounds[0]);
+  expect(backgrounds[3]).toBe(backgrounds[0]);
+  // Adding to the list in the last, beside them
+  const add = await box(page.locator('.ItemListEditorBody .add-items'));
+  expect(add.x).toBeGreaterThan(Math.max(...boxes.map((row) => row.right)));
+  expect(Math.round(add.y)).toBeLessThanOrEqual(boxes[0].top);
+  await expect(rows.last()).toBeInViewport({ ratio: 1 });
+
+  // Dragged across into the other column and down, a row goes where it's let go
+  const rowTitled = (title: string) => rows.filter({ hasText: title });
+  await drag(page, rowTitled('Aurora Ascending').locator('.item-title'), rowTitled('Foothill Flight'));
+  await expect(listedItems(page).first()).toHaveText('Blueprint Boulevard');
+  await expect(rows.nth(5)).toContainText('Aurora Ascending');
+
+  // The grid fits more thumbnails on a row in them
   await page.getByRole('button', { name: 'Grid' }).click();
-  // Two columns, as many as there's room for in two thirds of the screen
-  await expect.poll(drawerWidth).toBeGreaterThan(800);
-  await expect.poll(drawerWidth).toBeLessThan(850);
+  await expect(page.locator('.ItemListEditorBody .item-grid > .grid-item')).toHaveCount(8);
+  await expect.poll(() => drawerWidth(page)).toBeGreaterThan(800);
+});
 
-  await page.getByRole('button', { name: 'List' }).click();
-  await expect.poll(drawerWidth).toBeLessThan(450);
+test('puts the box adding to the list in a column of its own wherever there\'s room for one, however short the list', async ({ page, request }) => {
+  await setTvConfig(request, { channels: [allScenesChannel, listChannel], lastViewedChannelId: 'my-list' });
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await openListEditor(page);
+  // Three rows, which would fit in one column with it below them
+  await expect.poll(() => drawerWidth(page)).toBeGreaterThan(800);
+  await stoppedMoving(page.locator('.ItemListEditorBody'));
+  const rows = await box(page.locator('.ItemListEditorBody .list-items'));
+  const add = await box(page.locator('.ItemListEditorBody .add-items'));
+  expect(add.x).toBeGreaterThan(rows.x + rows.width);
+
+  // Without room for two, it's below them
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await expect.poll(() => drawerWidth(page)).toBeLessThan(450);
+  await stoppedMoving(page.locator('.ItemListEditorBody'));
+  expect((await box(page.locator('.ItemListEditorBody .add-items'))).y)
+    .toBeGreaterThan((await box(page.locator('.ItemListEditorBody .list-items'))).y);
+});
+
+test('keeps the box adding to the list at the top, beside it, as the list is scrolled', async ({ page, request }) => {
+  // Room for two columns: the list in one, too long for it, and the box adding to it in the other
+  await openLongList(page, request, { width: 1600, height: 500 });
+  await expect.poll(() => drawerWidth(page)).toBeGreaterThan(800);
+  await stoppedMoving(page.locator('.ItemListEditorBody'));
+  const body = page.locator('.SettingsPanel .content .body');
+  const bar = page.locator('.ItemListEditorBody .add-items-bar');
+  const barTop = (await box(bar)).y;
+
+  await body.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  await expect.poll(async () => (await body.evaluate((element) => element.scrollTop))).toBeGreaterThan(50);
+  expect(Math.abs((await box(bar)).y - barTop)).toBeLessThan(2);
+  await expect(page.getByRole('searchbox', { name: 'Find scenes to add' }).or(page.getByLabel('Find scenes to add'))).toBeInViewport();
 });
