@@ -61,11 +61,6 @@ type TvConfig = {
   /** Which channel the feed shows when Stash TV loads */
   startupChannel: StartupChannel;
   lastViewedChannelId?: string;
-  /**
-   * Whether the channel settings' "Add channel from filter" section is expanded (see
-   * docs/channels.md § "Add channel from filter")
-   */
-  otherFiltersExpanded: boolean;
   /** The keyboard shortcuts the user has changed from their defaults (see docs/keyboard-shortcuts.md) */
   keyboardShortcuts: ShortcutBindingOverrides;
   /** What a gamepad's controls do: a preset's mapping, or the user's own (see docs/gamepad.md) */
@@ -161,7 +156,6 @@ const defaults = {
     {id: "all-scenes", sources: [{type: "all", entityType: "scene"}]},
   ],
   startupChannel: 'last-viewed',
-  otherFiltersExpanded: false,
   keyboardShortcuts: {},
   gamepadMapping: { preset: "standard", custom: null },
   gamepadUsed: false,
@@ -302,7 +296,7 @@ export const useTvConfig = create<TvConfig & AppAction>()(
       onRehydrateStorage: (state) => {
         return () => useGlobalState.setState({tvConfigLoaded: true})
       },
-      version: 8,
+      version: 9,
       migrate: (persistedState, version) => {
         if (version === 0 && persistedState && typeof persistedState === "object") {
           if ('audioMuted' in persistedState) {
@@ -420,6 +414,11 @@ export const useTvConfig = create<TvConfig & AppAction>()(
               }
             }
           }
+        }
+        if (version < 9 && persistedState && typeof persistedState === "object") {
+          // The channel settings' "Add channel from filter" section, which could be collapsed, became the "Add channel"
+          // dialog
+          delete (persistedState as Record<string, unknown>).otherFiltersExpanded
         }
         return persistedState
       }

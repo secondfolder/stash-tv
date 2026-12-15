@@ -20,7 +20,7 @@ type GlobalState = {
   settingsSection: SettingsSection;
   /**
    * The channel whose filter is being edited in the settings panel, in place of its sections, or null. `isNew` for one
-   * just made with "New scene filter" or "New marker filter", which can still change what kind of media it shows
+   * just made with the "Add channel" dialog's "New filter", which can still have a filter saved in Stash copied into it
    *
    * @see docs/channels.md § "Editing a channel's filter"
    */

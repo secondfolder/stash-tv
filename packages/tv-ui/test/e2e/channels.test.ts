@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { test, expect } from './helpers/test';
-import { setTvConfig } from './helpers/stash';
+import { createSceneFilters, destroySavedFilters, setTvConfig } from './helpers/stash';
 import { box, currentSlide } from './helpers/feed';
 import { stoppedMoving } from './helpers/layout';
 import { allMarkersChannel, allScenesChannel } from '../helpers/all-media';
@@ -11,9 +11,9 @@ import { allMarkersChannel, allScenesChannel } from '../helpers/all-media';
  * @see docs/channels.md § "Settings UI"
  */
 
-/** The channels listed in the settings panel, as their names (not the filters that aren't channels, below them) */
+/** The channels listed in the settings panel, as their names (not a filter the temporary channel shows, below them) */
 function listedChannels(page: Page) {
-  return page.locator('.ChannelList .channel:not(.not-a-channel, .new-filter) .channel-name');
+  return page.locator('.ChannelList .channel:not(.not-a-channel) .channel-name');
 }
 
 test.afterEach(async ({ request }) => {
@@ -54,31 +54,76 @@ test("keeps the temporary channel last when a channel's dragged below it", async
   await expect(listedChannels(page)).toHaveText(['All markers', 'All scenes', 'Beta']);
 });
 
-// @see docs/channels.md § "Add channel from filter"
-test('a filter added as a channel flies up from its row into the channels', async ({ page, request }) => {
-  await setTvConfig(request, {
-    channels: [allScenesChannel],
-    lastViewedChannelId: 'all-scenes',
-    otherFiltersExpanded: true,
-  });
-  await page.goto('/');
-  await currentSlide(page).getByRole('button', { name: 'Settings' }).click();
-  const filterRow = page.locator('.ChannelList .not-a-channel').filter({ hasText: 'Beta Markers' });
-  await stoppedMoving(page.locator('.ChannelList'));
-  const from = await box(filterRow);
-  // Held at its start, to catch it there however slowly the box is read (slowed down instead, CI read it too late)
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Animation.enable');
-  await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 });
+/**
+ * Records the dialog's row for the filter's top on every frame, from now until `stop()`, relative to the list's top (the
+ * dialog's body could scroll)
+ */
+async function recordRowTops(page: Page, name: string) {
+  await page.evaluate((name) => {
+    const tops: number[] = [];
+    (window as unknown as { rowTops: number[] }).rowTops = tops;
+    const record = () => {
+      const list = document.querySelector('.AddChannelDialog .existing-filters');
+      const row = [...document.querySelectorAll('.AddChannelDialog .existing-filter')]
+        .find((element) => element.querySelector('.existing-filter-name')?.textContent === name);
+      if (list && row) tops.push(row.getBoundingClientRect().top - list.getBoundingClientRect().top);
+      if ((window as unknown as { rowTops?: number[] }).rowTops === tops) requestAnimationFrame(record);
+    };
+    requestAnimationFrame(record);
+  }, name);
+  return {
+    stop: () => page.evaluate(() => {
+      const w = window as unknown as { rowTops?: number[] };
+      const tops = w.rowTops!;
+      delete w.rowTops;
+      return tops;
+    }),
+  };
+}
 
-  await filterRow.getByRole('button', { name: 'Add as channel' }).click();
+/** The names of the dialog's filters, in order */
+function dialogFilterNames(page: Page) {
+  return page.locator('.AddChannelDialog .existing-filter-name');
+}
 
-  const channelRow = page.locator('.ChannelList .channel:not(.not-a-channel, .new-filter)').filter({ hasText: 'Beta Markers' });
-  // It starts where the filter's row was, below the list, and comes up into it
-  await expect.poll(async () => Math.abs((await box(channelRow)).y - from.y)).toBeLessThan(5);
-  await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
-  await stoppedMoving(channelRow);
-  const to = await box(channelRow);
-  expect(to.y).toBeLessThan(from.y - 40);
-  await expect(listedChannels(page)).toHaveText(['All scenes', 'Beta Markers']);
+// @see docs/channels.md § "Adding a channel"
+test("the Add channel dialog's filters slide below the rest once they're added as channels, and back once removed", async ({ page, request }) => {
+  const ids = await createSceneFilters(request, ['Beach', 'City', 'Desert']);
+  try {
+    await setTvConfig(request, {
+      channels: [allScenesChannel, { id: 'alpha', sources: [{ type: 'stash-saved-filter', savedFilterId: '2' }] }],
+      lastViewedChannelId: 'all-scenes',
+    });
+    await page.goto('/');
+    await currentSlide(page).getByRole('button', { name: 'Settings' }).click();
+    await stoppedMoving(page.locator('.ChannelList'));
+    await page.getByRole('button', { name: 'Add channel', exact: true }).click();
+    const dialog = page.locator('.AddChannelDialog .modal-content');
+    await expect(dialogFilterNames(page)).toHaveText(['All Scenes', 'Beach', 'City', 'Desert', 'Alpha Scenes']);
+    await stoppedMoving(dialog);
+
+    // Added: below the rest (after "Alpha Scenes", a channel already), getting there by way of the places between
+    let recording = await recordRowTops(page, 'Beach');
+    await page.getByRole('button', { name: 'Add Beach as a channel' }).click();
+    await expect(dialogFilterNames(page)).toHaveText(['All Scenes', 'City', 'Desert', 'Alpha Scenes', 'Beach']);
+    await stoppedMoving(dialog);
+    let tops = await recording.stop();
+    let [from, to] = [tops[0], tops[tops.length - 1]];
+    expect(to).toBeGreaterThan(from + 60);
+    expect(tops.some((top) => top > from + 10 && top < to - 10), `slid from ${from} to ${to}: ${tops.join(', ')}`).toBe(true);
+    // Only ever down, and never past where it goes
+    expect(tops.every((top, i) => i === 0 || top >= tops[i - 1] - 0.5)).toBe(true);
+
+    // Removed: back among the rest, in its place by name
+    recording = await recordRowTops(page, 'Beach');
+    await page.getByRole('button', { name: 'Remove Beach as a channel' }).click();
+    await expect(dialogFilterNames(page)).toHaveText(['All Scenes', 'Beach', 'City', 'Desert', 'Alpha Scenes']);
+    await stoppedMoving(dialog);
+    tops = await recording.stop();
+    [from, to] = [tops[0], tops[tops.length - 1]];
+    expect(to).toBeLessThan(from - 60);
+    expect(tops.some((top) => top < from - 10 && top > to + 10), `slid from ${from} to ${to}: ${tops.join(', ')}`).toBe(true);
+  } finally {
+    await destroySavedFilters(request, ids);
+  }
 });

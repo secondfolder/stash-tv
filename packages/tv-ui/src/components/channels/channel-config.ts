@@ -71,7 +71,7 @@ export function isTemporaryChannel(channel: ChannelConfig) {
 
 /**
  * Whether the channel is a temporary one that goes once another channel is shown: one showing a filter that isn't a
- * channel yet (chosen from the channel settings' "Add channel from filter"), as it can be chosen from there again. A temporary
+ * channel yet (chosen from the channel settings' "Add channel" dialog), as it can be chosen from there again. A temporary
  * filter (e.g. from a search) is kept, as nothing else would bring it back.
  */
 export function isDroppedWhenLeft(channel: ChannelConfig) {
@@ -271,18 +271,35 @@ export function getSourceTargetOptions(
 }
 
 /**
- * Everything a channel could show that no saved channel does yet (all scenes, all markers, and Stash's filters), scenes
- * then markers, as the channel settings' "Add channel from filter" lists them. The temporary channel doesn't count: it's gone next
- * time.
+ * Everything a channel of the type could show (see `getSourceTargetOptions`), each with the saved channels already
+ * showing it, as the channel settings' "Add channel" dialog lists them. The temporary channel doesn't count: it's gone
+ * next time.
  */
-export function getFiltersNotChannels(channels: ChannelConfig[], availableSavedFilters: AvailableSavedFilter[]) {
+export function getChannelTargetOptions(
+  entityType: ChannelSourceEntityType,
+  channels: ChannelConfig[],
+  availableSavedFilters: AvailableSavedFilter[],
+) {
   // What they point at, whatever their order: all scenes sorted their own way are still all scenes
   const keyOf = (source: ChannelSourceTarget | undefined) =>
     getSourceTargetKey(source?.type === "all" ? { type: "all", entityType: source.entityType } : source)
-  const channelTargets = new Set(persistedChannels(channels).map(channel => keyOf(channel.sources[0])))
+  const saved = persistedChannels(channels)
+  return getSourceTargetOptions(entityType, availableSavedFilters).map(option => ({
+    ...option,
+    entityType,
+    channels: saved.filter(channel => keyOf(channel.sources[0]) === keyOf(option.target)),
+  }))
+}
+
+/**
+ * Everything a channel could show that no saved channel does yet (all scenes, all markers, and Stash's filters), scenes
+ * then markers. The temporary channel doesn't count: it's gone next time.
+ */
+export function getFiltersNotChannels(channels: ChannelConfig[], availableSavedFilters: AvailableSavedFilter[]) {
   return (["scene", "marker"] as const)
-    .flatMap(entityType => getSourceTargetOptions(entityType, availableSavedFilters).map(option => ({ ...option, entityType })))
-    .filter(({ target }) => !channelTargets.has(keyOf(target)))
+    .flatMap(entityType => getChannelTargetOptions(entityType, channels, availableSavedFilters))
+    .filter(option => option.channels.length === 0)
+    .map(({ channels: _channels, ...option }) => option)
 }
 
 /** A channel that would show what the source points at, for naming it as one (see `getChannelName`) before it is one */

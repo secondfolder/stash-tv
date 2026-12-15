@@ -115,6 +115,7 @@ The persist `version` and `migrate` in `tvConfig.ts` upgrade users' saved config
 - v6: `forceLandscape` → `viewportRotation` (on → 270, the old 90° anticlockwise turn), the `force-landscape` button → `rotate`, and the `toggle-landscape` shortcut action → `toggle-viewport-rotation`, in the user's keyboard shortcuts and custom gamepad mapping (see [Viewport rotation](#viewport-rotation))
 - v7: `uiAutoHideDelay` 0 (off) → -1, as 0 became "immediately" (see [UI visibility & auto-hide](#ui-visibility--auto-hide))
 - v8: each channel source's `randomise` removed: a randomised "all" source gets a random sort in its `filterOverride`, a Stash filter's is dropped (see [channels](channels.md) § "Migration")
+- v9: `otherFiltersExpanded` removed, as the channel settings' collapsible "Add channel from filter" became the "Add channel" dialog (see [channels](channels.md) § "Adding a channel")
 
 A gamepad preset changed in a way that would upset people used to it gets a step too, moving them onto a custom mapping of the old one with `keepOldPreset()` (see [gamepad](gamepad.md) § "Changing a preset").
 

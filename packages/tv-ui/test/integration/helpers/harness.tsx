@@ -28,7 +28,7 @@ let server: MockStashServer;
  * own channels.
  */
 function startingPluginConfig(): MockStashServer["store"]["pluginConfig"] {
-  return { "stash-tv": { "app-state": JSON.stringify({ state: { channels: [allScenesChannel] }, version: 8 }) } };
+  return { "stash-tv": { "app-state": JSON.stringify({ state: { channels: [allScenesChannel] }, version: 9 }) } };
 }
 
 // For each app booted in the current test, waits for the config writes it has sent towards the server

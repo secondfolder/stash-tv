@@ -3,6 +3,7 @@ import { test, expect } from './helpers/test';
 import { setTvConfig } from './helpers/stash';
 import { currentSlide } from './helpers/feed';
 import { stoppedMoving } from './helpers/layout';
+import { startNewSceneFilter } from './helpers/settings';
 import { allScenesChannel } from '../helpers/all-media';
 
 /**
@@ -202,11 +203,11 @@ test("fields' controls: Duplicated's options in as many columns as fit, a date's
 test("a heading's never parted from its fields, even with few shown in the columns there were", async ({ page, request }) => {
   // A wide screen, every field in several columns; then only the one set shown, in as many
   await page.setViewportSize({ width: 2560, height: 1300 });
-  await setTvConfig(request, { channels: [{ id: 'alpha', sources: [{ type: 'stash-saved-filter', savedFilterId: '2' }] }], lastViewedChannelId: 'alpha', otherFiltersExpanded: true });
+  await setTvConfig(request, { channels: [{ id: 'alpha', sources: [{ type: 'stash-saved-filter', savedFilterId: '2' }] }], lastViewedChannelId: 'alpha' });
   await page.goto('/');
   await currentSlide(page).getByRole('button', { name: 'Settings' }).click();
   await stoppedMoving(page.locator('.ChannelList'));
-  await page.getByRole('button', { name: 'New scene filter', exact: true }).click();
+  await startNewSceneFilter(page);
   await stoppedMoving(page.locator('.filter-editor-groups'));
   await page.locator('.filter-field[data-criterion="stash_id_endpoint"] input').last().fill('abc');
   await page.getByText('Only show set').click();
@@ -348,11 +349,11 @@ test("Galleries' picker is below its name, the name's box as tall as the others,
 /** @see docs/channels.md § "Editing a channel's filter" */
 test("a new channel's button copying a filter is on the way back's line, at the other end, above its name", async ({ page, request }) => {
   await page.setViewportSize({ width: 1729, height: 1000 });
-  await setTvConfig(request, { channels: [{ id: 'alpha', sources: [{ type: 'stash-saved-filter', savedFilterId: '2' }] }], lastViewedChannelId: 'alpha', otherFiltersExpanded: true });
+  await setTvConfig(request, { channels: [{ id: 'alpha', sources: [{ type: 'stash-saved-filter', savedFilterId: '2' }] }], lastViewedChannelId: 'alpha' });
   await page.goto('/');
   await currentSlide(page).getByRole('button', { name: 'Settings' }).click();
   await stoppedMoving(page.locator('.ChannelList'));
-  await page.getByRole('button', { name: 'New scene filter', exact: true }).click();
+  await startNewSceneFilter(page);
   await stoppedMoving(page.locator('.SideDrawer'));
 
   const header = page.locator('.ChannelFilterEditorHeader');

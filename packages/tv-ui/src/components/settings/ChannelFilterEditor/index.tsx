@@ -58,7 +58,7 @@ const namePrefixes: Partial<Record<GQL.FilterMode, string>> = {
 
 type HeaderProps = {
   channelId: string
-  /** A channel just made with "New scene filter" or "New marker filter" (see `startNewChannel()`), which can still change what it shows */
+  /** A channel just made with the "Add channel" dialog's "New filter" (see `startNewChannel()`), which can still change what it shows */
   isNew?: boolean
   /** Given the element the body's editor puts its box finding a field in, so it stays put as the fields scroll */
   findBarRef?: (element: HTMLDivElement | null) => void
@@ -226,8 +226,8 @@ function hasFieldsSet(filter: TemporaryFilter) {
   return !!filter.find_filter?.q || Object.keys(filter.object_filter ?? {}).length > 0
 }
 
-/** More than this many saved filters and the list of them to copy has a box finding one */
-const FIND_SAVED_FILTER_FROM = 8
+/** More than this many filters and a list of them to pick from has a box finding one */
+export const FIND_SAVED_FILTER_FROM = 8
 
 /** The filters saved in Stash, by name, to pick one to copy (finding it by name if there are many) */
 function SavedFilterPicker({ savedFilters, pick }: {

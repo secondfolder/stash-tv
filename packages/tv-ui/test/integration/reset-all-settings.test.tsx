@@ -23,9 +23,8 @@ describe("Reset All Settings", () => {
     });
     const app = await bootWithTvConfig((config) => {
       config.set("showDevOptions", true);
-      config.set("otherFiltersExpanded", true);
     });
-    await waitFor(() => expect(savedTvConfig(integration).otherFiltersExpanded).toBe(true));
+    await waitFor(() => expect(savedTvConfig(integration).showDevOptions).toBe(true));
     const { useGlobalState } = await import("../../src/store/globalState");
     await act(async () => useGlobalState.getState().set("showSettings", true));
     await openSettingsSection("Developer Options");

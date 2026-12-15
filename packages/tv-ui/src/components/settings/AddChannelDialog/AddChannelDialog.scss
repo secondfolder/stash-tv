@@ -1,0 +1,114 @@
+// @see docs/channels.md § "Adding a channel"
+.AddChannelDialog {
+  // Scenes or markers, centred above what's listed for them
+  .entity-type {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 1rem;
+  }
+
+  // A new filter: a wide button, with a chevron as it goes on to the editor
+  .new-filter {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    text-align: left;
+
+    // As the filters' + is
+    .new-filter-icon {
+      flex: none;
+      font-size: 1.35em;
+    }
+
+    .new-filter-name {
+      flex: 1 1 auto;
+      font-weight: 500;
+    }
+  }
+
+  .existing-filters-heading {
+    margin: 1.5rem 0 0.5rem;
+  }
+
+  .SearchInput {
+    margin-bottom: 0.5rem;
+  }
+
+  .existing-filters {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  // A filter's name, then its buttons, at the line's end. Opaque (the dialog's colour, Stash's $card-bg), so one sliding
+  // past the others as it's added or removed hides them rather than their names showing through it
+  .existing-filter {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 4px 2px 10px;
+    background-color: #30404d;
+    // The stripes are a shadow, not a background colour, so a row moving from an odd place to an even one fades into its
+    // new stripe rather than snapping to it
+    box-shadow: inset 0 0 0 100vmax transparent;
+    transition: box-shadow 0.3s;
+
+    &:nth-child(odd) {
+      box-shadow: inset 0 0 0 100vmax rgba(0, 0, 0, 0.15);
+    }
+
+    .existing-filter-name {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .btn-link {
+      flex: none;
+      padding: 4px 6px;
+      color: inherit;
+      font-size: 1.35em;
+      line-height: 1;
+
+      &:hover:not(:disabled) {
+        color: var(--link-color);
+      }
+    }
+
+    // A channel already: greyed out, as the channels' list greys what isn't one (but not its button)
+    .existing-filter-name {
+      transition: opacity 0.3s;
+    }
+
+    &.is-channel .existing-filter-name {
+      opacity: 0.45;
+    }
+
+    // The one the feed's showing, in bold as the channels' list marks the active channel (still greyed out if it's a
+    // channel already)
+    &.showing .existing-filter-name {
+      font-weight: bold;
+    }
+  }
+
+  // Bootstrap's icons are drawn as fills: a stroke the colour of the fill makes their lines bolder
+  :is(.existing-filter .btn-link, .new-filter-icon) path {
+    stroke: currentColor;
+    stroke-width: 0.6px;
+  }
+
+  .no-matches {
+    margin: 0.5rem 0 0;
+    font-style: italic;
+  }
+
+  .modal-footer {
+    justify-content: space-between;
+
+    .legend {
+      font-size: 0.85em;
+    }
+  }
+}

@@ -60,3 +60,25 @@ export async function destroyTags(request: APIRequestContext, ids: string[]) {
     Object.fromEntries(ids.map((id, i) => [`id${i}`, id]))
   );
 }
+
+/** Save scene filters with the given names (showing every scene) in one request, returning their ids in order */
+export async function createSceneFilters(request: APIRequestContext, names: string[]): Promise<string[]> {
+  const fields = names.map((_, i) => `filter${i}: saveFilter(input: { mode: SCENES, name: $name${i}, find_filter: {}, object_filter: {} }) { id }`);
+  const data = await graphql(
+    request,
+    `mutation (${names.map((_, i) => `$name${i}: String!`).join(', ')}) { ${fields.join(' ')} }`,
+    Object.fromEntries(names.map((name, i) => [`name${i}`, name]))
+  );
+  return names.map((_, i) => data[`filter${i}`].id);
+}
+
+/** Remove the saved filters with the given ids, in one request */
+export async function destroySavedFilters(request: APIRequestContext, ids: string[]) {
+  if (!ids.length) return;
+  const fields = ids.map((_, i) => `filter${i}: destroySavedFilter(input: { id: $id${i} })`);
+  await graphql(
+    request,
+    `mutation (${ids.map((_, i) => `$id${i}: ID!`).join(', ')}) { ${fields.join(' ')} }`,
+    Object.fromEntries(ids.map((id, i) => [`id${i}`, id]))
+  );
+}

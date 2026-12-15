@@ -1,21 +1,20 @@
-import React, { useId, useLayoutEffect, useMemo, useRef } from "react";
+import React, { useMemo, useState } from "react";
 import { Badge, Button, Form } from "react-bootstrap";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPenToSquare, faTrashCan } from "@fortawesome/free-solid-svg-icons";
-import { ChevronDown, PlusLg } from "react-bootstrap-icons";
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import { PlusLg } from "react-bootstrap-icons";
 import cx from "classnames";
 import { useTvConfig } from "../../../store/tvConfig";
 import { showTemporarySource, useMediaItemFilters } from "../../../hooks/useMediaItemFilters";
+import { useChannelListEditing } from "../../../hooks/useChannelListEditing";
 import { ConfigList, ConfigListItem } from "../ConfigList";
-import { startNewChannel } from "../ChannelFilterEditor";
+import { AddChannelDialog } from "../AddChannelDialog";
 import { useGlobalState } from "../../../store/globalState";
-import { discardChannelDraft, getEffectiveSource, useChannelDrafts } from "../../channels/channel-drafts";
+import { getEffectiveSource, useChannelDrafts } from "../../channels/channel-drafts";
 import {
   ChannelConfig,
   ChannelSourceTarget,
   channelForTarget,
-  createChannelFromTarget,
   getChannelName,
   getFiltersNotChannels,
   getSourceTargetKey,
@@ -24,34 +23,24 @@ import {
 } from "../../channels/channel-config";
 import "./ChannelList.scss";
 
-/** How long a filter added as a channel takes to fly up into the channels' list */
-const FLY_UP_DURATION_MS = 450;
-
-/** The rows first among their type's in "Add channel from filter", each starting a new filter of it in the editor */
-const NEW_FILTERS = [
-  { entityType: "scene", mode: GQL.FilterMode.Scenes, name: "New scene filter" },
-  { entityType: "marker", mode: GQL.FilterMode.SceneMarkers, name: "New marker filter" },
-] as const;
-
 /**
- * The user's list of channels: reorder, add, edit, delete, and click one to show it in the feed. Below it, a section
- * that expands to list ways to add a channel, greyed out: for scenes then markers, a new filter, opening it in the
- * editor, then the filters that aren't channels yet. Clicking one of those shows it in the temporary channel, and its button adds it
- * as a channel, flying it up into the list.
+ * The user's list of channels: reorder, edit, delete, and click one to show it in the feed. Below it, "Add channel"
+ * opens a dialog for adding them (`AddChannelDialog`). The temporary channel showing a filter that isn't a channel yet
+ * is listed as that filter, greyed out, with a button adding it as a channel in its place.
  *
  * @see docs/channels.md § "Settings UI"
  */
 export function ChannelList() {
-  const { channels, otherFiltersExpanded, set: setTvConfig } = useTvConfig()
+  const { channels, set: setTvConfig } = useTvConfig()
   const { activeChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters()
-  const otherFiltersId = useId()
+  const { addChannel, canRemoveChannels, removeChannels } = useChannelListEditing()
+  const [addingChannel, setAddingChannel] = useState(false)
 
   const { set: setGlobalState } = useGlobalState()
   // Channels with unsaved changes to their filters
   const drafts = useChannelDrafts()
   // The temporary channel goes when Stash TV closes, so it doesn't count towards there being one to show
   const savedChannels = persistedChannels(channels)
-  const persistedChannelCount = savedChannels.length
   const temporaryChannel = channels.find(isTemporaryChannel)
   const temporaryTargetKey = temporaryChannel && getSourceTargetKey(temporaryChannel.sources[0])
 
@@ -60,8 +49,8 @@ export function ChannelList() {
     [channels, availableSavedFilters],
   )
 
-  // Whether the temporary channel is showing one of those (chosen from them), which is shown as theirs, not as the
-  // temporary channel
+  // Whether the temporary channel is showing one of those (chosen from them), which is shown as theirs (greyed out, with
+  // a button adding it as a channel), not as the temporary channel
   const temporaryIsOtherFilter = filtersNotChannels.some(({ target }) => getSourceTargetKey(target) === temporaryTargetKey)
 
   /**
@@ -70,34 +59,6 @@ export function ChannelList() {
    */
   const editChannel = (channel: ChannelConfig) => {
     setGlobalState("channelFilterEditor", { channelId: channel.id })
-  }
-
-  // A filter just added as a channel, flying from where its row was to the channel's row once it's rendered
-  const flyingChannelRef = useRef<{ channelId: string, from: DOMRect } | null>(null)
-  useLayoutEffect(() => {
-    const flying = flyingChannelRef.current
-    if (!flying) return
-    flyingChannelRef.current = null
-    const row = document.querySelector<HTMLElement>(`.ChannelList [data-channel-id="${CSS.escape(flying.channelId)}"]`)
-    if (!row) return
-    const to = row.getBoundingClientRect()
-    row.animate?.([
-      // As it was: where its row was, greyed out (see .not-a-channel in ChannelList.scss)
-      { transform: `translate(${flying.from.left - to.left}px, ${flying.from.top - to.top}px)`, opacity: 0.45 },
-      { transform: "none", opacity: 1 },
-    ], { duration: FLY_UP_DURATION_MS, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" })
-  }, [channels])
-
-  const addAsChannel = (target: ChannelSourceTarget, row: HTMLElement | null) => {
-    const channel = createChannelFromTarget(target)
-    if (row) flyingChannelRef.current = { channelId: channel.id, from: row.getBoundingClientRect() }
-    if (getSourceTargetKey(target) === temporaryTargetKey) {
-      // It's showing in the temporary channel, which the new channel takes the place of
-      setTvConfig("channels", [...savedChannels, channel])
-      setActiveChannel(channel.id)
-    } else {
-      setTvConfig("channels", [...channels, channel])
-    }
   }
 
   /** A channel's name, with the prefix saying its filter's type: as edited, if it has unsaved changes */
@@ -161,13 +122,10 @@ export function ChannelList() {
           <FontAwesomeIcon icon={faPenToSquare} />
         </Button>}
         {/* There must always be a channel to show */}
-        {(temporary || persistedChannelCount > 1) && <Button
+        {canRemoveChannels([channel]) && <Button
           variant="link"
           className={cx("delete-channel", "muted")}
-          onClick={() => {
-            setTvConfig("channels", channels.filter(otherChannel => otherChannel !== channel))
-            discardChannelDraft(channel.id)
-          }}
+          onClick={() => removeChannels([channel])}
           aria-label="Delete channel"
         >
           <FontAwesomeIcon icon={faTrashCan} />
@@ -196,7 +154,7 @@ export function ChannelList() {
       controls={<Button
         variant="link"
         className="add-as-channel"
-        onClick={event => addAsChannel(target, event.currentTarget.closest<HTMLElement>(".config-list-item"))}
+        onClick={() => addChannel(target)}
         aria-label="Add as channel"
         title="Add as channel"
       >
@@ -205,32 +163,12 @@ export function ChannelList() {
     />
   }
 
-  /** A row starting a new filter: clicking it or its button opens it in the editor, as a new channel */
-  const renderNewFilter = ({ mode, name }: typeof NEW_FILTERS[number]) => <ConfigListItem
-    className={cx("channel", "new-filter")}
-    title={<Button variant="link" className="select-channel" onClick={() => startNewChannel(mode)}>
-      <span className="channel-title"><span className="channel-name">{name}</span></span>
-    </Button>}
-    controls={<Button
-      variant="link"
-      className="add-as-channel"
-      onClick={() => startNewChannel(mode)}
-      aria-label={`Start ${name.toLowerCase()}`}
-      title={`Start ${name.toLowerCase()}`}
-    >
-      <PlusLg />
-    </Button>}
-  />
-
   // Lists after the first carry on its stripes
   const continuedListItemClass = (index: number) => ({ "odd-row": index % 2 === 0 })
 
-  // Shown after the channels: the temporary channel, unless what it shows is listed in the expanded section below, as
-  // the filter it is, marked as the one showing. Collapsed, it's shown here so what's showing is still in sight.
+  // Shown after the channels: the temporary channel, or the filter that isn't a channel yet it's showing
   const temporaryRow = temporaryChannel && (
-    !temporaryIsOtherFilter ? renderChannel(temporaryChannel)
-    : !otherFiltersExpanded ? renderFilterNotChannel(temporaryChannel.sources[0])
-    : null
+    temporaryIsOtherFilter ? renderFilterNotChannel(temporaryChannel.sources[0]) : renderChannel(temporaryChannel)
   )
 
   return <>
@@ -251,38 +189,13 @@ export function ChannelList() {
         <li className={cx(continuedListItemClass(savedChannels.length))}>{temporaryRow}</li>
       </ul>}
       {!channels.length && <Form.Text className="text-muted">
-        Showing all scenes. Add a channel from a filter to choose what the feed shows.
+        Showing all scenes. Add a channel to choose what the feed shows.
       </Form.Text>}
 
-      <div className={cx("other-filters", { expanded: otherFiltersExpanded })}>
-        <Button
-          variant="link"
-          className={cx("other-filters-toggle", "settings-label")}
-          aria-expanded={otherFiltersExpanded}
-          aria-controls={otherFiltersId}
-          onClick={() => setTvConfig("otherFiltersExpanded", !otherFiltersExpanded)}
-        >
-          <span>Add channel from filter</span>
-          <ChevronDown className="other-filters-chevron" aria-hidden />
-        </Button>
-        {otherFiltersExpanded && <div id={otherFiltersId}>
-          <Form.Text className="text-muted">
-            Start a new filter, or pick one saved in Stash that isn't a channel yet. Click a saved one to watch it,
-            or <PlusLg /> to add it as a channel.
-          </Form.Text>
-          <ul className={cx("ConfigList", "channel-list", "continued-channel-list", "filters-not-channels")}>
-            {/* Each type's new filter, then its filters */}
-            {NEW_FILTERS.flatMap(newFilter => [
-              { key: newFilter.mode, row: renderNewFilter(newFilter) },
-              ...filtersNotChannels
-                .filter(({ entityType }) => entityType === newFilter.entityType)
-                .map(({ target }) => ({ key: getSourceTargetKey(target), row: renderFilterNotChannel(target) })),
-            ]).map(({ key, row }, index) => <li key={key} className={cx(continuedListItemClass(index))}>
-              {row}
-            </li>)}
-          </ul>
-        </div>}
-      </div>
+      <Button variant="primary" className="add-channel" onClick={() => setAddingChannel(true)}>
+        <PlusLg aria-hidden /> Add channel
+      </Button>
+      <AddChannelDialog show={addingChannel} onClose={() => setAddingChannel(false)} />
     </Form.Group>
   </>
 }

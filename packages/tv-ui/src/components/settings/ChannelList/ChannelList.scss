@@ -1,28 +1,10 @@
 .ChannelList {
-  // "Add channel from filter": the section listing new filters and the filters that aren't channels yet, collapsed to
-  // its toggle
-  .other-filters {
-    margin-top: 1.5em;
-
-    // Sized as a label (.settings-label)
-    .other-filters-toggle {
-      padding: 0;
-      color: var(--text-color);
-      text-decoration: none;
-
-      .other-filters-chevron {
-        font-size: 0.75em;
-        transition: rotate 0.2s ease;
-      }
-    }
-
-    &.expanded .other-filters-chevron {
-      rotate: 180deg;
-    }
-
-    .form-text {
-      margin-block: 0.5em;
-    }
+  // Opens the dialog adding channels, below the list
+  .add-channel {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 1em;
   }
 
   .channel {
@@ -87,22 +69,22 @@
       opacity: 0.7;
     }
 
-    // A filter that isn't a channel yet, or a new one: greyed out (but not its button to add it), unless it's the one
-    // showing
-    &:is(.not-a-channel, .new-filter):not(.active) .channel-title {
+    // A filter that isn't a channel yet, shown in the temporary channel: greyed out (but not its button to add it),
+    // unless it's the one showing
+    &.not-a-channel:not(.active) .channel-title {
       opacity: 0.45;
     }
 
     // Not draggable, so without even the room for a drag handle
-    &:is(.not-a-channel, .new-filter) .drag-handle {
+    &.not-a-channel .drag-handle {
       display: none;
     }
   }
 }
 
 /*
- * Lists below the channels (the temporary channel, the filters that aren't channels; see ChannelList), striped as if
- * they carried on the channels' list
+ * The list below the channels holding the temporary channel (see ChannelList), striped as if it carried on the
+ * channels' list
  */
 .continued-channel-list {
   list-style: none;

@@ -363,10 +363,21 @@ describe("tvConfig migration", () => {
     });
   });
 
-  describe("current version (v8) remains unchanged", () => {
-    it("loads v8 state without migrating it", async () => {
+  describe("v8 → v9 migration", () => {
+    it("drops whether \"Add channel from filter\" was expanded, as it became a dialog", async () => {
+      seedPersistedState(8, { otherFiltersExpanded: true, volume: 0.5 });
+
+      const config = await reimportStore();
+
+      expect(config).not.toHaveProperty("otherFiltersExpanded");
+      expect(config.volume).toBe(0.5);
+    });
+  });
+
+  describe("current version (v9) remains unchanged", () => {
+    it("loads v9 state without migrating it", async () => {
       const channels = [{ id: "c1", sources: [{ type: "all", entityType: "marker" }] }];
-      seedPersistedState(8, {
+      seedPersistedState(9, {
         uiAutoHideDelay: 0,
         volume: 0.5,
         autoPlay: false,
@@ -387,8 +398,8 @@ describe("tvConfig migration", () => {
       expect(buttonsIn(config).some((button) => button.buttonType === "volume")).toBe(true);
     });
 
-    it("loads v8 state from Stash's config without migrating it", async () => {
-      seedStashState(8, { uiAutoHideDelay: 0 });
+    it("loads v9 state from Stash's config without migrating it", async () => {
+      seedStashState(9, { uiAutoHideDelay: 0 });
 
       const config = await reimportStore();
 

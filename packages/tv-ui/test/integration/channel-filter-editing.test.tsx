@@ -66,7 +66,7 @@ function stashDialogFields(mode: GQL.FilterMode) {
   return getFilterOptions(mode).criterionOptions.filter(option => !option.hidden).map(option => option.type as string);
 }
 
-async function startNewChannel(kind: "New scene filter" | "New marker filter" = "New scene filter") {
+async function startNewChannel(kind: "Scenes" | "Markers" = "Scenes") {
   await startNewFilter(kind);
   return await waitFor(() => {
     const found = document.querySelector<HTMLElement>(".ChannelFilterEditorBody .FilterEditor");
@@ -296,7 +296,7 @@ describe("Editing a channel's filter", () => {
 
     // Back to the channels, to start a marker filter
     click(document.querySelector<HTMLElement>(".ChannelFilterEditorHeader .back-to-channels")!);
-    const markerEditor = await startNewChannel("New marker filter");
+    const markerEditor = await startNewChannel("Markers");
     await waitFor(() => expect(within(document.querySelector<HTMLElement>(".ChannelFilterEditorHeader")!).getByLabelText("Marker filter name:")).toBeInTheDocument());
     expect(listedFields(markerEditor)).toEqual(expect.arrayContaining(stashDialogFields(GQL.FilterMode.SceneMarkers)));
 

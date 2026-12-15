@@ -34,15 +34,15 @@ export function startupChannelSelect() {
   return within(group).getByLabelText("Channel on Startup");
 }
 
-/** The channels listed in the settings, as their names (not the filters that aren't channels, listed after them) */
+/** The channels listed in the settings, as their names (not a filter the temporary channel shows, listed after them) */
 export function listedChannels() {
-  return [...document.querySelectorAll<HTMLElement>(".ChannelList .channel:not(.not-a-channel, .new-filter) .channel-name")]
+  return [...document.querySelectorAll<HTMLElement>(".ChannelList .channel:not(.not-a-channel) .channel-name")]
     .map((element) => element.textContent);
 }
 
 /**
- * The filters that aren't channels yet, listed greyed out in "Add channel from filter" (or showing, in the temporary
- * channel's place), not its new filters
+ * A filter that isn't a channel yet listed below the channels, greyed out, as the temporary channel's showing it: as
+ * its title, prefix and all
  */
 export function listedFiltersNotChannels() {
   return [...document.querySelectorAll<HTMLElement>(".ChannelList .channel.not-a-channel .channel-title")]
@@ -57,15 +57,19 @@ export function channelItem(name: string) {
   return item;
 }
 
-/** The toggle expanding and collapsing "Add channel from filter" */
-export function addFromFilterToggle() {
-  return screen.getByRole("button", { name: "Add channel from filter" });
+/** Opens the channel settings' "Add channel" dialog, giving it once it's open */
+export async function openAddChannelDialog() {
+  act(() => screen.getByRole("button", { name: "Add channel" }).click());
+  return await waitFor(() => {
+    const dialog = document.querySelector<HTMLElement>(".AddChannelDialog");
+    if (!dialog) throw new Error("The Add channel dialog isn't open");
+    return dialog;
+  });
 }
 
-/** Clicks "New scene filter" or "New marker filter" in "Add channel from filter", expanding it first if it's collapsed */
-export async function startNewFilter(name: "New scene filter" | "New marker filter") {
-  const toggle = await waitFor(() => addFromFilterToggle());
-  if (toggle.getAttribute("aria-expanded") !== "true") act(() => toggle.click());
-  const row = await waitFor(() => screen.getByRole("button", { name }));
-  act(() => row.click());
+/** Starts a new scene or marker filter from the "Add channel" dialog's "New filter", opening it first */
+export async function startNewFilter(type: "Scenes" | "Markers") {
+  const dialog = await openAddChannelDialog();
+  act(() => within(dialog).getByRole("button", { name: type }).click());
+  act(() => within(dialog).getByRole("button", { name: "New filter" }).click());
 }
