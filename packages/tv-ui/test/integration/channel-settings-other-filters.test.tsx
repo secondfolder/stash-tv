@@ -40,14 +40,14 @@ function listedRows() {
     .map((element) => element.textContent);
 }
 
-/** The editor's open, for a new channel of the type */
-async function editorOpensNew(type: "Scene Filter" | "Marker Filter") {
+/** The editor's open, for a new channel of the type (as its name's label says) */
+async function editorOpensNew(type: "Scene" | "Marker") {
   const header = await waitFor(() => {
     const found = document.querySelector<HTMLElement>(".ChannelFilterEditorHeader");
     if (!found) throw new Error("The filter editor isn't open");
     return found;
   });
-  await waitFor(() => expect(within(header).getByRole("button", { name: type })).toHaveAttribute("aria-pressed", "true"));
+  await waitFor(() => expect(within(header).getByLabelText(`${type} filter name:`)).toBeInTheDocument());
 }
 
 /** A new filter's row in the section, found by its name */
@@ -158,7 +158,7 @@ describe("Add channel from filter", () => {
 
     // Collapsed, so it's expanded first
     await startNewFilter("New marker filter");
-    await editorOpensNew("Marker Filter");
+    await editorOpensNew("Marker");
     expect((await tvConfig()).channels).toEqual([
       alphaChannel,
       {
@@ -173,7 +173,7 @@ describe("Add channel from filter", () => {
     // Back to the channels, to start the other kind with its +
     click(document.querySelector<HTMLElement>(".ChannelFilterEditorHeader .back-to-channels")!);
     click(await waitFor(() => within(newFilterRow("New scene filter")).getByRole("button", { name: "Start new scene filter" })));
-    await editorOpensNew("Scene Filter");
+    await editorOpensNew("Scene");
 
     await app.unmount();
   });

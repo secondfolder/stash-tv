@@ -12,7 +12,6 @@ import { makeEmptySavedFilter, TemporaryFilter } from "../../channels/channel-co
 import { discardChannelDraft } from "../../channels/channel-drafts";
 import { FilterEditor, passOnWaitingChanges } from "../../FilterEditor";
 import { FLOW_ROWS } from "../../FilterEditor/useFlowColumns";
-import { ChoiceButtons } from "../ChoiceButtons";
 import { PopoverPanel } from "../../PopoverPanel";
 import { SearchInput } from "../../SearchInput";
 import { useEditedChannelFilter } from "./useEditedChannelFilter";
@@ -33,8 +32,7 @@ export const FILTER_EDITOR_COLUMN_WIDTH = 400
 
 const NEW_FILTER_NAME = "New filter"
 
-const filterModeLabels = { [GQL.FilterMode.Scenes]: "Scene Filter", [GQL.FilterMode.SceneMarkers]: "Marker Filter" } as const
-type NewChannelMode = keyof typeof filterModeLabels
+type NewChannelMode = GQL.FilterMode.Scenes | GQL.FilterMode.SceneMarkers
 
 /** A new filter of the mode, showing everything, to start a new channel from */
 export function makeNewFilter(mode: GQL.FilterMode): TemporaryFilter {
@@ -73,10 +71,13 @@ export function ChannelFilterEditorHeader({ channelId, isNew, findBarRef }: Head
   const orderOnly = source?.type === "all"
   return (
     <div className="ChannelFilterEditorHeader">
-      <Button variant="link" className="back-to-channels" onClick={closeEditor}>
-        <ChevronLeft aria-hidden /> Channels
-      </Button>
-      {isNew && temporary && filter && <NewChannelOptions filter={filter} />}
+      {/* The way back on the left, and for a new channel, the button copying a filter into it on the right */}
+      <div className="header-top">
+        <Button variant="link" className="back-to-channels" onClick={closeEditor}>
+          <ChevronLeft aria-hidden /> Channels
+        </Button>
+        {isNew && temporary && filter && <CopyFilterButton filter={filter} />}
+      </div>
       {/* On one line if there's room, the space between them growing once they're as wide as they go */}
       {!orderOnly && (
         <div className="filter-name-and-find">
@@ -182,55 +183,41 @@ export function ChannelFilterEditorBody({ channelId, columns, onLayoutChange, fi
 }
 
 /**
- * What a new channel shows: a scene or marker filter, and a button copying a filter saved in Stash into it. Side by side if they
- * fit, at either end, in the header above the filter's name, set apart from it.
+ * A new channel's button copying a filter of its type saved in Stash into it, on the header's top line, opposite the way
+ * back to the channels. Nothing while there are none to copy.
  */
-function NewChannelOptions({ filter }: { filter: TemporaryFilter }) {
-  const modeLabelId = useId()
+function CopyFilterButton({ filter }: { filter: TemporaryFilter }) {
   const { data } = useFindSavedFilters(filter.mode)
   const savedFilters = data?.findSavedFilters ?? []
+  if (savedFilters.length === 0) return null
   return (
-    <div className="new-channel-options">
-      <div className="new-channel-option">
-        {/* The buttons say what they choose: named for screen readers only */}
-        <span id={modeLabelId} className="sr-only">Filter type</span>
-        <ChoiceButtons<NewChannelMode>
-          choices={filterModeLabels}
-          value={filter.mode as NewChannelMode}
-          onChange={mode => showTemporaryFilter(makeNewFilter(mode))}
-          labelledBy={modeLabelId}
+    <PopoverPanel
+      className="CopyFilterPopover outlined"
+      placement="bottom"
+      content={({ close }) => (
+        <SavedFilterPicker
+          savedFilters={savedFilters}
+          pick={({ mode, find_filter, object_filter }) => {
+            // Keeping the new channel's name
+            showTemporaryFilter({ mode, name: filter.name, find_filter, object_filter })
+            close()
+          }}
         />
-      </div>
-      {savedFilters.length > 0 && (
-        <PopoverPanel
-          className="CopyFilterPopover outlined"
-          placement="bottom"
-          content={({ close }) => (
-            <SavedFilterPicker
-              savedFilters={savedFilters}
-              pick={({ mode, find_filter, object_filter }) => {
-                // Keeping the new channel's name
-                showTemporaryFilter({ mode, name: filter.name, find_filter, object_filter })
-                close()
-              }}
-            />
-          )}
-        >
-          {({ onClick, ref }) => (
-            // A warning once fields are set, as copying a filter replaces them
-            <Button
-              ref={ref}
-              variant={hasFieldsSet(filter) ? "warning" : "primary"}
-              className="copy-filter"
-              title={hasFieldsSet(filter) ? "Replaces the fields set with the filter copied" : undefined}
-              onClick={onClick}
-            >
-              Copy existing filter
-            </Button>
-          )}
-        </PopoverPanel>
       )}
-    </div>
+    >
+      {({ onClick, ref }) => (
+        // A warning once fields are set, as copying a filter replaces them
+        <Button
+          ref={ref}
+          variant={hasFieldsSet(filter) ? "warning" : "primary"}
+          className="copy-filter"
+          title={hasFieldsSet(filter) ? "Replaces the fields set with the filter copied" : undefined}
+          onClick={onClick}
+        >
+          Copy existing filter
+        </Button>
+      )}
+    </PopoverPanel>
   )
 }
 

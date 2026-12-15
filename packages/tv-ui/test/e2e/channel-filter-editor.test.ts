@@ -346,7 +346,7 @@ test("Galleries' picker is below its name, the name's box as tall as the others,
 });
 
 /** @see docs/channels.md § "Editing a channel's filter" */
-test("a new channel's filter type and the button copying a filter are on a line above its name, at either end", async ({ page, request }) => {
+test("a new channel's button copying a filter is on the way back's line, at the other end, above its name", async ({ page, request }) => {
   await page.setViewportSize({ width: 1729, height: 1000 });
   await setTvConfig(request, { channels: [{ id: 'alpha', sources: [{ type: 'stash-saved-filter', savedFilterId: '2' }] }], lastViewedChannelId: 'alpha', otherFiltersExpanded: true });
   await page.goto('/');
@@ -356,15 +356,17 @@ test("a new channel's filter type and the button copying a filter are on a line 
   await stoppedMoving(page.locator('.SideDrawer'));
 
   const header = page.locator('.ChannelFilterEditorHeader');
-  const options = (await header.locator('.new-channel-options').boundingBox())!;
-  const type = (await header.getByRole('button', { name: 'Scene Filter' }).boundingBox())!;
+  const headerBox = (await header.boundingBox())!;
+  const back = (await header.getByRole('button', { name: 'Channels' }).boundingBox())!;
   const copy = header.getByRole('button', { name: 'Copy existing filter' });
   const copyBox = (await copy.boundingBox())!;
   const name = (await header.locator('.filter-name').boundingBox())!;
-  expect(Math.abs((type.y + type.height / 2) - (copyBox.y + copyBox.height / 2))).toBeLessThan(4);
-  expect(Math.abs(type.x - options.x)).toBeLessThan(2);
-  expect(Math.abs((copyBox.x + copyBox.width) - (options.x + options.width))).toBeLessThan(2);
-  expect(type.y + type.height).toBeLessThan(name.y);
+  expect(Math.abs((back.y + back.height / 2) - (copyBox.y + copyBox.height / 2))).toBeLessThan(4);
+  expect(Math.abs(back.x - headerBox.x)).toBeLessThan(2);
+  expect(Math.abs((copyBox.x + copyBox.width) - (headerBox.x + headerBox.width))).toBeLessThan(2);
+  expect(copyBox.y + copyBox.height).toBeLessThan(name.y);
+  // Nothing's left of the filter type choice it had
+  await expect(header.getByRole('button', { name: 'Scene Filter' })).toHaveCount(0);
 
   // Its list of filters opens below it, on screen
   await copy.click();

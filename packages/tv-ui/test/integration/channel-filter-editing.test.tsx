@@ -66,8 +66,8 @@ function stashDialogFields(mode: GQL.FilterMode) {
   return getFilterOptions(mode).criterionOptions.filter(option => !option.hidden).map(option => option.type as string);
 }
 
-async function startNewChannel() {
-  await startNewFilter("New scene filter");
+async function startNewChannel(kind: "New scene filter" | "New marker filter" = "New scene filter") {
+  await startNewFilter(kind);
   return await waitFor(() => {
     const found = document.querySelector<HTMLElement>(".ChannelFilterEditorBody .FilterEditor");
     if (!found) throw new Error("The filter editor isn't open");
@@ -294,18 +294,20 @@ describe("Editing a channel's filter", () => {
     expect(within(editor).getByLabelText("Search term")).toBeInTheDocument();
     expect(listedFields(editor)).toEqual(expect.arrayContaining(stashDialogFields(GQL.FilterMode.Scenes)));
 
-    click(screen.getByRole("button", { name: "Marker Filter" }));
-    await waitFor(() => expect(within(editor).getByLabelText("Search term")).toBeInTheDocument());
-    expect(listedFields(editor)).toEqual(expect.arrayContaining(stashDialogFields(GQL.FilterMode.SceneMarkers)));
+    // Back to the channels, to start a marker filter
+    click(document.querySelector<HTMLElement>(".ChannelFilterEditorHeader .back-to-channels")!);
+    const markerEditor = await startNewChannel("New marker filter");
+    await waitFor(() => expect(within(document.querySelector<HTMLElement>(".ChannelFilterEditorHeader")!).getByLabelText("Marker filter name:")).toBeInTheDocument());
+    expect(listedFields(markerEditor)).toEqual(expect.arrayContaining(stashDialogFields(GQL.FilterMode.SceneMarkers)));
 
     // Finding a field is in the header, which stays put as the fields scroll, cleared with a button once it's typed in
     const header = within(document.querySelector<HTMLElement>(".ChannelFilterEditorHeader")!);
     expect(header.queryByRole("button", { name: "Clear" })).not.toBeInTheDocument();
     fireEvent.change(header.getByLabelText("Find a field"), { target: { value: "duration" } });
-    await waitFor(() => expect(listedFields(editor)).toEqual(["duration"]));
+    await waitFor(() => expect(listedFields(markerEditor)).toEqual(["duration"]));
     click(header.getByRole("button", { name: "Clear" }));
     expect(header.getByLabelText("Find a field")).toHaveValue("");
-    await waitFor(() => expect(listedFields(editor).length).toBeGreaterThan(5));
+    await waitFor(() => expect(listedFields(markerEditor).length).toBeGreaterThan(5));
 
     await app.unmount();
   });

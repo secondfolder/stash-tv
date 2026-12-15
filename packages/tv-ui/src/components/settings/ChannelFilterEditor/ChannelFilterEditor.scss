@@ -5,30 +5,19 @@
   gap: 8px;
   padding-bottom: 8px;
 
+  // The way back to the channels on the left and, for a new channel, "Copy existing filter" on the right
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 1.5em;
+  }
+
   .back-to-channels {
-    align-self: flex-start;
     display: flex;
     align-items: center;
     gap: 4px;
     padding: 0;
-  }
-
-  // A new channel's: what kind of filter, and one to copy, side by side if they fit, set apart from the name below
-  // The filter type on the left and "Copy existing filter" on the right when they share a row
-  .new-channel-options {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1em 1.5em;
-    padding-bottom: 12px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-
-    .new-channel-option {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
   }
 
   // The filter's name and the box finding a field (with "Only show set"): side by side if there's room, each only so
