@@ -9,8 +9,11 @@ let stop: (() => void) | undefined
 
 /**
  * Reads the `--safe-inset-*` properties from an element padded by them, so they're in px. They're CSS, from `env()`,
- * and swap sides with forced landscape (see `useViewportRotate.css`), so they're read again on a resize and whenever
- * `<html>`'s class changes.
+ * and swap sides with forced landscape (see `useViewportRotate.css`), so they're read again whenever the element's
+ * size changes (any change to them that changes its padding: a ResizeObserver sees a change to its border box), on a
+ * resize, and whenever `<html>`'s class changes (a rotation can swap them between sides without changing its size).
+ * ⚠️ Not on a re-render: it was once only read again because `<html>`'s class was set on every one of the app's, which
+ * reading the stores with selectors stopped.
  */
 function start() {
   const probe = document.createElement("div");
@@ -30,9 +33,12 @@ function start() {
   window.addEventListener("resize", read);
   const classObserver = new MutationObserver(read);
   classObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  const sizeObserver = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(read);
+  sizeObserver?.observe(probe, { box: "border-box" });
   return () => {
     window.removeEventListener("resize", read);
     classObserver.disconnect();
+    sizeObserver?.disconnect();
     probe.remove();
     current = NO_INSETS;
   };

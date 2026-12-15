@@ -265,7 +265,11 @@ const FeedOverview: React.FC = () => {
     stopAnimation();
     if (captureAtOnce) event.currentTarget.setPointerCapture(event.pointerId);
     const grabOffset = clamp(0, event.clientY - (track.top + handleTop), handleHeight);
-    dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, extent: extentRef.current, mode: "undecided", verticalJumps, grabOffset, onTap, direction: 0, lastAt: 0 };
+    // Pulled from where it shows: the safe area's edge while it's closed (or not yet past it), as the panel's extent
+    // includes the safe area beside it, and the handle's at its edge. From 0, a pull had to go the safe area's width
+    // further to bring out a column.
+    const startExtent = Math.max(extentRef.current, edgeInset);
+    dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, extent: startExtent, mode: "undecided", verticalJumps, grabOffset, onTap, direction: 0, lastAt: 0 };
   };
   const moveDrag = (event: React.PointerEvent<HTMLElement>) => {
     const drag = dragRef.current;

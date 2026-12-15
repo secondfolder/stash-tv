@@ -1,4 +1,4 @@
-import { RefObject, useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { RefObject, useCallback, useEffect, useLayoutEffect, useReducer, useRef } from "react";
 import { layoutOffset, layoutSize } from "../helpers/layoutOffset";
 
 /** Marks an element as one that morphs into the element with the same key after the change (see useMorphTransition) */
@@ -245,6 +245,10 @@ function play(root: HTMLElement, before: MorphSnapshot, duration: number, scope:
 export function useMorphTransition(rootRef: RefObject<HTMLElement>, { duration = 450 }: { duration?: number } = {}) {
   const pendingRef = useRef<{ before: MorphSnapshot, scope: string } | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
+  // Renders the component using it along with the change, as the morph plays in its layout effect. ⚠️ The change may
+  // only re-render a descendant (e.g. one reading a store the component doesn't), which once left the morph unplayed:
+  // React batches this with the change made straight after the morph's asked for, so it renders in the same commit.
+  const [, rerender] = useReducer((count: number) => count + 1, 0);
   useLayoutEffect(() => {
     const pending = pendingRef.current;
     const root = rootRef.current;
@@ -260,5 +264,6 @@ export function useMorphTransition(rootRef: RefObject<HTMLElement>, { duration =
     stopRef.current?.();
     stopRef.current = null;
     pendingRef.current = { before: snapshot(root, scope), scope };
+    rerender();
   }, []);
 }

@@ -17,7 +17,7 @@ A panel's extent is how far it's pulled out: its width from a side edge, its hei
 
 Which panel is open is `globalState.thumbnailPanel`: `{ kind: "feed", columns }` (a number of columns, or `"grid"`), `{ kind: "timeline" }` or `null`. Only one is open at a time: opening one closes the other. While either is open the UI doesn't auto-hide (`useUiAutoHide`).
 
-Both stay inside the screen's safe area (`--safe-inset-*`, in px from `useSafeInsets()`, which reads them off an element padded by them). The feed overview's tiles are inset from the edge it pulls out of, and its top and bottom, and once it fills the screen from the other side too. The timeline's are inset from both sides, and its grid stops short of the top's.
+Both stay inside the screen's safe area (`--safe-inset-*`, in px from `useSafeInsets()`, which reads them off an element padded by them). The feed overview's tiles are inset from the edge it pulls out of, and its top and bottom, and once it fills the screen from the other side too. Its extent includes the safe area beside it, so a pull from closed starts at the safe area's edge, where the handle is, not at 0: from 0, a pull had to go the safe area's width further to bring out a column. ⚠️ `useSafeInsets()` reads them again when its probe's size changes (a ResizeObserver), on a resize, and when `<html>`'s class changes, never on a re-render: they were once only read again because the app set `<html>`'s class on every render, which reading the stores with selectors stopped, and that hid this pull's bug, as the inset was only read partway through it. The timeline's are inset from both sides, and its grid stops short of the top's.
 
 ## Layout
 
