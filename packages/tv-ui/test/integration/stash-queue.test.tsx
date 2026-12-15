@@ -12,7 +12,7 @@ import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { ListFilterModel } from "stash-ui/dist/src/models/list-filter/filter";
 import { SceneQueue } from "stash-ui/dist/src/models/sceneQueue";
 import { savedTvConfig } from "./helpers/harness";
-import { bootWithTvConfig, currentSlide, feedDoesNotShow, feedShows, sceneIdOf, slides, tvConfig } from "./helpers/feed";
+import { bootWithTvConfig, currentSlide, feedDoesNotShow, feedShows, sceneIdOf, slides, temporaryChannels, tvConfig } from "./helpers/feed";
 import { setupChannelSettingsTest, ALPHA_SCENE, alphaChannel } from "./helpers/channel-settings";
 
 const integration = setupChannelSettingsTest();
@@ -39,8 +39,7 @@ describe("Opening Stash's queue", () => {
     await feedShows(app, "Horizon Hush");
     await feedDoesNotShow(app, ALPHA_SCENE);
 
-    const config = await tvConfig();
-    expect(config.channels.at(-1)?.sources[0]).toMatchObject({ type: "temporary-filter", filter: { name: "Queue" } });
+    expect((await temporaryChannels()).at(-1)?.sources[0]).toMatchObject({ type: "temporary-filter", filter: { name: "Queue" } });
     // The queue's params are taken off the URL, so reloading shows the startup channel. Others are left alone.
     expect(window.location.search).toBe("?t=5");
     expect(savedTvConfig(integration).channels).toEqual([alphaChannel]);

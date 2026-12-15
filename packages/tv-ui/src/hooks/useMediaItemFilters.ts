@@ -15,20 +15,17 @@ import {
   entityTypeToFilterMode,
   getSourceTargetKey,
   isRandomSort,
-  isTemporaryChannel,
   makeAllMediaFilter,
   makeEmptySavedFilter,
   StartupChannel,
-  TEMPORARY_CHANNEL_ID,
   TemporaryFilter,
-  withTemporaryChannel,
 } from "../components/channels/channel-config";
+import { getOrAddTemporaryChannel, updateChannel, useAllChannels } from "../components/channels/channel-lists";
 import { getStashQueue, removeStashQueueParamsFromUrl } from "../components/channels/stash-queue";
 import { getQueryStringFilter } from "../components/channels/query-string-filter";
 import { getCurrentFeedPosition, resumeFeedAt, startFeedAt } from "./useMediaItems";
 import { useGlobalState } from "../store/globalState";
 import {
-  discardChannelDraft,
   getChannelDraft,
   getEffectiveSource,
   normalizeFilter,
@@ -113,36 +110,31 @@ export function getStartupChannel(
 }
 
 /**
- * Switch the feed to the given channel. The temporary channel stays (see docs/channels.md § "Temporary channel"), but
- * isn't remembered as the last viewed: it won't be there next time, so the last channel chosen before it is shown.
+ * Switch the feed to the given channel. A temporary channel isn't remembered as the last viewed: it won't be there next
+ * time, so the last saved channel chosen before it is shown (see docs/channels.md § "Temporary channels").
  */
 export function setActiveChannel(channelId: string) {
   useGlobalFilterState.setState({ activeChannelId: channelId });
   const { channels, set: setTvConfig } = useTvConfig.getState()
-  const channel = channels.find(channel => channel.id === channelId)
-  if (channel && !isTemporaryChannel(channel)) setTvConfig("lastViewedChannelId", channelId)
+  if (channels.some(channel => channel.id === channelId)) setTvConfig("lastViewedChannelId", channelId)
 }
 
 /**
- * Switch the feed to the temporary channel showing what's given (e.g. a filter saved in Stash that isn't a channel),
- * replacing the temporary channel if there's one, with any edits made to what it showed. One sorted randomly is
- * shuffled afresh even if the feed was already showing the same thing (e.g. the same performer picked in the search
- * again).
+ * Switch the feed to a temporary channel showing what's given (e.g. a filter saved in Stash that isn't a channel): the
+ * one already showing it, with any edits made to it, or a new one at the end of the temporary channels. One sorted
+ * randomly is shuffled afresh even if the feed was already showing it (e.g. the same performer picked in the search
+ * again). Returns the channel's id.
  *
- * @see docs/channels.md § "Temporary channel"
+ * @see docs/channels.md § "Temporary channels"
  */
-export function showTemporarySource(target: ChannelSourceTarget) {
-  const { channels, set: setTvConfig } = useTvConfig.getState()
+export function showTemporarySource(target: ChannelSourceTarget): string {
   const { activeChannelId } = useGlobalFilterState.getState()
-  const shownSource = channels.find(channel => channel.id === TEMPORARY_CHANNEL_ID)?.sources[0]
-  // Showing something else gets a new seed once it's loaded, but the same thing wouldn't be loaded again
-  const alreadyShown = activeChannelId === TEMPORARY_CHANNEL_ID
-    && !!shownSource && getSourceTargetKey(shownSource) === getSourceTargetKey(target)
-  // Its edits were to what it showed, kept by its id, which the new one shares
-  discardChannelDraft(TEMPORARY_CHANNEL_ID)
-  setTvConfig("channels", channels => withTemporaryChannel(channels, target))
-  setActiveChannel(TEMPORARY_CHANNEL_ID)
+  const channel = getOrAddTemporaryChannel(target)
+  // Showing another channel gets a new seed once it's loaded, but the same one wouldn't be loaded again
+  const alreadyShown = activeChannelId === channel.id
+  setActiveChannel(channel.id)
   if (alreadyShown && isSortedRandomly(target)) useGlobalFilterState.setState({ randomSeed: getRandomSeed() })
+  return channel.id
 }
 
 /** Whether what a source shows is in random order (as far as can be told without loading a Stash filter) */
@@ -152,23 +144,46 @@ function isSortedRandomly(source: ChannelSourceTarget) {
   return false
 }
 
-/** Switch the feed to a temporary channel showing the given filter, replacing the temporary channel if there's one */
-export function showTemporaryFilter(filter: TemporaryFilter) {
-  showTemporarySource({ type: "temporary-filter", filter })
+/** Switch the feed to a temporary channel showing the given filter (see `showTemporarySource()`). Returns its id. */
+export function showTemporaryFilter(filter: TemporaryFilter): string {
+  return showTemporarySource({ type: "temporary-filter", filter })
 }
 
 /**
- * Change the temporary channel's filter (e.g. adding an entity to it), switching the feed to it. Its order's part of
- * the filter, so it's still random if it was.
+ * The filter of the active channel's own (a `temporary-filter` source, which only temporary channels have), if it has
+ * one: what an entity's popover can add the entity to, or remove it from
  */
-export function changeTemporaryFilter(filter: TemporaryFilter) {
-  showTemporaryFilter(filter)
+export function useActiveChannelOwnFilter(): TemporaryFilter | undefined {
+  const activeChannelId = useGlobalFilterState(state => state.activeChannelId)
+  const channel = useGlobalState(state => state.temporaryChannels.find(channel => channel.id === activeChannelId))
+  return ownFilterOf(channel)
+}
+
+/** The filter of the active channel's own, if it has one (see `useActiveChannelOwnFilter()`) */
+export function getActiveChannelOwnFilter(): TemporaryFilter | undefined {
+  const { activeChannelId } = useGlobalFilterState.getState()
+  return ownFilterOf(useGlobalState.getState().temporaryChannels.find(channel => channel.id === activeChannelId))
+}
+
+function ownFilterOf(channel: ChannelConfig | undefined) {
+  const source = channel?.sources[0]
+  return source?.type === "temporary-filter" ? source.filter : undefined
+}
+
+/**
+ * Change the active channel's own filter (e.g. adding an entity to it). Its order's part of the filter, so it's still
+ * random if it was.
+ */
+export function changeActiveChannelOwnFilter(filter: TemporaryFilter) {
+  const { activeChannelId } = useGlobalFilterState.getState()
+  if (!activeChannelId || !getActiveChannelOwnFilter()) return
+  updateChannel(activeChannelId, channel => ({ ...channel, sources: [{ type: "temporary-filter", filter }] }))
 }
 
 /**
  * Change what the channel shows to the edited filter, without saving it to Stash. A filter of the channel's own (a
- * `temporary-filter` source, only ever the temporary channel's) is changed; a channel showing a Stash filter or
- * everything, the temporary channel too, gets a draft (see `ChannelDraft`) against `savedFilter`, the filter it shows
+ * `temporary-filter` source, only ever a temporary channel's) is changed; a channel showing a Stash filter or
+ * everything, a temporary one too, gets a draft (see `ChannelDraft`) against `savedFilter`, the filter it shows
  * as it's saved, or loses its draft if the filter's been edited back to that.
  *
  * @see docs/channels.md § "Editing a channel's filter"
@@ -180,10 +195,10 @@ export function editChannelFilter(
   config?: GQL.ConfigDataFragment,
 ) {
   if (channel.sources[0]?.type === "temporary-filter") {
-    const { set: setTvConfig } = useTvConfig.getState()
-    setTvConfig("channels", channels => channels.map(c => c.id === channel.id
-      ? { ...c, sources: c.sources.map((source, index) => index === 0 ? { ...source, type: "temporary-filter", filter } : source) }
-      : c))
+    updateChannel(channel.id, c => ({
+      ...c,
+      sources: c.sources.map((source, index) => index === 0 ? { ...source, type: "temporary-filter", filter } : source),
+    }))
     return
   }
   const baseline = getChannelDraft(channel.id)?.baseline ?? normalizeFilter(savedFilter, config)
@@ -228,13 +243,9 @@ export function useMediaItemFilters() {
 
   const loadingDataRequiredBeforeLoadingCurrentFilter = loadingAvailableSavedSceneFilters || loadingAvailableSavedMarkerFilters;
 
-  const {
-    onlyShowMatchingOrientation,
-    channels,
-  } = useTvConfig(useShallow(state => ({
-    onlyShowMatchingOrientation: state.onlyShowMatchingOrientation,
-    channels: state.channels,
-  })));
+  const onlyShowMatchingOrientation = useTvConfig(state => state.onlyShowMatchingOrientation);
+  // Saved and temporary: either can be shown
+  const channels = useAllChannels();
   const { orientation } = useWindowSize()
 
   const activeChannel = channels.find(channel => channel.id === activeChannelId)

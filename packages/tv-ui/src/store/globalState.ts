@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { stashConfigStorage } from '../helpers/stash-config-storage';
 import { RatingSystemType } from 'stash-ui/dist/src/utils/rating';
+import type { ChannelConfig, ChannelDraft } from '../components/channels/channel-config';
 import type { SceneInfoEditorPillContent, SceneInfoFieldOptionsConfig, SceneInfoLayout } from '../components/slide/SceneInfo/scene-info-config';
 export type DebuggingInfo = "render-debugging" | "onscreen-info" | "virtualizer-debugging";
 
@@ -25,6 +26,21 @@ type GlobalState = {
    * @see docs/channels.md § "Editing a channel's filter"
    */
   channelFilterEditor: { channelId: string; isNew?: boolean } | null;
+  /**
+   * Channels that aren't saved, in the order they're listed (after the saved ones, tvConfig's `channels`): everything
+   * the feed's shown that isn't a saved channel. Never persisted, so they're gone once Stash TV closes, unless they're
+   * saved. Read and change them through `src/components/channels/channel-lists.ts`
+   *
+   * @see docs/channels.md § "Temporary channels"
+   */
+  temporaryChannels: ChannelConfig[];
+  /**
+   * Unsaved edits to channels' filters, by channel id (saved channels' and temporary ones'). Never persisted, so
+   * they're gone once Stash TV closes. Read and change them through `src/components/channels/channel-drafts.ts`
+   *
+   * @see docs/channels.md § "Editing a channel's filter"
+   */
+  modifiedChannels: Record<string, ChannelDraft>;
   /**
    * Whether the feed's squeezed into the room beside the settings drawer, rather than covered by it (see SideDrawer's
    * `besideFeed`): only when there's room for it
@@ -80,6 +96,8 @@ const defaults = {
   showSettings: false,
   settingsSection: "channels",
   channelFilterEditor: null,
+  temporaryChannels: [],
+  modifiedChannels: {},
   feedBesideDrawer: false,
   fullscreen: false,
   sceneInfoOpen: false,

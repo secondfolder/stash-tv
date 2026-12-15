@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import { useTvConfig } from "../store/tvConfig";
+import { useAllChannels } from "../components/channels/channel-lists";
 import { useMediaItemFilters } from "./useMediaItemFilters";
 import { useFeedback } from "../components/FeedbackOverlay";
 import { getNextOption } from "../helpers";
@@ -14,7 +14,8 @@ import { onShortcut } from "../helpers/shortcut-actions/input";
  * @see docs/channels.md § "Active channel"
  */
 export function useChannelStepping() {
-  const channels = useTvConfig(state => state.channels);
+  // The saved channels then the temporary ones, as they're listed
+  const channels = useAllChannels();
   const { activeChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
   const setFeedback = useFeedback(state => state.setFeedback);
 

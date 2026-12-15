@@ -21,6 +21,12 @@ export async function tvConfig() {
   return useTvConfig.getState();
 }
 
+/** The temporary channels, kept in memory (globalState) rather than tvConfig (see docs/channels.md § "Temporary channels") */
+export async function temporaryChannels() {
+  const { useGlobalState } = await import("../../../src/store/globalState");
+  return useGlobalState.getState().temporaryChannels;
+}
+
 /**
  * Change persisted tvConfig, then boot fresh so the app starts with it (as it would after a reload). `readyText` is
  * passed to `bootApp()`.

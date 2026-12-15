@@ -1,7 +1,6 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import {
-  clearChannelDrafts,
   filterFromModel,
   getChangedCriteria,
   getChannelDraft,
@@ -12,6 +11,7 @@ import {
   setChannelDraft,
 } from "../../../src/components/channels/channel-drafts";
 import type { ChannelConfig, TemporaryFilter } from "../../../src/components/channels/channel-config";
+import { useGlobalState } from "../../../src/store/globalState";
 import type { CriterionValue, ModifierCriterion } from "stash-ui/dist/src/models/list-filter/criteria/criterion";
 
 /**
@@ -43,7 +43,9 @@ function withOrganized(filter: TemporaryFilter): TemporaryFilter {
   return filterFromModel(model, filter.name)
 }
 
-afterEach(clearChannelDrafts)
+// Drafts are kept in globalState, which can't be changed until the config's loaded
+beforeEach(() => useGlobalState.setState({ tvConfigLoaded: true }))
+afterEach(() => useGlobalState.setState({ modifiedChannels: {}, tvConfigLoaded: false }))
 
 describe("channel drafts", () => {
   it("reads a filter back unchanged once it's been through the editor's model", () => {
@@ -86,8 +88,8 @@ describe("channel drafts", () => {
     expect(getEffectiveSource(savedChannel)).toEqual({ type: "temporary-filter", filter })
   })
 
-  it("shows the temporary channel's draft of a Stash filter it shows, as any channel's", () => {
-    const temporary: ChannelConfig = { id: "temporary", sources: [{ type: "stash-saved-filter", savedFilterId: "7" }] }
+  it("shows a temporary channel's draft of a Stash filter it shows, as any channel's", () => {
+    const temporary: ChannelConfig = { id: "temporary-1", sources: [{ type: "stash-saved-filter", savedFilterId: "7" }] }
     const baseline = normalizeFilter(favourites)
     setChannelDraft(temporary.id, { filter: withOrganized(baseline), baseline })
     expect(getEffectiveSource(temporary)).toEqual({ type: "temporary-filter", filter: withOrganized(baseline) })

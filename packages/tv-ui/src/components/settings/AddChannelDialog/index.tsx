@@ -7,12 +7,8 @@ import { motion, Transition, useReducedMotion } from "framer-motion";
 import { useTvConfig } from "../../../store/tvConfig";
 import { showTemporarySource, useMediaItemFilters } from "../../../hooks/useMediaItemFilters";
 import { useChannelListEditing } from "../../../hooks/useChannelListEditing";
-import {
-  ChannelSourceEntityType,
-  getChannelTargetOptions,
-  getSourceTargetKey,
-  isTemporaryChannel,
-} from "../../channels/channel-config";
+import { ChannelSourceEntityType, getChannelTargetOptions, getSourceTargetKey } from "../../channels/channel-config";
+import { useGlobalState } from "../../../store/globalState";
 import { FIND_SAVED_FILTER_FROM, startNewChannel } from "../ChannelFilterEditor";
 import { ChoiceButtons } from "../ChoiceButtons";
 import { SearchInput } from "../../SearchInput";
@@ -32,7 +28,7 @@ const filterModes = {
 /**
  * Adding a channel, opened from the channel settings' "Add channel": scenes or markers, then a new filter of that type,
  * opening it in the editor, and everything a channel of that type could show. Each of those can be watched for now, in
- * the temporary channel, or added as a channel (the dialog staying open, to add several). Those already channels are
+ * a temporary channel, or added as a channel (the dialog staying open, to add several). Those already channels are
  * greyed out, below the rest, and can only be removed as channels (their filter staying in Stash). A filter added or
  * removed slides to its new place.
  *
@@ -46,12 +42,13 @@ export function AddChannelDialog({ show, onClose }: { show: boolean, onClose: ()
   const reduceMotion = useReducedMotion()
   const typeLabelId = useId()
   const channels = useTvConfig(state => state.channels)
+  const temporaryChannels = useGlobalState(state => state.temporaryChannels)
   const { activeChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters()
   const { addChannel, canRemoveChannels, removeChannels } = useChannelListEditing()
 
-  const temporaryChannel = channels.find(isTemporaryChannel)
-  const showingTemporary = !!temporaryChannel && temporaryChannel.id === activeChannel?.id
-  const temporaryTargetKey = temporaryChannel && getSourceTargetKey(temporaryChannel.sources[0])
+  // What the channel shown is showing, if it's a temporary one: not a channel yet, but it's what's on
+  const shownTemporary = temporaryChannels.find(channel => channel.id === activeChannel?.id)
+  const shownTemporaryTargetKey = shownTemporary && getSourceTargetKey(shownTemporary.sources[0])
 
   const options = getChannelTargetOptions(entityType, channels, availableSavedFilters)
   const found = options.filter(option => option.name.toLowerCase().includes(find.trim().toLowerCase()))
@@ -101,7 +98,7 @@ export function AddChannelDialog({ show, onClose }: { show: boolean, onClose: ()
             const key = getSourceTargetKey(target)
             const showing = channel
               ? channel.id === activeChannel?.id
-              : showingTemporary && key === temporaryTargetKey
+              : key === shownTemporaryTargetKey
             return (
               <motion.li
                 key={key}

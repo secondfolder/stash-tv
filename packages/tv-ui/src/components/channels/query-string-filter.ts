@@ -4,7 +4,7 @@ import type { TemporaryFilter } from "./channel-config";
 import { QUERY_STRING_FILTER_ENTITY_TYPE_PARAM, QUERY_STRING_FILTER_PARAMS } from "../../constants";
 
 /**
- * Letting another plugin link into the feed with a filter, as the temporary channel, via Stash TV's own page URL.
+ * Letting another plugin link into the feed with a filter, in a temporary channel, via Stash TV's own page URL.
  * Reuses Stash's own filter query-string format (the same params a native Scenes or Scene Markers page URL has), so a
  * filter can be shown without first being saved in Stash. Similar to `getStashQueue`, for a general filter rather
  * than Stash's own scene-page queue - but unlike it, its params are left on the URL, so reloading or sharing the

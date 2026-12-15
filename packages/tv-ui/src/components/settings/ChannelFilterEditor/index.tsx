@@ -39,11 +39,11 @@ export function makeNewFilter(mode: GQL.FilterMode): TemporaryFilter {
   return { mode, name: NEW_FILTER_NAME, find_filter, object_filter }
 }
 
-/** Start a new channel: a new filter of the mode in the temporary channel, open in the editor */
+/** Start a new channel: a new filter of the mode in a temporary channel, open in the editor */
 export function startNewChannel(mode: NewChannelMode) {
-  showTemporaryFilter(makeNewFilter(mode))
+  const channelId = showTemporaryFilter(makeNewFilter(mode))
   const { set: setGlobalState } = useGlobalState.getState()
-  setGlobalState("channelFilterEditor", { channelId: "temporary", isNew: true })
+  setGlobalState("channelFilterEditor", { channelId, isNew: true })
 }
 
 function closeEditor() {

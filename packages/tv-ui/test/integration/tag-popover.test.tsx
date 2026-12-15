@@ -1,7 +1,7 @@
 /**
  * Tags in the scene info panel open a popover with the tag's card (linking to it in Stash) and buttons: show its scenes
- * in the feed (in the temporary channel, in random order), or add it to the temporary channel's tag filter or remove it
- * from it, keeping its order.
+ * in the feed (in a temporary channel, in random order), or add it to the tag filter of the temporary channel shown or
+ * remove it from it, keeping its order.
  *
  * @see docs/entity-popovers.md
  */
@@ -21,7 +21,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** The temporary channel's source, saying whether it's in random order */
+/** The shown temporary channel's source, saying whether it's in random order */
 describe("Tag popover", () => {
   it("opens with the tag's card when a tag is clicked", async () => {
     const app = await bootWithPanelOpenShowing(["tags"]);
@@ -99,7 +99,7 @@ describe("Tag popover", () => {
     await app.unmount();
   });
 
-  it("keeps the temporary channel's order when adding a tag to its filter or removing one", async () => {
+  it("keeps the shown temporary channel's order when adding a tag to its filter or removing one", async () => {
     const app = await bootWithPanelOpenShowing(["tags"]);
     // In the filter's own order: "Foothill Flight", the newest with "Alpha", is first, and also has "Epsilon"
     await showTemporaryEntityFilter("tag", { id: "tag-alpha", name: "Alpha" });
@@ -112,16 +112,9 @@ describe("Tag popover", () => {
 
     // Sorted randomly: "Foothill Flight" is the only scene with both, so it's still the one showing
     await act(async () => {
-      const { useTvConfig } = await import("../../src/store/tvConfig");
+      const { changeActiveChannelOwnFilter, getActiveChannelOwnFilter } = await import("../../src/hooks/useMediaItemFilters");
       const { inRandomOrder } = await import("../../src/components/channels/temporary-filter");
-      useTvConfig.getState().set("channels", (channels) => channels.map((channel) => channel.id === "temporary"
-        ? {
-          ...channel,
-          sources: channel.sources.map((source) => source.type === "temporary-filter"
-            ? { ...source, filter: inRandomOrder(source.filter) }
-            : source),
-        }
-        : channel));
+      changeActiveChannelOwnFilter(inRandomOrder(getActiveChannelOwnFilter()!));
     });
     popover = await openEntityPopover(app, "Epsilon");
     click(within(popover).getByRole("button", { name: "Remove from channel filter" }));
@@ -131,7 +124,7 @@ describe("Tag popover", () => {
     await app.unmount();
   });
 
-  it("offers to add the tag to the temporary channel's tag filter, showing scenes with all of its tags", async () => {
+  it("offers to add the tag to the shown temporary channel's tag filter, showing scenes with all of its tags", async () => {
     const app = await bootWithPanelOpenShowing(["tags"]);
     // "Alpha" is on "Aurora Ascending", "Drift Duration" and "Foothill Flight", the newest, which is also "Epsilon"
     await showTemporaryEntityFilter("tag", { id: "tag-alpha", name: "Alpha" });
@@ -162,7 +155,7 @@ describe("Tag popover", () => {
     await app.unmount();
   });
 
-  it("offers to remove the tag from the temporary channel's filter while it'd still filter by another", async () => {
+  it("offers to remove the tag from the shown temporary channel's filter while it'd still filter by another", async () => {
     const app = await bootWithPanelOpenShowing(["tags"]);
     // "Foothill Flight" is the newest scene with "Alpha"
     await showTemporaryEntityFilter("tag", { id: "tag-alpha", name: "Alpha" });

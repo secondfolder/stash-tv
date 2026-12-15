@@ -1,5 +1,5 @@
 /**
- * The temporary channel's media in the feed, and which channel the feed shows on startup. The rest of the channel
+ * A temporary channel's media in the feed, and which channel the feed shows on startup. The rest of the channel
  * settings (where they don't need Stash's saved filters or the feed) is unit tested, in
  * test/unit/components/channelSettings.test.tsx.
  *
@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { act, waitFor, within } from "@testing-library/react";
 import { savedTvConfig } from "./helpers/harness";
-import { bootWithTvConfig, feedShows, click, tvConfig, feedDoesNotShow } from "./helpers/feed";
+import { bootWithTvConfig, feedShows, click, tvConfig, feedDoesNotShow, temporaryChannels } from "./helpers/feed";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import type { ChannelConfig } from "../../src/components/channels/channel-config";
 import { setupChannelSettingsTest, ALPHA_SCENE, MARKER, alphaChannel } from "./helpers/channel-settings";
@@ -17,12 +17,12 @@ import { allMarkersChannel, openChannelSettings, channelItem } from "../helpers/
 
 const integration = setupChannelSettingsTest();
 
-/** @see docs/channels.md § "Temporary channel" */
-describe("Temporary channel", () => {
+/** @see docs/channels.md § "Temporary channels" */
+describe("Temporary channels", () => {
   // "Delta" is on "Ember Evening" and "Horizon Hush" only
   const DELTA_SCENE = "Ember Evening";
   const deltaChannel: ChannelConfig = {
-    id: "temporary",
+    id: "temporary-delta",
     sources: [{
       type: "temporary-filter",
       filter: {
@@ -37,11 +37,11 @@ describe("Temporary channel", () => {
   };
 
   async function addTemporaryChannel() {
-    const config = await tvConfig();
-    await act(async () => config.set("channels", channels => [...channels, deltaChannel]));
+    const { useGlobalState } = await import("../../src/store/globalState");
+    await act(async () => useGlobalState.getState().set("temporaryChannels", channels => [...channels, deltaChannel]));
   }
 
-  it("shows its filter's media, without becoming the last viewed channel or being saved", async () => {
+  it("show their filter's media, without becoming the last viewed channel or being saved", async () => {
     const app = await bootWithTvConfig((config) => {
       config.set("channels", [alphaChannel]);
       config.set("lastViewedChannelId", "alpha");
@@ -59,7 +59,7 @@ describe("Temporary channel", () => {
     await app.unmount();
   });
 
-  it("is kept after switching to another channel, to be switched back to", async () => {
+  it("are kept after switching to another channel, to be switched back to", async () => {
     const app = await bootWithTvConfig((config) => {
       config.set("channels", [alphaChannel]);
       config.set("lastViewedChannelId", "alpha");
@@ -72,7 +72,8 @@ describe("Temporary channel", () => {
     click(within(channelItem("Alpha Scenes")).getByRole("button", { name: /Alpha Scenes/ }));
 
     await feedShows(app, ALPHA_SCENE);
-    expect((await tvConfig()).channels).toEqual([alphaChannel, deltaChannel]);
+    expect((await tvConfig()).channels).toEqual([alphaChannel]);
+    expect(await temporaryChannels()).toEqual([deltaChannel]);
 
     await app.unmount();
   });

@@ -1,6 +1,6 @@
 /**
  * Studios in the scene info panel open a popover with the studio's card (linking to it in Stash) and a button showing
- * its scenes in the feed (in the temporary channel). A scene has only one studio, so there's no adding a studio to the
+ * its scenes in the feed (in a temporary channel). A scene has only one studio, so there's no adding a studio to a
  * temporary channel's filter. How popovers open and close, and their cards' links, are covered by the tag popover's
  * tests.
  *
@@ -37,7 +37,7 @@ describe("Studio popover", () => {
     await app.unmount();
   });
 
-  it("doesn't offer to add the studio to, or remove it from, the temporary channel's filter", async () => {
+  it("doesn't offer to add the studio to, or remove it from, the shown temporary channel's filter", async () => {
     const app = await bootWithPanelOpenShowing(["studio"]);
     await showTemporaryEntityFilter("studio", { id: "studio-prism", name: STUDIO });
     await feedShows(app, "Aurora Ascending");

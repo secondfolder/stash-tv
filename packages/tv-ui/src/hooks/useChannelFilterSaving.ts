@@ -5,12 +5,18 @@ import { generateConfigId } from "../helpers/config-ids";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import {
   ChannelConfig,
+  ChannelSource,
   isRandomSort,
-  isTemporaryChannel,
   NEW_FILTER_NAME,
   TemporaryFilter,
 } from "../components/channels/channel-config";
 import { discardChannelDraft, getChannelDraft, makeFilterModel } from "../components/channels/channel-drafts";
+import {
+  findChannel,
+  isTemporaryChannel,
+  keepTemporaryChannel,
+  updateChannel,
+} from "../components/channels/channel-lists";
 import { setActiveChannel, useMediaItemFilters } from "./useMediaItemFilters";
 
 /**
@@ -39,10 +45,10 @@ export function useChannelFilterSaving() {
   const { configuration } = useConfigurationContext()
   const { activeChannel } = useMediaItemFilters()
 
-  /** The filter the channel shows that would be saved: a filter of its own (only the temporary channel has one), or its draft's */
+  /** The filter the channel shows that would be saved: a filter of its own (only temporary channels have one), or its draft's */
   function getUnsavedFilter(given: ChannelConfig): TemporaryFilter | undefined {
     // As it is now: a change passed on just before saving (see `passOnWaitingChanges()`) isn't in what was rendered
-    const channel = useTvConfig.getState().channels.find(c => c.id === given.id) ?? given
+    const channel = findChannel(given.id) ?? given
     const source = channel.sources[0]
     if (source?.type === "temporary-filter") return source.filter
     return getChannelDraft(channel.id)?.filter
@@ -66,7 +72,7 @@ export function useChannelFilterSaving() {
       direction,
     }
     const savedSource = { ...source, filterOverride: { ...source.filterOverride, find_filter: findFilter } }
-    useTvConfig.getState().set("channels", channels => channels.map(c => c.id === channel.id ? { ...c, sources: [savedSource] } : c))
+    updateChannel(channel.id, c => ({ ...c, sources: [savedSource] }))
     discardChannelDraft(channel.id)
   }
 
@@ -92,12 +98,11 @@ export function useChannelFilterSaving() {
 
     const savedSource = { type: "stash-saved-filter", savedFilterId } as const
     const { set: setTvConfig } = useTvConfig.getState()
-    const wasActive = activeChannel?.id === channel.id
 
     discardChannelDraft(channel.id)
     if (isTemporaryChannel(channel)) {
-      // It becomes a channel of its own, kept from now on
-      keepAsChannel(savedSource, wasActive)
+      // It's saved, showing the new filter
+      keep(channel, savedSource)
       return savedFilterId
     }
 
@@ -113,24 +118,25 @@ export function useChannelFilterSaving() {
     return savedFilterId
   }
 
-  /** The temporary channel becomes a channel showing the source, kept from now on, where it was in the list (last) */
-  function keepAsChannel(source: ChannelConfig["sources"][number], wasActive: boolean) {
-    const newChannel: ChannelConfig = { id: generateConfigId(), sources: [source] }
-    useTvConfig.getState().set("channels", channels => [...channels.filter(c => !isTemporaryChannel(c)), newChannel])
-    if (wasActive) setActiveChannel(newChannel.id)
-    return newChannel
+  /**
+   * The temporary channel moves to the end of the saved channels, showing the source. Shown, it's remembered as the
+   * last viewed now it'll be there next time.
+   */
+  function keep(channel: ChannelConfig, source: ChannelSource) {
+    keepTemporaryChannel(channel.id, source)
+    if (activeChannel?.id === channel.id) setActiveChannel(channel.id)
   }
 
   /**
-   * Add the temporary channel to the list for good (its +), saving to Stash only what has to be: a filter of its own as a
-   * new Stash filter called `name` (required for one); a Stash filter it shows over that filter only if it's been edited,
-   * so changes made to it in Stash since aren't overwritten otherwise; an "all" channel's edited order to the channel.
+   * Save a temporary channel (its +), moving it to the saved channels, saving to Stash only what has to be: a filter of
+   * its own as a new Stash filter called `name` (required for one); a Stash filter it shows over that filter only if it's
+   * been edited, so changes made to it in Stash since aren't overwritten otherwise; an "all" channel's edited order to
+   * the channel.
    *
-   * @see docs/channels.md § "Temporary channel"
+   * @see docs/channels.md § "Temporary channels"
    */
-  async function addTemporaryChannel(channel: ChannelConfig, name?: string) {
-    if (!isTemporaryChannel(channel)) throw new Error("Only the temporary channel can be added to the list")
-    const wasActive = activeChannel?.id === channel.id
+  async function saveTemporaryChannel(channel: ChannelConfig, name?: string) {
+    if (!isTemporaryChannel(channel)) throw new Error("Only a temporary channel can be saved")
     if (channel.sources[0]?.type === "temporary-filter") {
       if (!name) throw new Error("A name is needed to save the channel's filter to Stash")
       await saveAsNewFilter(channel, name)
@@ -141,10 +147,10 @@ export function useChannelFilterSaving() {
       else saveOrderToChannel(channel)
     }
     // As it is now, an "all" channel with the order just saved to it
-    const source = useTvConfig.getState().channels.find(c => c.id === channel.id)?.sources[0]
+    const source = findChannel(channel.id)?.sources[0]
     if (!source) throw new Error("The temporary channel has gone")
-    keepAsChannel(source, wasActive)
+    keep(channel, source)
   }
 
-  return { saveToChannelFilter, saveOrderToChannel, saveAsNewFilter, addTemporaryChannel, getUnsavedFilter }
+  return { saveToChannelFilter, saveOrderToChannel, saveAsNewFilter, saveTemporaryChannel, getUnsavedFilter }
 }

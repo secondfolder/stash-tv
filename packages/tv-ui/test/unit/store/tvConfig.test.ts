@@ -148,50 +148,6 @@ describe("tvConfig store", () => {
     });
   });
 
-  /** @see docs/channels.md § "Temporary channel" */
-  describe("temporary channel", () => {
-    const savedChannel: ChannelConfig = {
-      id: "saved",
-      sources: [{ type: "all", entityType: "scene" }],
-    };
-    const temporaryChannel = (name: string): ChannelConfig => ({
-      id: "temporary",
-      sources: [{ type: "temporary-filter", filter: { mode: GQL.FilterMode.Scenes, name } }],
-    });
-
-    it("keeps only the newest temporary channel, last in the list", () => {
-      const { set, get } = useTvConfig.getState();
-
-      act(() => {
-        set("channels", [temporaryChannel("Old"), savedChannel, temporaryChannel("New")]);
-      });
-
-      expect(get("channels")).toEqual([savedChannel, temporaryChannel("New")]);
-    });
-
-    it("moves the temporary channel back to the end when the channels are reordered", () => {
-      const { set, get } = useTvConfig.getState();
-
-      act(() => {
-        set("channels", [temporaryChannel("Tagged"), savedChannel]);
-      });
-
-      expect(get("channels")).toEqual([savedChannel, temporaryChannel("Tagged")]);
-    });
-
-    it("doesn't persist the temporary channel", async () => {
-      const { set } = useTvConfig.getState();
-
-      act(() => {
-        set("channels", [savedChannel, temporaryChannel("Tagged")]);
-      });
-
-      await waitFor(() => expect(apolloMutate).toHaveBeenCalled());
-      const persisted = apolloMutate.mock.calls.map(([{ variables: { input } }]) => JSON.parse(input["app-state"]).state.channels);
-      expect(persisted.at(-1)).toEqual([savedChannel]);
-    });
-  });
-
   describe("showDebuggingInfo render-debugging side effect", () => {
     it("persists enableRenderDebugging and reloads when render-debugging is toggled", async () => {
       vi.useFakeTimers();

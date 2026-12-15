@@ -1,13 +1,13 @@
 /**
  * Linking into the feed from another plugin: Stash TV opened with a filter in Stash's own filter query-string format
- * shows it as the temporary channel, kept on the URL so reloading shows it again.
+ * shows it in a temporary channel, kept on the URL so reloading shows it again.
  *
  * @see docs/channels.md § "Opening with a filter from another plugin"
  */
 
 import { afterEach, describe, expect, it } from "vitest";
 import { savedTvConfig } from "./helpers/harness";
-import { bootWithTvConfig, feedDoesNotShow, feedShows, tvConfig } from "./helpers/feed";
+import { bootWithTvConfig, feedDoesNotShow, feedShows, temporaryChannels, tvConfig } from "./helpers/feed";
 import { setupChannelSettingsTest, ALPHA_SCENE, alphaChannel } from "./helpers/channel-settings";
 
 const integration = setupChannelSettingsTest();
@@ -34,8 +34,7 @@ describe("Opening with a filter from another plugin", () => {
     await feedShows(app, "Horizon Hush");
     await feedDoesNotShow(app, ALPHA_SCENE);
 
-    const config = await tvConfig();
-    expect(config.channels.at(-1)?.sources[0]).toMatchObject({ type: "temporary-filter", filter: { name: "From URL" } });
+    expect((await temporaryChannels()).at(-1)?.sources[0]).toMatchObject({ type: "temporary-filter", filter: { name: "From URL" } });
     // Unlike Stash's own queue, the filter's params stay on the URL (along with others, like "t"), so reloading
     // shows it again
     const params = new URLSearchParams(window.location.search);

@@ -97,7 +97,7 @@ describe("Editing a channel's filter", () => {
     expect(integration.server.store.savedFilters.get("2")?.find_filter?.q).toBe("");
 
     backToChannels();
-    const badge = await waitFor(() => within(channelItem("Alpha Scenes")).getByRole("button", { name: "Unsaved" }));
+    const badge = await waitFor(() => within(channelItem("Alpha Scenes")).getByRole("button", { name: "Unsaved changes" }));
 
     // The badge opens its filter again, as its edit button does
     click(badge);
@@ -187,7 +187,7 @@ describe("Editing a channel's filter", () => {
     await app.unmount();
   });
 
-  it("makes a new channel in the temporary channel, kept once it's saved to Stash", async () => {
+  it("makes a new channel in a temporary channel, saved once its filter's saved to Stash", async () => {
     const app = await bootWithTvConfig((config) => config.set("channels", [alphaChannel]), OTHER_ALPHA_SCENE);
     await openChannelSettings();
 

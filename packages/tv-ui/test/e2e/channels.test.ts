@@ -11,7 +11,7 @@ import { allMarkersChannel, allScenesChannel } from '../helpers/all-media';
  * @see docs/channels.md § "Settings UI"
  */
 
-/** The channels listed in the settings panel, as their names, the unsaved (temporary) channel last if there is one */
+/** The channels listed in the settings panel, as their names: the saved ones, then the temporary ones */
 function listedChannels(page: Page) {
   return page.locator('.ChannelList .channel .channel-name');
 }
@@ -20,29 +20,15 @@ test.afterEach(async ({ request }) => {
   await setTvConfig(request, null);
 });
 
-test("keeps the temporary channel last when a channel's dragged below it", async ({ page, request }) => {
-  await setTvConfig(request, {
-    channels: [
-      allScenesChannel,
-      allMarkersChannel,
-    ],
-    lastViewedChannelId: 'all-scenes',
-  });
-  await page.goto('/');
-  // The temporary channel, from the first scene's tag's popover
-  await currentSlide(page).getByRole('button', { name: 'Show scene info' }).click();
-  await currentSlide(page).getByTestId('MediaSlide--sceneInfo').getByRole('link', { name: 'Beta' }).click();
-  await page.getByRole('dialog', { name: 'Beta' }).getByRole('button', { name: 'Show scenes with this tag' }).click();
-  await currentSlide(page).getByRole('button', { name: 'Settings' }).click();
-  await expect(listedChannels(page)).toHaveText(['All scenes', 'All markers', 'Beta']);
-
-  const handle = page.locator('.ChannelList .channel').filter({ hasText: 'All scenes' }).locator('.drag-handle svg');
-  await stoppedMoving(page.locator('.ChannelList')); // The settings panel's finished sliding in
-  const handleBox = await box(handle);
-  const temporaryBox = await box(page.locator('.ChannelList .channel.temporary'));
+/** Drags the channel listed with the name by its handle to the middle of the other channel's row */
+async function dragChannel(page: Page, name: string, ontoName: string) {
+  const channel = (channelName: string) => page.locator('.ChannelList .channel')
+    .filter({ has: page.locator('.channel-name', { hasText: channelName }) });
+  const handleBox = await box(channel(name).locator('.drag-handle svg'));
+  const targetBox = await box(channel(ontoName));
   const x = handleBox.x + handleBox.width / 2;
   const startY = handleBox.y + handleBox.height / 2;
-  const endY = temporaryBox.y + temporaryBox.height / 2;
+  const endY = targetBox.y + targetBox.height / 2;
   await page.mouse.move(x, startY);
   await page.mouse.down();
   for (let step = 1; step <= 20; step++) {
@@ -50,8 +36,31 @@ test("keeps the temporary channel last when a channel's dragged below it", async
     await page.waitForTimeout(20);
   }
   await page.mouse.up();
+}
 
-  await expect(listedChannels(page)).toHaveText(['All markers', 'All scenes', 'Beta']);
+// @see docs/channels.md § "Temporary channels"
+test("reorders the temporary channels among themselves, apart from the saved ones", async ({ page, request }) => {
+  await setTvConfig(request, {
+    channels: [allScenesChannel],
+    lastViewedChannelId: 'all-scenes',
+  });
+  await page.goto('/');
+  // Two temporary channels: one from the first scene's tag's popover, then Stash's "All Markers" filter, watched for now
+  await currentSlide(page).getByRole('button', { name: 'Show scene info' }).click();
+  await currentSlide(page).getByTestId('MediaSlide--sceneInfo').getByRole('link', { name: 'Beta' }).click();
+  await page.getByRole('dialog', { name: 'Beta' }).getByRole('button', { name: 'Show scenes with this tag' }).click();
+  await currentSlide(page).getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Add channel', exact: true }).click();
+  await page.locator('.AddChannelDialog').getByRole('button', { name: 'Markers', exact: true }).click();
+  await page.locator('.AddChannelDialog').getByRole('button', { name: 'Watch All Markers for now' }).click();
+  await expect(listedChannels(page)).toHaveText(['All scenes', 'Beta', 'All Markers']);
+  await expect(page.locator('.ChannelList .temporary-channels .channel-name')).toHaveText(['Beta', 'All Markers']);
+  await stoppedMoving(page.locator('.ChannelList')); // The settings panel's finished sliding in
+
+  await dragChannel(page, 'Beta', 'All Markers');
+
+  await expect(listedChannels(page)).toHaveText(['All scenes', 'All Markers', 'Beta']);
+  await expect(page.locator('.ChannelList .temporary-channels .channel-name')).toHaveText(['All Markers', 'Beta']);
 });
 
 /**

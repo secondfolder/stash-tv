@@ -28,6 +28,7 @@ import {
   spreadAcross,
 } from "../../helpers/thumbnail-panel";
 import { getChannelName } from "../channels/channel-config";
+import { useAllChannels } from "../channels/channel-lists";
 import TitlePicker from "../TitlePicker";
 import ThumbnailPanel, { ThumbnailPanelHandle, ThumbnailPanelScroll } from "../ThumbnailPanel";
 import ThumbnailPanelHeader from "../ThumbnailPanelHeader";
@@ -92,16 +93,16 @@ const FeedOverview: React.FC = () => {
   const {
     leftHandedUi,
     viewportRotation,
-    channels,
     feedOverviewThumbnailWidth: savedThumbnailWidth,
     set: setTvConfig,
   } = useTvConfig(useShallow(state => ({
     leftHandedUi: state.leftHandedUi,
     viewportRotation: state.viewportRotation,
-    channels: state.channels,
     feedOverviewThumbnailWidth: state.feedOverviewThumbnailWidth,
     set: state.set,
   })));
+  // The saved channels then the temporary ones, as they're listed
+  const channels = useAllChannels();
   // Shown as it's dragged or pinched, saved once it's still. Kept within its range: one saved before the range last
   // changed may be outside it
   const sizeRange = FEED_OVERVIEW_THUMBNAIL_WIDTH_RANGE;

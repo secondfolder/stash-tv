@@ -57,7 +57,7 @@ useTvConfig.setState({ volume: 0.5 });
 
 ⚠️ **Moving a key to localStorage carries its value over only on the devices that load before the first one saves.** Reads merge both backends (localStorage winning), so a moved key's value still in Stash is loaded, and the next save writes it to localStorage. But Stash's config is written as a whole, so that save also drops the key from Stash: devices loading after that get the default.
 
-⚠️ The temporary channel in `channels` isn't persisted at all: tvConfig's `partialize` leaves it out of what's stored (see [channels](channels.md) § "Temporary channel").
+Temporary channels and unsaved edits to channels' filters aren't in tvConfig at all: they're globalState's `temporaryChannels` and `modifiedChannels`, which are never persisted (see [channels](channels.md) § "Temporary channels").
 
 ⚠️ **Every `set` writes the whole config to Stash**, and re-renders everything whose selector reads that setting, which for many settings is every slide. For a setting changed continuously (a slider dragged, a pinch), keep a local draft and save it once it's still with `useDraftValue()` (`src/hooks/`), as the thumbnail panels' sizes do: setting it on every step made the panel jerk.
 

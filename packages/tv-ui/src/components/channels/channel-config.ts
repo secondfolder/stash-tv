@@ -35,7 +35,8 @@ export type FilterOverride = Partial<Pick<GQL.SavedFilter, "find_filter" | "obje
 
 /**
  * A filter held in the channel itself rather than saved in Stash, e.g. made by "View in feed" in a tag's popover. It's
- * in the same shape as a Stash saved filter. Only the temporary channel has one, as it isn't saved anywhere else.
+ * in the same shape as a Stash saved filter. Only temporary channels have one, as it isn't saved anywhere else (see
+ * docs/channels.md § "Temporary channels").
  */
 export type TemporaryFilterSource = {
   type: "temporary-filter"
@@ -56,51 +57,26 @@ export type ChannelConfig = {
   sources: ChannelSource[]
 }
 
+/**
+ * Edits to a channel's Stash filter (or an "all" channel's order) that haven't been saved. They're kept in memory only
+ * (globalState's `modifiedChannels`, by channel id), so they're gone once Stash TV closes. A channel with a filter of
+ * its own (a `temporary-filter` source) never has one: its filter isn't saved anywhere, so editing it changes it.
+ *
+ * @see docs/channels.md § "Editing a channel's filter"
+ */
+export type ChannelDraft = {
+  /** The edited filter, which the feed shows in place of the channel's own */
+  filter: TemporaryFilter
+  /** The channel's filter as it's saved, in the same form, to tell what's changed */
+  baseline: TemporaryFilter
+  /** The saved filter's display settings in Stash's own lists, kept when the draft is saved over it */
+  uiOptions?: GQL.SavedFilterDataFragment["ui_options"]
+}
+
 export type StartupChannel = "last-viewed" | "first"
 
 /** The name a new filter starts with, which isn't a name to save it under (see `needsNameToSave()`) */
 export const NEW_FILTER_NAME = "New filter"
-
-/** The id of the temporary channel. There's only ever one, so its id never needs to tell it apart from another. */
-export const TEMPORARY_CHANNEL_ID = "temporary"
-
-/**
- * Whether the channel is the temporary one: there's at most one, it's always last, and it's never persisted (see
- * `normalizeChannels` and `persistedChannels`). It shows a temporary filter, or a filter that isn't a channel yet.
- */
-export function isTemporaryChannel(channel: ChannelConfig) {
-  return channel.id === TEMPORARY_CHANNEL_ID
-}
-
-/** The channels that are persisted: all but the temporary one */
-export function persistedChannels(channels: ChannelConfig[]) {
-  return channels.filter(channel => !isTemporaryChannel(channel))
-}
-
-/**
- * The channels with the temporary one (if any) last, and only one of them: the last in the list, as the newest one is
- * added at the end.
- */
-export function normalizeChannels(channels: ChannelConfig[]) {
-  const temporaryChannel = channels.findLast(isTemporaryChannel)
-  const persisted = persistedChannels(channels)
-  return temporaryChannel ? [...persisted, temporaryChannel] : persisted
-}
-
-/** The channels with the temporary channel showing what's given, replacing any temporary channel there was */
-export function withTemporaryChannel(channels: ChannelConfig[], target: ChannelSourceTarget): ChannelConfig[] {
-  return [...persistedChannels(channels), { id: TEMPORARY_CHANNEL_ID, sources: [target] }]
-}
-
-/** The temporary channel's filter, if there's a temporary channel */
-export function getTemporaryFilter(channels: ChannelConfig[]): TemporaryFilter | undefined {
-  for (const channel of channels) {
-    for (const source of channel.sources) {
-      if (source.type === "temporary-filter") return source.filter
-    }
-  }
-  return undefined
-}
 
 const sourceSchema = yup.object({
   type: yup.string().oneOf(["stash-saved-filter", "all"]).required(),
@@ -266,8 +242,8 @@ export function getSourceTargetOptions(
 
 /**
  * Everything a channel of the type could show (see `getSourceTargetOptions`), each with the saved channels already
- * showing it, as the channel settings' "Add channel" dialog lists them. The temporary channel doesn't count: it's gone
- * next time.
+ * showing it, as the channel settings' "Add channel" dialog lists them. Given only the saved channels: temporary ones
+ * are gone next time.
  */
 export function getChannelTargetOptions(
   entityType: ChannelSourceEntityType,
@@ -277,17 +253,16 @@ export function getChannelTargetOptions(
   // What they point at, whatever their order: all scenes sorted their own way are still all scenes
   const keyOf = (source: ChannelSourceTarget | undefined) =>
     getSourceTargetKey(source?.type === "all" ? { type: "all", entityType: source.entityType } : source)
-  const saved = persistedChannels(channels)
   return getSourceTargetOptions(entityType, availableSavedFilters).map(option => ({
     ...option,
     entityType,
-    channels: saved.filter(channel => keyOf(channel.sources[0]) === keyOf(option.target)),
+    channels: channels.filter(channel => keyOf(channel.sources[0]) === keyOf(option.target)),
   }))
 }
 
 /**
  * Everything a channel could show that no saved channel does yet (all scenes, all markers, and Stash's filters), scenes
- * then markers. The temporary channel doesn't count: it's gone next time.
+ * then markers. Given only the saved channels: temporary ones are gone next time.
  */
 export function getFiltersNotChannels(channels: ChannelConfig[], availableSavedFilters: AvailableSavedFilter[]) {
   return (["scene", "marker"] as const)

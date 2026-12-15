@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { Badge, Button, Form } from "react-bootstrap";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPenToSquare, faTrashCan } from "@fortawesome/free-solid-svg-icons";
@@ -12,37 +12,28 @@ import { AddChannelDialog } from "../AddChannelDialog";
 import { AddAsChannelButton } from "../AddAsChannelButton";
 import { useGlobalState } from "../../../store/globalState";
 import { getEffectiveSource, useChannelDrafts } from "../../channels/channel-drafts";
-import {
-  ChannelConfig,
-  getChannelName,
-  isTemporaryChannel,
-  persistedChannels,
-} from "../../channels/channel-config";
-import { useShallow } from "zustand/react/shallow";
+import { ChannelConfig, getChannelName } from "../../channels/channel-config";
 import "./ChannelList.scss";
 
 /**
- * The user's list of channels: reorder, edit, delete, and click one to show it in the feed. Below it, "Add channel"
- * opens a dialog for adding them (`AddChannelDialog`). The temporary channel, whatever it shows, is last, not draggable,
- * marked unsaved, with a button adding it to the list for good (`AddAsChannelButton`).
+ * The user's channels: the saved ones, which can be reordered, edited, deleted, and clicked to show in the feed. Then,
+ * if there are any, the temporary channels, gone once Stash TV closes: reordered among themselves, edited and deleted
+ * in the same way, each with a button saving it (`AddAsChannelButton`) before its edit button. Below both, "Add
+ * channel" opens a dialog for adding them (`AddChannelDialog`).
  *
  * @see docs/channels.md § "Settings UI"
  */
 export function ChannelList() {
-  const { channels, set: setTvConfig } = useTvConfig(useShallow(state => ({
-    channels: state.channels,
-    set: state.set,
-  })))
+  const channels = useTvConfig(state => state.channels)
+  const temporaryChannels = useGlobalState(state => state.temporaryChannels)
   const { activeChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters()
   const { canRemoveChannels, removeChannels } = useChannelListEditing()
   const [addingChannel, setAddingChannel] = useState(false)
+  const temporaryHeadingId = useId()
 
   const setGlobalState = useGlobalState(state => state.set)
   // Channels with unsaved changes to their filters
   const drafts = useChannelDrafts()
-  // The temporary channel goes when Stash TV closes, so it doesn't count towards there being one to show
-  const savedChannels = persistedChannels(channels)
-  const temporaryChannel = channels.find(isTemporaryChannel)
 
   /**
    * Edit the channel's filter. The feed previews it while it's edited, so the changes can be seen, without it becoming
@@ -64,16 +55,18 @@ export function ChannelList() {
     </span>
   }
 
-  /** A channel's row, which can be dragged by `dragHandleProps` if given */
-  const renderChannel = (channel: ChannelConfig, dragHandleProps?: object) => {
+  /**
+   * A channel's row, which can be dragged by `dragHandleProps` if given. A temporary one isn't marked unsaved, whatever
+   * it shows: the list it's in says it's not saved.
+   */
+  const renderChannel = (channel: ChannelConfig, temporary: boolean, dragHandleProps?: object) => {
     const { sourceInfo } = getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading)
     const isActive = channel.id === activeChannel?.id
-    const temporary = isTemporaryChannel(channel)
     const unsaved = !temporary && !!drafts[channel.id]
     const editable = !sourceInfo?.missing
-    const unsavedTitle = temporary
-      ? "Not saved: it's gone once Stash TV is closed"
-      : "Its filter has changes that aren't saved to Stash: they're gone once Stash TV is closed"
+    const unsavedTitle = "Its filter has changes that aren't saved to Stash: they're gone once Stash TV is closed"
+    // On two lines (see ChannelList.scss), so it takes less of the name's room
+    const unsavedLabel = "Unsaved changes"
     return <ConfigListItem
       className={cx("channel", {active: isActive, missing: sourceInfo?.missing, temporary})}
       data-channel-id={channel.id}
@@ -88,7 +81,7 @@ export function ChannelList() {
           {renderChannelTitle(channel)}
         </Button>
         {/* Beside the button choosing the channel, not in it: it opens the channel's filter, as its edit button does */}
-        {(temporary || unsaved) && (editable
+        {unsaved && (editable
           ? <Badge
             as="button"
             type="button"
@@ -96,12 +89,13 @@ export function ChannelList() {
             title={`${unsavedTitle}. Click to edit it`}
             onClick={() => editChannel(channel)}
           >
-            Unsaved
+            {unsavedLabel}
           </Badge>
-          : <Badge className="unsaved-badge" title={unsavedTitle}>Unsaved</Badge>
+          : <Badge className="unsaved-badge" title={unsavedTitle}>{unsavedLabel}</Badge>
         )}
       </>}
       controls={<>
+        {temporary && <AddAsChannelButton channel={channel} />}
         {editable && <Button
           variant="link"
           className={cx("edit-channel", "muted")}
@@ -110,7 +104,6 @@ export function ChannelList() {
         >
           <FontAwesomeIcon icon={faPenToSquare} />
         </Button>}
-        {temporary && <AddAsChannelButton channel={channel} />}
         {/* There must always be a channel to show */}
         {canRemoveChannels([channel]) && <Button
           variant="link"
@@ -124,34 +117,50 @@ export function ChannelList() {
     />
   }
 
-  // Lists after the first carry on its stripes
-  const continuedListItemClass = (index: number) => ({ "odd-row": index % 2 === 0 })
-
-  return <>
-    <Form.Group className="ChannelList">
+  return <div className="ChannelList">
+    <Form.Group className="saved-channels">
       <ConfigList<ChannelConfig>
         className="channel-list"
-        items={savedChannels}
-        onItemsOrderChange={newOrder => setTvConfig("channels", temporaryChannel ? [...newOrder, temporaryChannel] : newOrder)}
+        items={channels}
+        onItemsOrderChange={newOrder => useTvConfig.getState().set("channels", newOrder)}
         getItemKey={channel => channel.id}
         renderItem={({ item: channel, items, getDragHandleProps }) => renderChannel(
           channel,
+          false,
           items.length > 1 ? getDragHandleProps({className: "drag-handle"}) : undefined,
         )}
       />
-      {/* Always last, so it isn't in the list the others are dragged about in: the list would try to put a channel
-          dragged below it there, and with the channels always put back in order, kept trying, crashing the page */}
-      {temporaryChannel && <ul className={cx("ConfigList", "channel-list", "continued-channel-list")}>
-        <li className={cx(continuedListItemClass(savedChannels.length))}>{renderChannel(temporaryChannel)}</li>
-      </ul>}
       {!channels.length && <Form.Text className="text-muted">
         Showing all scenes. Add a channel to choose what the feed shows.
       </Form.Text>}
-
-      <Button variant="primary" className="add-channel" onClick={() => setAddingChannel(true)}>
-        <PlusLg aria-hidden /> Add channel
-      </Button>
-      <AddChannelDialog show={addingChannel} onClose={() => setAddingChannel(false)} />
     </Form.Group>
-  </>
+
+    {temporaryChannels.length > 0 && (
+      <Form.Group className="temporary-channels" role="group" aria-labelledby={temporaryHeadingId}>
+        <h6 id={temporaryHeadingId} className="temporary-channels-heading">Temporary Channels</h6>
+        <Form.Text className="text-muted temporary-channels-description">
+          These go once Stash TV is closed, unless they're saved with their +.
+        </Form.Text>
+        {/* A list of their own: dragging only reorders them among themselves, for as long as they last */}
+        <ConfigList<ChannelConfig>
+          className="channel-list"
+          items={temporaryChannels}
+          onItemsOrderChange={newOrder => setGlobalState("temporaryChannels", newOrder)}
+          getItemKey={channel => channel.id}
+          // Its handle shown even when it's the only one, as the saved channels' are when there are several
+          renderItem={({ item: channel, getDragHandleProps }) => renderChannel(
+            channel,
+            true,
+            getDragHandleProps({className: "drag-handle"}),
+          )}
+        />
+      </Form.Group>
+    )}
+
+    {/* Below both lists */}
+    <Button variant="primary" className="add-channel" onClick={() => setAddingChannel(true)}>
+      <PlusLg aria-hidden /> Add channel
+    </Button>
+    <AddChannelDialog show={addingChannel} onClose={() => setAddingChannel(false)} />
+  </div>
 }

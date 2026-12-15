@@ -34,9 +34,15 @@ export function startupChannelSelect() {
   return within(group).getByLabelText("Channel on Startup");
 }
 
-/** The channels listed in the settings, as their names, the unsaved (temporary) channel last if there is one */
+/** The channels listed in the settings, as their names: the saved ones, then the temporary ones */
 export function listedChannels() {
   return [...document.querySelectorAll<HTMLElement>(".ChannelList .channel .channel-name")]
+    .map((element) => element.textContent);
+}
+
+/** The temporary channels listed in the settings, under "Temporary Channels", as their names */
+export function listedTemporaryChannels() {
+  return [...document.querySelectorAll<HTMLElement>(".ChannelList .temporary-channels .channel .channel-name")]
     .map((element) => element.textContent);
 }
 

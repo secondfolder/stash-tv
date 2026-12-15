@@ -5,7 +5,7 @@ import { STASH_QUEUE_PARAMS, STASH_QUEUE_SCENE_PARAM } from "../../constants";
 import type { FeedStart } from "../../hooks/useMediaItems";
 
 /**
- * Opening a queue of scenes from Stash's scene page in the feed, as the temporary channel. The Stash TV plugin's button
+ * Opening a queue of scenes from Stash's scene page in the feed, in a temporary channel. The Stash TV plugin's button
  * in the queue's controls opens Stash TV with the scene page's queue params, in the format Stash puts them in its URLs.
  *
  * @see docs/channels.md § "Opening Stash's queue"

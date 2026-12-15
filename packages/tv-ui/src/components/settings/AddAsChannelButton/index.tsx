@@ -9,14 +9,14 @@ import { useFeedback } from "../../FeedbackOverlay";
 import { SaveAsNewDialog } from "../SaveAsNewDialog";
 
 /**
- * The temporary channel's + in the channel list, adding it to the list for good (`addTemporaryChannel()`). A filter of
- * its own is saved to Stash as a new filter, under its name, or one asked for if that won't do (see
- * `needsNameToSave()`). One limited to hand-picked scenes (a queue from Stash) can't be: a Stash filter can't say which.
+ * A temporary channel's + in the channel settings, saving it (`saveTemporaryChannel()`), so it moves to the saved
+ * channels. A filter of its own is saved to Stash as a new filter, under its name, or one asked for if that won't do
+ * (see `needsNameToSave()`). One limited to hand-picked scenes (a queue from Stash) can't be: a Stash filter can't say which.
  *
- * @see docs/channels.md § "Temporary channel"
+ * @see docs/channels.md § "Temporary channels"
  */
 export function AddAsChannelButton({ channel }: { channel: ChannelConfig }) {
-  const { addTemporaryChannel } = useChannelFilterSaving()
+  const { saveTemporaryChannel } = useChannelFilterSaving()
   const source = channel.sources[0]
   const ownFilter = source?.type === "temporary-filter" ? source.filter : undefined
   const { data } = useFindSavedFilters(ownFilter?.mode ?? GQL.FilterMode.Scenes)
@@ -29,7 +29,7 @@ export function AddAsChannelButton({ channel }: { channel: ChannelConfig }) {
     setSaving(true)
     setError(undefined)
     try {
-      await addTemporaryChannel(channel, name)
+      await saveTemporaryChannel(channel, name)
       setNaming(false)
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : String(caught)
@@ -45,10 +45,10 @@ export function AddAsChannelButton({ channel }: { channel: ChannelConfig }) {
     <Button
       variant="link"
       className="add-as-channel"
-      aria-label="Add as channel"
+      aria-label="Save channel"
       title={handPicked
         ? "A queue of hand-picked scenes can't be saved as a Stash filter, so can't be added as a channel"
-        : ownFilter ? "Add as channel, saving its filter to Stash" : "Add as channel"}
+        : ownFilter ? "Save channel, saving its filter to Stash" : "Save channel"}
       disabled={saving || handPicked}
       onClick={() => {
         if (ownFilter && needsNameToSave(ownFilter.name, data?.findSavedFilters ?? [])) setNaming(true)

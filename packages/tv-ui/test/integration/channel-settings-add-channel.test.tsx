@@ -12,12 +12,13 @@ import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { screen, waitFor, within } from "@testing-library/react";
 import { savedTvConfig } from "./helpers/harness";
 import type { ChannelConfig } from "../../src/components/channels/channel-config";
-import { bootWithTvConfig, click, feedShows, tvConfig } from "./helpers/feed";
+import { bootWithTvConfig, click, feedShows, temporaryChannels, tvConfig } from "./helpers/feed";
 import { setupChannelSettingsTest, ALPHA_SCENE, alphaChannel } from "./helpers/channel-settings";
 import {
   channelItem,
   defaultChannel,
   listedChannels,
+  listedTemporaryChannels,
   openAddChannelDialog,
   openChannelSettings,
   startNewFilter,
@@ -108,16 +109,15 @@ describe("Add channel", () => {
     await startNewFilter("Markers");
     await editorOpensNew("Marker");
     expect(dialogOpen()).toBe(false);
-    expect((await tvConfig()).channels).toEqual([
-      alphaChannel,
-      {
-        id: "temporary",
-        sources: [expect.objectContaining({
-          type: "temporary-filter",
-          filter: expect.objectContaining({ mode: GQL.FilterMode.SceneMarkers }),
-        })],
-      },
-    ]);
+    // In a temporary channel, not among the saved ones
+    expect((await tvConfig()).channels).toEqual([alphaChannel]);
+    expect(await temporaryChannels()).toEqual([{
+      id: expect.any(String),
+      sources: [expect.objectContaining({
+        type: "temporary-filter",
+        filter: expect.objectContaining({ mode: GQL.FilterMode.SceneMarkers }),
+      })],
+    }]);
 
     click(document.querySelector<HTMLElement>(".ChannelFilterEditorHeader .back-to-channels")!);
     await startNewFilter("Scenes");
@@ -187,7 +187,7 @@ describe("Add channel", () => {
     await app.unmount();
   });
 
-  it("watches a filter for now as the unsaved channel, marked as showing in the dialog", async () => {
+  it("watches a filter for now in a temporary channel, marked as showing in the dialog", async () => {
     const app = await bootWithTvConfig((config) => {
       config.set("channels", [alphaChannel]);
       config.set("lastViewedChannelId", "alpha");
@@ -202,10 +202,11 @@ describe("Add channel", () => {
     // "Peak" is a marker with the beta tag
     await feedShows(app, "Peak");
     expect(dialogOpen()).toBe(false);
-    expect((await tvConfig()).channels).toEqual([alphaChannel, { id: "temporary", sources: [{ type: "stash-saved-filter", savedFilterId: "4" }] }]);
-    // Listed as the unsaved channel, as whatever the feed shows that isn't a channel is (see channel-settings-unsaved-channel)
-    await waitFor(() => expect(listedChannels()).toEqual(["Alpha Scenes", "Beta Markers"]));
-    expect(within(channelItem("Beta Markers")).getByText("Unsaved")).toBeInTheDocument();
+    expect((await tvConfig()).channels).toEqual([alphaChannel]);
+    expect(await temporaryChannels()).toEqual([{ id: expect.any(String), sources: [{ type: "stash-saved-filter", savedFilterId: "4" }] }]);
+    // Listed as a temporary channel, as whatever the feed shows that isn't a channel is (see
+    // channel-settings-temporary-channels)
+    await waitFor(() => expect(listedTemporaryChannels()).toEqual(["Beta Markers"]));
     // Not saved, nor remembered as the channel last viewed
     expect((await tvConfig()).lastViewedChannelId).toBe("alpha");
     await waitFor(() => expect(savedTvConfig(integration).channels).toEqual([alphaChannel]));
@@ -219,7 +220,7 @@ describe("Add channel", () => {
     await app.unmount();
   });
 
-  it("adds the filter the unsaved channel's showing as that channel, still showing", async () => {
+  it("adds the filter a temporary channel's showing by saving that channel, still showing", async () => {
     const app = await bootWithTvConfig((config) => config.set("channels", [alphaChannel]), ALPHA_SCENE);
     await openChannelSettings();
     const dialog = await openAddChannelDialog();
@@ -227,6 +228,7 @@ describe("Add channel", () => {
     await waitFor(() => expect(listedFilters(dialog)).toContain("Beta Markers"));
     click(within(filterRow(dialog, "Beta Markers")).getByRole("button", { name: "Watch Beta Markers for now" }));
     await feedShows(app, "Peak");
+    const [temporary] = await temporaryChannels();
 
     const reopened = await openAddChannelDialog();
     showMarkers(reopened);
@@ -234,11 +236,9 @@ describe("Add channel", () => {
 
     await waitFor(() => expect(listedFilters(reopened)).toContain("Beta Markers (channel)"));
     const channels = (await tvConfig()).channels;
-    expect(channels).toEqual([
-      alphaChannel,
-      { id: expect.not.stringMatching(/^temporary$/), sources: [{ type: "stash-saved-filter", savedFilterId: "4" }] },
-    ]);
-    expect((await tvConfig()).lastViewedChannelId).toBe(channels[1].id);
+    expect(channels).toEqual([alphaChannel, { id: temporary.id, sources: [{ type: "stash-saved-filter", savedFilterId: "4" }] }]);
+    expect(await temporaryChannels()).toEqual([]);
+    expect((await tvConfig()).lastViewedChannelId).toBe(temporary.id);
 
     await app.unmount();
   });

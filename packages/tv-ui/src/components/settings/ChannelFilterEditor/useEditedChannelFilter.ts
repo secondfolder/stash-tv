@@ -1,15 +1,9 @@
 import { useMemo } from "react";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
-import { useTvConfig } from "../../../store/tvConfig";
 import { editChannelFilter } from "../../../hooks/useMediaItemFilters";
-import {
-  ChannelConfig,
-  getAllMediaSourceName,
-  isTemporaryChannel,
-  makeAllMediaFilter,
-  TemporaryFilter,
-} from "../../channels/channel-config";
+import { getAllMediaSourceName, makeAllMediaFilter, TemporaryFilter } from "../../channels/channel-config";
+import { useChannel } from "../../channels/channel-lists";
 import { normalizeFilter, useChannelDraft } from "../../channels/channel-drafts";
 
 export type SavedChannelFilter = TemporaryFilter & Partial<Pick<GQL.SavedFilterDataFragment, "ui_options">>
@@ -17,19 +11,18 @@ export type SavedChannelFilter = TemporaryFilter & Partial<Pick<GQL.SavedFilterD
 /**
  * The filter of the channel being edited: as it's saved (in Stash, or for "All scenes" an empty filter with the
  * channel's override, its sort) and as edited,
- * and how to change it. A filter of the channel's own (a `temporary-filter` source, as the temporary channel can have)
- * isn't saved anywhere, so it has no `baseline` and every change is to that filter. The temporary channel showing a
+ * and how to change it. A filter of the channel's own (a `temporary-filter` source, as a temporary channel can have)
+ * isn't saved anywhere, so it has no `baseline` and every change is to that filter. A temporary channel showing a
  * Stash filter or everything is edited as any channel is, with a draft.
  *
  * @see docs/channels.md § "Editing a channel's filter"
  */
 export function useEditedChannelFilter(channelId: string) {
   const { configuration } = useConfigurationContext()
-  const channel: ChannelConfig | undefined = useTvConfig(state => state.channels.find(c => c.id === channelId))
+  const { channel, temporary } = useChannel(channelId)
   const draft = useChannelDraft(channelId)
   // Channels have a single source for now
   const source = channel?.sources[0]
-  const temporary = !!channel && isTemporaryChannel(channel)
   const ownFilter = source?.type === "temporary-filter"
 
   const savedFilterQuery = GQL.useFindSavedFilterQuery({

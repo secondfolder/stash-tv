@@ -7,9 +7,10 @@ import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
 import type { ActionButtonDefinitionInput } from "./index";
 import { useTvConfig } from "../../../store/tvConfig";
+import { useGlobalState } from "../../../store/globalState";
 import { useMediaItemFilters } from "../../../hooks/useMediaItemFilters";
 import { useChannelStepping } from "../../../hooks/useChannelStepping";
-import { getChannelName } from "../../channels/channel-config";
+import { ChannelConfig, getChannelName } from "../../channels/channel-config";
 
 const id = "change-channel";
 
@@ -34,22 +35,24 @@ export const buttonDefinition = {
 
 /**
  * Switches the feed to another channel: tapping it to the next channel (showing its name in the feedback overlay),
- * holding it opens a panel listing the channels to choose one. Not shown while there's only one channel, as there's
- * nothing to change to.
+ * holding it opens a panel listing the channels to choose one, the saved ones then any temporary ones under a heading of
+ * their own, as the channel settings list them. Not shown while there's only one channel, as there's nothing to change
+ * to.
  *
  * @see docs/action-buttons.md § "Per-Button Behaviour"
  */
 export function ChangeChannelActionButton() {
   const channels = useTvConfig(state => state.channels)
+  const temporaryChannels = useGlobalState(state => state.temporaryChannels)
   const { activeChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters()
   const stepChannel = useChannelStepping()
 
-  const channelName = (channel: typeof channels[number]) => {
+  const channelName = (channel: ChannelConfig) => {
     const { prefix, name } = getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading)
     return prefix + name
   }
 
-  if (channels.length <= 1) return null
+  if (channels.length + temporaryChannels.length <= 1) return null
 
   return <ActionButtonBase
     state="inactive"
@@ -59,8 +62,8 @@ export function ChangeChannelActionButton() {
     sidePanelClassName="action-button-change-channel"
     onClick={() => stepChannel()}
     holdForSidePanel
-    sidePanel={({ close }) => <>
-      {channels.map(channel => {
+    sidePanel={({ close }) => {
+      const renderChannel = (channel: ChannelConfig) => {
         const isActive = channel.id === activeChannel?.id
         return <Button
           key={channel.id}
@@ -73,7 +76,14 @@ export function ChangeChannelActionButton() {
         >
           {channelName(channel)}
         </Button>
-      })}
-    </>}
+      }
+      return <>
+        {channels.map(renderChannel)}
+        {temporaryChannels.length > 0 && <>
+          <div className="channel-group-label">Temporary Channels</div>
+          {temporaryChannels.map(renderChannel)}
+        </>}
+      </>
+    }}
   />
 }

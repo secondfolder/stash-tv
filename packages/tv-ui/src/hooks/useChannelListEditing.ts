@@ -1,45 +1,38 @@
 import { useTvConfig } from "../store/tvConfig";
 import { useChannelFilterSaving } from "./useChannelFilterSaving";
-import { discardChannelDraft } from "../components/channels/channel-drafts";
+import { ChannelConfig, ChannelSourceTarget, createChannelFromTarget } from "../components/channels/channel-config";
 import {
-  ChannelConfig,
-  ChannelSourceTarget,
-  createChannelFromTarget,
-  getSourceTargetKey,
+  findTemporaryChannelShowing,
   isTemporaryChannel,
-  persistedChannels,
-} from "../components/channels/channel-config";
-import { useShallow } from "zustand/react/shallow";
+  removeChannelsFromLists,
+} from "../components/channels/channel-lists";
 
 /**
- * Adding channels to the user's list and removing them, shared by the channel settings' list and its "Add channel"
+ * Adding channels to the user's list and removing them, shared by the channel settings' lists and its "Add channel"
  * dialog.
  *
  * @see docs/channels.md § "Adding a channel"
  */
 export function useChannelListEditing() {
-  const { channels, set: setTvConfig } = useTvConfig(useShallow(state => ({
-    channels: state.channels,
-    set: state.set,
-  })))
-  const { addTemporaryChannel } = useChannelFilterSaving()
-  const savedChannels = persistedChannels(channels)
-  const temporaryChannel = channels.find(isTemporaryChannel)
+  const savedChannels = useTvConfig(state => state.channels)
+  const { saveTemporaryChannel } = useChannelFilterSaving()
 
   /**
-   * Adds a channel showing what the target points at to the end of the list, without switching the feed to it. If the
-   * temporary channel's showing it, that's added instead, as its + does (`addTemporaryChannel()`): with any edits to it.
+   * Adds a channel showing what the target points at to the end of the saved channels, without switching the feed to
+   * it. If a temporary channel's showing it, that's saved instead, as its + does (`saveTemporaryChannel()`): with any
+   * edits to it.
    */
   async function addChannel(target: ChannelSourceTarget) {
-    if (temporaryChannel && getSourceTargetKey(target) === getSourceTargetKey(temporaryChannel.sources[0])) {
-      await addTemporaryChannel(temporaryChannel)
+    const temporaryChannel = findTemporaryChannelShowing(target)
+    if (temporaryChannel) {
+      await saveTemporaryChannel(temporaryChannel)
       return
     }
-    setTvConfig("channels", [...channels, createChannelFromTarget(target)])
+    useTvConfig.getState().set("channels", channels => [...channels, createChannelFromTarget(target)])
   }
 
   /**
-   * Whether the channels can be removed: there must always be a saved channel left to show, but the temporary one can
+   * Whether the channels can be removed: there must always be a saved channel left to show, but temporary ones can
    * always go
    */
   function canRemoveChannels(toRemove: ChannelConfig[]) {
@@ -48,11 +41,9 @@ export function useChannelListEditing() {
     return savedChannels.some(channel => !ids.has(channel.id))
   }
 
-  /** Removes the channels from the list, with any unsaved changes to their filters. Filters they show stay in Stash. */
+  /** Removes the channels, with any unsaved changes to their filters. Filters they show stay in Stash. */
   function removeChannels(toRemove: ChannelConfig[]) {
-    const ids = new Set(toRemove.map(channel => channel.id))
-    setTvConfig("channels", channels.filter(channel => !ids.has(channel.id)))
-    ids.forEach(id => discardChannelDraft(id))
+    removeChannelsFromLists(toRemove.map(channel => channel.id))
   }
 
   return { addChannel, canRemoveChannels, removeChannels }

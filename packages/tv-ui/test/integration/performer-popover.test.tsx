@@ -1,7 +1,7 @@
 /**
  * Performers in the scene info panel open a popover with the performer's card (linking to them in Stash) and buttons:
- * show their scenes in the feed (in the temporary channel), or add them to the temporary channel's performer filter or
- * remove them from it. How popovers open and close, and their cards' links, are covered by the tag popover's tests.
+ * show their scenes in the feed (in a temporary channel), or add them to the performer filter of the temporary channel
+ * shown or remove them from it. How popovers open and close, and their cards' links, are covered by the tag popover's tests.
  *
  * @see docs/entity-popovers.md
  */
@@ -44,7 +44,7 @@ describe("Performer popover", () => {
     await app.unmount();
   });
 
-  it("adds the performer to, and removes them from, the temporary channel's performer filter", async () => {
+  it("adds the performer to, and removes them from, the shown temporary channel's performer filter", async () => {
     const app = await bootWithPanelOpenShowing(["performers"]);
     // "Alice Amaze" is in "Foothill Flight" (with "Carol Chase"), "Aurora Ascending" and "Blueprint Boulevard"
     await showTemporaryEntityFilter("performer", { id: "performer-alice", name: "Alice Amaze" });

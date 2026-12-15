@@ -1,7 +1,8 @@
 /**
  * The search palette, opened by the search action button or `/`: typing suggests searching for the text, and the
- * channels, filters that aren't channels yet, performers, tags and studios it matches. Picking one shows it in the temporary channel, always replacing
- * what that showed (in random order for a performer, tag or studio), except a channel, which the feed switches to.
+ * channels, filters that aren't channels yet, performers, tags and studios it matches. Picking one shows it in a
+ * temporary channel, the one already showing it or a new one (in random order for a performer, tag or studio), except a
+ * channel, which the feed switches to.
  *
  * @see docs/search.md
  * @see docs/channels.md § "Searching"
@@ -11,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { setupIntegrationTest, bootApp } from "./helpers/harness";
-import { bootWithTvConfig, click, feedDoesNotShow, feedShows, tvConfig } from "./helpers/feed";
+import { bootWithTvConfig, click, feedDoesNotShow, feedShows, temporaryChannels, tvConfig } from "./helpers/feed";
 import { showTemporaryEntityFilter, temporaryChannelFilter } from "./helpers/entity-popovers";
 import { openSearch, searchField, suggestion, suggestionsIn, typeSearch } from "./helpers/search";
 import type { ChannelConfig } from "../../src/components/channels/channel-config";
@@ -44,7 +45,7 @@ describe("Search", () => {
     await app.unmount();
   });
 
-  it("searches scenes for what's typed on Enter, in the temporary channel", async () => {
+  it("searches scenes for what's typed on Enter, in a temporary channel", async () => {
     const app = await bootApp(FIRST_SCENE);
     await openSearch(app);
 
@@ -197,7 +198,7 @@ describe("Search", () => {
     await app.unmount();
   });
 
-  it("suggests filters that aren't channels below the channels, one picked becoming the unsaved channel", async () => {
+  it("suggests filters that aren't channels below the channels, one picked becoming a temporary channel", async () => {
     const alphaChannel: ChannelConfig = { id: "alpha", sources: [{ type: "stash-saved-filter", savedFilterId: "2" }] };
     const app = await bootWithTvConfig((config) => {
       config.set("channels", [alphaChannel]);
@@ -217,27 +218,27 @@ describe("Search", () => {
 
     // Fixture filter "1", every scene
     await feedShows(app, FIRST_SCENE);
-    expect((await tvConfig()).channels).toEqual([
-      alphaChannel,
-      { id: "temporary", sources: [{ type: "stash-saved-filter", savedFilterId: "1" }] },
+    expect((await tvConfig()).channels).toEqual([alphaChannel]);
+    expect(await temporaryChannels()).toEqual([
+      { id: expect.any(String), sources: [{ type: "stash-saved-filter", savedFilterId: "1" }] },
     ]);
     expect((await tvConfig()).lastViewedChannelId).toBe("alpha");
 
-    // Suggested as the unsaved channel it is now, as the channel settings list it, not as another filter as well
+    // Suggested as the temporary channel it is now, as the channel settings list it, not as another filter as well
     await openSearch(app);
     const nextListbox = await typeSearch("scenes");
     await waitFor(() => expect(suggestionsIn(nextListbox, "Channels")).toEqual([
       expect.stringContaining("Scenes: Alpha Scenes"),
       expect.stringContaining("Scenes: All Scenes"),
     ]));
-    expect(suggestion(nextListbox, "Channels", "Scenes: All Scenes")).toHaveTextContent("Unsaved");
+    expect(suggestion(nextListbox, "Channels", "Scenes: All Scenes")).toHaveTextContent("Temporary");
     expect(suggestion(nextListbox, "Channels", "Scenes: All Scenes")).toHaveTextContent("Showing");
     expect(within(nextListbox).queryByRole("group", { name: "Other filters" })).not.toBeInTheDocument();
 
     await app.unmount();
   });
 
-  it("replaces the temporary channel's filter rather than adding to it", async () => {
+  it("shows a search in a temporary channel of its own, rather than adding to the one shown", async () => {
     const app = await bootApp(FIRST_SCENE);
     await showTemporaryEntityFilter("performer", { id: "performer-carol", name: "Carol Chase" });
     await feedShows(app, "Cascade Calm");
@@ -248,7 +249,9 @@ describe("Search", () => {
 
     await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe("“Foothill”"));
     expect((await temporaryChannelFilter())?.object_filter).toEqual({});
-    expect((await tvConfig()).channels.filter((channel) => channel.id === "temporary")).toHaveLength(1);
+    // The performer's still there, to go back to
+    expect((await temporaryChannels()).map((channel) => channel.sources[0]?.type === "temporary-filter" && channel.sources[0].filter.name))
+      .toEqual(["Carol Chase", "“Foothill”"]);
 
     await app.unmount();
   });

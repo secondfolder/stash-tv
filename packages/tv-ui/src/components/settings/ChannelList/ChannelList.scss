@@ -1,10 +1,32 @@
 .ChannelList {
-  // Opens the dialog adding channels, below the list
+  // The lists' groups are spaced by the gaps between them, not Bootstrap's margin under each
+  .saved-channels,
+  .temporary-channels {
+    margin-bottom: 0;
+  }
+
+  // The temporary channels, below the saved ones
+  .temporary-channels {
+    margin-top: 1.5em;
+  }
+
+  .temporary-channels-heading {
+    margin-bottom: 0.25em;
+  }
+
+  .temporary-channels-description {
+    margin-top: 0;
+    margin-bottom: 0.75em;
+  }
+
+  // Opens the dialog adding channels, below both lists
   .add-channel {
     display: flex;
     align-items: center;
     gap: 6px;
-    margin-top: 1em;
+    margin-top: 1.5em;
+    // As the form group it used to end had
+    margin-bottom: 1rem;
   }
 
   .channel {
@@ -29,6 +51,12 @@
     .unsaved-badge {
       flex: none;
       font-size: 0.65em;
+      // "Unsaved changes", a word to a line: as narrow as its longest word. Its text is still one phrase for screen
+      // readers, as a line break between the words wouldn't be
+      white-space: normal;
+      width: min-content;
+      line-height: 1.1;
+      text-align: center;
       background-color: var(--warning, #d9822b);
       color: #1c2329;
     }
@@ -64,7 +92,7 @@
       }
     }
 
-    // The unsaved channel's +, in Stash's link colour and thicker than .bold-icon,
+    // A temporary channel's +, in Stash's link colour and thicker than .bold-icon,
     // apart from the muted buttons beside it
     .add-as-channel {
       color: var(--link-color);
@@ -83,22 +111,5 @@
       font-style: italic;
       opacity: 0.7;
     }
-  }
-}
-
-/*
- * The list below the channels holding the temporary channel (see ChannelList), striped as if it carried on the
- * channels' list
- */
-.continued-channel-list {
-  list-style: none;
-  padding: 0;
-
-  li:nth-child(odd) {
-    background: none;
-  }
-
-  li.odd-row {
-    background: rgba(0, 0, 0, 0.15);
   }
 }

@@ -22,11 +22,10 @@ import {
   getChannelSourceInfo,
   getFiltersNotChannels,
   getSourceTargetKey,
-  isTemporaryChannel,
-  TEMPORARY_CHANNEL_ID,
   type ChannelConfig,
   type TemporaryFilter,
 } from "../channels/channel-config";
+import { findChannel } from "../channels/channel-lists";
 import { inRandomOrder, makeEntityFilter, makeSearchFilter } from "../channels/temporary-filter";
 import { useSearchResults } from "./useSearchResults";
 import type { SearchPerformer, SearchStudio, SearchTag } from "./search-queries";
@@ -35,9 +34,9 @@ import "./SearchPalette.scss";
 
 /**
  * The search palette: typing into it suggests a search for the text itself (for scenes or markers), and the channels,
- * filters that aren't channels yet, performers, tags and studios it matches. Picking one shows it in the feed, in the
- * temporary channel (always replacing whatever it showed, and in random order for a performer, tag or studio), except a
- * channel, which the feed switches to. Enter picks the first, searching scenes for the text. Opened by the search action button, or the `search` shortcut (`/`).
+ * filters that aren't channels yet, performers, tags and studios it matches. Picking one shows it in the feed, in a
+ * temporary channel (the one already showing it, or a new one, in random order for a performer, tag or studio), except
+ * a channel, which the feed switches to. Enter picks the first, searching scenes for the text. Opened by the search action button, or the `search` shortcut (`/`).
  *
  * @see docs/search.md
  */
@@ -131,6 +130,7 @@ function useSearchItems(
 ): CommandPaletteItem[] {
   const text = query.trim();
   const channels = useTvConfig((state) => state.channels);
+  const temporaryChannels = useGlobalState((state) => state.temporaryChannels);
   const { activeChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
   const setFeedback = useFeedback(state => state.setFeedback);
 
@@ -142,10 +142,9 @@ function useSearchItems(
   };
 
   const showFilter = (filter: TemporaryFilter) => {
-    showTemporaryFilter(filter);
+    const shown = findChannel(showTemporaryFilter(filter));
     close();
-    const temporaryChannel = useTvConfig.getState().channels.find((channel) => channel.id === TEMPORARY_CHANNEL_ID);
-    if (temporaryChannel) setFeedback(channelLabel(temporaryChannel), { displayDuration: 3000 });
+    if (shown) setFeedback(channelLabel(shown), { displayDuration: 3000 });
   };
 
   const searchItems: CommandPaletteItem[] = [
@@ -163,20 +162,23 @@ function useSearchItems(
     },
   ];
 
-  // What isn't a channel yet, bar what the temporary channel's showing: that's suggested as the channel it is, as the
-  // channel settings list it
-  const temporaryChannel = channels.find(isTemporaryChannel);
-  const temporaryTargetKey = temporaryChannel && getSourceTargetKey(temporaryChannel.sources[0]);
+  // What isn't a channel yet, bar what temporary channels are showing: those are suggested as the channels they are, as
+  // the channel settings list them
+  const temporaryTargetKeys = new Set(temporaryChannels.map((channel) => getSourceTargetKey(channel.sources[0])));
   const filtersNotChannels = getFiltersNotChannels(channels, availableSavedFilters)
-    .filter(({ target }) => getSourceTargetKey(target) !== temporaryTargetKey);
+    .filter(({ target }) => !temporaryTargetKeys.has(getSourceTargetKey(target)));
 
-  const channelItems = channels
-    .map((channel) => ({ channel, label: channelLabel(channel) }))
+  // The saved channels, then the temporary ones, as the channel settings list them
+  const channelItems = [
+    ...channels.map((channel) => ({ channel, temporary: false })),
+    ...temporaryChannels.map((channel) => ({ channel, temporary: true })),
+  ]
+    .map(({ channel, temporary }) => ({ channel, temporary, label: channelLabel(channel) }))
     .filter(({ label }) => label.toLowerCase().includes(text.toLowerCase()))
-    .map(({ channel, label }): CommandPaletteItem => {
+    .map(({ channel, temporary, label }): CommandPaletteItem => {
       const source = channel.sources[0];
-      // Not added to the list (as its "Unsaved" badge there says), whatever it shows
-      const kind = isTemporaryChannel(channel) ? "Unsaved" : source?.type === "stash-saved-filter" ? "Saved filter" : undefined;
+      // Not saved (as the channel settings' "Temporary Channels" say), whatever it shows
+      const kind = temporary ? "Temporary" : source?.type === "stash-saved-filter" ? "Saved filter" : undefined;
       const sortedRandomly = !!source && getChannelSourceInfo(source, availableSavedFilters, availableSavedFiltersLoading).sortedRandomly;
       return {
         id: `channel-${channel.id}`,
@@ -205,7 +207,7 @@ function useSearchItems(
           name={withMatch(label, text)}
           details={target.type === "stash-saved-filter" ? "Saved filter" : undefined}
         />,
-        // In the temporary channel, as watching it for now from the channel settings does
+        // In a temporary channel, as watching it for now from the "Add channel" dialog does
         onSelect: () => {
           showTemporarySource(target);
           close();

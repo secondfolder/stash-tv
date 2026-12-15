@@ -31,10 +31,10 @@ export async function openEntityPopover(app: BootedApp, name: string) {
   return await screen.findByRole("dialog", { name });
 }
 
+/** The filter of its own of the temporary channel the feed's showing, if it's showing one with a filter of its own */
 export async function temporaryChannelFilter() {
-  const { useTvConfig } = await import("../../../src/store/tvConfig");
-  const { getTemporaryFilter } = await import("../../../src/components/channels/channel-config");
-  return getTemporaryFilter(useTvConfig.getState().channels);
+  const { getActiveChannelOwnFilter } = await import("../../../src/hooks/useMediaItemFilters");
+  return getActiveChannelOwnFilter();
 }
 
 /**

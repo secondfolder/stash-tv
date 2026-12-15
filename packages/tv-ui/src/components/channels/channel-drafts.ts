@@ -1,38 +1,22 @@
-import { create } from "zustand";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { ListFilterModel } from "stash-ui/dist/src/models/list-filter/filter";
-import { ChannelConfig, ChannelSource, isRandomSort, TemporaryFilter } from "./channel-config";
+import { useGlobalState } from "../../store/globalState";
+import { ChannelConfig, ChannelDraft, ChannelSource, isRandomSort, TemporaryFilter } from "./channel-config";
 
-/**
- * Edits to a channel's Stash filter that haven't been saved to Stash. They're never persisted, so they're gone once
- * Stash TV closes, like the temporary channel. The temporary channel never has one: its filter isn't saved anywhere, so
- * editing it changes its source's filter directly.
- *
- * @see docs/channels.md § "Editing a channel's filter"
- */
-export type ChannelDraft = {
-  /** The edited filter, which the feed shows in place of the channel's own */
-  filter: TemporaryFilter
-  /** The channel's filter as it's saved, in the same form, to tell what's changed */
-  baseline: TemporaryFilter
-  /** The saved filter's display settings in Stash's own lists, kept when the draft is saved over it */
-  uiOptions?: GQL.SavedFilterDataFragment["ui_options"]
-}
-
-const useChannelDraftsStore = create<{ drafts: Record<string, ChannelDraft> }>(() => ({ drafts: {} }))
+export type { ChannelDraft } from "./channel-config"
 
 /** The channel's unsaved draft, if it has one */
 export function useChannelDraft(channelId: string | null | undefined): ChannelDraft | undefined {
-  return useChannelDraftsStore(state => channelId ? state.drafts[channelId] : undefined)
+  return useGlobalState(state => channelId ? state.modifiedChannels[channelId] : undefined)
 }
 
 /** Every channel's unsaved draft, by channel id */
 export function useChannelDrafts(): Record<string, ChannelDraft> {
-  return useChannelDraftsStore(state => state.drafts)
+  return useGlobalState(state => state.modifiedChannels)
 }
 
 export function getChannelDraft(channelId: string | null | undefined): ChannelDraft | undefined {
-  return channelId ? useChannelDraftsStore.getState().drafts[channelId] : undefined
+  return channelId ? useGlobalState.getState().modifiedChannels[channelId] : undefined
 }
 
 /**
@@ -40,24 +24,18 @@ export function getChannelDraft(channelId: string | null | undefined): ChannelDr
  * so undoing every change leaves the channel unchanged.
  */
 export function setChannelDraft(channelId: string, draft: ChannelDraft) {
-  useChannelDraftsStore.setState(({ drafts }) => {
+  useGlobalState.getState().set("modifiedChannels", drafts => {
     const { [channelId]: _previous, ...others } = drafts
-    return { drafts: isSameFilter(draft.filter, draft.baseline) ? others : { ...others, [channelId]: draft } }
+    return isSameFilter(draft.filter, draft.baseline) ? others : { ...others, [channelId]: draft }
   })
 }
 
-/** Drop the channel's unsaved changes */
-export function discardChannelDraft(channelId: string) {
-  useChannelDraftsStore.setState(({ drafts }) => {
-    if (!(channelId in drafts)) return { drafts }
-    const { [channelId]: _discarded, ...others } = drafts
-    return { drafts: others }
+/** Drop the channels' unsaved changes */
+export function discardChannelDraft(...channelIds: string[]) {
+  useGlobalState.getState().set("modifiedChannels", drafts => {
+    if (!channelIds.some(id => id in drafts)) return drafts
+    return Object.fromEntries(Object.entries(drafts).filter(([id]) => !channelIds.includes(id)))
   })
-}
-
-/** Drop every draft, e.g. between tests */
-export function clearChannelDrafts() {
-  useChannelDraftsStore.setState({ drafts: {} })
 }
 
 /**
