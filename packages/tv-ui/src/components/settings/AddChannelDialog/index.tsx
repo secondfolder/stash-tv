@@ -18,6 +18,11 @@ import "./AddChannelDialog.scss";
 
 const entityTypeLabels = { scene: "Scenes", marker: "Markers" } as const satisfies Record<ChannelSourceEntityType, string>
 
+const newFilterLabels = {
+  scene: "New scene filter",
+  marker: "New marker filter",
+} as const satisfies Record<ChannelSourceEntityType, string>
+
 const newListLabels = {
   scene: "New list of scenes",
   marker: "New list of markers",
@@ -91,7 +96,7 @@ export function AddChannelDialog({ show, onClose }: { show: boolean, onClose: ()
           }}
         >
           <PlusLg className="new-filter-icon bold-icon" aria-hidden />
-          <span className="new-filter-name">New filter</span>
+          <span className="new-filter-name">{newFilterLabels[entityType]}</span>
           <ChevronRight aria-hidden />
         </Button>
 

@@ -70,13 +70,14 @@ describe("Add channel", () => {
 
     const dialog = await openAddChannelDialog();
 
-    expect(within(dialog).getByRole("button", { name: "New filter" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "New scene filter" })).toBeInTheDocument();
     // Scenes first. Our own "All scenes" and "All markers" are left out, as Stash has filters with the same names
     expect(within(dialog).getByRole("button", { name: "Scenes" })).toHaveAttribute("aria-pressed", "true");
     await waitFor(() => expect(listedFilters(dialog)).toEqual(["All Scenes", "Alpha Scenes (channel)"]));
 
     showMarkers(dialog);
     await waitFor(() => expect(listedFilters(dialog)).toEqual(["All Markers", "Beta Markers"]));
+    expect(within(dialog).getByRole("button", { name: "New marker filter" })).toBeInTheDocument();
 
     await app.unmount();
   });

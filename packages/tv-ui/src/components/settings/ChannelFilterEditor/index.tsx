@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useId, useRef, useState } from "react";
 import { Button, Form } from "react-bootstrap";
 import { ChevronLeft } from "react-bootstrap-icons";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
@@ -7,14 +7,18 @@ import { useGlobalState } from "../../../store/globalState";
 import { useTvConfig } from "../../../store/tvConfig";
 import { needsNameToSave, useChannelFilterSaving } from "../../../hooks/useChannelFilterSaving";
 import { showTemporaryFilter } from "../../../hooks/useMediaItemFilters";
-import { makeEmptySavedFilter, NEW_FILTER_NAME, TemporaryFilter } from "../../channels/channel-config";
-import { discardChannelDraft } from "../../channels/channel-drafts";
+import { ChannelFilterPart, TemporaryFilter } from "../../channels/channel-config";
+import { discardChannelDraft, draftKey } from "../../channels/channel-drafts";
 import { FilterEditor, passOnWaitingChanges } from "../../FilterEditor";
 import { FLOW_ROWS } from "../../FilterEditor/useFlowColumns";
 import { PopoverPanel } from "../../PopoverPanel";
 import { SearchInput } from "../../SearchInput";
 import { SaveAsNewDialog } from "../SaveAsNewDialog";
 import { useEditedChannelFilter } from "./useEditedChannelFilter";
+import { useSceneFilterField } from "./SceneFilterField";
+import { FIND_SAVED_FILTER_FROM, makeNewFilter, openChannelFilterPart } from "./channel-filter-editing";
+
+export { FIND_SAVED_FILTER_FROM, makeNewFilter, openChannelFilterPart }
 import { DRAWER_COLUMN_WIDTH, DrawerLayout, useDrawerColumns } from "../SideDrawer/drawer-columns";
 import "./ChannelFilterEditor.scss";
 
@@ -22,18 +26,13 @@ import "./ChannelFilterEditor.scss";
  * Editing a channel's filter, in the settings panel in place of its sections: a header with the way back to the
  * channels, the filter's name and whether it's saved; the filter's fields; and a footer to save or discard the changes.
  * The three are separate components, as the panel puts them in its header, body and footer, sharing their state through
- * the stores (see `useEditedChannelFilter`).
+ * the stores (see `useEditedChannelFilter`). Each edits a `part` of the channel's filter: the filter, or the scene filter
+ * for a marker channel's scenes, opened from its "Scene filter" field.
  *
- * @see docs/channels.md § "Editing a channel's filter"
+ * @see docs/channels.md § "Editing a channel's filter" and § "Scene filters for markers"
  */
 
 type NewChannelMode = GQL.FilterMode.Scenes | GQL.FilterMode.SceneMarkers
-
-/** A new filter of the mode, showing everything, to start a new channel from */
-export function makeNewFilter(mode: GQL.FilterMode): TemporaryFilter {
-  const { mode: _mode, name: _name, find_filter, object_filter } = makeEmptySavedFilter(mode)
-  return { mode, name: NEW_FILTER_NAME, find_filter, object_filter }
-}
 
 /** Start a new channel: a new filter of the mode in a temporary channel, open in the editor */
 export function startNewChannel(mode: NewChannelMode) {
@@ -46,6 +45,12 @@ function closeEditor() {
   useGlobalState.getState().set("channelFilterEditor", null)
 }
 
+/**
+ * What a scene filter for a marker channel's scenes doesn't show: its search term and order, which a scene filter within
+ * a marker filter doesn't have, and "Has markers", which it always is (see `getSceneMarkersSceneFilter()`)
+ */
+const SCENE_FILTER_HIDDEN_FIELDS = ["search", "sort", "has_markers"] as const
+
 const namePrefixes: Partial<Record<GQL.FilterMode, string>> = {
   [GQL.FilterMode.Scenes]: "Scene filter name:",
   [GQL.FilterMode.SceneMarkers]: "Marker filter name:",
@@ -53,14 +58,17 @@ const namePrefixes: Partial<Record<GQL.FilterMode, string>> = {
 
 type HeaderProps = {
   channelId: string
+  /** The part of its filter edited (see `ChannelFilterPart`) */
+  part?: ChannelFilterPart
   /** A channel just made with the "Add channel" dialog's "New filter" (see `startNewChannel()`), which can still change what it shows */
   isNew?: boolean
   /** Given the element the body's editor puts its box finding a field in, so it stays put as the fields scroll */
   findBarRef?: (element: HTMLDivElement | null) => void
 }
 
-export function ChannelFilterEditorHeader({ channelId, isNew, findBarRef }: HeaderProps) {
-  const { filter, setFilter, missing, source, temporary } = useEditedChannelFilter(channelId)
+export function ChannelFilterEditorHeader({ channelId, part = "filter", isNew, findBarRef }: HeaderProps) {
+  const { filter, setFilter, missing, source, temporary } = useEditedChannelFilter(channelId, part)
+  const scenes = part === "scenes"
   const nameId = useId()
   // An "all" channel's only its order to change: no name, nor fields to find
   const orderOnly = source?.type === "all"
@@ -68,10 +76,17 @@ export function ChannelFilterEditorHeader({ channelId, isNew, findBarRef }: Head
     <div className="ChannelFilterEditorHeader">
       {/* The way back on the left, and for a new channel, the button copying a filter into it on the right */}
       <div className="header-top">
-        <Button variant="link" className="back-to-channels" onClick={closeEditor}>
-          <ChevronLeft aria-hidden /> Channels
-        </Button>
-        {isNew && temporary && filter && <CopyFilterButton filter={filter} />}
+        {/* A scene filter goes back to the marker filter it's for */}
+        {scenes ? (
+          <Button variant="link" className="back-to-channels" onClick={() => openChannelFilterPart(channelId, "filter")}>
+            <ChevronLeft aria-hidden /> Marker filter
+          </Button>
+        ) : (
+          <Button variant="link" className="back-to-channels" onClick={closeEditor}>
+            <ChevronLeft aria-hidden /> Channels
+          </Button>
+        )}
+        {isNew && temporary && filter && !scenes && <CopyFilterButton filter={filter} />}
       </div>
       {/* On one line if there's room, the space between them growing once they're as wide as they go */}
       {!orderOnly && (
@@ -90,13 +105,24 @@ export function ChannelFilterEditorHeader({ channelId, isNew, findBarRef }: Head
           <div className="filter-editor-find-bar" ref={findBarRef} />
         </div>
       )}
-      {missing && <div className="filter-status missing">This channel's filter is no longer in Stash.</div>}
+      {scenes && (
+        <div className="scene-filter-note text-muted">
+          The channel only shows markers in the scenes this finds{source?.type === "temporary-filter" && ". It's kept with the channel"}
+        </div>
+      )}
+      {missing && (
+        <div className="filter-status missing">
+          {scenes ? "This scene filter is no longer in Stash." : "This channel's filter is no longer in Stash."}
+        </div>
+      )}
     </div>
   )
 }
 
 type BodyProps = {
   channelId: string
+  /** The part of its filter edited (see `ChannelFilterPart`) */
+  part?: ChannelFilterPart
   /** How many columns the fields are in */
   columns: number
   /**
@@ -108,8 +134,14 @@ type BodyProps = {
   findBarContainer?: HTMLElement | null
 }
 
-export function ChannelFilterEditorBody({ channelId, columns, onLayoutChange, findBarContainer }: BodyProps) {
-  const { channel, filter, baseline, setFilter, loading, temporary } = useEditedChannelFilter(channelId)
+export function ChannelFilterEditorBody({ channelId, part = "filter", columns, onLayoutChange, findBarContainer }: BodyProps) {
+  const { channel, filter, baseline, setFilter, loading, source } = useEditedChannelFilter(channelId, part)
+  // A marker filter's "Scene filter" field: the channel's, not the filter's. Not an "All markers" channel's, which only
+  // has its order
+  const sceneFilterField = useSceneFilterField(
+    channelId,
+    part === "filter" && filter?.mode === GQL.FilterMode.SceneMarkers && source?.type !== "all",
+  )
   const ref = useRef<HTMLDivElement>(null)
   const leftHandedUi = useTvConfig(state => state.leftHandedUi)
 
@@ -145,7 +177,7 @@ export function ChannelFilterEditorBody({ channelId, columns, onLayoutChange, fi
       } as React.CSSProperties}
     >
       <FilterEditor
-        key={channelId}
+        key={`${channelId}:${part}`}
         filter={filter}
         baseline={baseline}
         onChange={setFilter}
@@ -155,7 +187,9 @@ export function ChannelFilterEditorBody({ channelId, columns, onLayoutChange, fi
         getColumnsWidthSource={() => ref.current?.closest<HTMLElement>(".body")}
         findBarContainer={findBarContainer}
         // An "all" channel keeps its order itself, and only that (see `filterOverride`)
-        orderOnly={channel.sources[0]?.type === "all"}
+        orderOnly={source?.type === "all"}
+        hiddenFields={part === "scenes" ? SCENE_FILTER_HIDDEN_FIELDS : undefined}
+        extraFields={sceneFilterField ? [sceneFilterField] : undefined}
       />
     </div>
   )
@@ -205,9 +239,6 @@ function hasFieldsSet(filter: TemporaryFilter) {
   return !!filter.find_filter?.q || Object.keys(filter.object_filter ?? {}).length > 0
 }
 
-/** More than this many filters and a list of them to pick from has a box finding one */
-export const FIND_SAVED_FILTER_FROM = 8
-
 /** The filters saved in Stash, by name, to pick one to copy (finding it by name if there are many) */
 function SavedFilterPicker({ savedFilters, pick }: {
   savedFilters: GQL.SavedFilterDataFragment[]
@@ -234,9 +265,10 @@ function SavedFilterPicker({ savedFilters, pick }: {
   )
 }
 
-export function ChannelFilterEditorFooter({ channelId }: { channelId: string }) {
-  const { channel, filter, savedFilter, source, unsaved, temporary, ownFilter } = useEditedChannelFilter(channelId)
-  const { saveToChannelFilter, saveOrderToChannel, saveAsNewFilter } = useChannelFilterSaving()
+export function ChannelFilterEditorFooter({ channelId, part = "filter" }: { channelId: string, part?: ChannelFilterPart }) {
+  const { channel, filter, savedFilter, source, unsaved, temporary, ownFilter } = useEditedChannelFilter(channelId, part)
+  const { saveToChannelFilter, saveOrderToChannel, saveAsNewFilter, keepSceneFilterInChannel } = useChannelFilterSaving()
+  const scenes = part === "scenes"
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string>()
   const [savingAsNew, setSavingAsNew] = useState(false)
@@ -255,9 +287,15 @@ export function ChannelFilterEditorFooter({ channelId }: { channelId: string }) 
       setSavingAsNew(true)
       return
     }
-    void run(() => saveAsNewFilter(channel!, name, "switch")).then(saved => {
-      if (saved && temporary) closeEditor()
+    void run(() => saveAsNewFilter(channel!, name, "switch", part)).then(saved => {
+      if (saved) afterSavingAsNew()
     })
+  }
+
+  /** Once it's saved as a new filter: a scene filter goes back to its marker filter, and a temporary channel's saved */
+  function afterSavingAsNew() {
+    if (scenes) openChannelFilterPart(channelId, "filter")
+    else if (temporary) closeEditor()
   }
 
   async function run(save: () => Promise<unknown>) {
@@ -282,14 +320,14 @@ export function ChannelFilterEditorFooter({ channelId }: { channelId: string }) 
       <div className="footer-buttons">
         {/* A filter of its own isn't saved anywhere, so there's nothing to revert to */}
         {ownFilter ? (
-          <span className="filter-status-note">Unsaved changes</span>
+          <span className="filter-status-note">{scenes ? "Kept with the channel" : "Unsaved changes"}</span>
         ) : (
           // Against the left, away from the buttons saving it; only usable with something to revert
           <Button
             variant="warning"
             className="revert"
             disabled={!unsaved || saving}
-            onClick={() => discardChannelDraft(channelId)}
+            onClick={() => discardChannelDraft(draftKey(channelId, part))}
           >
             Revert
           </Button>
@@ -312,7 +350,7 @@ export function ChannelFilterEditorFooter({ channelId }: { channelId: string }) 
               className="update-button"
               disabled={!unsaved || saving}
               title="Updates it in Stash, so Stash's lists change too"
-              onClick={() => run(() => saveToChannelFilter(channel))}
+              onClick={() => run(() => saveToChannelFilter(channel, part))}
             >
               {saving ? "Saving…" : `Update “${savedFilter.name}” filter`}
             </Button>
@@ -325,7 +363,22 @@ export function ChannelFilterEditorFooter({ channelId }: { channelId: string }) 
               disabled={!unsaved || saving}
               onClick={startSavingAsNew}
             >
-              Save as new filter
+              {scenes ? "Save as new scene filter" : "Save as new filter"}
+            </Button>
+          )}
+          {/* A Stash scene filter's changes can be kept with the channel instead, unlinking it */}
+          {scenes && canSaveOver && (
+            <Button
+              variant="secondary"
+              className="keep-in-channel-button"
+              disabled={!unsaved || saving}
+              title="Keeps the changed filter with this channel, leaving the filter in Stash as it is"
+              onClick={() => {
+                passOnWaitingChanges()
+                keepSceneFilterInChannel(channel)
+              }}
+            >
+              Keep in this channel only
             </Button>
           )}
         </div>
@@ -333,14 +386,15 @@ export function ChannelFilterEditorFooter({ channelId }: { channelId: string }) 
       {savingAsNew && (
         <SaveAsNewDialog
           initialName={filter.name}
-          savedFilterName={temporary ? undefined : savedFilter?.name}
+          // A scene filter's new filter is always linked in its place
+          savedFilterName={temporary || scenes ? undefined : savedFilter?.name}
           saving={saving}
           error={error}
           onClose={() => setSavingAsNew(false)}
           onSave={async (name, outcome) => {
-            if (await run(() => saveAsNewFilter(channel, name, outcome))) {
+            if (await run(() => saveAsNewFilter(channel, name, outcome, part))) {
               setSavingAsNew(false)
-              if (temporary) closeEditor()
+              afterSavingAsNew()
             }
           }}
         />

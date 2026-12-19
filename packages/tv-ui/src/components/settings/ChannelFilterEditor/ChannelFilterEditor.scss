@@ -184,3 +184,104 @@
     opacity: 0.7;
   }
 }
+
+// A scene filter's note, under its name, that the channel only shows markers in the scenes it finds
+// @see docs/channels.md § "Scene filters for markers"
+.ChannelFilterEditorHeader .scene-filter-note {
+  font-size: 0.9rem;
+}
+
+// A marker filter's "Scene filter" field (`SceneFilterField`): what's picked, its edit button, then what it finds
+.SceneFilterControl {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+
+  .scene-filter-line {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  // As wide as there's room for, its name cut short rather than wrapping
+  .scene-filter-picker {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    text-align: left;
+
+    .picked-name {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    svg {
+      flex: none;
+    }
+  }
+
+  .edit-scene-filter {
+    flex: none;
+    padding: 0 4px;
+    color: var(--text-muted, #bfccd6);
+  }
+
+  .scene-filter-summary {
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Picking a marker channel's scene filter: "Any scene", the scene filters in Stash, and a new one, the one picked in bold
+.popover.PopoverPanel.SceneFilterPopover {
+  width: 20rem;
+  max-width: calc(100vw - 2rem);
+
+  hr {
+    margin: 4px 0;
+    border-color: rgba(255, 255, 255, 0.15);
+  }
+
+  .SearchInput {
+    margin-bottom: 6px;
+  }
+
+  .saved-filters {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 50vh;
+    overflow-y: auto;
+  }
+
+  .btn-link {
+    display: block;
+    width: 100%;
+    padding: 4px 6px;
+    text-align: left;
+    color: inherit;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+
+    &:hover,
+    &:focus-visible {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+
+    &.picked {
+      font-weight: 700;
+    }
+  }
+
+  .no-matches {
+    margin: 4px 6px;
+    font-style: italic;
+    opacity: 0.7;
+  }
+}

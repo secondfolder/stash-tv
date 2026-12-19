@@ -2,9 +2,9 @@ import { useMemo } from "react";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { editChannelFilter } from "../../../hooks/useMediaItemFilters";
-import { getAllMediaSourceName, makeAllMediaFilter, TemporaryFilter } from "../../channels/channel-config";
+import { ChannelFilterPart, getAllMediaSourceName, getEditableSource, makeAllMediaFilter, TemporaryFilter } from "../../channels/channel-config";
 import { useChannel } from "../../channels/channel-lists";
-import { normalizeFilter, useChannelDraft } from "../../channels/channel-drafts";
+import { draftKey, normalizeFilter, useChannelDraft } from "../../channels/channel-drafts";
 
 export type SavedChannelFilter = TemporaryFilter & Partial<Pick<GQL.SavedFilterDataFragment, "ui_options">>
 
@@ -13,16 +13,20 @@ export type SavedChannelFilter = TemporaryFilter & Partial<Pick<GQL.SavedFilterD
  * channel's override, its sort) and as edited,
  * and how to change it. A filter of the channel's own (a `temporary-filter` source, as a temporary channel can have)
  * isn't saved anywhere, so it has no `baseline` and every change is to that filter. A temporary channel showing a
- * Stash filter or everything is edited as any channel is, with a draft.
+ * Stash filter or everything is edited as any channel is, with a draft. `part` is the part edited: the channel's filter
+ * (a marker channel's marker filter, whether or not it has a scene filter), or the scene filter for its markers' scenes
+ * (see `SceneMarkersSource`), which has a draft of its own.
  *
- * @see docs/channels.md § "Editing a channel's filter"
+ * @see docs/channels.md § "Editing a channel's filter" and § "Scene filters for markers"
  */
-export function useEditedChannelFilter(channelId: string) {
+export function useEditedChannelFilter(channelId: string, part: ChannelFilterPart = "filter") {
   const { configuration } = useConfigurationContext()
   const { channel, temporary } = useChannel(channelId)
-  const draft = useChannelDraft(channelId)
+  const draft = useChannelDraft(draftKey(channelId, part))
   // Channels have a single source for now
-  const source = channel?.sources[0]
+  const channelSource = channel?.sources[0]
+  // The part of it that's edited
+  const source = getEditableSource(channelSource, part)
   const ownFilter = source?.type === "temporary-filter"
 
   const savedFilterQuery = GQL.useFindSavedFilterQuery({
@@ -51,12 +55,16 @@ export function useEditedChannelFilter(channelId: string) {
 
   function setFilter(edited: TemporaryFilter) {
     if (!channel || !savedFilter) return
-    editChannelFilter(channel, edited, savedFilter, configuration)
+    editChannelFilter(channel, edited, savedFilter, configuration, part)
   }
 
   return {
     channel,
+    /** The part of the channel's source that's edited: a scene-markers source's scene filter, or the source */
     source,
+    /** The channel's whole source */
+    channelSource,
+    part,
     temporary,
     /** Whether the channel shows a filter of its own, not saved anywhere (so there's nothing to revert to) */
     ownFilter,

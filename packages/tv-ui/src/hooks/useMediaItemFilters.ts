@@ -13,12 +13,15 @@ import {
   ChannelConfig,
   ChannelSourceTarget,
   entityTypeToFilterMode,
+  getEditableSource,
   getSourceTargetKey,
   isRandomSort,
   makeAllMediaFilter,
   makeEmptySavedFilter,
+  ChannelFilterPart,
   StartupChannel,
   TemporaryFilter,
+  withEditableSource,
 } from "../components/channels/channel-config";
 import { getOrAddTemporaryChannel, updateChannel, useAllChannels } from "../components/channels/channel-lists";
 import { getStashQueue, removeStashQueueParamsFromUrl } from "../components/channels/stash-queue";
@@ -26,6 +29,7 @@ import { getQueryStringFilter } from "../components/channels/query-string-filter
 import { getCurrentFeedPosition, resumeFeedAt, startFeedAt } from "./useMediaItems";
 import { useGlobalState } from "../store/globalState";
 import {
+  draftKey,
   getChannelDraft,
   getEffectiveSource,
   normalizeFilter,
@@ -48,8 +52,11 @@ import { useShallow } from "zustand/react/shallow";
  * for specifically a media item filter).
  */
 
-/** A list of scenes or markers is loaded as a blank filter with their ids (see `ItemListSource`) */
-type SavedMediaItemFilter = GQL.SavedFilter & { ids?: string[] }
+/**
+ * A list of scenes or markers is loaded as a blank filter with their ids (see `ItemListSource`), and the markers in a
+ * scene filter's scenes as a marker filter with that scene filter (see `SceneMarkersSource`)
+ */
+type SavedMediaItemFilter = GQL.SavedFilter & { ids?: string[], sceneFilter?: GQL.SavedFilter }
 
 export type SearchableMediaItemFilter = {
   savedFilter?: SavedMediaItemFilter,
@@ -144,6 +151,7 @@ export function showTemporarySource(target: ChannelSourceTarget): string {
 function isSortedRandomly(source: ChannelSourceTarget) {
   if (source.type === "temporary-filter") return isRandomSort(source.filter.find_filter?.sort)
   if (source.type === "all") return isRandomSort(makeAllMediaFilter(source).find_filter?.sort)
+  if (source.type === "scene-markers") return isSortedRandomly(source.markers)
   return false
 }
 
@@ -185,9 +193,10 @@ export function changeActiveChannelOwnFilter(filter: TemporaryFilter) {
 
 /**
  * Change what the channel shows to the edited filter, without saving it to Stash. A filter of the channel's own (a
- * `temporary-filter` source, only ever a temporary channel's) is changed; a channel showing a Stash filter or
- * everything, a temporary one too, gets a draft (see `ChannelDraft`) against `savedFilter`, the filter it shows
- * as it's saved, or loses its draft if the filter's been edited back to that.
+ * `temporary-filter` source, a temporary channel's, or a scene filter for a marker channel's scenes) is changed; a
+ * channel showing a Stash filter or everything, a temporary one too, gets a draft (see `ChannelDraft`) against
+ * `savedFilter`, the filter it shows as it's saved, or loses its draft if the filter's been edited back to that. `part`
+ * is the part edited: the channel's filter, or the scene filter for its markers' scenes.
  *
  * @see docs/channels.md § "Editing a channel's filter"
  */
@@ -196,16 +205,20 @@ export function editChannelFilter(
   filter: TemporaryFilter,
   savedFilter: TemporaryFilter & Partial<Pick<GQL.SavedFilterDataFragment, "ui_options">>,
   config?: GQL.ConfigDataFragment,
+  part: ChannelFilterPart = "filter",
 ) {
-  if (channel.sources[0]?.type === "temporary-filter") {
+  if (getEditableSource(channel.sources[0], part)?.type === "temporary-filter") {
     updateChannel(channel.id, c => ({
       ...c,
-      sources: c.sources.map((source, index) => index === 0 ? { ...source, type: "temporary-filter", filter } : source),
+      sources: c.sources.map((source, index) => index === 0
+        ? withEditableSource(source, { type: "temporary-filter", filter }, part)
+        : source),
     }))
     return
   }
-  const baseline = getChannelDraft(channel.id)?.baseline ?? normalizeFilter(savedFilter, config)
-  setChannelDraft(channel.id, { filter, baseline, uiOptions: savedFilter.ui_options })
+  const key = draftKey(channel.id, part)
+  const baseline = getChannelDraft(key)?.baseline ?? normalizeFilter(savedFilter, config)
+  setChannelDraft(key, { filter, baseline, uiOptions: savedFilter.ui_options })
 }
 
 /**
@@ -257,7 +270,11 @@ export function useMediaItemFilters() {
   const shownChannel = channels.find(channel => channel.id === previewChannelId) ?? activeChannel
   const shownChannelId = shownChannel ? shownChannel.id : activeChannelId
   // What it shows: its unsaved draft's filter, if it has one (see docs/channels.md § "Editing a channel's filter")
-  const shownSource = getEffectiveSource(shownChannel, useChannelDraft(shownChannelId))
+  const shownSource = getEffectiveSource(
+    shownChannel,
+    useChannelDraft(shownChannelId),
+    useChannelDraft(shownChannelId && draftKey(shownChannelId, "scenes")),
+  )
   // Until the shown channel's filter has loaded, `currentSavedFilter` is still the last channel's
   const currentSavedFilterIsActive = currentSavedFilterLoadedFor === getLoadedForKey(shownChannelId, shownSource)
 
@@ -304,6 +321,17 @@ export function useMediaItemFilters() {
       return sceneFilter;
     }
 
+    /**
+     * The markers' scenes: those the scene filter finds that have markers (its own "Has markers" replaced, whatever it
+     * was), so whatever counts or lists the scenes only counts those with markers to show. The scene filter's search
+     * term and order are left out: a scene filter within a marker filter has neither.
+     */
+    function getSceneMarkersSceneFilter(sceneSavedFilter: GQL.SavedFilter): GQL.SceneFilterType {
+      const filter = new ListFilterModel(sceneSavedFilter.mode)
+      filter.configureFromSavedFilter(sceneSavedFilter);
+      return { ...filter.makeFilter(), has_markers: "true" }
+    }
+
     function getSceneFilter() {
       const filter = new ListFilterModel(savedFilter.mode)
       filter.configureFromSavedFilter(savedFilter);
@@ -318,7 +346,9 @@ export function useMediaItemFilters() {
       filter.configureFromSavedFilter(savedFilter);
 
       const markerFilter: GQL.FindSceneMarkersForTvQueryVariables["scene_marker_filter"] = filter.makeFilter();
-      markerFilter.scene_filter = addSceneFiltersMods(markerFilter.scene_filter);
+      markerFilter.scene_filter = addSceneFiltersMods(
+        savedFilter.sceneFilter ? getSceneMarkersSceneFilter(savedFilter.sceneFilter) : markerFilter.scene_filter
+      );
 
       return markerFilter;
     }
@@ -487,11 +517,15 @@ export function useMediaItemFilterLoading() {
         }
         return makeEmptySavedFilter(GQL.FilterMode.Scenes)
       }
-      if (shownSource.type === "all") return makeAllMediaFilter(shownSource)
-      if (shownSource.type === "stash-saved-filter") {
-        const id = shownSource.savedFilterId
+      return await loadSource(shownSource)
+    }
+
+    async function loadSource(source: ChannelSourceTarget, optimistic = true): Promise<SavedMediaItemFilter> {
+      if (source.type === "all") return makeAllMediaFilter(source)
+      if (source.type === "stash-saved-filter") {
+        const id = source.savedFilterId
         const {name, entityType} = availableSavedFilters.find(f => f.id === id) || {}
-        if (name && entityType) {
+        if (optimistic && name && entityType) {
           // Optimistically set the filter so change is immediately reflected in the UI
           useGlobalFilterState.setState({
             currentSavedFilter: {
@@ -511,22 +545,34 @@ export function useMediaItemFilterLoading() {
           filter: '', // See the comment above about the `filter` prop
         }
       }
-      if (shownSource.type === "temporary-filter") {
+      if (source.type === "temporary-filter") {
         return {
-          ...shownSource.filter,
+          ...source.filter,
           id: "",
           filter: '', // See the comment above about the `filter` prop
         }
       }
-      if (shownSource.type === "item-list") {
+      if (source.type === "item-list") {
         return {
-          ...makeEmptySavedFilter(entityTypeToFilterMode(shownSource.entityType)),
-          name: shownSource.name,
-          ids: shownSource.ids,
+          ...makeEmptySavedFilter(entityTypeToFilterMode(source.entityType)),
+          name: source.name,
+          ids: source.ids,
         }
       }
-      shownSource satisfies never
-      throw new Error(`Unsupported channel source: ${JSON.stringify(shownSource)}`)
+      if (source.type === "scene-markers") {
+        // The marker filter, with the scene filter for its scenes (see `getSceneMarkersSceneFilter()`)
+        const [markerFilter, sceneFilter] = await Promise.all([
+          loadSource(source.markers),
+          loadSource(source.scenes, false).catch((error: unknown) => {
+            throw source.scenes.type === "stash-saved-filter"
+              ? new Error("The scene filter used by this channel no longer exists in Stash. Edit or delete the channel in settings.")
+              : error
+          }),
+        ])
+        return { ...markerFilter, sceneFilter }
+      }
+      source satisfies never
+      throw new Error(`Unsupported channel source: ${JSON.stringify(source)}`)
     }
 
     loadShownSource()

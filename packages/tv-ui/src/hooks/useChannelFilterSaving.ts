@@ -5,12 +5,15 @@ import { generateConfigId } from "../helpers/config-ids";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import {
   ChannelConfig,
+  ChannelFilterPart,
   ChannelSource,
+  getEditableSource,
   isRandomSort,
   NEW_FILTER_NAME,
   TemporaryFilter,
+  withEditableSource,
 } from "../components/channels/channel-config";
-import { discardChannelDraft, getChannelDraft, makeFilterModel } from "../components/channels/channel-drafts";
+import { discardChannelDraft, draftKey, getChannelDraft, makeFilterModel } from "../components/channels/channel-drafts";
 import {
   findChannel,
   isTemporaryChannel,
@@ -36,7 +39,8 @@ export type SaveAsNewOutcome =
   | "add"
 
 /**
- * Saving a channel's edited filter to Stash: over the Stash filter it shows, or as a new Stash filter
+ * Saving a channel's edited filter to Stash: over the Stash filter it shows, or as a new Stash filter. `part` is the part
+ * saved: the channel's filter, or the scene filter for its markers' scenes (see `SceneMarkersSource`).
  *
  * @see docs/channels.md § "Saving"
  */
@@ -46,12 +50,12 @@ export function useChannelFilterSaving() {
   const { activeChannel } = useMediaItemFilters()
 
   /** The filter the channel shows that would be saved: a filter of its own (only temporary channels have one), or its draft's */
-  function getUnsavedFilter(given: ChannelConfig): TemporaryFilter | undefined {
+  function getUnsavedFilter(given: ChannelConfig, part: ChannelFilterPart = "filter"): TemporaryFilter | undefined {
     // As it is now: a change passed on just before saving (see `passOnWaitingChanges()`) isn't in what was rendered
     const channel = findChannel(given.id) ?? given
-    const source = channel.sources[0]
+    const source = getEditableSource(channel.sources[0], part)
     if (source?.type === "temporary-filter") return source.filter
-    return getChannelDraft(channel.id)?.filter
+    return getChannelDraft(draftKey(channel.id, part))?.filter
   }
 
   /**
@@ -59,7 +63,8 @@ export function useChannelFilterSaving() {
    * there is to an "all" channel besides what it shows. Anything else changed is a filter of its own, saved in Stash.
    */
   function saveOrderToChannel(channel: ChannelConfig) {
-    const source = channel.sources[0]
+    // Its marker filter, if it has a scene filter for its markers' scenes
+    const source = getEditableSource(channel.sources[0])
     const draft = getChannelDraft(channel.id)
     if (source?.type !== "all" || !draft) {
       throw new Error("Only an \"all\" channel with unsaved changes can have its order saved to it")
@@ -72,34 +77,65 @@ export function useChannelFilterSaving() {
       direction,
     }
     const savedSource = { ...source, filterOverride: { ...source.filterOverride, find_filter: findFilter } }
-    updateChannel(channel.id, c => ({ ...c, sources: [savedSource] }))
+    updateChannel(channel.id, c => ({ ...c, sources: [withEditableSource(c.sources[0], savedSource)] }))
     discardChannelDraft(channel.id)
   }
 
   /** Save the channel's draft over the Stash filter it shows */
-  async function saveToChannelFilter(channel: ChannelConfig) {
-    const source = channel.sources[0]
-    const draft = getChannelDraft(channel.id)
+  async function saveToChannelFilter(channel: ChannelConfig, part: ChannelFilterPart = "filter") {
+    const source = getEditableSource(channel.sources[0], part)
+    const key = draftKey(channel.id, part)
+    const draft = getChannelDraft(key)
     if (source?.type !== "stash-saved-filter" || !draft) {
       throw new Error("Only a channel showing a Stash filter, with unsaved changes, can be saved over its filter")
     }
     await saveFilter(makeFilterModel(draft.filter, configuration, draft.uiOptions), draft.filter.name, source.savedFilterId)
-    discardChannelDraft(channel.id)
+    discardChannelDraft(key)
   }
 
-  /** Save the channel's edited filter as a new Stash filter called `name`. Returns the new filter's id. */
-  async function saveAsNewFilter(channel: ChannelConfig, name: string, outcome: SaveAsNewOutcome = "switch") {
-    const filter = getUnsavedFilter(channel)
+  /**
+   * Keep the edited scene filter for a marker channel's scenes with the channel, as a filter of its own, rather than
+   * saving it over the Stash filter it was (unlinking it from that)
+   */
+  function keepSceneFilterInChannel(channel: ChannelConfig) {
+    const filter = getUnsavedFilter(channel, "scenes")
+    if (!filter) throw new Error("The channel has no unsaved scene filter")
+    updateChannel(channel.id, c => ({
+      ...c,
+      sources: [withEditableSource(c.sources[0], { type: "temporary-filter", filter }, "scenes")],
+    }))
+    discardChannelDraft(draftKey(channel.id, "scenes"))
+  }
+
+  /**
+   * Save the channel's edited filter (or the scene filter for its markers' scenes) as a new Stash filter called `name`,
+   * shown in its place. Returns the new filter's id.
+   */
+  async function saveAsNewFilter(
+    channel: ChannelConfig,
+    name: string,
+    outcome: SaveAsNewOutcome = "switch",
+    part: ChannelFilterPart = "filter",
+  ) {
+    const filter = getUnsavedFilter(channel, part)
     if (!filter) throw new Error("The channel has no unsaved filter to save")
-    const draft = getChannelDraft(channel.id)
+    const key = draftKey(channel.id, part)
+    const draft = getChannelDraft(key)
     const result = await saveFilter(makeFilterModel(filter, configuration, draft?.uiOptions), name)
     const savedFilterId = result.data?.saveFilter.id
     if (!savedFilterId) throw new Error("Stash didn't return the saved filter")
 
-    const savedSource = { type: "stash-saved-filter", savedFilterId } as const
+    // In place of the part that was edited, as the channel is now
+    const currentSource = (findChannel(channel.id) ?? channel).sources[0]
+    const savedSource = withEditableSource(currentSource, { type: "stash-saved-filter", savedFilterId }, part)
     const { set: setTvConfig } = useTvConfig.getState()
 
-    discardChannelDraft(channel.id)
+    discardChannelDraft(key)
+    // A scene filter's linked in place, whatever the channel
+    if (part === "scenes") {
+      updateChannel(channel.id, c => ({ ...c, sources: [savedSource] }))
+      return savedFilterId
+    }
     if (isTemporaryChannel(channel)) {
       // It's saved, showing the new filter
       keep(channel, savedSource)
@@ -137,20 +173,30 @@ export function useChannelFilterSaving() {
    */
   async function saveTemporaryChannel(channel: ChannelConfig, name?: string) {
     if (!isTemporaryChannel(channel)) throw new Error("Only a temporary channel can be saved")
-    if (channel.sources[0]?.type === "temporary-filter") {
+    const editable = getEditableSource(channel.sources[0])
+    if (editable?.type === "temporary-filter") {
       if (!name) throw new Error("A name is needed to save the channel's filter to Stash")
       await saveAsNewFilter(channel, name)
       return
     }
     if (getChannelDraft(channel.id)) {
-      if (channel.sources[0]?.type === "stash-saved-filter") await saveToChannelFilter(channel)
+      if (editable?.type === "stash-saved-filter") await saveToChannelFilter(channel)
       else saveOrderToChannel(channel)
     }
+    // Edits to the Stash scene filter for its markers' scenes are saved over it, as its filter's are
+    if (getChannelDraft(draftKey(channel.id, "scenes"))) await saveToChannelFilter(channel, "scenes")
     // As it is now, an "all" channel with the order just saved to it
     const source = findChannel(channel.id)?.sources[0]
     if (!source) throw new Error("The temporary channel has gone")
     keep(channel, source)
   }
 
-  return { saveToChannelFilter, saveOrderToChannel, saveAsNewFilter, saveTemporaryChannel, getUnsavedFilter }
+  return {
+    saveToChannelFilter,
+    saveOrderToChannel,
+    saveAsNewFilter,
+    saveTemporaryChannel,
+    getUnsavedFilter,
+    keepSceneFilterInChannel,
+  }
 }

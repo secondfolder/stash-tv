@@ -54,7 +54,21 @@ type Props = {
   findBarContainer?: HTMLElement | null
   /** Only what it's sorted by, not the fields filtering it (e.g. for an "All scenes" channel, which keeps only its order) */
   orderOnly?: boolean
+  /**
+   * Fields not to show, by criterion type, or "sort" and "search" for what it's sorted by and its search term (e.g. for a
+   * scene filter finding the scenes to show markers from, which has no search term or order of its own, and only finds
+   * scenes with markers)
+   */
+  hiddenFields?: readonly string[]
+  /**
+   * Fields of the caller's own, each in a group (by its title) among the filter's fields, in its place alphabetically:
+   * e.g. a marker channel's scene filter, which is the channel's rather than the filter's. Not shown with `orderOnly`.
+   */
+  extraFields?: readonly ExtraField[]
 }
+
+/** A field of the caller's own (see `extraFields`), which renders it, e.g. as a `PlainField` */
+export type ExtraField = { key: string, label: string, group: string, isSet: boolean, render: () => React.ReactNode }
 
 const waitingChangeFlushers = new Set<() => void>()
 
@@ -85,6 +99,8 @@ export function FilterEditor({
   getColumnsWidthSource = () => null,
   findBarContainer,
   orderOnly = false,
+  hiddenFields = [],
+  extraFields = [],
 }: Props) {
   const groupsRef = useRef<HTMLDivElement>(null)
   useFlowColumns(groupsRef, { columns, anchor: columnsAnchor, getWidthSource: getColumnsWidthSource })
@@ -205,10 +221,14 @@ export function FilterEditor({
 
   const normalizedQuery = query.trim().toLowerCase()
   const isShown = (type: string, label: string) =>
-    (!setOnly || setCriteria.has(type) || type in incomplete)
+    !hiddenFields.includes(type)
+    && (!setOnly || setCriteria.has(type) || type in incomplete || extraFields.some(field => field.key === type && field.isSet))
     && (!normalizedQuery || label.toLowerCase().includes(normalizedQuery))
 
   const groups = groupFields(model.mode, options.map(option => option.type))
+  for (const field of extraFields) {
+    if (!groups.some(group => group.title === field.group)) groups.push({ title: field.group, types: [] })
+  }
   const optionsByType = new Map(options.map(option => [option.type as string, option]))
 
   const findFilter = edited.find_filter ?? {}
@@ -336,6 +356,9 @@ export function FilterEditor({
                 />
               ),
             }))
+          fields.push(...extraFields
+            .filter(field => field.group === group.title)
+            .map(field => ({ key: field.key, label: field.label, render: field.render })))
           // The search term searches what the first group's about (e.g. the scene's title and details)
           if (index === 0) fields.push({ key: searchRow.key, label: searchRow.label, render: () => <PlainField key={searchRow.key} row={searchRow} /> })
           const shown = fields
@@ -361,7 +384,7 @@ export function FilterEditor({
 }
 
 /** A line for something other than a criterion (the search term, the sort), with its control */
-type PlainRow = {
+export type PlainRow = {
   key: string
   label: string
   isSet: boolean
@@ -373,7 +396,8 @@ type PlainRow = {
   revert: () => void
 }
 
-function PlainField({ row }: { row: PlainRow }) {
+/** A field on a line of its own, as the filter's are, for what isn't a criterion (e.g. the search term, the order) */
+export function PlainField({ row }: { row: PlainRow }) {
   return (
     <div className={cx("filter-field", { "is-set": row.isSet, changed: row.changed })} data-field={row.key}>
       <span className="field-label">{row.changed && <ChangedDot label={row.label} revert={row.revert} />}{row.label}</span>

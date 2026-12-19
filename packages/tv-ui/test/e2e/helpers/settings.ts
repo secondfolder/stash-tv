@@ -33,6 +33,6 @@ export async function startNewSceneFilter(page: Page) {
   await page.getByRole('button', { name: 'Add channel', exact: true }).click();
   const dialog = page.locator('.AddChannelDialog');
   await dialog.getByRole('button', { name: 'Scenes', exact: true }).click();
-  await dialog.getByRole('button', { name: 'New filter', exact: true }).click();
+  await dialog.getByRole('button', { name: 'New scene filter', exact: true }).click();
   await expect(page.locator('.ChannelFilterEditorHeader')).toBeVisible();
 }

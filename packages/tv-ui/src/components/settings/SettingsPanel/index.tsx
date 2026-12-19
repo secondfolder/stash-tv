@@ -105,7 +105,7 @@ const SettingsPanel = memo(() => {
 
   // Otherwise its filter, in the filter editor
   if (channelFilterEditor) {
-    const { channelId, isNew } = channelFilterEditor;
+    const { channelId, isNew, part } = channelFilterEditor;
     return <SideDrawer
       title={title}
       closeDisabled={disableClose}
@@ -113,12 +113,13 @@ const SettingsPanel = memo(() => {
       // The feed previews the channel beside it (see docs/channels.md § "Previewing a channel being edited")
       besideFeed
       width={drawerWidth(editorLayout)}
-      header={<ChannelFilterEditorHeader channelId={channelId} isNew={isNew} findBarRef={setFilterEditorFindBar} />}
-      footer={<ChannelFilterEditorFooter channelId={channelId} />}
-      scrollKey={channelId}
+      header={<ChannelFilterEditorHeader channelId={channelId} part={part} isNew={isNew} findBarRef={setFilterEditorFindBar} />}
+      footer={<ChannelFilterEditorFooter channelId={channelId} part={part} />}
+      scrollKey={`${channelId}:${part ?? "filter"}`}
     >
       <ChannelFilterEditorBody
         channelId={channelId}
+        part={part}
         columns={editorLayout.columns}
         findBarContainer={filterEditorFindBar}
         onLayoutChange={onEditorLayoutChange}

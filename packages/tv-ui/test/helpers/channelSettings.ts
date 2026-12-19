@@ -64,9 +64,9 @@ export async function openAddChannelDialog() {
   });
 }
 
-/** Starts a new scene or marker filter from the "Add channel" dialog's "New filter", opening it first */
+/** Starts a new scene or marker filter from the "Add channel" dialog's "New scene filter" or "New marker filter", opening it first */
 export async function startNewFilter(type: "Scenes" | "Markers") {
   const dialog = await openAddChannelDialog();
   act(() => within(dialog).getByRole("button", { name: type }).click());
-  act(() => within(dialog).getByRole("button", { name: "New filter" }).click());
+  act(() => within(dialog).getByRole("button", { name: type === "Scenes" ? "New scene filter" : "New marker filter" }).click());
 }

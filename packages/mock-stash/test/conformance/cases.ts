@@ -142,6 +142,18 @@ export const CASES: ConformanceCase[] = [
   },
   {
     group: "queries",
+    name: "findScenes, only those with markers",
+    document: GQL.FindFullScenesForTvDocument,
+    variables: () => ({ filter: { ...ALL, sort: "title" }, scene_filter: { has_markers: "true" } }),
+  },
+  {
+    group: "queries",
+    name: "findScenes, only those without markers",
+    document: GQL.FindFullScenesForTvDocument,
+    variables: () => ({ filter: { ...ALL, sort: "title" }, scene_filter: { has_markers: "false" } }),
+  },
+  {
+    group: "queries",
     name: "findScenes, a page at a time",
     document: GQL.FindFullScenesForTvDocument,
     variables: () => ({ filter: { per_page: 3, page: 2, sort: "date", direction: "DESC" } }),
@@ -171,6 +183,17 @@ export const CASES: ConformanceCase[] = [
     variables: (id) => ({
       filter: { ...ALL, sort: "scene_id" },
       scene_marker_filter: { tags: { value: [id("Tag", "tag-beta")], modifier: "INCLUDES" } },
+    }),
+  },
+  {
+    group: "queries",
+    name: "findSceneMarkers, in the scenes a scene filter finds (a channel of a scene filter's markers)",
+    document: GQL.FindSceneMarkersForTvDocument,
+    variables: (id) => ({
+      filter: { ...ALL, sort: "scene_id" },
+      scene_marker_filter: {
+        scene_filter: { tags: { value: [id("Tag", "tag-alpha")], modifier: "INCLUDES" }, has_markers: "true" },
+      },
     }),
   },
   {

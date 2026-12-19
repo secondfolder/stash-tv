@@ -1,9 +1,17 @@
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { ListFilterModel } from "stash-ui/dist/src/models/list-filter/filter";
 import { useGlobalState } from "../../store/globalState";
-import { ChannelConfig, ChannelDraft, ChannelSource, isRandomSort, TemporaryFilter } from "./channel-config";
+import { ChannelConfig, ChannelDraft, ChannelFilterPart, ChannelSource, getEditableSource, isRandomSort, TemporaryFilter, withEditableSource } from "./channel-config";
 
 export type { ChannelDraft } from "./channel-config"
+
+/**
+ * What a channel's draft of a part of its filter is kept under in `modifiedChannels`: the channel's id for its filter,
+ * and a key of its own for the scene filter for a marker channel's scenes (see `SceneMarkersSource`)
+ */
+export function draftKey(channelId: string, part: ChannelFilterPart = "filter") {
+  return part === "scenes" ? `${channelId}:scenes` : channelId
+}
 
 /** The channel's unsaved draft, if it has one */
 export function useChannelDraft(channelId: string | null | undefined): ChannelDraft | undefined {
@@ -39,17 +47,24 @@ export function discardChannelDraft(...channelIds: string[]) {
 }
 
 /**
- * What the channel's source shows: its draft's filter if it has one (as a temporary filter), otherwise the source. A
- * filter of the channel's own (a `temporary-filter` source) never has a draft: it's edited itself.
+ * What the channel's source shows: with its draft's filter, if it has one (as a temporary filter, in place of the
+ * filter: a marker channel's marker filter, whether or not it has a scene filter), and its scene filter's draft, if it
+ * has one, in place of the scene filter. A filter of the channel's own (a `temporary-filter` source) never has a draft:
+ * it's edited itself.
  */
 export function getEffectiveSource(
   channel: ChannelConfig | undefined,
   draft: ChannelDraft | undefined = getChannelDraft(channel?.id),
+  sceneDraft: ChannelDraft | undefined = channel && getChannelDraft(draftKey(channel.id, "scenes")),
 ): ChannelSource | undefined {
   // Channels have a single source for now
-  const source = channel?.sources[0]
-  if (!source || !draft) return source
-  return { type: "temporary-filter", filter: draft.filter }
+  let source = channel?.sources[0]
+  if (!source) return source
+  if (draft) source = withEditableSource(source, { type: "temporary-filter", filter: draft.filter })
+  if (sceneDraft && getEditableSource(source, "scenes")) {
+    source = withEditableSource(source, { type: "temporary-filter", filter: sceneDraft.filter }, "scenes")
+  }
+  return source
 }
 
 /** A filter model, as Stash's filter controls edit, of a filter in the shape Stash saves them in */

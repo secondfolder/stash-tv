@@ -4,7 +4,7 @@ import { PlusLg } from "react-bootstrap-icons";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useFindSavedFilters } from "stash-ui/dist/src/core/StashService";
 import { needsNameToSave, useChannelFilterSaving } from "../../../hooks/useChannelFilterSaving";
-import { ChannelConfig } from "../../channels/channel-config";
+import { ChannelConfig, getEditableSource } from "../../channels/channel-config";
 import { useFeedback } from "../../FeedbackOverlay";
 import { SaveAsNewDialog } from "../SaveAsNewDialog";
 
@@ -18,7 +18,8 @@ import { SaveAsNewDialog } from "../SaveAsNewDialog";
  */
 export function AddAsChannelButton({ channel }: { channel: ChannelConfig }) {
   const { saveTemporaryChannel } = useChannelFilterSaving()
-  const source = channel.sources[0]
+  // A marker channel with a scene filter: its marker filter (see docs/channels.md § "Scene filters for markers")
+  const source = getEditableSource(channel.sources[0])
   const ownFilter = source?.type === "temporary-filter" ? source.filter : undefined
   const { data } = useFindSavedFilters(ownFilter?.mode ?? GQL.FilterMode.Scenes)
   const [naming, setNaming] = useState(false)

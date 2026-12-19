@@ -11,7 +11,7 @@ import { ConfigList, ConfigListItem } from "../ConfigList";
 import { AddChannelDialog } from "../AddChannelDialog";
 import { AddAsChannelButton } from "../AddAsChannelButton";
 import { useGlobalState } from "../../../store/globalState";
-import { getEffectiveSource, useChannelDrafts } from "../../channels/channel-drafts";
+import { draftKey, getEffectiveSource, useChannelDrafts } from "../../channels/channel-drafts";
 import { ChannelConfig, getChannelName } from "../../channels/channel-config";
 import "./ChannelList.scss";
 
@@ -46,7 +46,9 @@ export function ChannelList() {
   /** A channel's name, with the prefix saying its filter's type: as edited, if it has unsaved changes */
   const renderChannelTitle = (channel: ChannelConfig) => {
     const draft = drafts[channel.id]
-    const source = draft && getEffectiveSource(channel, draft)
+    const sceneDraft = drafts[draftKey(channel.id, "scenes")]
+    // As edited, its scene filter too (a marker channel's is named after its name)
+    const source = (draft || sceneDraft) && getEffectiveSource(channel, draft, sceneDraft)
     const named = source ? { ...channel, sources: [source] } : channel
     const { prefix, name } = getChannelName(named, availableSavedFilters, availableSavedFiltersLoading)
     return <span className="channel-title">
@@ -62,7 +64,7 @@ export function ChannelList() {
   const renderChannel = (channel: ChannelConfig, temporary: boolean, dragHandleProps?: object) => {
     const { sourceInfo } = getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading)
     const isActive = channel.id === activeChannel?.id
-    const unsaved = !temporary && !!drafts[channel.id]
+    const unsaved = !temporary && (!!drafts[channel.id] || !!drafts[draftKey(channel.id, "scenes")])
     const editable = !sourceInfo?.missing
     const unsavedTitle = "Its filter has changes that aren't saved to Stash: they're gone once Stash TV is closed"
     // On two lines (see ChannelList.scss), so it takes less of the name's room

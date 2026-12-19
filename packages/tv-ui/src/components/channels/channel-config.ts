@@ -60,7 +60,85 @@ export type ItemListSource = {
   ids: string[]
 }
 
-export type ChannelSource = StashSavedFilterSource | AllMediaSource | TemporaryFilterSource | ItemListSource
+/**
+ * A marker channel's markers, only those in the scenes a scene filter finds: the marker filter (a Stash filter,
+ * everything, or one of the channel's own), and the scene filter (a Stash filter, linked by id, or one of the channel's
+ * own, kept with the channel). It's loaded as the marker filter with the scene filter in its `scene_filter`, only
+ * finding scenes with markers, so Stash pages, counts and sorts the markers itself. The scene filter is the channel's,
+ * not the marker filter's: Stash's UI has no criterion for `scene_filter`, so its filter model would drop it from a
+ * marker filter saved in Stash (and Stash's own lists would ignore it).
+ *
+ * @see docs/channels.md § "Scene filters for markers"
+ */
+export type SceneMarkersSource = {
+  type: "scene-markers"
+  /** The marker filter: the part of the channel edited in its filter editor */
+  markers: StashSavedFilterSource | AllMediaSource | TemporaryFilterSource
+  /** The scene filter the markers' scenes are found with: edited from the marker filter's "Scene filter" field */
+  scenes: SceneFilterSource
+}
+
+/** A scene filter for a marker channel's scenes: a Stash filter, or one of the channel's own */
+export type SceneFilterSource = StashSavedFilterSource | TemporaryFilterSource
+
+export type ChannelSource = StashSavedFilterSource | AllMediaSource | TemporaryFilterSource | ItemListSource | SceneMarkersSource
+
+/**
+ * The part of a channel's filter being edited: its filter (for a marker channel with a scene filter, the marker filter),
+ * or the scene filter for its markers' scenes
+ */
+export type ChannelFilterPart = "filter" | "scenes"
+
+/** A part of a source a channel's filter editor edits (see `getEditableSource`) */
+export type EditableSource = Exclude<ChannelSource, SceneMarkersSource>
+
+/**
+ * The part of a source a channel's filter editor edits: its filter (a marker channel's marker filter, whether or not it
+ * has a scene filter), or the scene filter for its markers' scenes, if it has one
+ */
+export function getEditableSource(source: ChannelSource, part?: ChannelFilterPart): EditableSource | undefined
+export function getEditableSource(source: ChannelSource | undefined, part?: ChannelFilterPart): EditableSource | undefined
+export function getEditableSource(source: ChannelSource | undefined, part: ChannelFilterPart = "filter"): EditableSource | undefined {
+  if (source?.type === "scene-markers") return part === "scenes" ? source.scenes : source.markers
+  return part === "scenes" ? undefined : source
+}
+
+/** The source with a part its filter editor edits (see `getEditableSource`) replaced */
+export function withEditableSource(
+  source: ChannelSource | undefined,
+  editable: SceneMarkersSource["markers"],
+  part: ChannelFilterPart = "filter",
+): ChannelSource {
+  if (part === "scenes") {
+    const markers = getEditableSource(source)
+    if (!markers || !isMarkerFilterSource(markers)) throw new Error("Only a marker channel can have a scene filter")
+    if (editable.type === "all") throw new Error("A scene filter is a filter, not everything")
+    return { type: "scene-markers", markers, scenes: editable }
+  }
+  return source?.type === "scene-markers" ? { ...source, markers: editable } : editable
+}
+
+/** The marker channel's source with the scene filter for its markers' scenes, or without one ("Any scene") */
+export function withSceneFilter(source: ChannelSource, scenes: SceneFilterSource | undefined): ChannelSource {
+  const markers = getEditableSource(source)
+  if (!markers || !isMarkerFilterSource(markers)) throw new Error("Only a marker channel can have a scene filter")
+  return scenes ? { type: "scene-markers", markers, scenes } : markers
+}
+
+/** Whether the source is a marker filter (or every marker), which can have a scene filter for its scenes */
+export function isMarkerFilterSource(
+  source: EditableSource,
+  availableSavedFilters?: { id: string, entityType: ChannelSourceEntityType }[],
+): source is SceneMarkersSource["markers"] {
+  if (source.type === "all") return source.entityType === "marker"
+  if (source.type === "temporary-filter") return source.filter.mode === GQL.FilterMode.SceneMarkers
+  if (source.type === "stash-saved-filter") {
+    // Without the filters to look it up in, any Stash filter might be one
+    return !availableSavedFilters
+      || availableSavedFilters.find(filter => filter.id === source.savedFilterId)?.entityType === "marker"
+  }
+  return false
+}
 
 export type ChannelConfig = {
   /** Stable generated id. Not derived from a source since the same filter can be in more than one channel. */
@@ -94,7 +172,7 @@ export const NEW_FILTER_NAME = "New filter"
 export const NEW_LIST_NAME = "New list"
 
 const sourceSchema = yup.object({
-  type: yup.string().oneOf(["stash-saved-filter", "all", "item-list"]).required(),
+  type: yup.string().oneOf(["stash-saved-filter", "all", "item-list", "scene-markers"]).required(),
   savedFilterId: yup.string().when("type", {
     is: "stash-saved-filter",
     then: schema => schema.required("Choose a filter"),
@@ -118,6 +196,16 @@ const sourceSchema = yup.object({
   filterOverride: yup.mixed<FilterOverride>().when("type", {
     is: "all",
     then: schema => schema.optional(),
+    otherwise: schema => schema.strip(),
+  }),
+  markers: yup.mixed<SceneMarkersSource["markers"]>().when("type", {
+    is: "scene-markers",
+    then: schema => schema.required(),
+    otherwise: schema => schema.strip(),
+  }),
+  scenes: yup.mixed<SceneMarkersSource["scenes"]>().when("type", {
+    is: "scene-markers",
+    then: schema => schema.required(),
     otherwise: schema => schema.strip(),
   }),
 })
@@ -180,7 +268,7 @@ export function getAllMediaSourceName(entityType: ChannelSourceEntityType) {
 export type ChannelSourceTarget = ChannelSource
 
 /** A key that changes when a source would load different media (or the same in another order) */
-export function getSourceTargetKey(source: ChannelSourceTarget | undefined) {
+export function getSourceTargetKey(source: ChannelSourceTarget | undefined): string {
   if (!source) return "none"
   if (source.type === "stash-saved-filter") return `stash-saved-filter:${source.savedFilterId}`
   if (source.type === "all") {
@@ -193,6 +281,9 @@ export function getSourceTargetKey(source: ChannelSourceTarget | undefined) {
   }
   // Not its name either, for the same reason
   if (source.type === "item-list") return `item-list:${source.entityType}:${JSON.stringify(source.ids)}`
+  if (source.type === "scene-markers") {
+    return `scene-markers:${getSourceTargetKey(source.markers)}:${getSourceTargetKey(source.scenes)}`
+  }
   source satisfies never
   return "unknown"
 }
@@ -243,6 +334,12 @@ export function getChannelSourceInfo(
   if (source.type === "item-list") {
     return { name: source.name, entityType: source.entityType, missing: false, sortedRandomly: false }
   }
+  if (source.type === "scene-markers") {
+    const markers = getChannelSourceInfo(source.markers, availableSavedFilters, availableSavedFiltersLoading)
+    const scenes = getChannelSourceInfo(source.scenes, availableSavedFilters, availableSavedFiltersLoading)
+    // Named after its marker filter alone
+    return { ...markers, missing: markers.missing || scenes.missing }
+  }
   source satisfies never
   return { name: "Unknown source", missing: true, sortedRandomly: false }
 }
@@ -280,14 +377,22 @@ export function getChannelTargetOptions(
   channels: ChannelConfig[],
   availableSavedFilters: AvailableSavedFilter[],
 ) {
-  // What they point at, whatever their order: all scenes sorted their own way are still all scenes
-  const keyOf = (source: ChannelSourceTarget | undefined) =>
-    getSourceTargetKey(source?.type === "all" ? { type: "all", entityType: source.entityType } : source)
-  return getSourceTargetOptions(entityType, availableSavedFilters).map(option => ({
+  return withChannelsShowing(getSourceTargetOptions(entityType, availableSavedFilters), channels)
+    .map(option => ({ ...option, entityType }))
+}
+
+/** Each option with the saved channels showing what it points at, whatever their order */
+function withChannelsShowing<Option extends { target: ChannelSourceTarget }>(options: Option[], channels: ChannelConfig[]) {
+  return options.map(option => ({
     ...option,
-    entityType,
-    channels: channels.filter(channel => keyOf(channel.sources[0]) === keyOf(option.target)),
+    channels: channels.filter(channel => getUnorderedTargetKey(channel.sources[0]) === getUnorderedTargetKey(option.target)),
   }))
+}
+
+/** What a source points at, whatever its order: all scenes sorted their own way are still all scenes */
+function getUnorderedTargetKey(source: ChannelSourceTarget | undefined) {
+  if (source?.type === "all") return getSourceTargetKey({ type: "all", entityType: source.entityType })
+  return getSourceTargetKey(source)
 }
 
 /**
@@ -322,7 +427,7 @@ const savedFilterNamePrefixes: Record<ChannelSourceEntityType, string> = {
 
 /**
  * How to label a channel: its source's name, with a prefix saying the type of a saved or temporary filter, or a list
- * (an "All …" source's name already says it).
+ * (an "All …" source's name already says it). A marker channel with a scene filter is named after its marker filter.
  */
 export function getChannelName(
   channel: ChannelConfig,
@@ -333,7 +438,9 @@ export function getChannelName(
   const source = channel.sources[0]
   if (!source) return { prefix: "", name: "Empty channel", sourceInfo: undefined }
   const sourceInfo = getChannelSourceInfo(source, availableSavedFilters, availableSavedFiltersLoading)
-  const prefix = source.type !== "all" && sourceInfo.entityType
+  // A marker channel with a scene filter is named after its marker filter (see `getChannelSourceInfo`)
+  const named = getEditableSource(source) ?? source
+  const prefix = named.type !== "all" && sourceInfo.entityType
     ? savedFilterNamePrefixes[sourceInfo.entityType]
     : ""
   return { prefix, name: sourceInfo.name, sourceInfo }

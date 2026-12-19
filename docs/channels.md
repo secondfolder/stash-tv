@@ -1,6 +1,6 @@
 # Channels
 
-The user's own list of things the feed can show. Each channel is made of one or more **sources** (for now, exactly one), and each source supplies media: every scene, every marker, a filter saved in Stash, a temporary filter (see "Temporary channels"), or a list of particular scenes or markers (see "Lists of scenes or markers"). The user's saved channels can be followed by temporary ones, gone once Stash TV closes.
+The user's own list of things the feed can show. Each channel is made of one or more **sources** (for now, exactly one), and each source supplies media: every scene, every marker, a filter saved in Stash, a temporary filter (see "Temporary channels"), or a list of particular scenes or markers (see "Lists of scenes or markers"). A marker channel can also have a scene filter, showing only the markers in the scenes it finds (see "Scene filters for markers"). The user's saved channels can be followed by temporary ones, gone once Stash TV closes.
 
 **Read this when:** touching `channels` / `startupChannel` / `lastViewedChannelId` in tvConfig, `src/components/channels/`, the Channels section of the settings panel, or how `useMediaItemFilters()` picks what the feed shows.
 
@@ -21,6 +21,8 @@ type ChannelSource =
   | { type: "all"; entityType: "scene" | "marker"; filterOverride?: FilterOverride }
   | { type: "temporary-filter"; filter: TemporaryFilter }
   | { type: "item-list"; entityType: "scene" | "marker"; name: string; ids: string[] }   // see "Lists of scenes or markers"
+  | { type: "scene-markers"; markers: StashSavedFilterSource | AllMediaSource | TemporaryFilterSource;   // see "Scene filters for markers"
+      scenes: StashSavedFilterSource | TemporaryFilterSource }
 
 // Parts of a filter merged over the blank one an "all" source loads
 type FilterOverride = Partial<Pick<GQL.SavedFilter, "find_filter" | "object_filter">>
@@ -43,6 +45,7 @@ Every source resolves to a Stash `SavedFilter` object, so the rest of `useMediaI
 - `all`: `makeEmptySavedFilter(mode)`, a filter with no criteria. This is also what the feed falls back to when there are no channels and Stash has no default scene filter
 - `temporary-filter`: the filter it holds
 - `item-list`: a blank filter of its type (`makeEmptySavedFilter()`), with its `ids`, which the feed pages through itself (see "Lists of scenes or markers")
+- `scene-markers`: its marker filter, loaded as above, with its scene filter (fetched from Stash, or its own) as the marker filter's `scene_filter` (see "Scene filters for markers")
 
 ### Missing filters
 
@@ -64,7 +67,7 @@ The **active channel** is the one chosen to watch, which the feed shows unless a
 
 Channels for showing something for now without adding it to the saved channels. **Everything the feed can show that isn't a saved channel goes through one, the one way**, with `showTemporarySource()`, and is treated the same whatever it shows:
 
-- a filter that isn't saved anywhere, whose source is a `temporary-filter`: a search ([search](search.md)), "Show scenes with this tag" in a popover ([entity popovers](entity-popovers.md)), the "Add channel" dialog's **New filter**, Stash's queue played from a scene list ("Opening Stash's queue") and another plugin's filter ("Opening with a filter from another plugin");
+- a filter that isn't saved anywhere, whose source is a `temporary-filter`: a search ([search](search.md)), "Show scenes with this tag" in a popover ([entity popovers](entity-popovers.md)), the "Add channel" dialog's **New scene filter** or **New marker filter**, Stash's queue played from a scene list ("Opening Stash's queue") and another plugin's filter ("Opening with a filter from another plugin");
 - a list of scenes or markers, whose source is an `item-list`: the "Add channel" dialog's **New list of …**, and Stash's queue of hand-picked scenes (see "Lists of scenes or markers");
 - a filter that isn't a channel yet, whose source is a `stash-saved-filter` or `all` like a saved channel's: one watched for now from the "Add channel" dialog, or picked from the search's "Other filters".
 
@@ -176,7 +179,7 @@ The settings panel's Channels section (`src/components/settings/sections/Channel
 Below the channels (the temporary ones too, if there are any) is an **Add channel** button (a primary one), the way channels are added. It opens a dialog (`AddChannelDialog`, `src/components/settings/AddChannelDialog/`):
 
 - **Scenes | Markers** at its top (`ChoiceButtons`) chooses what the rest lists, scenes first each time it's opened. So the filters are named without the `Scenes: ` / `Markers: ` prefixes the channels have.
-- **New filter**, a wide button, closes the dialog and starts a new filter of the type chosen in a temporary channel, open in the editor (`startNewChannel(mode)`, see "Editing a channel's filter"); saved to Stash, it becomes a channel.
+- **New scene filter** / **New marker filter**, a wide button, closes the dialog and starts a new filter of the type chosen in a temporary channel, open in the editor (`startNewChannel(mode)`, see "Editing a channel's filter"); saved to Stash, it becomes a channel.
 - **New list of scenes** / **New list of markers**, below it, closes the dialog and starts an empty list of the type, "New list", in a temporary channel, open in the list editor (`startNewItemList()`, see "Lists of scenes or markers").
 - **Existing filters:** everything a channel of that type could show (`getChannelTargetOptions()`): "All scenes" / "All markers" first, then the type's filters by name (`getSourceTargetOptions()`), with a box finding one when there are more than 8 (`FIND_SAVED_FILTER_FROM`, as the editor's "Copy existing filter" has). ⚠️ Our "All scenes" / "All markers" is left out when Stash already has a filter of that type with the same name (case-insensitive, e.g. a common "All Scenes" filter), so the list doesn't show two near-identical entries. A filter is a channel already if a saved channel's source points at it, whatever its order (`getSourceTargetKey()`, without an "all" source's `filterOverride`). Temporary channels don't count: they're gone next time.
 - **Each filter that isn't a channel yet** has two buttons: **▶ watch for now**, showing it in a temporary channel (`showTemporarySource()`) and closing the dialog, and **+ add as channel**, adding a channel showing it (`createChannelFromTarget()`, in its own order) to the end of the list. Adding keeps the dialog open, so several can be added at once, and doesn't switch the feed to it, unless a temporary channel's showing it: then that's saved, moving to the saved channels (active if it was).
@@ -233,7 +236,7 @@ While a channel's open in the editor and the settings are open, the feed shows i
 - **Save as new filter** (every channel but an "all" one, the main button when the changes can't be kept otherwise): a new Stash filter, shown in the channel (it now points at the new filter). It's saved straight away with the name it has in the editor, unless that won't do: blank, still a new channel's "New filter", or a filter's saved in Stash with it already (e.g. the channel's own, not renamed). Then a dialog asks for one, and for a channel showing a Stash filter, whether to show the new filter in the channel or add it as a channel after it (the channel keeping its own filter, its changes dropped).
 - **An "All scenes" / "All markers" channel** has no filter in Stash to save over, and only its order can be edited (see "Editing a channel's filter"). **Update** keeps the order with the channel, in its `filterOverride` (`saveOrderToChannel()`; a random sort without the seed Stash's model gives it, as the feed shuffles with its own). It has no Save as new filter.
 - **A temporary channel**: Save as new filter makes a new Stash filter, and the channel's saved, showing it (as its + does, see "Temporary channels"), and the editor closes. Showing a Stash filter, it can be updated too, staying a temporary channel. The name's asked for under the same rule as everywhere (`needsNameToSave()`), with `SaveAsNewDialog` (`src/components/settings/SaveAsNewDialog/`).
-- **New filter** in the "Add channel" dialog (see "Adding a channel") starts a "New filter" of that type in a temporary channel, which can still be replaced by a copy of a filter saved in Stash.
+- **New scene filter** or **New marker filter** in the "Add channel" dialog (see "Adding a channel") starts a "New filter" of that type in a temporary channel, which can still be replaced by a copy of a filter saved in Stash.
 
 ## Lists of scenes or markers
 
@@ -251,6 +254,19 @@ A channel can show particular scenes, or particular markers, picked one by one a
   - What it shows of each is fetched with queries of its own (`item-list-queries.ts`), lighter than the feed's.
 - **Changes are made as they're made.** A saved list's are saved: there's no Stash filter to save it to, so no draft or "Unsaved changes" as a filter has, and nothing in its footer. The ids and the name are changed in the editor at once and in the channel once they've been still for 400ms (`useDraftValue()`), so a drag doesn't write tvConfig to Stash, or reload the feed, at every step. A temporary list's footer has **Save channel**, saving it as its + does (see "Temporary channels"), then closing the editor.
 - A popover's "Add to/Remove from channel filter" doesn't apply to a list: it has no filter of its own.
+
+## Scene filters for markers
+
+A marker channel can have a scene filter: it then shows only the markers in the scenes that finds (e.g. markers in a favourite performer's scenes). It's set from the marker filter's **Scene filter** field. Its source is then a `scene-markers` (`SceneMarkersSource` in `channel-config.ts`): the marker filter (`markers`: a Stash filter, every marker, or a filter of the channel's own) and the scene filter (`scenes`: a Stash filter, linked by id so edits to it in Stash show at once, or a filter of the channel's own, kept with the channel, saved or temporary). Without one ("Any scene") the source is just the marker filter.
+
+- ⚠️ **The scene filter is the channel's, not the marker filter's.** Stash's UI has no criterion for a marker filter's `scene_filter`: its filter model (`ListFilterModel`) drops it on reading a filter, so kept in a marker filter saved in Stash it'd be lost the next time the filter was saved, by us or in Stash, and Stash's own lists would ignore it. So it's kept with the channel, and the marker filter in Stash stays as Stash knows it. The same marker filter can be in two channels with different scene filters.
+- **One query, by Stash.** It's loaded as the marker filter with the scene filter in its `scene_filter` (`SavedMediaItemFilter`'s `sceneFilter`, made a `SceneFilterType` by `getSceneMarkersSceneFilter()` in `useMediaItemFilters`), so Stash finds, pages, counts and sorts the markers as for any marker channel, in the marker filter's order. Every supported Stash has `SceneMarkerFilterType.scene_filter` (since v0.27). Limiting scenes to the window's orientation adds to the same `scene_filter`.
+- **Only scenes with markers.** The scene filter always gets `has_markers: "true"`, replacing its own, so whatever counts its scenes counts only those with markers to show. It's added when the channel's loaded, never saved into the filter, and isn't shown: a scene filter saved in Stash stays what was built, an ordinary scene filter.
+- **The scene filter's search term and order are dropped**: a scene filter within a marker filter has neither (`SceneFilterType` has no `q`). Its editor hides them (`FilterEditor`'s `hiddenFields`), along with "Has markers".
+- **The "Scene filter" field** (`SceneFilterField.tsx`, given to `FilterEditor` as one of its `extraFields`, in the "Scene" group) is on every marker filter, but not an "All markers" channel's, which only has its order. A dropdown picks **Any scene**, a scene filter saved in Stash (by name, found with a box when there are more than 8) or **New scene filter…**, a blank one of the channel's own, opened in the editor. What's picked is changed in the channel at once, saved or not, as a list's changes are (it's the channel's, so there's no filter to save it to), dropping any unsaved changes to the one it had. It says what's picked (a link icon for a Stash filter, "Custom" for the channel's own), with a pencil editing it, and under that what it finds, as Stash labels each criterion ("Rating is 5", "Every scene" for none). Unsaved changes to it mark the field changed, its dot reverting them.
+- **Editing it** opens the editor on the scene filter in place of the marker filter (`globalState.channelFilterEditor`'s `part: "scenes"`, `openChannelFilterPart()`), its header going back to the "Marker filter", saying the channel only shows markers in the scenes it finds. It's edited as any filter is (`useEditedChannelFilter(channelId, "scenes")`): a Stash filter with a draft of its own (kept by `draftKey(channelId, "scenes")` in `modifiedChannels`, applied by `getEffectiveSource()`), previewed in the feed; the channel's own changed in the channel. Its footer: for a Stash filter, Revert, **Update "<name>" filter**, **Save as new scene filter** and **Keep in this channel only** (the changes kept as a filter of the channel's own, unlinking it, the filter in Stash left as it is); for the channel's own, "Kept with the channel" and **Save as new scene filter**. Saved as a new filter, it's linked in its place, and the editor goes back to the marker filter.
+- **Named** after its marker filter alone ("Markers: Highlights"), not its scene filter; it's marked missing once its scene filter's gone from Stash. A channel with unsaved changes to its scene filter is marked unsaved, and named as edited. Saving a temporary channel saves those over its Stash filter, as its filter's are. Its target key is its marker filter's and its scene filter's (`getSourceTargetKey()`).
+- A popover's "Add to/Remove from channel filter" doesn't apply to it.
 
 ## Migration
 

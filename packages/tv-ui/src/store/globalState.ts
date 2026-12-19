@@ -26,7 +26,12 @@ type GlobalState = {
    *
    * @see docs/channels.md § "Editing a channel's filter" and § "Lists of scenes or markers"
    */
-  channelFilterEditor: { channelId: string; isNew?: boolean } | null;
+  channelFilterEditor: {
+    channelId: string;
+    isNew?: boolean;
+    /** Editing the scene filter for a marker channel's scenes, rather than its filter (see docs/channels.md § "Scene filters for markers") */
+    part?: "scenes";
+  } | null;
   /** How the list editor shows a list of scenes or markers: in rows, or a grid of thumbnails */
   itemListView: "list" | "grid";
   /**

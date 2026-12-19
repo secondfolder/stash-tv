@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useTvConfig } from "../../store/tvConfig";
 import { useGlobalState } from "../../store/globalState";
 import { generateConfigId } from "../../helpers/config-ids";
-import { discardChannelDraft } from "./channel-drafts";
+import { discardChannelDraft, draftKey } from "./channel-drafts";
 import { ChannelConfig, ChannelSource, ChannelSourceTarget, getSourceTargetKey } from "./channel-config";
 
 /**
@@ -87,5 +87,5 @@ export function removeChannelsFromLists(channelIds: string[]) {
   if (temporaryChannels.some(channel => ids.has(channel.id))) setGlobalState("temporaryChannels", keep)
   const { channels, set: setTvConfig } = useTvConfig.getState()
   if (channels.some(channel => ids.has(channel.id))) setTvConfig("channels", keep)
-  discardChannelDraft(...channelIds)
+  discardChannelDraft(...channelIds, ...channelIds.map(id => draftKey(id, "scenes")))
 }

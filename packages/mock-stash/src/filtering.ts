@@ -48,6 +48,8 @@ interface SceneFilter {
   rating100?: IntCriterion | null;
   o_counter?: IntCriterion | null;
   play_count?: IntCriterion | null;
+  /** "true" or "false": whether the scene has any markers */
+  has_markers?: string | null;
 }
 
 interface MarkerFilter {
@@ -55,6 +57,8 @@ interface MarkerFilter {
   scene_tags?: HierarchicalMultiCriterion | null;
   performers?: MultiCriterion | null;
   scenes?: MultiCriterion | null;
+  /** Only markers whose scenes match it */
+  scene_filter?: SceneFilter | null;
 }
 
 function sceneSearchText(store: MockStore, scene: SceneRecord): string {
@@ -175,6 +179,11 @@ export function sceneMatchesFilter(
   }
   if (sceneFilter.play_count && !matchesCriterion(scene.play_count ?? 0, sceneFilter.play_count)) {
     return false;
+  }
+
+  if (sceneFilter.has_markers === "true" || sceneFilter.has_markers === "false") {
+    const hasMarkers = [...store.markers.values()].some((m) => m.scene_id === scene.id);
+    if (hasMarkers !== (sceneFilter.has_markers === "true")) return false;
   }
 
   return true;
@@ -379,6 +388,13 @@ export function filterMarkers(
       markers = markers.filter((m) =>
         matchesIdList([m.scene_id], markerFilter.scenes!),
       );
+    }
+    if (markerFilter.scene_filter) {
+      const sceneFilter = markerFilter.scene_filter;
+      markers = markers.filter((m) => {
+        const scene = store.scenes.get(m.scene_id);
+        return !!scene && sceneMatchesFilter(store, scene, sceneFilter);
+      });
     }
   }
 
