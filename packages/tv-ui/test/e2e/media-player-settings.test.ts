@@ -31,7 +31,6 @@ test("opens on a channel of scenes' settings, and shows the markers' when asked"
   const card = await openMediaPlayerSettings(page);
 
   await expect(card.getByRole('tab', { name: 'Scenes' })).toHaveAttribute('aria-selected', 'true');
-  await expect(card).toContainText('The current channel plays scenes.');
   await expect(sceneSetting(page)).toBeVisible();
   await expect(markerSetting(page)).toHaveCount(0);
 
@@ -48,7 +47,6 @@ test("opens on a channel of markers' settings, and shows the scenes' when asked"
   const card = await openMediaPlayerSettings(page);
 
   await expect(card.getByRole('tab', { name: 'Markers' })).toHaveAttribute('aria-selected', 'true');
-  await expect(card).toContainText('The current channel plays markers.');
   await expect(markerSetting(page)).toBeVisible();
 
   await card.getByRole('tab', { name: 'Scenes' }).click();

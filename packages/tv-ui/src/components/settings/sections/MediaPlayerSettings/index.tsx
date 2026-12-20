@@ -54,10 +54,6 @@ export function MediaPlayerSettings() {
     set: state.set,
   })));
 
-  const currentChannelNote = currentEntityType && <Form.Text className="text-muted current-channel-note">
-    The current channel plays {entityTypeLabels[currentEntityType].toLowerCase()}.
-  </Form.Text>;
-
   const subtitlesList = useMemo(() => ISO6391.getAllNames()
     .map((name): LanguageOption => ({
       label: name,
@@ -121,7 +117,6 @@ export function MediaPlayerSettings() {
           <Card.Body>
           <Tab.Content>
             <Tab.Pane eventKey="scene">
-              {currentChannelNote}
               <Form.Group>
                 <Switch
                   id="scene-preview-only"
@@ -213,7 +208,6 @@ export function MediaPlayerSettings() {
               </>}
             </Tab.Pane>
             <Tab.Pane eventKey="marker">
-              {currentChannelNote}
               <Form.Group>
                 <Switch
                   id="marker-preview-only"
