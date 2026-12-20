@@ -5,6 +5,7 @@ import { sharedActionButtonSchema } from "../action-button-config";
 import LocationStopIcon from '../../../assets/location-stop-outline.svg?react';
 import type { ActionButtonDefinitionInput } from "./index";
 import { usePlaybackPositionOptions } from "../../../hooks/usePlaybackPositionOptions";
+import { useCurrentChannelEntityType } from "../../../hooks/useMediaItemFilters";
 import { CycleOptionActionButton, cycleOptionTitle } from "./CycleOptionActionButton";
 import { useShallow } from "zustand/react/shallow";
 
@@ -15,7 +16,7 @@ export const buttonDefinition = {
   id,
   title: cycleOptionTitle(name, () => usePlaybackPositionOptions().endPositionOptions, "Change end point"),
   icon: LocationStopIcon,
-  info: "Tap to change where videos stop playing, cycling through the End Point options in the Media Player settings. Hold to choose one from a list. Only changes scenes, not markers.",
+  info: "Tap to change where videos stop playing, cycling through the End Point options in the Media Player settings. Hold to choose one from a list. Hidden while the channel plays markers, which always play their whole clip.",
   components: {
     button: EndPositionActionButton,
   },
@@ -30,6 +31,10 @@ export function EndPositionActionButton() {
     set: state.set,
   })));
   const { endPositionOptions } = usePlaybackPositionOptions();
+  // A marker plays its clip, so where it starts and ends isn't up to these settings
+  const channelEntityType = useCurrentChannelEntityType();
+
+  if (channelEntityType === "marker") return null;
 
   return <CycleOptionActionButton
     id={id}

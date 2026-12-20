@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest"
+import { describe, it, expect, beforeEach, vi } from "vitest"
 import React from "react"
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
@@ -17,17 +17,23 @@ import { useTvConfig } from "../../../src/store/tvConfig"
 import { resetStores } from "../support/stores"
 import { holdActionButton, isSidePanelOpen, sidePanel } from "../../helpers/actionButtons"
 
+// What the channel plays, without loading its filter
+const channel = vi.hoisted(() => ({ entityType: "scene" as "scene" | "marker" | undefined }))
+vi.mock("../../../src/hooks/useMediaItemFilters", () => ({ useCurrentChannelEntityType: () => channel.entityType }))
+
 /**
  * The start/end point buttons step through the options of the Start Point / End
  * Point settings: each click selects the next option (wrapping around), names
  * the new option in the feedback overlay, the button's accessible title
  * reflects the current option, and the option is labelled beside the button
- * unless it's the plain beginning/end of the video. Holding one lists its options to choose from.
+ * unless it's the plain beginning/end of the video. Holding one lists its options to choose from. Neither is shown on a
+ * channel of markers, whose clips' start and end these settings don't change.
  *
  * @see docs/action-buttons.md § "Cycle-Option Buttons"
  */
 
 beforeEach(() => {
+  channel.entityType = "scene"
   resetStores()
   useFeedback.getState().setFeedback(null, { fade: false })
 })
@@ -184,5 +190,28 @@ describe.each([
     const { container } = render(<ActionButtonIcon iconDefinition={definition.icon} state="inactive" />)
 
     expect(container.querySelector("svg")).not.toBeNull()
+  })
+})
+
+describe("on a channel of markers", () => {
+  it.each([
+    ["start", StartPositionActionButton, startPositionButtonDefinition],
+    ["end", EndPositionActionButton, endPositionButtonDefinition],
+  ] as const)("the %s point button is hidden, and its info says so", (_, Button, definition) => {
+    channel.entityType = "marker"
+    const { container } = render(<Button />)
+
+    expect(container).toBeEmptyDOMElement()
+    expect(definition.info).toMatch(/Hidden while the channel plays markers/)
+  })
+
+  it("the buttons show again for a channel of scenes", () => {
+    channel.entityType = "marker"
+    const { rerender } = render(<><StartPositionActionButton /><EndPositionActionButton /></>)
+    expect(screen.queryAllByRole("button")).toHaveLength(0)
+
+    channel.entityType = "scene"
+    rerender(<><StartPositionActionButton /><EndPositionActionButton /></>)
+    expect(screen.getAllByRole("button")).toHaveLength(2)
   })
 })
