@@ -8,9 +8,10 @@ $link-color: #48aff0;
 // than Stash's (only the open one underlined), which didn't show which settings were the tabs' and which weren't
 .SettingsPanel .entity-type-settings {
   .nav-tabs {
-    // The first tab in line with the card's edge
+    // The first tab in line with the card's edge, the tabs side by side, and each on the card's edge (the open one,
+    // taller with its mark, would otherwise leave a gap under the others)
     margin: 0;
-    gap: 0.25rem;
+    align-items: flex-end;
 
     // The others are tabs too, behind the open one: edged as it is, in a dimmer version of its colour, so they don't
     // look like words floating over the panel
