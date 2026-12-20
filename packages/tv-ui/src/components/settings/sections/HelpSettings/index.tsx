@@ -4,7 +4,7 @@ import React from "react";
 import { Button, Form } from "react-bootstrap";
 import { useTvConfig } from "../../../../store/tvConfig";
 import { useGlobalState } from "../../../../store/globalState";
-import { isDemo } from "../../../../constants";
+import { isDemo } from "../../../../constants/demo";
 import { CREDITS_URL, INSTALL_URL, resetDemo } from "../../../../helpers/demo";
 
 /** The settings panel's Help / Info section: the guide, the shortcut list, resetting the website's demo (only there), the version, and how to donate */

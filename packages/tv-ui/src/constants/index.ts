@@ -44,13 +44,6 @@ export const TV_CONFIG_STORAGE_KEY = "app-state";
 export const TV_CONFIG_VERSION = 9;
 
 /**
- * Whether this is the website's demo of Stash TV (built by `packages/website` with `VITE_STASH_TV_DEMO`), talking to
- * the mock Stash running in the page rather than a real one. A constant, so the plugin's build drops what's only for
- * the demo. See docs/website.md § "Demo mode in the app".
- */
-export const isDemo = import.meta.env.VITE_STASH_TV_DEMO === "true";
-
-/**
  * Sent on `window` just before "Reset demo" clears the demo's saved data and reloads, so the demo's entry stops saving
  * its mock's data: a save landing after the clear would bring the old data back.
  */

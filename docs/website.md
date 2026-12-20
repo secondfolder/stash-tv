@@ -63,7 +63,7 @@ A visitor's library is theirs: whatever they change (ratings, markers, channels,
 
 ## Demo mode in the app
 
-`isDemo` (`src/constants`) is true only in the website's build, so all of this is left out of the plugin's:
+`isDemo` (`src/constants/demo.ts`, apart from the other constants as tv-ui's Vite config imports those) is true only in the website's build, so all of this is left out of the plugin's:
 
 - Settings → Help says it's a demo, with links to Stash, installing Stash TV and the credits, and a "Reset Demo" button.
 - Links into Stash (a scene's title, a performer's name…) go to `/in-stash/?path=<Stash's path>` instead (`getStashUrl()`), which says what Stash would show there and how to get it.
