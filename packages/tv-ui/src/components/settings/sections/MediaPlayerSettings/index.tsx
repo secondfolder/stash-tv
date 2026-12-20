@@ -30,6 +30,7 @@ export function MediaPlayerSettings() {
   const { startPositionOptions, endPositionOptions } = usePlaybackPositionOptions();
   const {
     autoPlay,
+    useStashSeekIntervals,
     scenePreviewOnly,
     markerPreviewOnly,
     startPosition,
@@ -42,6 +43,7 @@ export function MediaPlayerSettings() {
     set: setTvConfig,
   } = useTvConfig(useShallow(state => ({
     autoPlay: state.autoPlay,
+    useStashSeekIntervals: state.useStashSeekIntervals,
     scenePreviewOnly: state.scenePreviewOnly,
     markerPreviewOnly: state.markerPreviewOnly,
     startPosition: state.startPosition,
@@ -78,6 +80,16 @@ export function MediaPlayerSettings() {
         onChange={event => setTvConfig("autoPlay", event.target.checked)}
       />
       <Form.Text className="text-muted">Automatically play scenes.</Form.Text>
+    </Form.Group>
+
+    <Form.Group>
+      <Switch
+        id="use-stash-seek-intervals"
+        label="Use Stash Seek Intervals"
+        checked={useStashSeekIntervals}
+        onChange={event => setTvConfig("useStashSeekIntervals", event.target.checked)}
+      />
+      <Form.Text className="text-muted">Jump by Stash's fixed seek amounts with the keyboard (10 seconds, 5 with Shift, 60 with Ctrl or Alt) instead of amounts based on the length of the video.</Form.Text>
     </Form.Group>
 
     <Form.Group>

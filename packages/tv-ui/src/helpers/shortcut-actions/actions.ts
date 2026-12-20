@@ -33,6 +33,11 @@ export const SHORTCUT_ACTIONS = {
   "play-pause": { group: "Playback", title: "Play/pause", shortTitle: "Play/pause" },
   "seek-backwards": { group: "Playback", title: "Jump backwards (hold to rewind)", shortTitle: "Jump back" },
   "seek-forwards": { group: "Playback", title: "Jump forwards (hold to fast forward)", shortTitle: "Jump fwd" },
+  // Jumps of Stash's own amounts. They only do anything when "Use Stash Seek Intervals" is on (see `stashSeekIntervals`)
+  "seek-backwards-short": { group: "Playback", title: "Jump backwards 5s (Stash seek intervals)", shortTitle: "Jump back 5s" },
+  "seek-forwards-short": { group: "Playback", title: "Jump forwards 5s (Stash seek intervals)", shortTitle: "Jump fwd 5s" },
+  "seek-backwards-long": { group: "Playback", title: "Jump backwards 60s (Stash seek intervals)", shortTitle: "Jump back 60s" },
+  "seek-forwards-long": { group: "Playback", title: "Jump forwards 60s (Stash seek intervals)", shortTitle: "Jump fwd 60s" },
   // Pressed while holding a seek key: they only do anything while rewinding or fast forwarding
   "seek-faster": {
     group: "Playback",

@@ -99,6 +99,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     showDevOptions,
     showDebuggingInfo,
     autoPlay: globalAutoPlay,
+    useStashSeekIntervals,
     startPosition,
     endPosition,
     playLength,
@@ -119,6 +120,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     showDevOptions: state.showDevOptions,
     showDebuggingInfo: state.showDebuggingInfo,
     autoPlay: state.autoPlay,
+    useStashSeekIntervals: state.useStashSeekIntervals,
     startPosition: state.startPosition,
     endPosition: state.endPosition,
     playLength: state.playLength,
@@ -464,11 +466,11 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     return skipTimeAmount
   }, [scene.scene_markers]);
 
-  const seekForwards = useCallback(() => {
+  const seekForwards = useCallback((skipAmountOverride?: number) => {
     if (!videojsPlayerRef.current) return null;
     const duration = videojsPlayerRef.current?.duration();
     if (duration === undefined) return;
-    const skipAmount = getSkipTime('forwards');
+    const skipAmount = skipAmountOverride ?? getSkipTime('forwards');
     if (skipAmount === null || typeof duration !== 'number') {
       return null
     }
@@ -495,10 +497,10 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     videojsPlayerRef.current?.play()
   }, [getSkipTime, initialTimestamp, endTimestamp, effectiveLooping]);
 
-  const seekBackwards = useCallback(() => {
+  const seekBackwards = useCallback((skipAmountOverride?: number) => {
     if (!videojsPlayerRef.current) return null;
     const duration = videojsPlayerRef.current?.duration();
-    const skipAmount = getSkipTime('backwards')
+    const skipAmount = skipAmountOverride ?? getSkipTime('backwards')
     if (skipAmount === null || typeof duration !== 'number') {
       return null
     }
@@ -551,6 +553,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   })
   useShortcutSeeking({
     isCurrentVideo,
+    useStashSeekIntervals,
     playerRef: videojsPlayerRef,
     seeking,
     seekForwards,
