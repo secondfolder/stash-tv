@@ -399,8 +399,11 @@ test.describe('Gestures', () => {
 
       await pointer.down(await areaPoint(page, 'left'));
       await expectFeedback(page, '1s', 'backward');
+      // Polled rather than waited for a fixed time: under load the rewind's 100ms ticks come late, and 1s wasn't always
+      // long enough to get back from 0.5s
+      await expect.poll(async () => (await videoState(currentSlide(page))).currentTime).toBe(0);
+      // ...and it stays there, without going to the slide before
       await page.waitForTimeout(1000);
-
       expect((await videoState(currentSlide(page))).currentTime).toBe(0);
       expect(await currentIndex(page)).toBe(0);
       await pointer.up();
