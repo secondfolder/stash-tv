@@ -2,11 +2,14 @@ name: Verify pull request
 
 on:
   pull_request:
+    # closed too, to delete the pull request's preview of the website
+    types: [opened, synchronize, reopened, closed]
   workflow_call:
 
 jobs:
   lint:
     name: Verify pull request
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -43,3 +46,91 @@ jobs:
           name: npm-logs
           path: ~/.npm/_logs/*
           if-no-files-found: ignore
+
+  # A preview of the website on Cloudflare for each pull request, at a URL of its own, commented on the pull request (see
+  # docs/website.md § "Deploying"). Only for branches of this repository: forks' pull requests don't get the
+  # `website-preview` environment's secrets
+  preview-website:
+    name: Preview website
+    if: >-
+      github.event_name == 'pull_request' && github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: website-preview
+      url: ${{ steps.preview.outputs.url }}
+    concurrency:
+      group: preview-website-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up project
+        uses: ./.github/actions/setup
+
+      - name: Restore the demo's media
+        uses: ./.github/actions/website-media
+
+      - name: Build website
+        run: yarn website:build
+
+      - name: Deploy preview
+        id: preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          yarn --silent --cwd packages/website/worker cf previews deploy --preview-name "pr-${{ github.event.pull_request.number }}" | tee preview.log
+          url=$(grep -oE 'https://[^ "]+\.workers\.dev' preview.log | head -n 1)
+          if [[ -z "$url" ]]; then echo "::error::No preview URL in cf's output"; exit 1; fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Check the preview
+        run: yarn --cwd packages/website smoke-check "${{ steps.preview.outputs.url }}"
+
+      # One comment per pull request, updated with each preview
+      - name: Comment the preview's URL
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ steps.preview.outputs.url }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          marker="<!-- website-preview -->"
+          body="$marker"$'\n'"**Website preview:** $URL/demo/ (for ${{ github.event.pull_request.head.sha }})"
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)
+          if [[ -n "$existing" ]]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -f body="$body" > /dev/null
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" > /dev/null
+          fi
+
+  delete-website-preview:
+    name: Delete website preview
+    if: >-
+      github.event_name == 'pull_request' && github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: website-preview
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+
+      - name: Install project packages
+        run: yarn install --frozen-lockfile
+
+      - name: Delete preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: yarn --silent --cwd packages/website/worker cf previews delete "pr-${{ github.event.pull_request.number }}"

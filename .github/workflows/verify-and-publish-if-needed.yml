@@ -245,6 +245,123 @@ jobs:
             packages/tv-ui/test-results
           if-no-files-found: ignore
 
+  # The website and its demo (see docs/website.md): built, and tested as it'll be served, on every branch. On main the
+  # build is what deploy-website deploys
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      deploy: ${{ steps.deploy.outputs.deploy }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up project
+        uses: ./.github/actions/setup
+
+      # Each clip is built again only when what it's made from changes, so a partly matching cache still saves most of
+      # the work. The films themselves aren't kept: a clip being built again downloads its film
+      - name: Restore the demo's media
+        uses: ./.github/actions/website-media
+
+      - name: Build website
+        run: yarn website:build
+
+      - name: Run unit tests
+        run: yarn website:test
+
+      - name: Get Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Playwright's browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install browser for E2E tests
+        working-directory: packages/website
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        run: yarn website:test:e2e
+
+      - name: Decide whether to deploy
+        id: deploy
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: echo "deploy=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload built website for deploying
+        if: steps.deploy.outputs.deploy == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: website
+          path: packages/website/dist
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Upload E2E report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: website-e2e-report
+          path: packages/website/test-results
+          if-no-files-found: ignore
+
+  # The website, once everything's passed, to stashtv.lewd.toys. With the secrets of the `website` environment, which
+  # only main can use
+  deploy-website:
+    name: Deploy website
+    needs: [build, integration, conformance, plugin, e2e, website]
+    if: needs.website.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: website
+      url: https://stashtv.lewd.toys
+    concurrency:
+      group: deploy-website
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        id: node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+
+      # Shared with the other jobs' setup (.github/actions/setup)
+      - name: Restore node_modules
+        uses: actions/cache@v6
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+            packages/website/worker/node_modules
+          key: node-modules-${{ runner.os }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
+
+      - name: Install project packages
+        run: yarn install --frozen-lockfile
+
+      - name: Download built website
+        uses: actions/download-artifact@v8
+        with:
+          name: website
+          path: packages/website/dist
+
+      # Bundles the Worker and uploads it with dist/; Cloudflare keeps files it already has, so only changed ones go
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: yarn website:deploy
+
+      - name: Check the deployed website
+        run: yarn --cwd packages/website smoke-check https://stashtv.lewd.toys
+
   release:
     name: Release
     needs: [build, integration, conformance, plugin, e2e]
@@ -269,6 +386,7 @@ jobs:
           path: |
             node_modules
             packages/*/node_modules
+            packages/website/worker/node_modules
           key: node-modules-${{ runner.os }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
 
       # For semantic-release and its plugins
