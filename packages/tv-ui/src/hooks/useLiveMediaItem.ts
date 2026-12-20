@@ -21,8 +21,9 @@ function sceneIdOf(mediaItem: MediaItem | undefined) {
  * The current data for a feed entry, read live from the Apollo cache. Re-renders only when this entity's data changes
  * (e.g. a rating, tags or play position), and keeps returning the same object otherwise.
  *
- * Returns undefined only if the entity was never fully in the cache. If it later goes missing (e.g. it was deleted and
- * the slide is about to be removed) the last complete data is returned instead, so the slide doesn't blank out.
+ * Returns undefined only while the entity isn't fully in the cache (it's refetched, below). If it later goes missing
+ * (e.g. it was deleted and the slide is about to be removed) the last complete data is returned instead, so the slide
+ * doesn't blank out.
  *
  * @see docs/media-loading.md § "Live item data"
  */
@@ -42,9 +43,14 @@ export function useLiveMediaItem(ref: MediaItemRef): MediaItem | undefined {
 
   // Some Stash mutations evict the fields they changed rather than updating them (e.g. creating a marker evicts its
   // scene's `scene_markers`), relying on a watched query to refetch them. The feed has no watched queries, so refetch
-  // the item's scene ourselves, which completes the fragment again.
+  // the item's scene ourselves, which completes the fragment again. That includes a slide first rendered after an
+  // eviction (e.g. one further down the feed when a scene was deleted), which has no earlier complete data to name its
+  // scene from, so the entry itself does.
   const client = useApolloClient()
-  const sceneIdToRefetch = complete ? undefined : sceneIdOf(lastCompleteMediaItem.current)
+  const sceneIdToRefetch = complete
+    ? undefined
+    : sceneIdOf(lastCompleteMediaItem.current)
+      ?? (ref.entityType === "scene" ? ref.id.replace(/^scene:/, "") : (data as Partial<MarkerForTv>).scene?.id)
   useEffect(() => {
     if (!sceneIdToRefetch) return
     client.query({ query: GQL.FindSceneDocument, variables: { id: sceneIdToRefetch }, fetchPolicy: "network-only" })
