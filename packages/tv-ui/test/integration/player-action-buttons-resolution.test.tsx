@@ -19,7 +19,11 @@ describe("Resolution button", () => {
   async function openStreamPanel(app: BootedApp) {
     await pinActionButtons(["resolution"]);
     click(await actionButton(app, "Set stream resolution"));
-    // The streams are listed once the player has loaded the scene's sources
+    // The button learns the player's streams when it mounts and on each `loadstart`, which jsdom never fires. So if it
+    // mounted before Stash's ScenePlayer gave the player its sources, it would list none. Once the video has a source,
+    // fire `loadstart` as the browser would have
+    await waitFor(() => expect(currentSlide(app).querySelector("video")?.getAttribute("src")).toBeTruthy());
+    fireLoadStart(app);
     await waitFor(() => expect(streamOptions().length).toBeGreaterThan(0));
   }
 
