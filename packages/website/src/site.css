@@ -1,0 +1,13 @@
+/* The website's own pages (not the demo, which is the app) */
+:root { color-scheme: dark; }
+body {
+  margin: 0;
+  background: #202b33;
+  color: #f5f8fa;
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+main { max-width: 40rem; margin: 0 auto; padding: 3rem 1.5rem; }
+h1 { font-size: 1.75rem; margin-top: 0; }
+a { color: #48aff0; }
+code { background: #30404d; padding: 0.1em 0.3em; border-radius: 3px; }
+.back { display: inline-block; margin-bottom: 2rem; }

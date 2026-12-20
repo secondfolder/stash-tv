@@ -1,0 +1,6 @@
+media-library/.cache
+media-library/build
+.cloudflare
+.wrangler
+test-results
+playwright-report

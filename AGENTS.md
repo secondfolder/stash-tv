@@ -46,6 +46,7 @@ Feature-specific documentation lives under `docs/`. Read the one that covers wha
 | [Keyboard shortcuts](docs/keyboard-shortcuts.md) | Adding, removing or changing a keyboard shortcut, or touching the shortcut settings, help text or key matching |
 | [App updates](docs/app-updates.md)       | Touching the new-version notice, how the app detects that a new version is installed, or anything that affects how browsers cache the app |
 | [Settings panel](docs/settings-panel.md) | Adding or moving a setting, adding a settings section, or touching `src/components/settings/` (the drawer, its section picker, a section, or the shared controls settings are built from) |
+| [Website](docs/website.md)              | Touching `packages/website` (the site at stashtv.lewd.toys and its demo, run on mock-stash in the browser), the demo's library or media, its deploys and previews, or the app's demo mode (`isDemo`) |
 | [Stash compatibility](docs/stash-compatibility.md) | Updating the Stash version stash-ui is built from, touching how the app talks to Stash's API (Apollo links, `getApolloClient`), or something works on one Stash version but not another |
 
 Adding a new doc means adding its row to this table. A test validates that every doc in `docs/` is listed here and every link points to a real file — a doc without a row is caught rather than going unnoticed.
@@ -119,6 +120,11 @@ yarn dev:seeded   # Both at once: starts that seeded Stash (same arguments, bar 
 
 # Storybook
 yarn storybook    # Starts on port 6006
+
+# The website and its demo (docs/website.md)
+yarn website:media   # Download the films and build the demo's clips (ffmpeg; slow the first time)
+yarn website:dev     # http://localhost:5180/demo/
+yarn website:build   # Then website:preview, website:test, website:test:e2e
 ```
 
 ⚠️ `STASH_ADDRESS` must be set before running `yarn dev` or all API calls will fail. See [Environment Variables & Configuration](#environment-variables--configuration) for the full list of options.
@@ -129,7 +135,7 @@ yarn storybook    # Starts on port 6006
 
 ### Package Organization
 
-The project uses a monorepo structure with Yarn workspaces containing three packages:
+The project uses a monorepo structure with Yarn workspaces. The three packages below make the plugin. Besides them, `packages/mock-stash` is the mock Stash server the tests use ([mock-stash tests](docs/testing-mock-stash.md)), `packages/repo` holds the repo's own tests (docs and CI), and `packages/website` is the site at stashtv.lewd.toys, whose demo runs the app on mock-stash in the browser, with its Cloudflare Worker in `packages/website/worker` ([website](docs/website.md)).
 
 #### **1. `packages/tv-ui`** (Main Application)
 - **Purpose:** The core React application for Stash TV
@@ -313,14 +319,14 @@ Full testing reference — tiers, commands, standards, and gotchas: [testing](do
 ### Current Status
 
 - **Linting:** No ESLint configuration present (not enforced)
-- **Testing:** Vitest suites in `packages/tv-ui` (unit + integration, jsdom), `packages/mock-stash` (meta + Docker conformance), `packages/tv-plugin` (unit) and `packages/repo` (docs and CI validation), plus Playwright suites for tv-ui (E2E) and the built plugin in a real Stash (`yarn test:real-stash`). Run the Vitest suites with `yarn test` at the root; the integration, conformance, plugin and E2E tests run once per Stash version.
+- **Testing:** Vitest suites in `packages/tv-ui` (unit + integration, jsdom), `packages/mock-stash` (meta + Docker conformance), `packages/tv-plugin` (unit), `packages/website` (unit) and `packages/repo` (docs and CI validation), plus Playwright suites for tv-ui (E2E), the website's built demo (`yarn website:test:e2e`) and the built plugin in a real Stash (`yarn test:real-stash`). Run the Vitest suites with `yarn test` at the root; the integration, conformance, plugin and E2E tests run once per Stash version.
 - **Type Checking:** `yarn typecheck` from the repo root checks every package (a bare `tsc` covers only one tsconfig). Running tests doesn't typecheck them (the only git hook checks commit messages; vitest strips types). See [testing](docs/testing.md) § "Gotchas".
 
 ---
 
 ## Deployment & Release
 
-Conventional Commits (Commitlint-enforced); Semantic Release automates versioning on merge to `main` and deploys the built plugin to the `secondfolder/stash-plugins` repo. Release rules and flow: [release process](docs/release-process.md)
+Conventional Commits (Commitlint-enforced); Semantic Release automates versioning on merge to `main` and deploys the built plugin to the `secondfolder/stash-plugins` repo. Release rules and flow: [release process](docs/release-process.md). The website is deployed to Cloudflare from `main` on every push, and each pull request gets a preview ([website](docs/website.md) § "Deploying")
 
 - **GitHub Actions in `.github/`:** official `actions/*` use their latest major tag (`actions/checkout@v7`); third-party actions are pinned to a full commit SHA, with a comment giving its version and the date of that commit (`uses: pnpm/action-setup@<sha> # v6.1.1, updated 2026-11-03`)
 
@@ -354,15 +360,19 @@ Conventional Commits (Commitlint-enforced); Semantic Release automates versionin
 
 ⚠️ **Never give `<html>` size containment** (`container: … / size` or `container-type: size`). On iOS 17 and earlier it stops the page growing past the viewport, so the feed can't be scrolled and only the first video ever plays. It was there for one `@container viewport` query. Use a media query, or `html.viewport-sideways` for a viewport rotated a quarter turn (see [state & config](docs/state-and-config.md) § "Viewport rotation"), instead.
 
-### 5. Type Imports
+### 5. mock-stash in the browser
+
+⚠️ **mock-stash's resolvers, store and fixture records run in the browser too** (the website's demo), so keep Node APIs (`fs`, `path`, `Buffer`) out of them: see [mock-stash tests](docs/testing-mock-stash.md) § "The browser entry".
+
+### 6. Type Imports
 
 ⚠️ **Always import types from `stash-ui/dist/src/core/generated-graphql` for Stash API types.** Do not redefine or copy types.
 
-### 6. Module Resolution
+### 7. Module Resolution
 
 TypeScript configured to use `moduleResolution: bundler`. Paths like `stash-ui/dist/src/...` work because of workspace setup.
 
-### 7. Version at Build Time
+### 8. Version at Build Time
 
 The plugin version is injected at build time via `VITE_STASH_TV_VERSION` environment variable. Always ensure `package.json` version is correct before building.
 

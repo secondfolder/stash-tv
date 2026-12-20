@@ -1,9 +1,8 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { makeExecutableSchema } from "@graphql-tools/schema";
 import type { GraphQLSchema } from "graphql";
-import { resolvers } from "./resolvers";
+import { buildStashSchema } from "./schema-core";
 import type { StashVersion } from "./stash-versions";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -53,12 +52,7 @@ const schemas = new Map<StashVersion, GraphQLSchema>();
 export function getStashSchema(version: StashVersion = "develop"): GraphQLSchema {
   let schema = schemas.get(version);
   if (!schema) {
-    schema = makeExecutableSchema({
-      typeDefs: loadStashTypeDefinitions(version),
-      resolvers,
-      // The resolvers are written for develop, so some are for fields a release doesn't have
-      resolverValidationOptions: { requireResolversToMatchSchema: version === "develop" ? "error" : "ignore" },
-    });
+    schema = buildStashSchema(loadStashTypeDefinitions(version), version);
     schemas.set(version, schema);
   }
   return schema;

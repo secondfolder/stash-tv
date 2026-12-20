@@ -36,6 +36,7 @@ runs:
         path: |
           node_modules
           packages/*/node_modules
+          packages/website/worker/node_modules
         key: node-modules-${{ runner.os }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
 
     - name: Install project packages

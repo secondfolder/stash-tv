@@ -1,6 +1,5 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { createYoga } from "graphql-yoga";
 import { WebSocketServer } from "ws";
 import { useServer } from "graphql-ws/lib/use/ws";
 import { getStashSchema } from "./schema";
@@ -13,7 +12,7 @@ import { createContextFactory, type ContextHolder } from "./context";
 import type { Fixtures } from "./types";
 import { tenantOf } from "./tenant";
 import { logOperation } from "./operations-log";
-import type { DocumentNode } from "graphql";
+import { createMockYoga } from "./yoga";
 
 export { MOCK_STASH_TENANT_COOKIE, MOCK_STASH_TENANT_HEADER } from "./tenant";
 
@@ -92,35 +91,22 @@ export async function startMockStash(
 
   const schema = getStashSchema(stashVersion);
 
-  const yoga = createYoga({
+  const yoga = createMockYoga({
     schema,
-    graphqlEndpoint: "/graphql",
-    landingPage: false,
-    logging: false,
-    maskedErrors: false,
-    cors: { origin: "*" },
-    context: ({ request }: { request: Request }) =>
-      contextFactory(tenantOf({ header: (name) => request.headers.get(name) })),
-    plugins: [
-      {
-        onExecute({ args }: { args: { document: DocumentNode; operationName?: string | null; variableValues?: unknown } }) {
-          logOperation(args.document, args.operationName);
-          const name = args.operationName ?? "<anonymous>";
-          requestCounts[name] = (requestCounts[name] ?? 0) + 1;
-          const variables = args.variableValues;
-          requests.push({
-            operationName: name,
-            variables: typeof variables === "object" && variables !== null ? structuredClone({ ...variables }) : {},
-          });
-          if (process.env.DEBUG_MOCK_REQUESTS) {
-            console.log(`[mock-stash] ${name}`, JSON.stringify(args.variableValues));
-          }
-        },
-        onSubscribe({ args }: { args: { document: DocumentNode; operationName?: string | null } }) {
-          logOperation(args.document, args.operationName);
-        },
-      },
-    ],
+    context: (headers) => contextFactory(tenantOf(headers)),
+    onOperation: ({ document, operationName, variables, kind }) => {
+      logOperation(document, operationName);
+      if (kind !== "execute") return;
+      const name = operationName ?? "<anonymous>";
+      requestCounts[name] = (requestCounts[name] ?? 0) + 1;
+      requests.push({
+        operationName: name,
+        variables: typeof variables === "object" && variables !== null ? structuredClone({ ...variables }) : {},
+      });
+      if (process.env.DEBUG_MOCK_REQUESTS) {
+        console.log(`[mock-stash] ${name}`, JSON.stringify(variables));
+      }
+    },
   });
 
   const server = http.createServer((req, res) => {

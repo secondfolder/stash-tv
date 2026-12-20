@@ -32,13 +32,24 @@ export interface MockStore {
   readonly scanComplete: EventEmitter<void>;
   readonly jobsUpdated: EventEmitter<JobStatusUpdateEvent>;
   now: () => string;
+  /** The number each kind of id the store makes next will have (saved with the store, see `serializeStore()`) */
+  readonly idCounters: Record<IdKind, number>;
   nextMarkerId(): string;
   nextTagId(): string;
   nextJobId(): string;
   nextFilterId(): string;
 }
 
+type IdKind = "marker" | "tag" | "job" | "filter";
+
 export function createStore(fixtures: Fixtures): MockStore {
+  const idCounters: Record<IdKind, number> = {
+    marker: fixtures.markers.length + 1,
+    tag: fixtures.tags.length + 1,
+    job: 1,
+    filter: fixtures.savedFilters.length + 1,
+  };
+  const nextId = (kind: IdKind) => () => `${kind}-${idCounters[kind]++}`;
   return {
     scenes: new Map(fixtures.scenes.map((s) => [s.id, s])),
     markers: new Map(fixtures.markers.map((m) => [m.id, m])),
@@ -54,16 +65,49 @@ export function createStore(fixtures: Fixtures): MockStore {
     jobsUpdated: createEventEmitter<JobStatusUpdateEvent>(),
     // To the second, as Stash keeps times
     now: () => new Date().toISOString().replace(/\.\d+Z$/, "Z"),
-    nextMarkerId: idCounter("marker", fixtures.markers.length),
-    nextTagId: idCounter("tag", fixtures.tags.length),
-    nextJobId: idCounter("job", 0),
-    nextFilterId: idCounter("filter", fixtures.savedFilters.length),
+    idCounters,
+    nextMarkerId: nextId("marker"),
+    nextTagId: nextId("tag"),
+    nextJobId: nextId("job"),
+    nextFilterId: nextId("filter"),
   };
 }
 
-function idCounter(prefix: string, alreadyUsed: number) {
-  let next = alreadyUsed + 1;
-  return () => `${prefix}-${next++}`;
+/** Everything a store holds, as plain JSON (see `serializeStore()`) */
+export interface SerializedStore extends Fixtures {
+  interfaceConfig: Record<string, unknown>;
+  jobs: JobRecord[];
+  idCounters: Record<IdKind, number>;
+}
+
+/**
+ * A store's data as plain JSON, to save it (the website's demo keeps each visitor's store in `localStorage`) and
+ * restore it with `restoreStore()`. Its collections, configs and id counters, but not its event subscribers.
+ */
+export function serializeStore(store: MockStore): SerializedStore {
+  return structuredClone({
+    scenes: [...store.scenes.values()],
+    markers: [...store.markers.values()],
+    tags: [...store.tags.values()],
+    performers: [...store.performers.values()],
+    studios: [...store.studios.values()],
+    savedFilters: [...store.savedFilters.values()],
+    pluginConfig: store.pluginConfig,
+    uiConfig: store.uiConfig,
+    interfaceConfig: store.interfaceConfig,
+    jobs: [...store.jobs.values()],
+    idCounters: store.idCounters,
+  });
+}
+
+/** A store from what `serializeStore()` gave */
+export function restoreStore(serialized: SerializedStore): MockStore {
+  const { interfaceConfig, jobs, idCounters, ...fixtures } = structuredClone(serialized);
+  const store = createStore(fixtures);
+  store.interfaceConfig = interfaceConfig;
+  for (const job of jobs) store.jobs.set(job.id, job);
+  Object.assign(store.idCounters, idCounters);
+  return store;
 }
 
 /** Expand a tag id set to include descendants (hierarchical tag criteria include children). */

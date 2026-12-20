@@ -245,6 +245,160 @@ jobs:
             packages/tv-ui/test-results
           if-no-files-found: ignore
 
+  # The website and its demo (see docs/website.md): built, and tested as it'll be served, on every branch. What it builds
+  # is what's deployed: to production by deploy-website on main, and as a pull request's preview by verify-pull-request.yml
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # A push made while the branch's last one is still building waits for it rather than building alongside it, so it
+    # finds the media that one saved instead of building it too. Only the newest waiting run is kept
+    concurrency:
+      group: website-${{ github.ref }}
+      cancel-in-progress: false
+    # pull-requests: to see whether the branch has a pull request open
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      deploy: ${{ steps.deploy.outputs.deploy }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up project
+        uses: ./.github/actions/setup
+
+      # Each clip is built again only when what it's made from changes, so a partly matching cache still saves most of
+      # the work. The films themselves aren't kept: a clip being built again downloads its film
+      - name: Restore the demo's media
+        id: media
+        uses: actions/cache/restore@v6
+        with:
+          path: packages/website/media-library/build
+          key: website-media-${{ hashFiles('packages/website/media-library/sources.json', 'packages/website/media-library/defaults/**', 'packages/website/scripts/build-media.ts') }}
+          restore-keys: website-media-
+
+      - name: Build website
+        run: yarn website:build
+
+      # Straight away rather than at the end of the job, so it's kept even if a test fails, and a run that starts while
+      # this one's testing finds it
+      - name: Save the demo's media
+        if: steps.media.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: packages/website/media-library/build
+          key: ${{ steps.media.outputs.cache-primary-key }}
+
+      - name: Run unit tests
+        run: yarn website:test
+
+      - name: Get Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Playwright's browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install browser for E2E tests
+        working-directory: packages/website
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        run: yarn website:test:e2e
+
+      # Main's build is deployed. A branch's is kept only while it has a pull request open, for its preview: the build is
+      # about 190 MB. A pull request opened later asks for it then, by running this job again (verify-pull-request.yml)
+      - name: Decide whether to deploy
+        id: deploy
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            echo "upload=true" >> "$GITHUB_OUTPUT"
+          elif [[ -n "$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number,isCrossRepository \
+              --jq 'map(select(.isCrossRepository | not)) | .[0].number // empty')" ]]; then
+            echo "upload=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # For deploy-website on main, and for a pull request's preview (verify-pull-request.yml), which deploys it rather
+      # than building the site again
+      - name: Upload built website for deploying
+        if: steps.deploy.outputs.upload == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: website
+          path: packages/website/dist
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Upload E2E report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: website-e2e-report
+          path: packages/website/test-results
+          if-no-files-found: ignore
+
+  # The website, once everything's passed, to stashtv.lewd.toys. With the secrets of the `website` environment, which
+  # only main can use
+  deploy-website:
+    name: Deploy website
+    needs: [build, integration, conformance, plugin, e2e, website]
+    if: needs.website.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: website
+      url: https://stashtv.lewd.toys
+    concurrency:
+      group: deploy-website
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        id: node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+
+      # Shared with the other jobs' setup (.github/actions/setup)
+      - name: Restore node_modules
+        uses: actions/cache@v6
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+            packages/website/worker/node_modules
+          key: node-modules-${{ runner.os }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
+
+      - name: Install project packages
+        run: yarn install --frozen-lockfile
+
+      - name: Download built website
+        uses: actions/download-artifact@v8
+        with:
+          name: website
+          path: packages/website/dist
+
+      # Bundles the Worker and uploads it with dist/; Cloudflare keeps files it already has, so only changed ones go
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: yarn website:deploy
+
+      - name: Check the deployed website
+        run: yarn --cwd packages/website smoke-check https://stashtv.lewd.toys
+
   release:
     name: Release
     needs: [build, integration, conformance, plugin, e2e]
@@ -269,6 +423,7 @@ jobs:
           path: |
             node_modules
             packages/*/node_modules
+            packages/website/worker/node_modules
           key: node-modules-${{ runner.os }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
 
       # For semantic-release and its plugins

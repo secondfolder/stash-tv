@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>This opens in Stash · Stash TV demo</title>
+    <link rel="icon" href="../demo/favicon.ico" />
+    <link rel="stylesheet" href="../site.css" />
+  </head>
+  <body>
+    <main>
+      <a class="back" href="../demo/">← Back to the demo</a>
+      <h1>This would open in Stash</h1>
+      <p>
+        Stash TV is a plugin for <a href="https://stashapp.cc">Stash</a>, which organises your own video library.
+        With Stash TV installed, this link opens <span id="page">the page</span> in Stash's own interface.
+        The demo has only Stash TV, with a small library of its own.
+      </p>
+      <p>
+        To use Stash TV with your library, install Stash, then the plugin:
+        <a href="https://github.com/secondfolder/stash-tv#installation">installing Stash TV</a>.
+      </p>
+    </main>
+    <script>
+      // The page in Stash the link was for, e.g. "/performers/2"
+      const path = new URLSearchParams(location.search).get("path");
+      if (path) document.getElementById("page").textContent = `its page (${path})`;
+    </script>
+  </body>
+</html>

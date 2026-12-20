@@ -11,6 +11,8 @@ Reels](https://github.com/Valkyr-JS/StashReels) with some [performance improveme
   <img alt="Screenshot of the main stash tv interface." src="https://raw.githubusercontent.com/secondfolder/stash-tv/main/docs/stash-tv-screenshot.png">
 </p>
 
+**[Try the demo](https://stashtv.lewd.toys)** in your browser, with a small library of Creative Commons clips: no Stash needed.
+
 **Features:**
 - Filter scenes or markers using your saved filters in Stash.
 - Tap to jump forwards or back in the video.
