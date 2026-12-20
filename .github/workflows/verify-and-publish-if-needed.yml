@@ -251,6 +251,15 @@ jobs:
     name: Website
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # A push made while the branch's last one is still building waits for it rather than building alongside it, so it
+    # finds the media that one saved instead of building it too. Only the newest waiting run is kept
+    concurrency:
+      group: website-${{ github.ref }}
+      cancel-in-progress: false
+    # pull-requests: to see whether the branch has a pull request open
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       deploy: ${{ steps.deploy.outputs.deploy }}
     steps:
@@ -302,14 +311,27 @@ jobs:
       - name: Run E2E tests
         run: yarn website:test:e2e
 
+      # Main's build is deployed. A branch's is kept only while it has a pull request open, for its preview: the build is
+      # about 190 MB. A pull request opened later asks for it then, by running this job again (verify-pull-request.yml)
       - name: Decide whether to deploy
         id: deploy
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: echo "deploy=true" >> "$GITHUB_OUTPUT"
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            echo "upload=true" >> "$GITHUB_OUTPUT"
+          elif [[ -n "$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number,isCrossRepository \
+              --jq 'map(select(.isCrossRepository | not)) | .[0].number // empty')" ]]; then
+            echo "upload=true" >> "$GITHUB_OUTPUT"
+          fi
 
       # For deploy-website on main, and for a pull request's preview (verify-pull-request.yml), which deploys it rather
       # than building the site again
       - name: Upload built website for deploying
+        if: steps.deploy.outputs.upload == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: website

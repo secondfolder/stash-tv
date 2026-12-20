@@ -64,9 +64,10 @@ jobs:
     concurrency:
       group: preview-website-${{ github.event.pull_request.number }}
       cancel-in-progress: true
+    # actions: write to run the push's Website job again when it didn't keep the build
     permissions:
       contents: read
-      actions: read
+      actions: write
       pull-requests: write
     steps:
       - name: Checkout
@@ -78,14 +79,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          # The push's run keeps the build only if the pull request was open when it finished (or it's since expired),
+          # so without it that job is run again, which now keeps it. Its media's cached by then, so it's quick
+          rerun=""
           for attempt in $(seq 1 150); do
             run=$(gh run list --workflow verify-and-publish-if-needed.yml --commit "$SHA" --event push \
               --json databaseId --jq '.[0].databaseId')
             if [[ -n "$run" ]]; then
-              job=$(gh run view "$run" --json jobs --jq '.jobs[] | select(.name == "Website") | "\(.status) \(.conclusion)"')
-              case "$job" in
-                "completed success") echo "run-id=$run" >> "$GITHUB_OUTPUT"; exit 0 ;;
-                completed*) echo "::error::The Website job of run $run didn't succeed ($job)"; exit 1 ;;
+              read -r status conclusion job_id < <(gh run view "$run" --json jobs \
+                --jq '.jobs[] | select(.name == "Website") | "\(.status) \(.conclusion) \(.databaseId)"')
+              case "$status $conclusion" in
+                "completed success")
+                  artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" \
+                    --jq '.artifacts[] | select(.name == "website" and (.expired | not)) | .id')
+                  if [[ -n "$artifact" ]]; then echo "run-id=$run" >> "$GITHUB_OUTPUT"; exit 0; fi
+                  if [[ -z "$rerun" ]]; then
+                    # Refused until the whole run has finished, so it's tried again until then
+                    echo "Run $run didn't keep the build: running its Website job again"
+                    if gh run rerun "$run" --job "$job_id"; then rerun=1; fi
+                  fi ;;
+                completed*) echo "::error::The Website job of run $run didn't succeed ($status $conclusion)"; exit 1 ;;
               esac
             fi
             sleep 20
