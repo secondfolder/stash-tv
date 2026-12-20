@@ -55,6 +55,15 @@ The sections, their titles and their order are `SETTINGS_SECTIONS` in `src/compo
 - **Game Controller** is only listed while a gamepad is connected (see [gamepad](gamepad.md) § "Settings"), and **Developer Options** only once they're turned on.
 - **The open section is `globalState.settingsSection`** (Channels by default), so other parts of the app can open the settings at a section: the shortcut list's **Edit shortcuts** opens Keyboard Shortcuts. If it names a section that isn't listed (the game controller's, once it's disconnected), the first section is open instead, without changing `settingsSection`, so it's back when the controller is.
 
+## Scene and marker settings
+
+Some of the Media Player section's settings apply only to scenes (scene preview only, where they start and end) or only to markers (the low-res preview). They're under Scenes and Markers tabs, and the settings for both (auto play, subtitles, the CRT effect) outside them. The tabs are Bootstrap's (`Nav variant="tabs"` in a `Tab.Container`, as on Stash's scene page), each tab's settings mounted only while it's open, in a card.
+
+- ⚠️ **The tabs look like Bootstrap's own, not Stash's:** the open one the card's colour and joined onto it, as a folder's tab is (and marked along its top in the link colour, as Stash marks its open tabs along their bottom), so it's clear the tabs are what the card shows and the settings after it aren't theirs. Stash's theme draws tabs with no borders, only the open one underlined. On their own that showed nothing of where their settings ended, so the CRT effect, after them, read as one of the markers' settings. In a card's header (`card-header-tabs`) they read as buttons in the card instead. The open tab covers the card's edge under it, so the card has a border rather than Stash's ring (a `box-shadow`, which can't be covered), and Stash's colours (`$card-bg`, the ring's) are copied into `MediaPlayerSettings.scss`, as tv-ui can't read Stash's SCSS variables.
+- **It opens on the type the current channel plays** (`useCurrentChannelEntityType()`), and says which that is at the top of each tab. Which tab is open isn't stored: it's opened afresh each time.
+- ⚠️ They used to show only the current channel's type's settings, with nothing saying so: whether a setting could be found at all depended on the channel, which wasn't obvious.
+- An open tab's settings are spaced as the section's are.
+
 ## Where things go
 
 ```

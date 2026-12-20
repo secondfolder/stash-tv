@@ -13,6 +13,7 @@ import {
   ChannelConfig,
   ChannelSourceTarget,
   entityTypeToFilterMode,
+  filterModeToEntityType,
   getEditableSource,
   getSourceTargetKey,
   isRandomSort,
@@ -229,6 +230,15 @@ export function editChannelFilter(
  */
 function usePreviewChannelId() {
   return useGlobalState(state => state.showSettings ? state.channelFilterEditor?.channelId : undefined)
+}
+
+/**
+ * Whether the channel the feed shows plays scenes or markers (undefined until one has loaded), without everything else
+ * `useMediaItemFilters()` works out, so it's cheap enough for every slide's action buttons. Briefly the last channel's
+ * while another channel's filter loads.
+ */
+export function useCurrentChannelEntityType() {
+  return useGlobalFilterState(state => state.currentSavedFilter && filterModeToEntityType(state.currentSavedFilter.mode));
 }
 
 export function useMediaItemFilters() {

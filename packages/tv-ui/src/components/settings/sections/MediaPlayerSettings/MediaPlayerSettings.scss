@@ -1,0 +1,57 @@
+// Stash's $card-bg, which its cards have, and the ring its cards have in place of a border
+$card-bg: #30404d;
+$card-edge: rgba(16, 22, 26, 0.4);
+// Stash's $link-color
+$link-color: #48aff0;
+
+// The scene or marker settings: tabs joined onto a card holding what they show, as Bootstrap's own tabs are, rather
+// than Stash's (only the open one underlined), which didn't show which settings were the tabs' and which weren't
+.SettingsPanel .entity-type-settings {
+  .nav-tabs {
+    // The first tab in line with the card's edge
+    margin: 0;
+    gap: 0.25rem;
+
+    .nav-link {
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 3px 3px 0 0;
+      padding: 0.5rem 1rem;
+
+      // The open tab is the card's colour, and covers the card's edge under it, so they're one
+      &.active {
+        position: relative;
+        z-index: 1;
+        margin-bottom: -1px;
+        padding-bottom: calc(0.5rem + 1px);
+        background-color: $card-bg;
+        border-color: $card-edge;
+        // Marked along its top, as Stash marks its open tabs along their bottom, which here is joined onto the card
+        border-top: 2px solid $link-color;
+      }
+
+      &:not(.active):hover {
+        color: $link-color;
+      }
+    }
+  }
+
+  .card {
+    margin: 0;
+    padding: 0;
+    // A border rather than Stash's ring, so the open tab can cover it
+    box-shadow: none;
+    border: 1px solid $card-edge;
+  }
+
+  // Spaced like the section's own settings (see SettingsPanel.scss)
+  .tab-pane.active {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .current-channel-note {
+    margin: 0 0 -1rem;
+  }
+}
