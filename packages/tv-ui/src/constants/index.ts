@@ -37,6 +37,26 @@ export const PLUGIN_NAMESPACE = "stash-tv" as const;
 export const TV_CONFIG_STORAGE_KEY = "app-state";
 
 /**
+ * The version of the tvConfig store's persisted state, which its migrations bring older saves up to (see
+ * docs/state-and-config.md § "Migrations"). Here rather than in the store so others can write a config the store will
+ * read as current, without bundling the store: the website's demo does, for its pre-made channels.
+ */
+export const TV_CONFIG_VERSION = 9;
+
+/**
+ * Whether this is the website's demo of Stash TV (built by `packages/website` with `VITE_STASH_TV_DEMO`), talking to
+ * the mock Stash running in the page rather than a real one. A constant, so the plugin's build drops what's only for
+ * the demo. See docs/website.md § "Demo mode in the app".
+ */
+export const isDemo = import.meta.env.VITE_STASH_TV_DEMO === "true";
+
+/**
+ * Sent on `window` just before "Reset demo" clears the demo's saved data and reloads, so the demo's entry stops saving
+ * its mock's data: a save landing after the clear would bring the old data back.
+ */
+export const DEMO_RESET_EVENT = "stash-tv-demo-reset";
+
+/**
  * The URL params Stash describes a scene page's queue with: a filter's (sort, search, criteria and page), or
  * hand-picked scenes' ids. The plugin opens Stash TV with them to show the queue (see `getStashQueue`).
  */
