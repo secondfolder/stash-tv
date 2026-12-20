@@ -48,6 +48,11 @@ $link-color: #48aff0;
     border: 1px solid $card-edge;
   }
 
+  // Stash pads its tabs' content below for its pages, on top of the card's own padding here
+  .tab-content {
+    padding-bottom: 0;
+  }
+
   // Spaced like the section's own settings (see SettingsPanel.scss)
   .tab-pane.active {
     display: flex;
