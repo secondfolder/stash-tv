@@ -183,8 +183,18 @@ jobs:
       - name: Install project packages
         run: yarn install --frozen-lockfile
 
+      # `cf previews delete` needs the Worker (its name, from cloudflare.config.ts) though its help doesn't say so, and
+      # --force as there's no one to confirm it. A preview that's already gone is fine
       - name: Delete preview
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: yarn --silent --cwd packages/website/worker cf previews delete "pr-${{ github.event.pull_request.number }}"
+          PREVIEW: pr-${{ github.event.pull_request.number }}
+        run: |
+          if ! out=$(yarn --silent --cwd packages/website/worker cf previews delete "$PREVIEW" --worker stash-tv-website --force 2>&1); then
+            echo "$out"
+            grep -q '"status":404' <<< "$out" || exit 1
+            echo "$PREVIEW was already gone"
+          else
+            echo "$out"
+          fi
