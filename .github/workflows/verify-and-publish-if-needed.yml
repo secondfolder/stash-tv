@@ -245,8 +245,8 @@ jobs:
             packages/tv-ui/test-results
           if-no-files-found: ignore
 
-  # The website and its demo (see docs/website.md): built, and tested as it'll be served, on every branch. On main the
-  # build is what deploy-website deploys
+  # The website and its demo (see docs/website.md): built, and tested as it'll be served, on every branch. What it builds
+  # is what's deployed: to production by deploy-website on main, and as a pull request's preview by verify-pull-request.yml
   website:
     name: Website
     runs-on: ubuntu-latest
@@ -263,10 +263,24 @@ jobs:
       # Each clip is built again only when what it's made from changes, so a partly matching cache still saves most of
       # the work. The films themselves aren't kept: a clip being built again downloads its film
       - name: Restore the demo's media
-        uses: ./.github/actions/website-media
+        id: media
+        uses: actions/cache/restore@v6
+        with:
+          path: packages/website/media-library/build
+          key: website-media-${{ hashFiles('packages/website/media-library/sources.json', 'packages/website/media-library/defaults/**', 'packages/website/scripts/build-media.ts') }}
+          restore-keys: website-media-
 
       - name: Build website
         run: yarn website:build
+
+      # Straight away rather than at the end of the job, so it's kept even if a test fails, and a run that starts while
+      # this one's testing finds it
+      - name: Save the demo's media
+        if: steps.media.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: packages/website/media-library/build
+          key: ${{ steps.media.outputs.cache-primary-key }}
 
       - name: Run unit tests
         run: yarn website:test
@@ -293,13 +307,14 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: echo "deploy=true" >> "$GITHUB_OUTPUT"
 
+      # For deploy-website on main, and for a pull request's preview (verify-pull-request.yml), which deploys it rather
+      # than building the site again
       - name: Upload built website for deploying
-        if: steps.deploy.outputs.deploy == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: website
           path: packages/website/dist
-          retention-days: 1
+          retention-days: 3
           if-no-files-found: error
 
       - name: Upload E2E report on failure

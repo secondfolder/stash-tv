@@ -48,15 +48,16 @@ jobs:
           if-no-files-found: ignore
 
   # A preview of the website on Cloudflare for each pull request, at a URL of its own, commented on the pull request (see
-  # docs/website.md § "Deploying"). Only for branches of this repository: forks' pull requests don't get the
-  # `website-preview` environment's secrets
+  # docs/website.md § "Deploying"). It deploys the site the push's own run built (verify-and-publish-if-needed.yml's
+  # Website job) rather than building it again, waiting for that job to finish. Only for branches of this repository:
+  # forks' pull requests don't get the `website-preview` environment's secrets, nor a push run here
   preview-website:
     name: Preview website
     if: >-
       github.event_name == 'pull_request' && github.event.action != 'closed' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     environment:
       name: website-preview
       url: ${{ steps.preview.outputs.url }}
@@ -65,19 +66,59 @@ jobs:
       cancel-in-progress: true
     permissions:
       contents: read
+      actions: read
       pull-requests: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up project
-        uses: ./.github/actions/setup
+      - name: Wait for the site to be built
+        id: built
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          for attempt in $(seq 1 150); do
+            run=$(gh run list --workflow verify-and-publish-if-needed.yml --commit "$SHA" --event push \
+              --json databaseId --jq '.[0].databaseId')
+            if [[ -n "$run" ]]; then
+              job=$(gh run view "$run" --json jobs --jq '.jobs[] | select(.name == "Website") | "\(.status) \(.conclusion)"')
+              case "$job" in
+                "completed success") echo "run-id=$run" >> "$GITHUB_OUTPUT"; exit 0 ;;
+                completed*) echo "::error::The Website job of run $run didn't succeed ($job)"; exit 1 ;;
+              esac
+            fi
+            sleep 20
+          done
+          echo "::error::No built site for $SHA after 50 minutes"
+          exit 1
 
-      - name: Restore the demo's media
-        uses: ./.github/actions/website-media
+      - name: Download built website
+        uses: actions/download-artifact@v8
+        with:
+          name: website
+          path: packages/website/dist
+          run-id: ${{ steps.built.outputs.run-id }}
+          github-token: ${{ github.token }}
 
-      - name: Build website
-        run: yarn website:build
+      - name: Setup Node.js
+        id: node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+
+      # Shared with the other jobs' setup (.github/actions/setup)
+      - name: Restore node_modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+            packages/website/worker/node_modules
+          key: node-modules-${{ runner.os }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
+
+      - name: Install project packages
+        run: yarn install --frozen-lockfile
 
       - name: Deploy preview
         id: preview
