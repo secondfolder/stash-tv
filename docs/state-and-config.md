@@ -107,7 +107,7 @@ Tests: `test/unit/hooks/useUiAutoHide.test.tsx`, and `test/e2e/ui-auto-hide.test
 
 ## Migrations
 
-The persist `version` and `migrate` in `tvConfig.ts` upgrade users' saved config. Bump the version and add a step whenever a key is renamed or reshaped. Each step is covered in `test/unit/store/tvConfig-migration.test.ts`.
+The persist `version` (`TV_CONFIG_VERSION`, in `src/constants`, which the website's demo library saves its starting config with) and `migrate` in `tvConfig.ts` upgrade users' saved config. Bump the version and add a step whenever a key is renamed or reshaped. Each step is covered in `test/unit/store/tvConfig-migration.test.ts`.
 
 ⚠️ The hybrid storage's `getItem` must hand back the version saved beside the state (Stash's, else the device's). Until v7 it read it from inside the state, so the version was always 0 and every step ran on every load. That went unnoticed because each step only touched keys that were already gone. v7 changes a value that's still valid afterwards, so running it again would break the setting.
 

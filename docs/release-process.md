@@ -32,4 +32,6 @@ Beyond the standard `feat` (minor) / `fix` + breaking (major/minor) behaviour, f
 
 CI's build job works out the next version before building, with a Semantic Release dry run (`scripts/update-version-number.ts`). Its separate release job runs once every test job has passed, and publishes the plugin exactly as the build job built it (passed along as the `plugin` artifact). If no commit since the last release triggers one (e.g. only `test` commits), CI still builds and tests, publishes nothing, and its release job notes "No publishable changes" in its summary rather than failing.
 
+The website (stashtv.lewd.toys, with the demo) isn't released: it's deployed from main on every push once the tests pass, and each pull request gets a preview of it ([website](website.md) § "Deploying").
+
 ⚠️ Changing the release/versioning setup (`release.config.js`, version handling in `package.json` / `source.yml`) is an **ask first** area — releases are fully automated on merge to `main`.
