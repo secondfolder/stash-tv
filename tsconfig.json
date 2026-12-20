@@ -15,12 +15,14 @@
     "node_modules",
     "dist",
     "**/*.stories.tsx",
-    "packages/stash-ui/stash/**/*"
+    "packages/stash-ui/stash/**/*",
+    "packages/website/media-library/build/**/*"
   ],
   "include": [
     "packages/mock-stash/**/*",
     "packages/tv-ui/**/*",
     "packages/tv-plugin/**/*",
+    "packages/website/**/*",
     "packages/stash-ui/wrappers/**/*",
     "packages/stash-ui/dist/src/@types/**/*",
     "packages/stash-ui/dist/src/components/ScenePlayer/*.d.ts"

@@ -1,0 +1,29 @@
+{
+  "name": "website",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "yarn media && vite build",
+    "preview": "vite preview",
+    "media": "tsx scripts/build-media.ts",
+    "deploy": "yarn --cwd worker cf deploy",
+    "deploy:preview": "yarn --cwd worker cf previews deploy",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "smoke-check": "tsx scripts/smoke-check.ts"
+  },
+  "dependencies": {
+    "mock-stash": "1.0.0",
+    "tv-ui": "1.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.62.1",
+    "typescript": "^5.5.4",
+    "vite": "^7.1.2",
+    "vite-plugin-svgr": "^4.5.0",
+    "vitest": "^3.2.4"
+  }
+}

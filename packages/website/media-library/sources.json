@@ -1,0 +1,239 @@
+{
+  "$comment": "The demo library's clips, and the films they're cut from. See docs/website.md \u00a7 \"The demo library\". sha256 is the downloaded file's: build-media.ts refuses a file that doesn't match.",
+  "sources": {
+    "big-buck-bunny": {
+      "title": "Big Buck Bunny",
+      "year": 2008,
+      "author": "Blender Foundation",
+      "page": "https://commons.wikimedia.org/wiki/File:Big_Buck_Bunny_4K.webm",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.720p.vp9.webm",
+      "sha256": "139b7ba2f424e76ba8db850812a0fa6fa3de6cad64e77e622ad84c97a0ebf07e",
+      "licence": "CC BY 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/"
+    },
+    "sintel": {
+      "title": "Sintel",
+      "year": 2010,
+      "author": "Blender Foundation",
+      "page": "https://commons.wikimedia.org/wiki/File:Sintel_movie_4K.webm",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f1/Sintel_movie_4K.webm/Sintel_movie_4K.webm.1080p.vp9.webm",
+      "sha256": "4e9d9ad4b69d4295fd8c88da3942ea9dccff7f2b4761d568d18857e73fed3f22",
+      "licence": "CC BY 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/"
+    },
+    "tears-of-steel": {
+      "title": "Tears of Steel",
+      "year": 2012,
+      "author": "Blender Foundation",
+      "page": "https://commons.wikimedia.org/wiki/File:Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.1080p.vp9.webm",
+      "sha256": "464dd8a402e6bac9399aa9c3a8ad9bd97fafbc045d3e140bacd2ed453ef54771",
+      "licence": "CC BY 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/"
+    },
+    "elephants-dream": {
+      "title": "Elephants Dream",
+      "year": 2006,
+      "author": "Blender Foundation",
+      "page": "https://commons.wikimedia.org/wiki/File:Elephants_Dream_(2006).webm",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a2/Elephants_Dream_%282006%29.webm/Elephants_Dream_%282006%29.webm.720p.vp9.webm",
+      "sha256": "f65460a7ca08f08fb7cf9c4cbd09cad677c8a90bb3f59485e8b497d8aef70855",
+      "licence": "CC BY 2.5",
+      "licenceUrl": "https://creativecommons.org/licenses/by/2.5/"
+    },
+    "spring": {
+      "title": "Spring",
+      "year": 2019,
+      "author": "Blender Animation Studio",
+      "page": "https://commons.wikimedia.org/wiki/File:Spring_-_Blender_Open_Movie.webm",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a5/Spring_-_Blender_Open_Movie.webm/Spring_-_Blender_Open_Movie.webm.1080p.vp9.webm",
+      "sha256": "f16837336fa290dbe69dd327b7562bba66e8a7effd9dbaec7e6676d3b12db3cb",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    "caminandes-llama-drama": {
+      "title": "Caminandes: Llama Drama",
+      "year": 2013,
+      "author": "Blender Foundation",
+      "page": "https://commons.wikimedia.org/wiki/File:Caminandes-_Llama_Drama_-_Short_Movie.ogv",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d0/Caminandes-_Llama_Drama_-_Short_Movie.ogv/Caminandes-_Llama_Drama_-_Short_Movie.ogv.720p.vp9.webm",
+      "sha256": "00b2e05248821a663487de5acb069983dd221a37d363a585e92ec9c464630235",
+      "licence": "CC BY 3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/"
+    },
+    "sprite-fright": {
+      "title": "Sprite Fright",
+      "year": 2021,
+      "author": "Blender Studio",
+      "page": "https://commons.wikimedia.org/wiki/File:Sprite_Fright_-_Open_Movie_by_Blender_Studio.webm",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/74/Sprite_Fright_-_Open_Movie_by_Blender_Studio.webm/Sprite_Fright_-_Open_Movie_by_Blender_Studio.webm.1080p.vp9.webm",
+      "sha256": "c158542c6cfd73b3baaf1883db2acd979bae8d78ceb15df7e0ca892c613cab95",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  },
+  "clips": [
+    {
+      "id": "scene-1",
+      "source": "big-buck-bunny",
+      "start": 55,
+      "duration": 45,
+      "shape": "landscape"
+    },
+    {
+      "id": "scene-2",
+      "source": "big-buck-bunny",
+      "start": 120,
+      "duration": 40,
+      "shape": "portrait"
+    },
+    {
+      "id": "scene-3",
+      "source": "big-buck-bunny",
+      "start": 270,
+      "duration": 50,
+      "shape": "portrait",
+      "cropX": 0.45
+    },
+    {
+      "id": "scene-4",
+      "source": "big-buck-bunny",
+      "start": 400,
+      "duration": 40,
+      "shape": "square"
+    },
+    {
+      "id": "scene-5",
+      "source": "big-buck-bunny",
+      "start": 180,
+      "duration": 30,
+      "shape": "square"
+    },
+    {
+      "id": "scene-6",
+      "source": "sintel",
+      "start": 10,
+      "duration": 28,
+      "shape": "landscape"
+    },
+    {
+      "id": "scene-7",
+      "source": "sintel",
+      "start": 150,
+      "duration": 45,
+      "shape": "portrait"
+    },
+    {
+      "id": "scene-8",
+      "source": "sintel",
+      "start": 300,
+      "duration": 40,
+      "shape": "landscape"
+    },
+    {
+      "id": "scene-9",
+      "source": "sintel",
+      "start": 375,
+      "duration": 30,
+      "shape": "portrait"
+    },
+    {
+      "id": "scene-10",
+      "source": "sintel",
+      "start": 405,
+      "duration": 35,
+      "shape": "square"
+    },
+    {
+      "id": "scene-11",
+      "source": "tears-of-steel",
+      "start": 20,
+      "duration": 28,
+      "shape": "landscape"
+    },
+    {
+      "id": "scene-12",
+      "source": "tears-of-steel",
+      "start": 160,
+      "duration": 40,
+      "shape": "portrait"
+    },
+    {
+      "id": "scene-13",
+      "source": "tears-of-steel",
+      "start": 255,
+      "duration": 35,
+      "shape": "portrait"
+    },
+    {
+      "id": "scene-14",
+      "source": "elephants-dream",
+      "start": 35,
+      "duration": 40,
+      "shape": "square"
+    },
+    {
+      "id": "scene-15",
+      "source": "elephants-dream",
+      "start": 410,
+      "duration": 40,
+      "shape": "portrait"
+    },
+    {
+      "id": "scene-16",
+      "source": "spring",
+      "start": 25,
+      "duration": 45,
+      "shape": "portrait"
+    },
+    {
+      "id": "scene-17",
+      "source": "spring",
+      "start": 280,
+      "duration": 40,
+      "shape": "square"
+    },
+    {
+      "id": "scene-18",
+      "source": "spring",
+      "start": 380,
+      "duration": 45,
+      "shape": "landscape"
+    },
+    {
+      "id": "scene-19",
+      "source": "caminandes-llama-drama",
+      "start": 6,
+      "duration": 60,
+      "shape": "landscape"
+    },
+    {
+      "id": "scene-20",
+      "source": "caminandes-llama-drama",
+      "start": 12,
+      "duration": 28,
+      "shape": "portrait"
+    },
+    {
+      "id": "scene-21",
+      "source": "sprite-fright",
+      "start": 0,
+      "duration": 40,
+      "shape": "landscape"
+    },
+    {
+      "id": "scene-22",
+      "source": "sprite-fright",
+      "start": 150,
+      "duration": 40,
+      "shape": "portrait"
+    },
+    {
+      "id": "scene-23",
+      "source": "sprite-fright",
+      "start": 240,
+      "duration": 30,
+      "shape": "square"
+    }
+  ]
+}

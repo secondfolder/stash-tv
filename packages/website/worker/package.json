@@ -1,0 +1,12 @@
+{
+  "name": "website-worker",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "The website's Cloudflare Worker and its cf config: a package of its own so cf builds it with Wrangler, not the site's Vite (see docs/website.md \u00a7 \"Deploying\")",
+  "devDependencies": {
+    "cf": "^1.2.0",
+    "wrangler": "^4.176.0"
+  }
+}
