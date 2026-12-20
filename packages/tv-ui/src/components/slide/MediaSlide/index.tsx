@@ -31,6 +31,7 @@ import SceneInfo from "../SceneInfo";
 import { getLogger } from "@logtape/logtape";
 import {Options as AbLoopPluginOptions} from "videojs-abloop";
 import ClipTimestamp from "../ClipTimestamp";
+import { SKIP_BACK_GRACE_SECONDS } from "../../../constants";
 import TimelineFrames from "../../TimelineFrames";
 import { roundTo } from "../../../helpers";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -504,14 +505,18 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     const currentTime = videojsPlayerRef.current?.currentTime();
     let nextSkipBackTime = currentTime - skipAmount
     logger.info("Seeking backwards{*}", {skipAmount, duration, nextSkipBackTime})
-    // If looping and we'd be going before the initial timestamp go to the initial timestamp
-    if (effectiveLooping && initialTimestamp !== undefined && currentTime >= initialTimestamp && nextSkipBackTime < initialTimestamp) {
-      nextSkipBackTime = initialTimestamp || 0
+    // If looping and we'd be going back past the start of the loop stop there, as at the start of the video, unless
+    // we're already there (or only just past it, as playing moves on from it straight away)
+    if (
+      effectiveLooping && initialTimestamp !== undefined &&
+      currentTime > initialTimestamp + SKIP_BACK_GRACE_SECONDS && nextSkipBackTime < initialTimestamp
+    ) {
+      nextSkipBackTime = initialTimestamp
     // Go to previous item if the next jump goes to or past the start of the video
     } else if (nextSkipBackTime < 0) {
       // If looping or not already at the start (with 2 second grace period to avoid play immediately moving beyond the
       // start and thus preventing us from ever going back further) then go to the start
-      if (effectiveLooping || currentTime > 2) {
+      if (effectiveLooping || currentTime > SKIP_BACK_GRACE_SECONDS) {
         nextSkipBackTime = 0
       } else if (props.index === 0) {
         // If there's no previous video to go back to just go to the start of this one
@@ -524,7 +529,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     videojsPlayerRef.current?.currentTime(nextSkipBackTime)
     setCurrentlyPlayingMarkers(findCurrentlyPlayingMarkers(nextSkipBackTime))
     videojsPlayerRef.current?.play()
-  }, [getSkipTime, props.index, goToItem, effectiveLooping]);
+  }, [getSkipTime, props.index, goToItem, effectiveLooping, initialTimestamp]);
 
   const seeking = useSeeking({
     isCurrentVideo,
@@ -682,11 +687,13 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   useEffect(() => {
     if (!playerReady) return;
     let options: AbLoopPluginOptions = {
-      loopIfBeforeStart: true,
-      loopIfAfterEnd: true,
+      ...(videojsPlayerRef.current?.abLoopPlugin?.getOptions() ?? {}),
+      // Only playing on to the end of the loop goes back to its start. A video scrubbed outside the loop plays on from
+      // there (see docs/video-player.md § "Looping")
+      loopIfBeforeStart: false,
+      loopIfAfterEnd: false,
       pauseAfterLooping: false,
       pauseBeforeLooping: false,
-      ...(videojsPlayerRef.current?.abLoopPlugin?.getOptions() ?? {}),
       enabled: effectiveLooping,
       start: initialTimestamp ?? false,
       end: endTimestamp ?? false,

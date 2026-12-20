@@ -5,6 +5,7 @@ import { useLatest } from "react-use";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBackward, faForward, faPause, faPlay, type IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import { useFeedback } from "../components/FeedbackOverlay";
+import { SKIP_BACK_GRACE_SECONDS } from "../constants";
 import { isPlayedSpeed, seekFeedback, showsThumbnail, toDiscreteSeekSpeed, type SeekIcon } from "../helpers/seek-speed";
 
 const icons: Record<SeekIcon, IconDefinition> = { play: faPlay, forward: faForward, backward: faBackward, pause: faPause };
@@ -25,6 +26,12 @@ type Session = {
   /** Moves the video's time on while it's paused and skipping */
   skipTimer?: ReturnType<typeof setInterval>,
   showingThumbnail: boolean,
+  /**
+   * Whether a looping video stops at the start or end of its loop, set when seeking starts: only if it started inside
+   * the loop, and for its start not if it was at (or only just past) it, so seeking again from there goes past it
+   */
+  stopsAtLoopStart: boolean,
+  stopsAtLoopEnd: boolean,
 };
 
 export type Seeking = ReturnType<typeof useSeeking>;
@@ -115,10 +122,10 @@ export function useSeeking(options: {
       const currentTime = player.currentTime();
       const duration = player.duration() || Infinity;
       const next = currentTime + session.speed * (skipInterval / 1000);
-      if (looping && session.speed < 0 && next <= loopStart()) {
+      if (looping && session.stopsAtLoopStart && session.speed < 0 && currentTime >= loopStart() && next <= loopStart()) {
         showFeedback("Start of loop reached");
         player.currentTime(loopStart());
-      } else if (looping && session.speed > 0 && next >= loopEnd()) {
+      } else if (looping && session.stopsAtLoopEnd && session.speed > 0 && currentTime <= loopEnd() && next >= loopEnd()) {
         showFeedback("End of loop reached");
         // Stop just short of the very end of the video, where a looping video goes back to its start
         player.currentTime(Math.min(loopEnd(), duration - 0.1));
@@ -133,10 +140,11 @@ export function useSeeking(options: {
       }
     }
 
-    /** Whether a looping video is already at the end of its loop it's seeking towards */
-    function atLoopEdge(speed: number) {
+    /** Whether a looping video is already stopped at the end of its loop it's seeking towards */
+    function atLoopEdge(session: Session) {
       const currentTime = playerRef.current?.currentTime() ?? 0;
-      return (speed < 0 && currentTime <= loopStart()) || (speed > 0 && currentTime >= loopEnd());
+      return (session.stopsAtLoopStart && session.speed < 0 && currentTime <= loopStart()) ||
+        (session.stopsAtLoopEnd && session.speed > 0 && currentTime >= loopEnd());
     }
 
     /** Stop seeking, leaving the video paused if `paused` is given or as it was before seeking if not */
@@ -174,12 +182,16 @@ export function useSeeking(options: {
       let session = sessionRef.current;
       if (session?.speed === discreteSpeed) return;
       if (!session) {
+        const currentTime = player.currentTime();
         session = {
           speed: discreteSpeed,
           initialPaused: player.paused(),
           initialRate: player.playbackRate(),
           paused: player.paused(),
           showingThumbnail: false,
+          // The start of the video is the start of a loop that starts there, which can't be gone past anyway
+          stopsAtLoopStart: loopStart() <= 0 || currentTime > loopStart() + SKIP_BACK_GRACE_SECONDS,
+          stopsAtLoopEnd: currentTime < loopEnd(),
         };
         sessionRef.current = session;
         // Stops a clip's end timestamp ending the item while seeking
@@ -200,7 +212,7 @@ export function useSeeking(options: {
       setPaused(session.paused);
 
       // At the end of its loop a looping video says so instead (see skip)
-      if (isPlayedSpeed(discreteSpeed) || !latest.current.looping || !atLoopEdge(discreteSpeed)) {
+      if (isPlayedSpeed(discreteSpeed) || !latest.current.looping || !atLoopEdge(session)) {
         const { text, icon } = seekFeedback(discreteSpeed);
         showFeedback(text, icon);
       }
