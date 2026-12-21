@@ -43,7 +43,11 @@ and an `x-mock-stash-tenant` header on the `request` fixture's
 fixtures the first time it's seen, see `packages/mock-stash/src/tenant.ts`).
 So a test can change the server as it likes without another worker seeing it,
 but tests in the same worker do, one after another: still undo what you change
-in `afterEach`. ⚠️ The page names its tenant in a cookie, not a header: the
+in `afterEach`. A test whose changes can't be undone (deleting scenes) names a
+tenant of its own instead, overriding the `context` and `request` fixtures, as
+`delete-media-item.test.ts` does. ⚠️ Name it after the attempt as well as the test
+(`testInfo.testId` and `testInfo.retry`): `testId` is the same for every retry, so
+a retry would start from what its failed attempt left. ⚠️ The page names its tenant in a cookie, not a header: the
 app's media comes straight from mock-stash, a different origin from the page,
 and a custom header on those requests needs CORS, which stopped every video
 playing. A cookie isn't tied to a port, so it reaches both servers.

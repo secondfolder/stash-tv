@@ -1,4 +1,4 @@
-import { type APIRequestContext, type Page } from '@playwright/test';
+import { type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
 import { graphql, setTvConfig } from './helpers/stash';
 import { bootFeed, waitForPlayback } from './helpers/gestures';
 import { expect, test as baseTest } from './helpers/test';
@@ -16,17 +16,22 @@ const sceneIds = (request: APIRequestContext) =>
   graphql(request, '{ findScenes(filter: { sort: "date", direction: DESC, per_page: -1 }) { scenes { id } } }')
     .then((data) => (data.findScenes.scenes as { id: string }[]).map((scene) => scene.id));
 
-/** Each test has a mock-stash tenant of its own, as deleting scenes can't be undone */
+/**
+ * Each test has a mock-stash tenant of its own, as deleting scenes can't be undone. So does each retry of a test, which
+ * would otherwise start with the scenes its failed attempt deleted already gone (`testId` is the same for every retry).
+ */
+const tenantFor = (testInfo: TestInfo) => `e2e-delete-${testInfo.testId}-retry-${testInfo.retry}`;
+
 const test = baseTest.extend({
   context: async ({ context, baseURL }, use, testInfo) => {
     const { hostname } = new URL(baseURL ?? 'http://127.0.0.1');
-    await context.addCookies([{ name: MOCK_STASH_TENANT_COOKIE, value: `e2e-delete-${testInfo.testId}`, domain: hostname, path: '/' }]);
+    await context.addCookies([{ name: MOCK_STASH_TENANT_COOKIE, value: tenantFor(testInfo), domain: hostname, path: '/' }]);
     await use(context);
   },
   request: async ({ playwright, baseURL }, use, testInfo) => {
     const request = await playwright.request.newContext({
       baseURL,
-      extraHTTPHeaders: { [MOCK_STASH_TENANT_HEADER]: `e2e-delete-${testInfo.testId}` },
+      extraHTTPHeaders: { [MOCK_STASH_TENANT_HEADER]: tenantFor(testInfo) },
     });
     await use(request);
     await request.dispose();
@@ -39,7 +44,8 @@ const currentSceneId = (page: Page) => currentSlide(page).getAttribute('data-sce
 async function deleteCurrentWithKeyboard(page: Page) {
   const sceneId = await currentSceneId(page);
   await page.keyboard.press('d');
-  await page.locator('.ModalComponent .btn-danger').waitFor();
+  // The dialog focuses its Delete button a frame or more after it renders: Enter before then confirms nothing
+  await expect(page.locator('.ModalComponent .btn-danger')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator(`[data-scene-id="${sceneId}"]`)).toHaveCount(0);
   return sceneId;
