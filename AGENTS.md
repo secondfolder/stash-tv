@@ -326,9 +326,10 @@ Full testing reference — tiers, commands, standards, and gotchas: [testing](do
 
 ## Deployment & Release
 
-Conventional Commits (Commitlint-enforced); Semantic Release automates versioning on merge to `main` and deploys the built plugin to the `secondfolder/stash-plugins` repo. Release rules and flow: [release process](docs/release-process.md). The website is deployed to Cloudflare from `main` on every push, and each pull request gets a preview ([website](docs/website.md) § "Deploying")
+Conventional Commits (Commitlint-enforced); Semantic Release automates versioning on merge to `main` and deploys the built plugin to the `secondfolder/stash-plugins` repo. Release rules and flow: [release process](docs/release-process.md). The website is deployed to Cloudflare from `main` on every push, and each pull request gets a preview once someone approves it ([website](docs/website.md) § "Deploying")
 
 - **GitHub Actions in `.github/`:** official `actions/*` use their latest major tag (`actions/checkout@v7`); third-party actions are pinned to a full commit SHA, with a comment giving its version and the date of that commit (`uses: pnpm/action-setup@<sha> # v6.1.1, updated 2026-11-03`)
+- ⚠️ **Workflows on `workflow_run` or `pull_request_target` (`website-preview.yml`) run with secrets for forks' pull requests too:** never check out or run the pull request's code in them, and pass values it controls (branch name, title) to scripts only through `env:`, never `${{ }}` in `run:`
 
 ---
 
