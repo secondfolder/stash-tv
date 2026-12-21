@@ -64,6 +64,9 @@ jobs:
       cancel-in-progress: true
     permissions:
       actions: read
+      pull-requests: read
+    outputs:
+      open: ${{ steps.open.outputs.open }}
     steps:
       # GitHub makes an environment that doesn't exist yet with no protection, which would let every preview through
       - name: Check approval is required
@@ -77,11 +80,28 @@ jobs:
             exit 1
           fi
 
+      # The approval can come long after the pull request was closed, and its preview deleted: deployed then, the preview
+      # would never be deleted
+      - name: Check the pull request is still open
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ needs.find.outputs.pr }}
+        run: |
+          state=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .state)
+          if [[ "$state" != open ]]; then
+            echo "::notice::#$PR was closed before the preview was approved, so it isn't deployed"
+            echo "open=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "open=true" >> "$GITHUB_OUTPUT"
+          fi
+
   # Deploys the build: a fork's from its run of verify-pull-request.yml, and a branch of this repository's from the push's
   # own run (verify-and-publish-if-needed.yml's Website job), so it isn't built twice
   deploy:
     name: Preview website
     needs: [find, approve]
+    if: needs.approve.outputs.open == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment:
@@ -204,12 +224,16 @@ jobs:
             gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" > /dev/null
           fi
 
-  # Without approval: it only takes a preview down
+  # Without approval: it only takes a preview down. In the deploy's concurrency group, so closing the pull request cancels
+  # a deploy still running, which would otherwise put the preview back up after it's deleted
   delete:
     name: Delete website preview
     if: github.event_name == 'pull_request_target'
     runs-on: ubuntu-latest
     environment: website-preview
+    concurrency:
+      group: preview-website-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     permissions:
       contents: read
     steps:
