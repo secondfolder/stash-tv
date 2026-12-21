@@ -246,7 +246,7 @@ jobs:
           if-no-files-found: ignore
 
   # The website and its demo (see docs/website.md): built, and tested as it'll be served, on every branch. What it builds
-  # is what's deployed: to production by deploy-website on main, and as a pull request's preview by verify-pull-request.yml
+  # is what's deployed: to production by deploy-website on main, and as a pull request's preview by website-preview.yml
   website:
     name: Website
     runs-on: ubuntu-latest
@@ -312,7 +312,7 @@ jobs:
         run: yarn website:test:e2e
 
       # Main's build is deployed. A branch's is kept only while it has a pull request open, for its preview: the build is
-      # about 190 MB. A pull request opened later asks for it then, by running this job again (verify-pull-request.yml)
+      # about 190 MB. A pull request opened later asks for it then, by running this job again (website-preview.yml)
       - name: Decide whether to deploy
         id: deploy
         if: github.event_name == 'push'
@@ -328,7 +328,7 @@ jobs:
             echo "upload=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # For deploy-website on main, and for a pull request's preview (verify-pull-request.yml), which deploys it rather
+      # For deploy-website on main, and for a pull request's preview (website-preview.yml), which deploys it rather
       # than building the site again
       - name: Upload built website for deploying
         if: steps.deploy.outputs.upload == 'true'

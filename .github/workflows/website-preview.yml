@@ -1,0 +1,244 @@
+name: Website preview
+
+# A preview of the website on Cloudflare for each pull request, at a URL of its own, commented on the pull request, once
+# someone approves it (see docs/website.md § "Deploying"), and deleted when the pull request is closed.
+#
+# ⚠️ This runs main's copy of this workflow, with the Cloudflare secrets, for pull requests from forks too. It never runs
+# a pull request's code: it deploys only the static files a build without secrets made, with main's Worker. Keep it that
+# way: never check out the pull request, nor use a value it controls (its branch's name, its title) in a script but
+# through an environment variable.
+on:
+  workflow_run:
+    workflows: [Verify pull request]
+    types: [completed]
+  pull_request_target:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  # Which pull request the run was for: a fork's run has no pull_requests in its event, so it's looked up by its commit
+  find:
+    name: Find pull request
+    if: >-
+      github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      pr: ${{ steps.find.outputs.pr }}
+      fork: ${{ steps.find.outputs.fork }}
+    steps:
+      - name: Find pull request
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+        run: |
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --paginate \
+            | jq -r --arg sha "$SHA" --arg repo "$HEAD_REPO" \
+              '.[] | select(.head.sha == $sha and .head.repo.full_name == $repo) | .number' | head -n 1)
+          if [[ -z "$pr" ]]; then echo "No open pull request at $SHA (closed, or pushed to since)"; exit 0; fi
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+          if [[ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]]; then fork=true; else fork=false; fi
+          echo "fork=$fork" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Preview of #$pr"
+            echo "Approving deploys the site built from $HEAD_REPO at $SHA to a public URL."
+            echo "Check what it changes first: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/$pr/files"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Waits for someone to approve the preview, as the `website-preview-approval` environment has required reviewers. In
+  # an environment of its own, not website-preview, so that deleting a preview doesn't wait for approval too. A newer
+  # push to the pull request replaces one still waiting
+  approve:
+    name: Approve preview
+    needs: find
+    if: needs.find.outputs.pr != ''
+    runs-on: ubuntu-latest
+    environment: website-preview-approval
+    concurrency:
+      group: website-preview-approval-${{ needs.find.outputs.pr }}
+      cancel-in-progress: true
+    permissions:
+      actions: read
+    steps:
+      # GitHub makes an environment that doesn't exist yet with no protection, which would let every preview through
+      - name: Check approval is required
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reviewers=$(gh api "repos/$GITHUB_REPOSITORY/environments/website-preview-approval" \
+            --jq '[.protection_rules[]? | select(.type == "required_reviewers")] | length')
+          if [[ "$reviewers" == 0 ]]; then
+            echo "::error::The website-preview-approval environment has no required reviewers, so the preview would have gone out unapproved"
+            exit 1
+          fi
+
+  # Deploys the build: a fork's from its run of verify-pull-request.yml, and a branch of this repository's from the push's
+  # own run (verify-and-publish-if-needed.yml's Website job), so it isn't built twice
+  deploy:
+    name: Preview website
+    needs: [find, approve]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: website-preview
+      url: ${{ steps.preview.outputs.url }}
+    concurrency:
+      group: preview-website-${{ needs.find.outputs.pr }}
+      cancel-in-progress: true
+    # actions: write to run the push's Website job again when it didn't keep the build
+    permissions:
+      contents: read
+      actions: write
+      pull-requests: write
+    steps:
+      # Main's, never the pull request's
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Find the built site
+        id: built
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          FORK: ${{ needs.find.outputs.fork }}
+        run: |
+          if [[ "$FORK" == true ]]; then
+            echo "run-id=$RUN_ID" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # The push's run keeps the build only if the pull request was open when it finished (or it's since expired),
+          # so without it that job is run again, which now keeps it. Its media's cached by then, so it's quick
+          rerun=""
+          for _ in $(seq 1 150); do
+            run=$(gh run list --workflow verify-and-publish-if-needed.yml --commit "$SHA" --event push \
+              --json databaseId --jq '.[0].databaseId')
+            if [[ -n "$run" ]]; then
+              read -r status conclusion job_id < <(gh run view "$run" --json jobs \
+                --jq '.jobs[] | select(.name == "Website") | "\(.status) \(.conclusion) \(.databaseId)"')
+              case "$status $conclusion" in
+                "completed success")
+                  artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" \
+                    --jq '.artifacts[] | select(.name == "website" and (.expired | not)) | .id')
+                  if [[ -n "$artifact" ]]; then echo "run-id=$run" >> "$GITHUB_OUTPUT"; exit 0; fi
+                  if [[ -z "$rerun" ]]; then
+                    # Refused until the whole run has finished, so it's tried again until then
+                    echo "Run $run didn't keep the build: running its Website job again"
+                    if gh run rerun "$run" --job "$job_id"; then rerun=1; fi
+                  fi ;;
+                completed*) echo "::error::The Website job of run $run didn't succeed ($status $conclusion)"; exit 1 ;;
+              esac
+            fi
+            sleep 20
+          done
+          echo "::error::No built site for $SHA after 50 minutes"
+          exit 1
+
+      # Only static files: nothing in it is run here
+      - name: Download built website
+        uses: actions/download-artifact@v8
+        with:
+          name: website
+          path: packages/website/dist
+          run-id: ${{ steps.built.outputs.run-id }}
+          github-token: ${{ github.token }}
+
+      - name: Setup Node.js
+        id: node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+
+      # Shared with the other jobs' setup (.github/actions/setup). Main's caches only, as this runs on main
+      - name: Restore node_modules
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            node_modules
+            packages/*/node_modules
+            packages/website/worker/node_modules
+          key: node-modules-${{ runner.os }}-node-${{ steps.node.outputs.node-version }}-${{ hashFiles('yarn.lock') }}
+
+      - name: Install project packages
+        run: yarn install --frozen-lockfile
+
+      - name: Deploy preview
+        id: preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIEW: pr-${{ needs.find.outputs.pr }}
+        run: |
+          yarn --silent --cwd packages/website/worker cf previews deploy --preview-name "$PREVIEW" | tee preview.log
+          url=$(grep -oE 'https://[^ "]+\.workers\.dev' preview.log | head -n 1)
+          if [[ -z "$url" ]]; then echo "::error::No preview URL in cf's output"; exit 1; fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Check the preview
+        env:
+          URL: ${{ steps.preview.outputs.url }}
+        run: yarn --cwd packages/website smoke-check "$URL"
+
+      # One comment per pull request, updated with each preview
+      - name: Comment the preview's URL
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ steps.preview.outputs.url }}
+          PR: ${{ needs.find.outputs.pr }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          marker="<!-- website-preview -->"
+          body="$marker"$'\n'"**Website preview:** $URL/demo/ (for $SHA)"
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)
+          if [[ -n "$existing" ]]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -f body="$body" > /dev/null
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" > /dev/null
+          fi
+
+  # Without approval: it only takes a preview down
+  delete:
+    name: Delete website preview
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    environment: website-preview
+    permissions:
+      contents: read
+    steps:
+      # Main's, never the pull request's
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+
+      - name: Install project packages
+        run: yarn install --frozen-lockfile
+
+      # `cf previews delete` needs the Worker (its name, from cloudflare.config.ts) though its help doesn't say so, and
+      # --force as there's no one to confirm it. A preview that's already gone (or was never approved) is fine
+      - name: Delete preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIEW: pr-${{ github.event.pull_request.number }}
+        run: |
+          if ! out=$(yarn --silent --cwd packages/website/worker cf previews delete "$PREVIEW" --worker stash-tv-website --force 2>&1); then
+            echo "$out"
+            grep -q '"status":404' <<< "$out" || exit 1
+            echo "$PREVIEW was already gone"
+          else
+            echo "$out"
+          fi
