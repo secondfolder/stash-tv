@@ -120,6 +120,7 @@ The persist `version` (`TV_CONFIG_VERSION`, in `src/constants`, which the websit
 - v7: `uiAutoHideDelay` 0 (off) → -1, as 0 became "immediately" (see [UI visibility & auto-hide](#ui-visibility--auto-hide))
 - v8: each channel source's `randomise` removed: a randomised "all" source gets a random sort in its `filterOverride`, a Stash filter's is dropped (see [channels](channels.md) § "Migration")
 - v9: `otherFiltersExpanded` removed, as the channel settings' collapsible "Add channel from filter" became the "Add channel" dialog (see [channels](channels.md) § "Adding a channel")
+- v10: someone who's used a gamepad with the standard preset keeps it as it was (see [gamepad](gamepad.md) § "Changing a preset")
 
 A gamepad preset changed in a way that would upset people used to it gets a step too, moving them onto a custom mapping of the old one with `keepOldPreset()` (see [gamepad](gamepad.md) § "Changing a preset").
 

@@ -58,11 +58,16 @@ export async function pressButton(page: Page, index: number) {
 
 /** Pushes a stick along an axis (0 left X, 1 left Y, 2 right X, 3 right Y), -1 to 1 */
 export async function setAxis(page: Page, axis: number, value: number) {
-  await page.evaluate(({ axis, value }) => {
-    window.__fakeGamepad!.axes[axis] = value;
-  }, { axis, value });
+  await setAxes(page, { [axis]: value });
+}
+
+/** Pushes a stick along both its axes at once, by their numbers */
+export async function setAxes(page: Page, values: Record<number, number>) {
+  await page.evaluate((values) => {
+    for (const [axis, value] of Object.entries(values)) window.__fakeGamepad!.axes[Number(axis)] = value;
+  }, values);
   await nextFrames(page);
 }
 
 /** The standard mapping's button numbers */
-export const buttons = { south: 0, east: 1, west: 2, north: 3, dpadUp: 12, dpadDown: 13, dpadLeft: 14, dpadRight: 15 };
+export const buttons = { south: 0, east: 1, west: 2, north: 3, lb: 4, rb: 5, lt: 6, rt: 7, dpadUp: 12, dpadDown: 13, dpadLeft: 14, dpadRight: 15 };

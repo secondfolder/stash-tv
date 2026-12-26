@@ -1,5 +1,5 @@
 import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
-import { formatKeyCombo, isMac, withHeldKey, type KeyCombo } from "./key-combos";
+import { formatKeyCombo, isLoneModifier, isMac, withHeldKey, type KeyCombo } from "./key-combos";
 import { formatKeySequence, lastKeyOfSequence, parseKeySequence, type KeySequence } from "./key-sequences";
 import { getShortcutAction, SHORTCUT_ACTION_IDS, type ShortcutActionId } from "../shortcut-actions/actions";
 
@@ -23,9 +23,14 @@ export const KEYBOARD_DEFAULTS = {
   "play-pause": ["Space"],
   "seek-backwards": ["ArrowLeft"],
   "seek-forwards": ["ArrowRight"],
-  // Pressed while holding a seek key (see their `heldWith`), so ↑ alone is still the previous media
+  // Pressed while holding a seek key (see their `heldWith`), so ↑ alone is still the previous media. They move through
+  // the list of speeds, which has the fastest at the top
   "seek-faster": ["ArrowUp"],
   "seek-slower": ["ArrowDown"],
+  "jump-list": ["Shift"],
+  // Held with the jump list's key. macOS takes Ctrl with the arrows (even with Shift) to switch between spaces. Alt with
+  // them goes back a page in other systems' browsers, and with Shift can switch the keyboard's layout.
+  "skim-list": [isMac ? "Alt" : "Ctrl"],
   "next": ["ArrowDown"],
   "previous": ["ArrowUp"],
   "toggle-looping": ["l"],
@@ -167,6 +172,35 @@ export type ShortcutClash = {
   clash: "same" | "starts" | "started-by";
 };
 
+/** The actions whose keys work the jump and skim lists while one's open: choosing from it, and using what's chosen */
+export const LIST_ACTION_IDS = ["previous", "next", "seek-backwards", "seek-forwards"] as const satisfies readonly ShortcutActionId[];
+
+/** The modifiers held to open the jump and skim lists, if that's what their keys are */
+export function listModifiers(bindings: ShortcutBindings): string[] {
+  return [...bindings["jump-list"], ...bindings["skim-list"]].filter(isLoneModifier);
+}
+
+/**
+ * Everything typed for one of an action's sequences that nothing else could be typed with: what it's matched by, and for
+ * a list opened by holding a modifier, the keys that work it, which are typed with the modifier held (`Shift+ArrowUp`)
+ */
+function reservedPatterns(
+  actionId: ShortcutActionId,
+  sequence: KeySequence,
+  ratingSystem: RatingSystemType,
+  bindings: ShortcutBindings,
+): KeyPatternStep[][] {
+  const patterns = shortcutPatterns(actionId, sequence, ratingSystem, bindings);
+  if (!getShortcutAction(actionId).held || !isLoneModifier(sequence)) return patterns;
+  const heldModifiers = [sequence, ...(heldWithKeys(actionId, bindings) ?? []).filter(isLoneModifier)];
+  // (Not a sequence: those can't be typed in one press)
+  const listKeys = LIST_ACTION_IDS.flatMap((listAction) => bindings[listAction]).filter((keys) => parseKeySequence(keys).length === 1);
+  return [
+    ...patterns,
+    ...listKeys.map((keys) => [{ combo: heldModifiers.reduce(withHeldKey, keys) }]),
+  ];
+}
+
 /**
  * The bindings that would clash with giving an action a sequence: exactly the same keys, or a sequence starting
  * another (whatever was meant, the shorter one matches first).
@@ -177,10 +211,10 @@ export function findClashingBindings(
   actionId: ShortcutActionId,
   sequence: KeySequence,
 ): ShortcutClash[] {
-  const patterns = shortcutPatterns(actionId, sequence, ratingSystem, bindings);
+  const patterns = reservedPatterns(actionId, sequence, ratingSystem, bindings);
   return SHORTCUT_ACTION_IDS.flatMap((otherId) => bindings[otherId].flatMap((otherSequence): ShortcutClash[] => {
     if (otherId === actionId && otherSequence === sequence) return [];
-    const otherPatterns = shortcutPatterns(otherId, otherSequence, ratingSystem, bindings);
+    const otherPatterns = reservedPatterns(otherId, otherSequence, ratingSystem, bindings);
     const clash = patterns.flatMap((pattern) => otherPatterns.map((other) => patternClash(pattern, other))).find(Boolean);
     return clash ? [{ actionId: otherId, sequence: otherSequence, clash }] : [];
   }));

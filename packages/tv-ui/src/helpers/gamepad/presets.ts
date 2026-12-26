@@ -24,17 +24,18 @@ export const GAMEPAD_PRESETS = {
     bindings: {
       buttons: {
         ...sharedButtons,
-        // Like ↑ and ↓ on a keyboard: speeding up or slowing down while ← or → is held, otherwise previous/next
+        // Like ↑ and ↓ on a keyboard: up and down the list of speeds while ← or → is held, otherwise previous/next
         "dpad-up": ["previous", "seek-faster"],
         "dpad-down": ["next", "seek-slower"],
         "dpad-left": ["seek-backwards"],
         "dpad-right": ["seek-forwards"],
-        "lb": ["toggle-mute"],
-        "rb": ["toggle-looping"],
+        "lb": ["jump-list"],
+        "rb": ["toggle-mute", "skim-list"],
         "lt": ["seek-backwards"],
         "rt": ["seek-forwards"],
       },
       analog: {},
+      sticks: { "right-stick": "jump-menu" },
     },
   },
   sticks: {
@@ -51,8 +52,11 @@ export const GAMEPAD_PRESETS = {
         "dpad-right": ["toggle-looping"],
         "lb": ["seek-backwards"],
         "rb": ["seek-forwards"],
+        "lt": ["jump-list"],
+        "rt": ["skim-list"],
       },
       analog: { "left-stick-left": "analog-seek-backwards", "left-stick-right": "analog-seek-forwards" },
+      sticks: { "right-stick": "jump-menu" },
     },
   },
 } as const satisfies Record<string, { title: string, description: string, bindings: GamepadBindings }>;

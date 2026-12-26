@@ -1,6 +1,7 @@
 import { useGlobalState } from "../../store/globalState";
 import { matchShortcut, matchShortcutKey, shortcutDigits } from "../../hooks/useKeyboardShortcuts";
 import { isTypingTarget } from "../keyboard-shortcuts/key-combos";
+import type { StickAction } from "../gamepad/bindings";
 import type { ShortcutActionId } from "./actions";
 
 /**
@@ -33,7 +34,11 @@ export type GamepadActionDetail =
   /** A control pressed or released, with the actions it's for */
   | { kind: "press" | "release", actionIds: readonly ShortcutActionId[] }
   /** How far a stick bound to seeking is pushed, -1 (all the way back) to 1 (all the way forwards), 0 when let go */
-  | { kind: "analog-seek", value: number };
+  | { kind: "analog-seek", value: number }
+  /** Where a stick used as a whole is pushed to, each way from -1 to 1 (y down), or 0, 0 when it's let go of */
+  | { kind: "stick", action: StickAction, x: number, y: number }
+  /** The button that closes a jump menu left open pressed, instead of what else it does */
+  | { kind: "close-menu" };
 
 export function dispatchGamepadAction(detail: GamepadActionDetail) {
   window.dispatchEvent(new CustomEvent<GamepadActionDetail>(GAMEPAD_ACTION_EVENT, { detail }));
@@ -97,5 +102,19 @@ export function onShortcut(
 export function onAnalogSeek(handler: (value: number) => void): () => void {
   return onGamepadAction((detail) => {
     if (detail.kind === "analog-seek") handler(detail.value);
+  });
+}
+
+/** Calls the handler whenever a stick used as a whole for the action moves, until the function returned is called */
+export function onStick(action: StickAction, handler: (position: { x: number, y: number }) => void): () => void {
+  return onGamepadAction((detail) => {
+    if (detail.kind === "stick" && detail.action === action) handler(detail);
+  });
+}
+
+/** Calls the handler when a gamepad's button for closing the jump menu is pressed, until the function returned is called */
+export function onCloseMenu(handler: () => void): () => void {
+  return onGamepadAction((detail) => {
+    if (detail.kind === "close-menu") handler();
   });
 }

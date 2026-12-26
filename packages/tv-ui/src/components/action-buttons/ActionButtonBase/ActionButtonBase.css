@@ -105,15 +105,8 @@
 }
 
 .ActionButtonIcon {
-  /* Keeps the icons of action buttons legible over any video. The variables can be set on an ancestor to scale the shadow
-  for smaller icons (see folder previews in ActionButtonStack.css), or on the icon itself to adjust its weight. */
+  /* Its shadow, which keeps it legible over any video, is in globals.scss, shared with the jump menu */
   .ActionButton & {
-    filter:
-      drop-shadow(calc(var(--shadow-offset, 4px) * 1)  calc(var(--shadow-offset, 4px) * 1)  var(--shadow-blur, 4px) rgba(0, 0, 0, var(--shadow-layer-opacity, 0.2)))
-      drop-shadow(calc(var(--shadow-offset, 4px) * -1) calc(var(--shadow-offset, 4px) * -1) var(--shadow-blur, 4px) rgba(0, 0, 0, var(--shadow-layer-opacity, 0.2)))
-      drop-shadow(calc(var(--shadow-offset, 4px) * 1)  calc(var(--shadow-offset, 4px) * -1) var(--shadow-blur, 4px) rgba(0, 0, 0, var(--shadow-layer-opacity, 0.2)))
-      drop-shadow(calc(var(--shadow-offset, 4px) * -1) calc(var(--shadow-offset, 4px) * 1)  var(--shadow-blur, 4px) rgba(0, 0, 0, var(--shadow-layer-opacity, 0.2)));
-
     /* Compensate for icons with less mass having visually lighter shadows */
     &.fa-expand {
       --shadow-layer-opacity: 0.24;

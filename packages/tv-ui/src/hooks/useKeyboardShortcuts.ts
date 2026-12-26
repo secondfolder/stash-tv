@@ -3,19 +3,25 @@ import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { defaultRatingSystemOptions } from "stash-ui/dist/src/utils/rating";
 import { useTvConfig } from "../store/tvConfig";
 import { useGlobalState } from "../store/globalState";
+import { useJumpMenuState } from "../store/jumpMenuState";
 import {
   comboMatchesStep,
+  LIST_ACTION_IDS,
+  listModifiers,
   resolveShortcutBindings,
   shortcutPatterns,
   type ShortcutBindings,
 } from "../helpers/keyboard-shortcuts/definitions";
-import { SHORTCUT_ACTION_IDS, type ShortcutActionId } from "../helpers/shortcut-actions/actions";
+import { getShortcutAction, SHORTCUT_ACTION_IDS, type ShortcutActionId } from "../helpers/shortcut-actions/actions";
 import {
   comboFromEvent,
   isTypingTarget,
   keyFromEvent,
   keyOfCombo,
+  modifierComboFromEvent,
+  modifierFromEvent,
   withoutHeldKeys,
+  withoutModifiers,
   type KeyCombo,
 } from "../helpers/keyboard-shortcuts/key-combos";
 import { lastKeyOfSequence } from "../helpers/keyboard-shortcuts/key-sequences";
@@ -116,14 +122,14 @@ function resetSequence() {
   endSequence();
 }
 
-/** What the combos typed complete or start, if anything */
-function attempt(combos: KeyCombo[]): Resolution | "started" | null {
+/** What the combos typed complete or start, if anything, of the given actions */
+function attempt(combos: KeyCombo[], actionIds: readonly ShortcutActionId[] = SHORTCUT_ACTION_IDS): Resolution | "started" | null {
   const bindings = getShortcutBindings();
   const ratingSystem = useGlobalState.getState().ratingSystem;
   const actions = new Set<ShortcutActionId>();
   let digits: string[] = [];
   let started = false;
-  for (const actionId of SHORTCUT_ACTION_IDS) {
+  for (const actionId of actionIds) {
     for (const sequence of bindings[actionId]) {
       for (const pattern of shortcutPatterns(actionId, sequence, ratingSystem, bindings)) {
         if (combos.length > pattern.length || !combos.every((combo, index) => comboMatchesStep(combo, pattern[index]))) continue;
@@ -140,11 +146,40 @@ function attempt(combos: KeyCombo[]): Resolution | "started" | null {
   return actions.size ? { actions, digits } : started ? "started" : null;
 }
 
+/** The actions that last while their key's held, which can be a modifier on its own */
+const HELD_ACTION_IDS = SHORTCUT_ACTION_IDS.filter((actionId) => getShortcutAction(actionId).held);
+
+/** The result of an attempt at a single combo, for which starting a sequence isn't enough */
+function complete(combo: KeyCombo, actionIds: readonly ShortcutActionId[]): Resolution | null {
+  const result = attempt([combo], actionIds);
+  return result === "started" ? null : result;
+}
+
+/**
+ * What a key pressed while the jump or skim list's open is for, if it works the list. Its modifier's held, so it's
+ * matched without it.
+ */
+function resolveListKey(chord: KeyCombo): Resolution | null {
+  const list = useJumpMenuState.getState().list;
+  if (list?.kind !== "jump" && list?.kind !== "skim") return null;
+  return complete(withoutHeldKeys(withoutModifiers(chord, listModifiers(getShortcutBindings()))), LIST_ACTION_IDS);
+}
+
 function resolve(event: KeyboardEvent): Resolution {
   if (useGlobalState.getState().recordingShortcut || isTypingTarget(event)) return NOTHING;
-  const chord = comboFromEvent(event, { viewportRotation: useTvConfig.getState().viewportRotation, heldKeys });
-  // A modifier pressed on its own may be the start of a combo
+  const keyContext = { viewportRotation: useTvConfig.getState().viewportRotation, heldKeys };
+  // A modifier pressed on its own may be the start of a combo, so it's nothing to a sequence being typed, but it may be
+  // held for a list
+  const modifierCombo = modifierComboFromEvent(event, keyContext);
+  if (modifierCombo) return complete(modifierCombo, HELD_ACTION_IDS) ?? NOTHING;
+  const chord = comboFromEvent(event, keyContext);
   if (!chord) return NOTHING;
+  const listKey = resolveListKey(chord);
+  if (listKey) {
+    // Its repeats do nothing more once the list's gone, rather than what the key does without it
+    lastMatch = { key: keyOfCombo(chord), resolution: NOTHING };
+    return listKey;
+  }
   if (event.repeat && lastMatch?.key === keyOfCombo(chord)) return lastMatch.resolution;
   lastMatch = null;
 
@@ -205,7 +240,7 @@ export function shortcutDigits(event: KeyboardEvent): string[] {
  * Only the key counts, not the modifiers held, so a held shortcut still ends if a modifier is let go of first.
  */
 export function matchShortcutKey<Id extends ShortcutActionId>(event: KeyboardEvent, actionIds: readonly Id[]): Id | null {
-  const key = keyFromEvent(event, { viewportRotation: useTvConfig.getState().viewportRotation });
+  const key = keyFromEvent(event, { viewportRotation: useTvConfig.getState().viewportRotation }) ?? modifierFromEvent(event);
   if (!key) return null;
   const bindings = getShortcutBindings();
   return actionIds.find((actionId) => bindings[actionId].some((sequence) => lastKeyOfSequence(sequence) === key)) ?? null;

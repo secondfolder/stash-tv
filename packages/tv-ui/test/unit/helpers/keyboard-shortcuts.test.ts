@@ -7,7 +7,15 @@
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { comboFromEvent, formatKeyCombo, keyOfCombo, withoutHeldKeys } from "../../../src/helpers/keyboard-shortcuts/key-combos";
+import {
+  comboFromEvent,
+  formatKeyCombo,
+  keyOfCombo,
+  modifierComboFromEvent,
+  withHeldKey,
+  withoutHeldKeys,
+  withoutModifiers,
+} from "../../../src/helpers/keyboard-shortcuts/key-combos";
 import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
 import {
   findClashingBindings,
@@ -107,6 +115,31 @@ describe("key sequences", () => {
   });
 });
 
+// @see docs/keyboard-shortcuts.md § "Modifiers on their own"
+describe("modifiers on their own", () => {
+  it("writes modifiers held together the same whichever was pressed last", () => {
+    expect(modifierComboFromEvent(press("Shift", { shiftKey: true }))).toBe("Shift");
+    expect(modifierComboFromEvent(press("Control", { ctrlKey: true, shiftKey: true }))).toBe("Ctrl+Shift");
+    expect(modifierComboFromEvent(press("Shift", { ctrlKey: true, shiftKey: true }))).toBe("Ctrl+Shift");
+  });
+
+  it("includes another key held with it, and isn't one for any other key", () => {
+    expect(modifierComboFromEvent(press("Shift", { shiftKey: true }), { heldKeys: ["j"] })).toBe("Shift+j");
+    expect(modifierComboFromEvent(press("j"))).toBeNull();
+  });
+
+  it("holds a key with a modifier as a combo of it", () => {
+    expect(withHeldKey("Ctrl", "Shift")).toBe("Ctrl+Shift");
+    expect(withHeldKey("k", "Shift")).toBe("Shift+k");
+    expect(withHeldKey("Shift", "j")).toBe("Shift+j");
+  });
+
+  it("takes only the modifiers asked for out of a combo", () => {
+    expect(withoutModifiers("Ctrl+Shift+ArrowUp", ["Shift", "Ctrl"])).toBe("ArrowUp");
+    expect(withoutModifiers("Alt+Shift+ArrowUp", ["Shift"])).toBe("Alt+ArrowUp");
+  });
+});
+
 describe("shortcut bindings", () => {
   it("uses an action's defaults until the user changes it", () => {
     const bindings = resolveShortcutBindings({ "toggle-mute": ["Shift+m"] }, RatingSystemType.Stars);
@@ -195,6 +228,13 @@ describe("clashing bindings", () => {
 
     expect(clashes(seekOnJAndL, "toggle-mute", "l+ArrowUp")).toEqual([["seek-faster", "ArrowUp", "same"]]);
     expect(clashes(seekOnJAndL, "toggle-mute", "ArrowLeft+ArrowUp")).toEqual([]);
+  });
+
+  // @see docs/keyboard-shortcuts.md § "Modifiers on their own"
+  it("counts the keys that work the jump list, with its modifier held, as taken", () => {
+    expect(clashes({}, "toggle-mute", "Shift+ArrowUp")).toEqual([["jump-list", "Shift", "same"]]);
+    expect(clashes({}, "toggle-mute", "Shift+x")).toEqual([]);
+    expect(clashes({ "jump-list": ["j"] }, "toggle-mute", "Shift+ArrowUp")).toEqual([]);
   });
 
   it("counts a sequence starting another as clashing", () => {

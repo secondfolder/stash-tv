@@ -4,7 +4,7 @@ import { currentIndex, currentSlide, slideAt } from './feed';
 import { setTvConfig } from './stash';
 
 /**
- * Helpers for tests of the gestures on a slide's video (tapping, holding and dragging on it) and of the seeking they
+ * Helpers for tests of the gestures on a slide's video (tapping it, and holding it to open the jump menu) and of the seeking they
  * share with the arrow keys. @see docs/video-player.md § "Gestures"
  */
 
@@ -140,28 +140,57 @@ export async function areaPoint(page: Page, area: Area): Promise<Point> {
   return point;
 }
 
+/** The jump menu, open around where the current slide's video's being held (or left open) */
+export const jumpMenu = (page: Page) => currentSlide(page).locator('.JumpMenu');
+
+type Direction = 'forwards' | 'backwards';
+
+/** The jump menu's options showing, and the middle of each one's label on the page */
+export async function jumpMenuOptions(page: Page) {
+  return jumpMenu(page).locator('.option').evaluateAll((options) => options.map((option) => {
+    const { x, y, width, height } = option.getBoundingClientRect();
+    return {
+      label: option.textContent ?? '',
+      direction: option.getAttribute('data-direction'),
+      ring: option.classList.contains('inner') ? 'jump' : 'rate',
+      point: { x: x + width / 2, y: y + height / 2 },
+    };
+  }));
+}
+
+/** The middle of one of the options showing's label */
+export async function jumpLabelPoint(page: Page, label: string, direction: Direction): Promise<Point> {
+  const option = (await jumpMenuOptions(page)).find((option) => option.label === label && option.direction === direction);
+  if (!option) throw new Error(`The jump menu isn't showing ${label} ${direction}`);
+  return option.point;
+}
+
 /**
- * Drags a hold that started at `start` to change its speed by a given amount. The speed changes with the 6th power of
- * the distance dragged, as a proportion of the video's width: dragging a tenth of the way across changes it by 1. It
- * changes by at most a third of the video's duration either way.
- *
- * The first few pixels of a drag don't count: they're use-gesture's threshold for telling a drag from a tap. They're
- * taken off in the direction the drag first went, for the rest of the drag.
+ * Hold on the video until the jump menu opens, and return a function dragging to one of its options (by its label, e.g.
+ * `5s` or `1.5x`). Every option's only showing while nothing's pointed at, so where they are is noted as it opens.
  */
-export function speedDrag(pointer: Pointer, start: Point, width: number) {
-  const dragThreshold = 3;
-  let firstDirection = 0;
-  return async (change: number, options?: { steps?: number }) => {
-    firstDirection ||= Math.sign(change);
-    const distance = Math.sign(change) * (width / 10) * Math.abs(change) ** (1 / 6);
-    await pointer.moveTo({ x: start.x + firstDirection * dragThreshold + distance, y: start.y }, options);
+export async function openJumpMenu(page: Page, pointer: Pointer, point: Point) {
+  await pointer.down(point);
+  await expect(jumpMenu(page)).toBeVisible();
+  const options = await jumpMenuOptions(page);
+  return async function dragTo(label: string, direction: Direction = 'forwards') {
+    const option = options.find((option) => option.label === label && option.direction === direction);
+    if (!option) throw new Error(`The jump menu has no ${label} ${direction}: ${options.map(({ label }) => label).join(', ')}`);
+    await pointer.moveTo(option.point);
   };
 }
 
-export async function videoWidth(page: Page) {
-  const box = await currentSlide(page).boundingBox();
-  if (!box) throw new Error('The current slide has no box');
-  return box.width;
+/** Hold on the video and drag to a rate, and wait for it to skim at it. Returns `openJumpMenu()`'s function. */
+export async function skim(page: Page, pointer: Pointer, area: Area, label: string, direction: Direction = 'forwards') {
+  const dragTo = await openJumpMenu(page, pointer, await areaPoint(page, area));
+  await dragTo(label, direction);
+  await expectSkimming(page, label, direction);
+  return dragTo;
+}
+
+/** Expect the video to be skimming at a rate slow enough to play at forwards (all of a short video's are) */
+export async function expectSkimming(page: Page, label: string, direction: Direction = 'forwards') {
+  await expectFeedback(page, direction === 'forwards' ? label : `−${label}`, direction === 'forwards' ? 'play' : 'backward');
 }
 
 /** A mouse or a finger: the two are handled the same, as pointer events. */

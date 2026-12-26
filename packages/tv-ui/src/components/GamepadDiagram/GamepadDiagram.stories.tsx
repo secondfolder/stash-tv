@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { GamepadDiagram } from ".";
+import { STICKS } from "../../helpers/gamepad/controls";
 import { GAMEPAD_PRESETS } from "../../helpers/gamepad/presets";
 
 const meta = {
@@ -27,6 +28,11 @@ export const SticksPlayStation: Story = {
 /** Controls held down are lit up */
 export const Pressed: Story = {
   args: { pressedControls: new Set(["dpad-left", "dpad-up", "south"]) },
+};
+
+/** A stick used as a whole (the presets' right stick) being pushed: its ring lights up as one */
+export const WholeStick: Story = {
+  args: { pressedControls: new Set(STICKS["right-stick"].directions) },
 };
 
 /** The preview size, without labels, as the preset picker shows */

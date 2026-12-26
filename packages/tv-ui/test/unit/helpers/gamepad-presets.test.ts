@@ -34,12 +34,13 @@ const PRESETS_AS_RELEASED = {
       "dpad-down": ["next", "seek-slower"],
       "dpad-left": ["seek-backwards"],
       "dpad-right": ["seek-forwards"],
-      "lb": ["toggle-mute"],
-      "rb": ["toggle-looping"],
+      "lb": ["jump-list"],
+      "rb": ["toggle-mute", "skim-list"],
       "lt": ["seek-backwards"],
       "rt": ["seek-forwards"],
     },
     analog: {},
+    sticks: { "right-stick": "jump-menu" },
   },
   sticks: {
     buttons: {
@@ -52,8 +53,11 @@ const PRESETS_AS_RELEASED = {
       "dpad-right": ["toggle-looping"],
       "lb": ["seek-backwards"],
       "rb": ["seek-forwards"],
+      "lt": ["jump-list"],
+      "rt": ["skim-list"],
     },
     analog: { "left-stick-left": "analog-seek-backwards", "left-stick-right": "analog-seek-forwards" },
+    sticks: { "right-stick": "jump-menu" },
   },
 };
 

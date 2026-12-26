@@ -69,7 +69,23 @@ const HELP_ENTRIES: HelpEntry[] = [
     actions: ["seek-backwards", "seek-forwards", "seek-faster", "seek-slower"],
     rows: ({ keys }) => [[
       `Hold down ${keys("seek-backwards")} or ${keys("seek-forwards")} then tap ${keys("seek-faster")} or ${keys("seek-slower")}`,
-      "Increase or decrease the rewind/play speed",
+      "Choose a faster/slower speed to rewind/play at",
+    ]],
+  },
+  {
+    group: "Playback",
+    actions: ["jump-list", "previous", "next", "seek-backwards", "seek-forwards"],
+    rows: ({ keys }) => [[
+      `Hold down ${keys("jump-list")} then tap ${keys("previous")} or ${keys("next")}`,
+      `Choose how far to jump, then tap ${keys("seek-backwards")} or ${keys("seek-forwards")} to jump that far`,
+    ]],
+  },
+  {
+    group: "Playback",
+    actions: ["jump-list", "skim-list", "previous", "next", "seek-backwards", "seek-forwards"],
+    rows: ({ keys }) => [[
+      `Hold down ${keys("jump-list")} and ${keys("skim-list")} then tap ${keys("previous")} or ${keys("next")}`,
+      `Choose how fast to skim, then hold down ${keys("seek-backwards")} or ${keys("seek-forwards")} to skim at that speed`,
     ]],
   },
   {

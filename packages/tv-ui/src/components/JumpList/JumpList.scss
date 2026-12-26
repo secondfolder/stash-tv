@@ -1,0 +1,67 @@
+.JumpList {
+  // In the middle of the slide
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+  /* Never fully opaque, so it never hides what's playing */
+  opacity: 0.9;
+  /* As the jump menu's */
+  --shadow-offset: 1.5px;
+  --shadow-blur: 2.5px;
+  --shadow-layer-opacity: 0.4;
+
+  li {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    font-size: 17px;
+    font-weight: 500;
+
+    &.selected {
+      font-weight: 700;
+    }
+  }
+
+  .label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+
+  /* Beside the label, the same distance from it whatever its width, without moving it */
+  .arrow {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    font-weight: 500;
+
+    &.backwards {
+      right: calc(100% + 12px);
+      flex-direction: row-reverse;
+    }
+
+    &.forwards {
+      left: calc(100% + 12px);
+    }
+
+    &.held {
+      font-weight: 700;
+    }
+  }
+
+  .marker-target {
+    font-size: 15px;
+    font-weight: 500;
+  }
+}

@@ -31,13 +31,17 @@ import SceneInfo from "../SceneInfo";
 import { getLogger } from "@logtape/logtape";
 import {Options as AbLoopPluginOptions} from "videojs-abloop";
 import ClipTimestamp from "../ClipTimestamp";
-import { SKIP_BACK_GRACE_SECONDS } from "../../../constants";
 import TimelineFrames from "../../TimelineFrames";
 import { roundTo } from "../../../helpers";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faGamepad } from "@fortawesome/free-solid-svg-icons";
 import { useGamepadStatus } from "../../../hooks/useGamepadStatus";
 import { useSeeking } from "../../../hooks/useSeeking";
+import { useJumps } from "../../../hooks/useJumps";
+import { useJumpMenu } from "../../../hooks/useJumpMenu";
+import { useStickJumpMenu } from "../../../hooks/useStickJumpMenu";
+import JumpMenu from "../../JumpMenu";
+import JumpList from "../../JumpList";
 import { useGestureControls } from "../../../hooks/useGestureControls";
 import { useShortcutSeeking } from "../../../hooks/useShortcutSeeking";
 import { onShortcut } from "../../../helpers/shortcut-actions/input";
@@ -410,127 +414,6 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     return () => clearTimeout(timeout);
   }, [feedGridOpen]);
 
-  const getSkipTime = useCallback((direction: 'forwards' | 'backwards') => {
-    const duration = videojsPlayerRef.current?.duration();
-    const currentTime = videojsPlayerRef.current?.currentTime();
-    if (!duration || currentTime === undefined) {
-      return null
-    }
-
-    const segmentDuration = stashConfig?.general.previewSegmentDuration ?? 0.75
-    const segmentCount = stashConfig?.general.previewSegments ?? 12
-
-    if (props.mediaItem.entityType === "scene" && scenePreviewOnly && duration >= (segmentDuration * segmentCount)) {
-      // Videos with a duration less than segmentDuration * segmentCount will have one segment
-      // https://github.com/stashapp/stash/blob/717f968a2c544a3f0c0f0be0b30e45cd0da58f10/pkg/scene/generate/preview.go#L95
-      const previewSegmentLength = duration / segmentCount
-      const newTime = (Math.floor(currentTime / previewSegmentLength) * previewSegmentLength)
-        + (previewSegmentLength * (direction === "forwards" ? 1 : -1))
-      const skipTime = Math.abs(newTime - currentTime)
-      return skipTime
-    }
-
-    let skipPercent
-    if (duration > 1 * 60 * 60) {
-        skipPercent = 0.05
-    } else if (duration > 10 * 60) {
-        skipPercent = 0.10
-    } else if (duration > 1 * 60) {
-        skipPercent = 0.20
-    } else {
-        skipPercent = 0.33
-    }
-
-    let skipTimeAmount = duration * skipPercent
-    const newCurrentTime = currentTime + (direction === 'forwards' ? skipTimeAmount : -skipTimeAmount)
-    // We make the range to look for the next marker a bit larger than the skip amount to avoid
-    // skipping to a point just a moment before the marker because the marker was very slightly outside the
-    // search range.
-    //
-    // We also add a small buffer when searching backwards to avoid the case where we've played a tiny bit so we don't
-    // just jump back to the the same marker again.
-    const markerSearchStartTime = direction === 'forwards' ? currentTime : newCurrentTime - (skipTimeAmount * 0.5)
-    const markerSearchEndTime = direction === 'forwards' ? newCurrentTime + (skipTimeAmount * 0.5) : currentTime - 2
-    // Check for markers in the skip range
-    const markersToSearch = direction === 'forwards' ? scene.scene_markers : scene.scene_markers.slice().reverse()
-    const marker = markersToSearch.find(marker =>
-      marker.seconds >= markerSearchStartTime &&
-      marker.seconds <= markerSearchEndTime
-    );
-    if (marker) {
-      logger.debug(`Skipping to marker ${marker.title ?? marker.primary_tag.name} at ${marker.seconds}s{*}`, {marker, markersToSearch});
-      skipTimeAmount = Math.abs(marker.seconds - currentTime)
-    }
-    return skipTimeAmount
-  }, [scene.scene_markers]);
-
-  const seekForwards = useCallback(() => {
-    if (!videojsPlayerRef.current) return null;
-    const duration = videojsPlayerRef.current?.duration();
-    if (duration === undefined) return;
-    const skipAmount = getSkipTime('forwards');
-    if (skipAmount === null || typeof duration !== 'number') {
-      return null
-    }
-    const currentTime = videojsPlayerRef.current?.currentTime();
-    let nextSkipAheadTime = currentTime + skipAmount
-    logger.info("Seeking forwards{*}", {skipAmount, duration, nextSkipAheadTime})
-    if (
-      // Go to next item if the next jump goes to or past the end of the entire video
-      (nextSkipAheadTime >= duration)
-      ||
-      // Go to next item if we'd be jumping over the end timestamp
-      (endTimestamp !== undefined && currentTime <= endTimestamp && nextSkipAheadTime >= endTimestamp)
-    ){
-      if (effectiveLooping) {
-        // If looping then just go back to the initial timestamp or start since going to the end would do that anyway
-        nextSkipAheadTime = initialTimestamp || 0
-      } else {
-        videojsPlayerRef.current?.trigger('ended');
-        return
-      }
-    }
-    videojsPlayerRef.current?.currentTime(nextSkipAheadTime)
-    setCurrentlyPlayingMarkers(findCurrentlyPlayingMarkers(nextSkipAheadTime))
-    videojsPlayerRef.current?.play()
-  }, [getSkipTime, initialTimestamp, endTimestamp, effectiveLooping]);
-
-  const seekBackwards = useCallback(() => {
-    if (!videojsPlayerRef.current) return null;
-    const duration = videojsPlayerRef.current?.duration();
-    const skipAmount = getSkipTime('backwards')
-    if (skipAmount === null || typeof duration !== 'number') {
-      return null
-    }
-    const currentTime = videojsPlayerRef.current?.currentTime();
-    let nextSkipBackTime = currentTime - skipAmount
-    logger.info("Seeking backwards{*}", {skipAmount, duration, nextSkipBackTime})
-    // If looping and we'd be going back past the start of the loop stop there, as at the start of the video, unless
-    // we're already there (or only just past it, as playing moves on from it straight away)
-    if (
-      effectiveLooping && initialTimestamp !== undefined &&
-      currentTime > initialTimestamp + SKIP_BACK_GRACE_SECONDS && nextSkipBackTime < initialTimestamp
-    ) {
-      nextSkipBackTime = initialTimestamp
-    // Go to previous item if the next jump goes to or past the start of the video
-    } else if (nextSkipBackTime < 0) {
-      // If looping or not already at the start (with 2 second grace period to avoid play immediately moving beyond the
-      // start and thus preventing us from ever going back further) then go to the start
-      if (effectiveLooping || currentTime > SKIP_BACK_GRACE_SECONDS) {
-        nextSkipBackTime = 0
-      } else if (props.index === 0) {
-        // If there's no previous video to go back to just go to the start of this one
-        nextSkipBackTime = 0
-      } else {
-        goToItem('previous')
-        return
-      }
-    }
-    videojsPlayerRef.current?.currentTime(nextSkipBackTime)
-    setCurrentlyPlayingMarkers(findCurrentlyPlayingMarkers(nextSkipBackTime))
-    videojsPlayerRef.current?.play()
-  }, [getSkipTime, props.index, goToItem, effectiveLooping, initialTimestamp]);
-
   const seeking = useSeeking({
     isCurrentVideo,
     videoRef,
@@ -540,21 +423,41 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     endTimestamp,
     logger,
   })
+  const jumps = useJumps({
+    playerRef: videojsPlayerRef,
+    mediaItem: props.mediaItem,
+    scene,
+    scenePreviewOnly,
+    looping: effectiveLooping,
+    initialTimestamp,
+    endTimestamp,
+    isFirst: props.index === 0,
+    goToPrevious: () => goToItem('previous'),
+    onJump: (time) => setCurrentlyPlayingMarkers(findCurrentlyPlayingMarkers(time)),
+    logger,
+  })
+  const jumpMenu = useJumpMenu({
+    mediaItemId: props.mediaItem.id,
+    isCurrentVideo,
+    slideRef: mediaSlideElementRef,
+    jumps,
+    seeking,
+  })
   const { gestureTargetElement } = useGestureControls({
     isCurrentVideo,
     videoRef,
     playerRef: videojsPlayerRef,
-    seeking,
-    seekForwards,
-    seekBackwards,
+    jumps,
+    jumpMenu,
     logger,
   })
+  useStickJumpMenu({ isCurrentVideo, jumpMenu })
   useShortcutSeeking({
+    mediaItemId: props.mediaItem.id,
     isCurrentVideo,
     playerRef: videojsPlayerRef,
+    jumps,
     seeking,
-    seekForwards,
-    seekBackwards,
   })
 
   // These classes allow us to better control when the big play button shows to avoid showing it if we're likely to
@@ -939,6 +842,10 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
             playerRef={videojsPlayerRef}
             onMediaItemDeleted={handleMediaItemDeleted}
           />
+          {isCurrentVideo && <>
+            <JumpMenu mediaItemId={props.mediaItem.id} />
+            <JumpList mediaItemId={props.mediaItem.id} jumps={jumps} playerRef={videojsPlayerRef} />
+          </>}
           {deleteConfirmationDialog}
           {showTagEditor && (
             <Modal show onHide={() => setShowTagEditor(false)}>

@@ -3,11 +3,12 @@ import { setTvConfig } from './helpers/stash';
 import {
   areaPoint,
   bootFeed,
-  expectFeedback,
   expectFeedbackGone,
   feedbackShownDuring,
+  jumpMenu,
   mousePointer,
   seekCurrentVideo,
+  skim,
   videoState,
   type Area,
   type Pointer,
@@ -75,6 +76,7 @@ test.describe('Gestures with other mouse buttons', () => {
       await page.waitForTimeout(600);
     });
     expect(shown).toEqual([]);
+    await expect(jumpMenu(page)).toHaveCount(0);
     const held = await videoState(currentSlide(page));
     expect(held.playbackRate).toBe(1);
     expect(held.paused).toBe(false);
@@ -93,6 +95,7 @@ test.describe('A press whose release may never come', () => {
     });
 
     expect(shown).toEqual([]);
+    await expect(jumpMenu(page)).toHaveCount(0);
     const after = await videoState(currentSlide(page));
     expect(after.playbackRate).toBe(1);
     // A tap would have skipped forwards
@@ -100,21 +103,21 @@ test.describe('A press whose release may never come', () => {
   });
 
   test('a context menu opened during a hold ends it', async ({ page }) => {
-    await pointer.down(await areaPoint(page, 'right'));
-    await expectFeedback(page, '1.5x', 'play');
+    await skim(page, pointer, 'middle', '1.5x');
 
     await openContextMenu(page);
     await expectFeedbackGone(page);
+    await expect(jumpMenu(page)).toHaveCount(0);
     expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
     await pointer.up();
   });
 
   test('the window losing focus during a hold ends it', async ({ page }) => {
-    await pointer.down(await areaPoint(page, 'left'));
-    await expectFeedback(page, '1s', 'backward');
+    await skim(page, pointer, 'middle', '1.5x', 'backwards');
 
     await blurWindow(page);
     await expectFeedbackGone(page);
+    await expect(jumpMenu(page)).toHaveCount(0);
     expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
     await pointer.up();
   });
@@ -133,6 +136,7 @@ test.describe('A press whose release may never come', () => {
     });
 
     expect(shown).toEqual([]);
+    await expect(jumpMenu(page)).toHaveCount(0);
     const after = await videoState(currentSlide(page));
     expect(after.playbackRate).toBe(1);
     // A tap would have skipped forwards
@@ -141,14 +145,12 @@ test.describe('A press whose release may never come', () => {
   });
 
   test('gestures work again after a press is ended', async ({ page }) => {
-    await pointer.down(await areaPoint(page, 'right'));
-    await expectFeedback(page, '1.5x', 'play');
+    await skim(page, pointer, 'middle', '1.5x');
     await blurWindow(page);
     await expectFeedbackGone(page);
     await pointer.up();
 
-    await pointer.down(await areaPoint(page, 'right'));
-    await expectFeedback(page, '1.5x', 'play');
+    await skim(page, pointer, 'middle', '1.5x');
     await pointer.up();
     await expectFeedbackGone(page);
   });

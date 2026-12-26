@@ -1,10 +1,11 @@
 import { setTvConfig } from './helpers/stash';
 import {
-  areaPoint,
   bootFeed,
   expectFeedback,
   expectFeedbackGone,
+  jumpMenuOptions,
   mousePointer,
+  skim,
   videoState,
   type Pointer,
 } from './helpers/gestures';
@@ -15,7 +16,7 @@ import { allMarkersChannel } from '../helpers/all-media';
 
 /**
  * E2E: gestures on markers, which play a clip of their scene (the offset plugin), have no end timestamp of their own,
- * no thumbnail preview, and are looped by their own `ended` handler.
+ * and are looped by their own `ended` handler.
  *
  * @see docs/video-player.md § "Gestures"
  */
@@ -56,9 +57,8 @@ test.describe('Gestures on a marker', () => {
     pointer = mousePointer(page);
   });
 
-  test('holding the right plays at 1.5x until released', async ({ page }) => {
-    await pointer.down(await areaPoint(page, 'right'));
-    await expectFeedback(page, '1.5x', 'play');
+  test('skims at 1.5x until released', async ({ page }) => {
+    await skim(page, pointer, 'middle', '1.5x');
     expect((await videoState(currentSlide(page))).playbackRate).toBe(1.5);
 
     await pointer.up();
@@ -66,17 +66,12 @@ test.describe('Gestures on a marker', () => {
     expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
   });
 
-  test('rewinding fast with the keyboard shows no thumbnail preview, as markers have none', async ({ page }) => {
-    await page.keyboard.down('ArrowLeft');
-    await expectFeedback(page, '2s', 'backward');
-    await page.keyboard.press('ArrowDown');
-    await expectFeedback(page, '3s', 'backward');
-    await page.waitForTimeout(300);
-    expect(await currentSlide(page).locator('.vjs-vtt-thumbnail-display').count()).toBe(0);
+  // It's a marker already: only a scene has others to go to
+  test('offers no marker to jump to', async ({ page }) => {
+    await skim(page, pointer, 'middle', '1.5x');
 
-    await page.keyboard.up('ArrowLeft');
-    await expectFeedbackGone(page);
-    expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
+    expect((await jumpMenuOptions(page)).map(({ label }) => label)).not.toContain('Marker');
+    await pointer.up();
   });
 });
 
@@ -87,8 +82,7 @@ test.describe('Gestures on a looping marker', () => {
   });
 
   test('holding at 1.5x through the end of its clip loops round, still holding', async ({ page }) => {
-    await pointer.down(await areaPoint(page, 'right'));
-    await expectFeedback(page, '1.5x', 'play');
+    await skim(page, pointer, 'middle', '1.5x');
 
     // The first marker's clip is the last 4s of its scene: at 1.5x it loops within 3s
     await watchForLoop(page);

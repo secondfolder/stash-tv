@@ -159,6 +159,27 @@ describe("Keyboard shortcut settings", () => {
     expect(within(dialog).getByRole("textbox")).toHaveTextContent("Type shortcut");
   });
 
+  // @see docs/keyboard-shortcuts.md § "Modifiers on their own"
+  it("records a modifier let go of on its own for an action that lasts while its key's held, in place of what was typed", async () => {
+    renderSettings();
+
+    const dialog = await openToAdd("Jump list (hold)");
+    await userEvent.keyboard("j{Alt}");
+    await done(dialog);
+
+    expect(keys("Jump list (hold)")).toEqual(["Shift", "Alt"]);
+  });
+
+  it("records the start of a combo as part of it, even for an action that can have a modifier on its own", async () => {
+    renderSettings();
+
+    const dialog = await openToAdd("Jump list (hold)");
+    await userEvent.keyboard("{Alt>}j{/Alt}");
+    await done(dialog);
+
+    expect(keys("Jump list (hold)")).toEqual(["Shift", "Alt + j"]);
+  });
+
   it("closes with Cancel, changing nothing", async () => {
     renderSettings();
 

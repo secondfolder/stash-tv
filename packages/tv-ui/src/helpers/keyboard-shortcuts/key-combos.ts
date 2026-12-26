@@ -9,6 +9,8 @@ import { rotateArrowKey, type Rotation } from "../viewport-rotation";
  * - Letters are lower case, with Shift written explicitly (`Shift+d` rather than `D`)
  * - Other characters already say whether Shift was held (`?` rather than `Shift+/`), so Shift isn't written for them
  * - The space bar is `Space`
+ * - A modifier on its own is a combo only for the actions that last while it's held (`Shift`, `Ctrl+Shift`: see
+ *   `modifierComboFromEvent()`)
  *
  * @see docs/keyboard-shortcuts.md § "Key combos"
  */
@@ -19,6 +21,22 @@ const MODIFIERS = ["Ctrl", "Alt", "Meta", "Shift"] as const;
 type Modifier = typeof MODIFIERS[number];
 
 const MODIFIER_KEYS = new Set(["Control", "Alt", "AltGraph", "Meta", "Shift", "OS", "Hyper", "Super", "CapsLock", "Fn", "FnLock"]);
+
+const MODIFIERS_BY_KEY: Record<string, Modifier> = { Control: "Ctrl", Alt: "Alt", Meta: "Meta", Shift: "Shift" };
+
+function isModifier(part: string): part is Modifier {
+  return (MODIFIERS as readonly string[]).includes(part);
+}
+
+/** Whether a combo is just a modifier, with no other key */
+export function isLoneModifier(combo: KeyCombo): boolean {
+  return isModifier(combo);
+}
+
+/** The modifier an event's key is, as combos write it, or null if it's any other key */
+export function modifierFromEvent(event: Pick<KeyboardEvent, "key">): string | null {
+  return MODIFIERS_BY_KEY[event.key] ?? null;
+}
 
 /** Whether a key is a letter, which has upper and lower case forms */
 function isLetter(key: string) {
@@ -63,11 +81,31 @@ export function comboFromEvent(
     // A character other than a letter already shows whether Shift was held
     Shift: event.shiftKey && (key.length > 1 || isLetter(key)),
   };
-  const otherKeysHeld = [...new Set([...heldKeys]
-    .map((heldKey) => keyFromEvent({ key: heldKey }, { viewportRotation }))
-    .filter((heldKey): heldKey is string => heldKey !== null && heldKey !== key))]
-    .sort();
-  return [...MODIFIERS.filter((modifier) => modifiersHeld[modifier]), ...otherKeysHeld, key].join("+");
+  const modifiers = MODIFIERS.filter((modifier) => modifiersHeld[modifier]);
+  return [...modifiers, ...otherKeysHeld(heldKeys, viewportRotation).filter((heldKey) => heldKey !== key), key].join("+");
+}
+
+/** The keys held that aren't modifiers, as a combo writes them */
+function otherKeysHeld(heldKeys: Iterable<string>, viewportRotation: Rotation): string[] {
+  const keys = [...heldKeys].map((key) => keyFromEvent({ key }, { viewportRotation }));
+  return [...new Set(keys.filter((key): key is string => key !== null))].sort();
+}
+
+/**
+ * The combo a modifier pressed on its own is, with the other keys held (`Shift`, `Ctrl+Shift`, `Shift+j`), or null for
+ * any other key. Modifiers held together are in the same order whichever was pressed last, so either order matches.
+ */
+export function modifierComboFromEvent(
+  event: KeyEventLike,
+  { viewportRotation = 0, heldKeys = [] }: { viewportRotation?: Rotation, heldKeys?: Iterable<string> } = {},
+): KeyCombo | null {
+  const pressed = modifierFromEvent(event);
+  if (!pressed) return null;
+  const held: Record<Modifier, boolean> = { Ctrl: event.ctrlKey, Alt: event.altKey, Meta: event.metaKey, Shift: event.shiftKey };
+  return [
+    ...MODIFIERS.filter((modifier) => held[modifier] || modifier === pressed),
+    ...otherKeysHeld(heldKeys, viewportRotation),
+  ].join("+");
 }
 
 /** A combo's parts: its modifiers, the other keys held, and the key */
@@ -76,7 +114,6 @@ function parseCombo(combo: KeyCombo): { modifiers: Modifier[], heldKeys: string[
   const endsWithPlus = combo === "+" || combo.endsWith("++");
   const parts = (endsWithPlus ? combo.slice(0, -1) : combo).split("+").filter(Boolean);
   const key = endsWithPlus ? "+" : parts.pop() ?? "";
-  const isModifier = (part: string): part is Modifier => (MODIFIERS as readonly string[]).includes(part);
   return {
     modifiers: MODIFIERS.filter((modifier) => parts.includes(modifier)),
     heldKeys: parts.filter((part) => !isModifier(part)),
@@ -89,10 +126,21 @@ export function keyOfCombo(combo: KeyCombo): string {
   return parseCombo(combo).key;
 }
 
-/** A combo pressed while also holding a key, e.g. `Shift+g+d` for `Shift+d` held with `g` */
+/**
+ * A combo pressed while also holding a key, e.g. `Shift+g+d` for `Shift+d` held with `g`, or a modifier, e.g. `Shift+d`
+ * for `d` held with `Shift`
+ */
 export function withHeldKey(combo: KeyCombo, heldKey: string): KeyCombo {
   const { modifiers, heldKeys, key } = parseCombo(combo);
   if (heldKey === key) return combo;
+  // As `modifierComboFromEvent()` writes it
+  if (isModifier(key)) {
+    const parts = [...modifiers, ...heldKeys, key, heldKey];
+    return [...MODIFIERS.filter((modifier) => parts.includes(modifier)), ...parts.filter((part) => !isModifier(part)).sort()].join("+");
+  }
+  if (isModifier(heldKey)) {
+    return [...MODIFIERS.filter((modifier) => modifier === heldKey || modifiers.includes(modifier)), ...heldKeys, key].join("+");
+  }
   return [...modifiers, ...[...new Set([...heldKeys, heldKey])].sort(), key].join("+");
 }
 
@@ -100,6 +148,12 @@ export function withHeldKey(combo: KeyCombo, heldKey: string): KeyCombo {
 export function withoutHeldKeys(combo: KeyCombo): KeyCombo {
   const { modifiers, key } = parseCombo(combo);
   return [...modifiers, key].join("+");
+}
+
+/** A combo without some of its modifiers, e.g. `ArrowUp` for `Shift+ArrowUp` without `Shift` */
+export function withoutModifiers(combo: KeyCombo, unwanted: readonly string[]): KeyCombo {
+  const { modifiers, heldKeys, key } = parseCombo(combo);
+  return [...modifiers.filter((modifier) => !unwanted.includes(modifier)), ...heldKeys, key].join("+");
 }
 
 /** Whether this is a Mac (or iPhone or iPad), for its modifier symbols and its default keys */
@@ -131,7 +185,7 @@ export function formatKeyCombo(combo: KeyCombo): string {
  */
 export function formatKeyComboParts(combo: KeyCombo): string[] {
   const { modifiers, heldKeys, key } = parseCombo(combo);
-  const keys = [...heldKeys, key].map((part) => KEY_LABELS[part] ?? part);
+  const keys = [...heldKeys, key].map((part) => isModifier(part) ? MODIFIER_LABELS[part] : KEY_LABELS[part] ?? part);
   const modifierLabels = modifiers.map((modifier) => MODIFIER_LABELS[modifier]);
   if (!isMac) return [...modifierLabels, ...keys];
   return [modifierLabels.join("") + keys[0], ...keys.slice(1)];

@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBackward, faForward, faPause, faPlay, type IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import { useFeedback } from "../components/FeedbackOverlay";
 import { SKIP_BACK_GRACE_SECONDS } from "../constants";
-import { isPlayedSpeed, seekFeedback, showsThumbnail, toDiscreteSeekSpeed, type SeekIcon } from "../helpers/seek-speed";
+import { isPlayedSpeed, seekFeedback, showsThumbnail, type SeekIcon } from "../helpers/seek-speed";
 
 const icons: Record<SeekIcon, IconDefinition> = { play: faPlay, forward: faForward, backward: faBackward, pause: faPause };
 
@@ -16,7 +16,7 @@ const skipInterval = 100; // ms
 const thumbnailEvents = ["timeupdate", "seeking", "progress", "durationchange"];
 
 type Session = {
-  /** The (discrete) speed being seeked at */
+  /** The speed being seeked at */
   speed: number,
   /** How the video was before seeking, to put it back after */
   initialPaused: boolean,
@@ -37,9 +37,9 @@ type Session = {
 export type Seeking = ReturnType<typeof useSeeking>;
 
 /**
- * Seeking through a slide's video at a speed until told to stop, for gestures and the arrow keys: played faster or
- * slower, or paused with its time skipped, with the speed shown in the feedback overlay. Ends when its slide stops
- * being the current one. @see docs/video-player.md § "Gestures"
+ * Seeking through a slide's video at a speed until told to stop, for the jump menu, the arrow keys and gamepads: played
+ * faster or slower, or paused with its time skipped, with the speed shown in the feedback overlay. Ends when its slide
+ * stops being the current one. @see docs/video-player.md § "Gestures"
  */
 export function useSeeking(options: {
   isCurrentVideo: boolean,
@@ -173,18 +173,26 @@ export function useSeeking(options: {
       }
     }
 
-    /** Seek at a speed (rounded to a step, see toDiscreteSeekSpeed), or stop seeking if it's null */
+    /** Show the speed being seeked at, or that a looping video has got to the end of its loop */
+    function showSpeed() {
+      const session = sessionRef.current;
+      // At the end of its loop a looping video says so instead (see skip)
+      if (!session || (!isPlayedSpeed(session.speed) && latest.current.looping && atLoopEdge(session))) return;
+      const { text, icon } = seekFeedback(session.speed);
+      showFeedback(text, icon);
+    }
+
+    /** Seek at a speed, or stop seeking if it's null */
     function seek(speed: number | null) {
       if (speed === null) return end();
       const player = playerRef.current;
       if (!player) return;
-      const discreteSpeed = toDiscreteSeekSpeed(speed).discrete;
       let session = sessionRef.current;
-      if (session?.speed === discreteSpeed) return;
+      if (session?.speed === speed) return;
       if (!session) {
         const currentTime = player.currentTime();
         session = {
-          speed: discreteSpeed,
+          speed,
           initialPaused: player.paused(),
           initialRate: player.playbackRate(),
           paused: player.paused(),
@@ -198,30 +206,28 @@ export function useSeeking(options: {
         player.scrubbing(true);
         videoRef.current?.addEventListener("pause", hidePauseEvents, { capture: true });
       }
-      session.speed = discreteSpeed;
-      session.paused = !isPlayedSpeed(discreteSpeed);
-      logger().debug(`Seeking at ${discreteSpeed}`);
+      session.speed = speed;
+      session.paused = !isPlayedSpeed(speed);
+      logger().debug(`Seeking at ${speed}`);
 
-      if (isPlayedSpeed(discreteSpeed)) {
+      if (isPlayedSpeed(speed)) {
         stopSkipping(session);
-        player.playbackRate(discreteSpeed);
+        player.playbackRate(speed);
       } else {
         player.playbackRate(1);
         session.skipTimer ??= setInterval(skip, skipInterval);
       }
       setPaused(session.paused);
 
-      // At the end of its loop a looping video says so instead (see skip)
-      if (isPlayedSpeed(discreteSpeed) || !latest.current.looping || !atLoopEdge(session)) {
-        const { text, icon } = seekFeedback(discreteSpeed);
-        showFeedback(text, icon);
-      }
-      showThumbnails(session, showsThumbnail(discreteSpeed));
+      showSpeed();
+      showThumbnails(session, showsThumbnail(speed));
     }
 
     return {
       seek,
       end,
+      /** Shows the speed again, after something else was shown in its place */
+      showSpeed,
       /** Whether it's seeking: the video's playback rate is then the seek's, not the user's */
       isSeeking: () => sessionRef.current !== null,
     };

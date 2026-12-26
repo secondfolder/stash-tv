@@ -374,10 +374,24 @@ describe("tvConfig migration", () => {
     });
   });
 
-  describe("current version (v9) remains unchanged", () => {
-    it("loads v9 state without migrating it", async () => {
+  describe("v9 → v10 migration", () => {
+    // @see docs/gamepad.md § "Changing a preset"
+    it("keeps the old standard gamepad preset for someone who's used it, adding the jump menu to its right stick", async () => {
+      seedPersistedState(9, { gamepadUsed: true, gamepadMapping: { preset: "standard", custom: null } });
+
+      const { gamepadMapping } = await reimportStore();
+
+      expect(gamepadMapping.preset).toBe("custom");
+      expect(gamepadMapping.custom?.buttons.lb).toEqual(["toggle-mute"]);
+      expect(gamepadMapping.custom?.buttons["dpad-up"]).toEqual(["previous", "seek-faster"]);
+      expect(gamepadMapping.custom?.sticks).toEqual({ "right-stick": "jump-menu" });
+    });
+  });
+
+  describe("current version (v10) remains unchanged", () => {
+    it("loads v10 state without migrating it", async () => {
       const channels = [{ id: "c1", sources: [{ type: "all", entityType: "marker" }] }];
-      seedPersistedState(9, {
+      seedPersistedState(10, {
         uiAutoHideDelay: 0,
         volume: 0.5,
         autoPlay: false,
@@ -398,8 +412,8 @@ describe("tvConfig migration", () => {
       expect(buttonsIn(config).some((button) => button.buttonType === "volume")).toBe(true);
     });
 
-    it("loads v9 state from Stash's config without migrating it", async () => {
-      seedStashState(9, { uiAutoHideDelay: 0 });
+    it("loads v10 state from Stash's config without migrating it", async () => {
+      seedStashState(10, { uiAutoHideDelay: 0 });
 
       const config = await reimportStore();
 

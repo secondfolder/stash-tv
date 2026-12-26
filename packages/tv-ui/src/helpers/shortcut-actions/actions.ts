@@ -23,6 +23,11 @@ export type ShortcutAction<ActionId extends string = ShortcutActionId> = {
    * own (as the rating's digits aren't)
    */
   heldWith?: readonly ActionId[];
+  /**
+   * Whether it lasts for as long as its key's held, doing nothing by itself. So its key can be a modifier on its own
+   * (Shift), which for any other action is only the start of a combo
+   */
+  held?: boolean;
 };
 
 export const SHORTCUT_ACTIONS = {
@@ -45,6 +50,20 @@ export const SHORTCUT_ACTIONS = {
     title: "Slow down while rewinding/fast forwarding",
     shortTitle: "Slower",
     heldWith: ["seek-backwards", "seek-forwards"],
+  },
+  // Lists shown while they're held: the previous and next keys choose from them and the seek keys use what's chosen
+  "jump-list": {
+    group: "Playback",
+    title: "Jump list (hold)",
+    shortTitle: "Jump list",
+    held: true,
+  },
+  "skim-list": {
+    group: "Playback",
+    title: "Skim list (hold)",
+    shortTitle: "Skim list",
+    heldWith: ["jump-list"],
+    held: true,
   },
   "next": { group: "Playback", title: "Go to next media", shortTitle: "Next" },
   "previous": { group: "Playback", title: "Go to previous media", shortTitle: "Previous" },

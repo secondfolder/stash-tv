@@ -69,3 +69,14 @@ html:has(dialog[open]) {
   white-space: nowrap;
   width: 1px;
 }
+
+/* A soft dark shadow all round, keeping things drawn straight onto a video legible whatever it shows. The variables can
+be set on an ancestor to scale it for smaller things, or on the element itself to adjust its weight. */
+.ActionButton .ActionButtonIcon,
+.video-overlay-shadow {
+  filter:
+    drop-shadow(calc(var(--shadow-offset, 4px) * 1)  calc(var(--shadow-offset, 4px) * 1)  var(--shadow-blur, 4px) rgba(0, 0, 0, var(--shadow-layer-opacity, 0.2)))
+    drop-shadow(calc(var(--shadow-offset, 4px) * -1) calc(var(--shadow-offset, 4px) * -1) var(--shadow-blur, 4px) rgba(0, 0, 0, var(--shadow-layer-opacity, 0.2)))
+    drop-shadow(calc(var(--shadow-offset, 4px) * 1)  calc(var(--shadow-offset, 4px) * -1) var(--shadow-blur, 4px) rgba(0, 0, 0, var(--shadow-layer-opacity, 0.2)))
+    drop-shadow(calc(var(--shadow-offset, 4px) * -1) calc(var(--shadow-offset, 4px) * 1)  var(--shadow-blur, 4px) rgba(0, 0, 0, var(--shadow-layer-opacity, 0.2)));
+}

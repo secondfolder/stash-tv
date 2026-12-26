@@ -1,3 +1,4 @@
+import { type Page } from '@playwright/test';
 import { setTvConfig } from './helpers/stash';
 import {
   bootFeed,
@@ -10,13 +11,14 @@ import {
   videoState,
 } from './helpers/gestures';
 import { expect, test } from './helpers/test';
-import { currentSlide } from './helpers/feed';
+import { currentIndex, currentSlide } from './helpers/feed';
 
 /**
  * E2E: the arrow keys (or the keys the user gives seeking) skip and seek through the current video the way gestures on
- * it do, sharing their seeking and feedback. Holding ← or → seeks, and ↑ and ↓ change the speed while it's held.
+ * it do, sharing their seeking and feedback. Holding ← or → seeks, with ↑ and ↓ choosing its speed
+ * from a list while it's held, and holding Shift or Shift+Ctrl opens a list of jumps or rates for them to use.
  *
- * @see docs/video-player.md § "Gestures"
+ * @see docs/video-player.md § "The jump and skim lists"
  * @see docs/keyboard-shortcuts.md
  */
 
@@ -27,10 +29,85 @@ test.beforeEach(async ({ page, request }) => {
 test.afterEach(async ({ request }) => setTvConfig(request, null));
 
 /** Press a key while another is held, and wait for the feedback it should show. */
-async function pressFor(page: import('@playwright/test').Page, key: string, text: string, icon: string | null) {
+async function pressFor(page: Page, key: string, text: string, icon: string | null) {
   await page.keyboard.press(key);
   await expectFeedback(page, text, icon);
 }
+
+const jumpList = (page: Page) => currentSlide(page).locator('.JumpList');
+/** The list's rows' text, with the arrows beside the selected one */
+const rows = (page: Page) => jumpList(page).getByRole('listitem').allTextContents();
+const selectedRow = (page: Page) => jumpList(page).locator('[aria-current]');
+
+// The skim list's key: Alt on a Mac, where Ctrl with the arrows is macOS's
+const skimKey = process.platform === 'darwin' ? 'Alt' : 'Control';
+
+test.describe('The jump list', () => {
+  test('shows while Shift is held, with 5s selected, and → and ← jump by what is', async ({ page }) => {
+    await page.keyboard.down('Shift');
+    await expect(selectedRow(page)).toHaveText('←5s→');
+
+    const before = (await videoState(currentSlide(page))).currentTime;
+    await page.keyboard.press('ArrowRight');
+    await expectFeedback(page, '+5s', null);
+    expect((await videoState(currentSlide(page))).currentTime - before).toBeGreaterThan(4.5);
+    await page.keyboard.press('ArrowLeft');
+    await expectFeedback(page, '−5s', null);
+    expect((await videoState(currentSlide(page))).currentTime - before).toBeLessThan(2.5);
+
+    await page.keyboard.up('Shift');
+    await expect(jumpList(page)).toHaveCount(0);
+  });
+
+  test('↑ and ↓ choose from it rather than changing slide, and a frame jump pauses the video', async ({ page }) => {
+    await page.keyboard.down('Shift');
+    await page.keyboard.press('ArrowDown');
+    await expect(selectedRow(page)).toHaveText('←1 frame→');
+    const before = (await videoState(currentSlide(page))).currentTime;
+    await page.keyboard.press('ArrowRight');
+
+    await expect.poll(async () => (await videoState(currentSlide(page))).paused).toBe(true);
+    expect((await videoState(currentSlide(page))).currentTime - before).toBeLessThan(1);
+    await page.keyboard.press('ArrowUp');
+    await expect(selectedRow(page)).toHaveText('←5s→');
+    await page.keyboard.up('Shift');
+    expect(await currentIndex(page)).toBe(0);
+  });
+
+  test('closes when Shift turns out to be for typing something else', async ({ page }) => {
+    await page.keyboard.down('Shift');
+    await expect(jumpList(page)).toBeVisible();
+
+    await page.keyboard.press('X');
+
+    await expect(jumpList(page)).toHaveCount(0);
+    await page.keyboard.up('Shift');
+  });
+});
+
+test.describe('The skim list', () => {
+  test('shows with its key held too, skimming at the rate selected while → is held, and goes back to the jumps', async ({ page }) => {
+    await page.keyboard.down('Shift');
+    await page.keyboard.down(skimKey);
+    await expect(selectedRow(page)).toHaveText('←1.5x→');
+
+    await page.keyboard.press('ArrowUp');
+    await expect(selectedRow(page)).toHaveText('←2x→');
+    await page.keyboard.down('ArrowRight');
+    await expectFeedback(page, '2x', 'play');
+    expect((await videoState(currentSlide(page))).playbackRate).toBe(2);
+    await page.keyboard.press('ArrowUp');
+    await expectFeedback(page, '4x', 'play');
+    await page.keyboard.up('ArrowRight');
+    await expectFeedbackGone(page);
+    await expect(selectedRow(page)).toHaveText('←4x→');
+
+    await page.keyboard.up(skimKey);
+    await expect(selectedRow(page)).toHaveText('←5s→');
+    await page.keyboard.up('Shift');
+    await expect(jumpList(page)).toHaveCount(0);
+  });
+});
 
 test.describe('Seeking with the keyboard', () => {
   test('tapping → skips forwards without any feedback', async ({ page }) => {
@@ -104,10 +181,10 @@ test.describe('Seeking with the keyboard', () => {
     await expectFeedbackGone(page);
   });
 
-  test('holding ← rewinds at 2s a second until released', async ({ page }) => {
+  test('holding ← rewinds at 2x until released', async ({ page }) => {
     await seekCurrentVideo(page, 8);
     await page.keyboard.down('ArrowLeft');
-    await expectFeedback(page, '2s', 'backward');
+    await expectFeedback(page, '−2x', 'backward');
     expect(await timeMovedOver(page, 1000)).toBeLessThan(-1.2);
 
     await page.keyboard.up('ArrowLeft');
@@ -115,68 +192,49 @@ test.describe('Seeking with the keyboard', () => {
     expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
   });
 
-  test('↓ while holding → slows down by a tenth', async ({ page }) => {
+  test('↑ and ↓ while holding → choose a faster or slower speed from a list, closing when it\'s released', async ({ page }) => {
     await page.keyboard.down('ArrowRight');
     await expectFeedback(page, '2x', 'play');
+    await expect(jumpList(page)).toHaveCount(0);
 
-    await pressFor(page, 'ArrowDown', '1.9x', 'play');
-    await pressFor(page, 'ArrowDown', '1.8x', 'play');
-    expect((await videoState(currentSlide(page))).playbackRate).toBe(1.8);
+    await pressFor(page, 'ArrowUp', '4x', 'play');
+    expect(await rows(page)).toEqual(['4x→', '2x', '1.5x', '1x']);
+    // It's the first
+    await page.keyboard.press('ArrowUp');
+    expect(await rows(page)).toEqual(['4x→', '2x', '1.5x', '1x']);
+    for (const speed of [2, 1.5, 1]) {
+      await pressFor(page, 'ArrowDown', `${speed}x`, 'play');
+      expect((await videoState(currentSlide(page))).playbackRate).toBe(speed);
+    }
 
     await page.keyboard.up('ArrowRight');
+    await expect(jumpList(page)).toHaveCount(0);
     await expectFeedbackGone(page);
+    expect(await currentIndex(page)).toBe(0);
   });
 
-  test('↑ and ↓ while holding ← step through every speed', async ({ page }) => {
-    await seekCurrentVideo(page, 0.5);
-    await page.keyboard.down('ArrowLeft');
-    await expectFeedback(page, '2s', 'backward');
-
-    // Slower is further backwards, in bigger steps the faster it goes
-    for (const text of ['3s', '4s', '5s', '10s', '15s', '30s', '45s', '1m', '2m', '4m', '5m']) {
-      await pressFor(page, 'ArrowDown', text, 'backward');
-    }
-    // Faster comes back the same way, through in-between speeds
-    for (const text of ['4m', '3m', '2m', '1m 30s', '1m', '45s', '30s', '15s', '10s', '5s', '4s', '3s', '2s', '1s']) {
-      await pressFor(page, 'ArrowUp', text, 'backward');
-    }
-    // A tenth at a time either side of stopped
-    for (const text of ['0.9s', '0.8s', '0.7s', '0.6s', '0.5s', '0.4s', '0.3s', '0.2s', '0.1s']) {
-      await pressFor(page, 'ArrowUp', text, 'backward');
-    }
-    await pressFor(page, 'ArrowUp', '', 'pause');
-    expect((await videoState(currentSlide(page))).paused).toBe(true);
-    for (const text of ['0.1x', '0.2x', '0.3x', '0.4x', '0.5x', '0.6x', '0.7x', '0.8x', '0.9x', '1x', '1.1x']) {
-      await pressFor(page, 'ArrowUp', text, 'play');
-    }
-    expect((await videoState(currentSlide(page))).playbackRate).toBe(1.1);
-    for (const text of ['1.2x', '1.3x', '1.4x', '1.5x', '1.6x', '1.7x', '1.8x', '1.9x', '2x', '3x', '4x']) {
-      await pressFor(page, 'ArrowUp', text, 'play');
-    }
-    expect((await videoState(currentSlide(page))).playbackRate).toBe(4);
-
-    await page.keyboard.up('ArrowLeft');
-    await expectFeedbackGone(page);
-    expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
-  });
-
-  test('holding ↑ or ↓ while holding → changes the speed by one each repeat', async ({ page }) => {
+  test('↑ straight after pressing → seeks without waiting for the hold', async ({ page }) => {
     await page.keyboard.down('ArrowRight');
-    await expectFeedback(page, '2x', 'play');
+    await page.keyboard.press('ArrowUp');
 
-    await page.keyboard.down('ArrowUp');
-    await expectFeedback(page, '3x', 'play');
-    await page.keyboard.down('ArrowUp'); // repeat
     await expectFeedback(page, '4x', 'play');
-    await page.keyboard.up('ArrowUp');
+    await page.keyboard.up('ArrowRight');
+    await expectFeedbackGone(page);
+  });
 
-    await page.keyboard.down('ArrowDown');
-    await expectFeedback(page, '3x', 'play');
-    await page.keyboard.down('ArrowDown'); // repeat
+  test('switching quickly from → to ← with the list open rewinds at the same speed', async ({ page }) => {
+    await seekCurrentVideo(page, 6);
+    await page.keyboard.down('ArrowRight');
     await expectFeedback(page, '2x', 'play');
-    await page.keyboard.up('ArrowDown');
+    await pressFor(page, 'ArrowDown', '1.5x', 'play');
 
     await page.keyboard.up('ArrowRight');
+    await page.keyboard.down('ArrowLeft');
+
+    await expectFeedback(page, '−1.5x', 'backward');
+    expect(await rows(page)).toEqual(['4x', '2x', '←1.5x', '1x']);
+    await page.keyboard.up('ArrowLeft');
+    await expect(jumpList(page)).toHaveCount(0);
     await expectFeedbackGone(page);
   });
 
@@ -199,15 +257,15 @@ test.describe('Seeking with the keyboard', () => {
 });
 
 test.describe('Seeking with the keyboard on a preview', () => {
-  test('rewinds faster with no thumbnail preview, as previews have none', async ({ page, request }) => {
+  test("offers only normal speed while rewinding, as it's too short for any other", async ({ page, request }) => {
     await bootFeed(page, request, { scenePreviewOnly: true, looping: true });
     await page.keyboard.down('ArrowLeft');
-    await expectFeedback(page, '2s', 'backward');
+    await expectFeedback(page, '−2x', 'backward');
 
+    // A preview's too short to offer any speed but 1x
     await page.keyboard.press('ArrowDown');
-    await expectFeedback(page, '3s', 'backward');
-    await page.waitForTimeout(300);
-    expect(await currentSlide(page).locator('.vjs-vtt-thumbnail-display').count()).toBe(0);
+    await expectFeedback(page, '−1x', 'backward');
+    expect(await rows(page)).toEqual(['←1x']);
 
     await page.keyboard.up('ArrowLeft');
     await expectFeedbackGone(page);
@@ -227,14 +285,14 @@ test.describe('Seeking with the keyboard with the screen rotated', () => {
     await page.keyboard.down('ArrowUp');
     await expectFeedback(page, '2x', 'play');
     await page.keyboard.press('ArrowLeft');
-    await expectFeedback(page, '3x', 'play');
+    await expectFeedback(page, '4x', 'play');
     await page.keyboard.press('ArrowRight');
     await expectFeedback(page, '2x', 'play');
     await page.keyboard.up('ArrowUp');
     await expectFeedbackGone(page);
 
     await page.keyboard.down('ArrowDown');
-    await expectFeedback(page, '2s', 'backward');
+    await expectFeedback(page, '−2x', 'backward');
     await page.keyboard.up('ArrowDown');
     await expectFeedbackGone(page);
   });
@@ -248,8 +306,8 @@ test.describe('Seeking with keys the user has given it', () => {
 
     await page.keyboard.down('k');
     await expectFeedback(page, '2x', 'play');
-    await pressFor(page, 'j', '3x', 'play');
-    expect((await videoState(currentSlide(page))).playbackRate).toBe(3);
+    await pressFor(page, 'j', '4x', 'play');
+    expect((await videoState(currentSlide(page))).playbackRate).toBe(4);
 
     await page.keyboard.up('k');
     await expectFeedbackGone(page);

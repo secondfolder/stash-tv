@@ -41,7 +41,7 @@ export const TV_CONFIG_STORAGE_KEY = "app-state";
  * docs/state-and-config.md § "Migrations"). Here rather than in the store so others can write a config the store will
  * read as current, without bundling the store: the website's demo does, for its pre-made channels.
  */
-export const TV_CONFIG_VERSION = 9;
+export const TV_CONFIG_VERSION = 10;
 
 /**
  * Sent on `window` just before "Reset demo" clears the demo's saved data and reloads, so the demo's entry stops saving

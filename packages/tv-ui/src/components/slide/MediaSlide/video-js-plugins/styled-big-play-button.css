@@ -10,10 +10,9 @@ video-js.video-js {
     font-size: 8em;
     filter: drop-shadow(0 0 0.4em rgba(0, 0, 0, 1));
     display: none;
-
-    &:hover {
-      font-size: 9em;
-    }
+    /* Presses go through it to the video, where a tap on the middle plays it just the same, and a hold opens the jump
+    menu as it does anywhere else (see docs/video-player.md § "Gestures") */
+    pointer-events: none;
 
     svg {
       /* Slightly move the play icon to the right to better center it visually with the loading spinner */
@@ -31,9 +30,10 @@ video-js.video-js {
     /* The default video.js styles only show the button when paused and never played but we want to show it whenever it's paused */
     display: block;
 
-    /* But not over a dialog, or the guide (which pauses the video, as it covers it). Here, nested, to outweigh the rule
-    above: on its own it lost to it, so a paused video's button showed anyway */
-    :root:has(dialog[open], .GuideOverlay) & {
+    /* But not over a dialog, the guide (which pauses the video, as it covers it) or under the jump menu or list (jumping
+    a frame pauses it). Here, nested, to outweigh the rule above: on its own it lost to it, so a paused video's button
+    showed anyway */
+    :root:has(dialog[open], .GuideOverlay, .JumpMenu, .JumpList) & {
       display: none;
     }
   }

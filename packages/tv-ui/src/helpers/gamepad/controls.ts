@@ -85,6 +85,29 @@ export function isAnalogControl(controlId: ControlId): boolean {
   return control.kind === "stick-direction" || control.analog;
 }
 
+/** A stick, as one control */
+export type StickId = "left-stick" | "right-stick";
+
+/** Each stick's axes (X, Y), the controls that are its directions, and the group they're in */
+export const STICKS: Record<StickId, { axes: readonly [number, number], directions: readonly ControlId[], group: ControlGroup }> = {
+  "left-stick": {
+    axes: [0, 1],
+    directions: ["left-stick-up", "left-stick-right", "left-stick-down", "left-stick-left"],
+    group: "Left stick",
+  },
+  "right-stick": {
+    axes: [2, 3],
+    directions: ["right-stick-up", "right-stick-right", "right-stick-down", "right-stick-left"],
+    group: "Right stick",
+  },
+};
+export const STICK_IDS = Object.keys(STICKS) as StickId[];
+
+/** The stick a control's a direction of, or null for any other control (a stick's press is a button of its own) */
+export function stickOf(controlId: ControlId): StickId | null {
+  return STICK_IDS.find((stickId) => STICKS[stickId].directions.includes(controlId)) ?? null;
+}
+
 const dpadArrows: Partial<Record<ControlId, string>> = {
   "dpad-up": "↑",
   "dpad-down": "↓",

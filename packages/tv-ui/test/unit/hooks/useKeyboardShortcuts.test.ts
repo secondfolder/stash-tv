@@ -9,6 +9,7 @@ import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
 import { matchShortcut, shortcutDigits, trackHeldKeys } from "../../../src/hooks/useKeyboardShortcuts";
 import type { ShortcutActionId } from "../../../src/helpers/shortcut-actions/actions";
 import { useGlobalState } from "../../../src/store/globalState";
+import { useJumpMenuState } from "../../../src/store/jumpMenuState";
 import { useTvConfig } from "../../../src/store/tvConfig";
 import { resetStores } from "../support/stores";
 
@@ -126,6 +127,46 @@ describe("matching shortcuts", () => {
       window.dispatchEvent(new Event("blur"));
 
       expect(press("ArrowUp", ["seek-faster", "previous"])).toBe("previous");
+    });
+  });
+
+  // @see docs/keyboard-shortcuts.md § "Modifiers on their own"
+  describe("with a modifier on its own", () => {
+    const listActions = ["jump-list", "skim-list"] as const;
+
+    it("matches it for the jump list, and with the skim list's held too, in either order, for that", () => {
+      expect(press("Shift", [...listActions], { shiftKey: true })).toBe("jump-list");
+      expect(press("Control", [...listActions], { shiftKey: true, ctrlKey: true })).toBe("skim-list");
+      expect(press("Shift", [...listActions], { shiftKey: true, ctrlKey: true })).toBe("skim-list");
+      expect(press("Control", [...listActions], { ctrlKey: true })).toBeNull();
+    });
+
+    it("doesn't interrupt a sequence being typed", () => {
+      useTvConfig.getState().set("keyboardShortcuts", { "toggle-mute": ["g Shift+m"] });
+
+      press("g", ["toggle-mute"]);
+      press("Shift", ["toggle-mute"], { shiftKey: true });
+
+      expect(press("M", ["toggle-mute"], { shiftKey: true })).toBe("toggle-mute");
+    });
+
+    it("ignores it for an action that doesn't last while its key's held", () => {
+      useTvConfig.getState().set("keyboardShortcuts", { "toggle-mute": ["Alt"] });
+
+      expect(press("Alt", ["toggle-mute"], { altKey: true })).toBeNull();
+    });
+
+    it("matches the keys that work a list without its modifier only while it's open", () => {
+      const pressUp = () => press("ArrowUp", ["previous", "jump-list"], { shiftKey: true });
+      expect(pressUp()).toBeNull();
+
+      useJumpMenuState.setState({
+        list: { mediaItemId: "scene:1", kind: "jump", jumps: [], selected: 0, heldDirection: null },
+      });
+      expect(pressUp()).toBe("previous");
+      // Nothing else is
+      expect(press("M", ["toggle-mute"], { shiftKey: true })).toBeNull();
+      useJumpMenuState.setState({ list: null });
     });
   });
 

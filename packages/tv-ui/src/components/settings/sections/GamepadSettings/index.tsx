@@ -3,6 +3,7 @@ import cx from "classnames";
 import { Button, ButtonGroup, Dropdown, Form } from "react-bootstrap";
 import "./GamepadSettings.scss";
 import Select from "../../Select";
+import { ChoiceButtons } from "../../ChoiceButtons";
 import { GamepadDiagram } from "../../../GamepadDiagram";
 import { useTvConfig } from "../../../../store/tvConfig";
 import { useGamepadState } from "../../../../store/gamepadState";
@@ -16,10 +17,13 @@ import {
   controlActions,
   GAMEPAD_ACTION_IDS,
   resolveGamepadBindings,
+  STICK_ACTIONS,
   withAnalogAction,
   withControlAction,
+  withStickAction,
   type AnalogAction,
   type GamepadBindings,
+  type StickAction,
 } from "../../../../helpers/gamepad/bindings";
 import {
   CONTROL_GROUPS,
@@ -29,8 +33,12 @@ import {
   directionArrow,
   getControl,
   isAnalogControl,
+  STICK_IDS,
+  STICKS,
+  type ControlGroup,
   type ControllerLayout,
   type ControlId,
+  type StickId,
 } from "../../../../helpers/gamepad/controls";
 import { GAMEPAD_PRESET_IDS, GAMEPAD_PRESETS, type GamepadPresetId } from "../../../../helpers/gamepad/presets";
 
@@ -49,6 +57,8 @@ type ActionOption = {
   chosenLabel?: string,
 };
 
+const speedActions: readonly ShortcutActionId[] = ["seek-faster", "seek-slower"];
+
 const noAction: ActionOption = { value: null, label: "Nothing" };
 
 /** The option for a stick direction or trigger to seek one way, at a speed set by how far it's pushed or pressed */
@@ -60,7 +70,7 @@ function analogOption(controlId: ControlId, action: AnalogAction): ActionOption 
 
 /**
  * What a control can be given, by group: every action a gamepad can do but speeding up and slowing down (which are for
- * while a seek control is held), and for a stick direction or trigger, seeking, with the other playback actions
+ * while a seek control is held, and come with the presets' d-pad), and for a stick direction or trigger, seeking, with the other playback actions
  */
 function actionOptions(controlId: ControlId) {
   const analog = isAnalogControl(controlId) ? ANALOG_ACTIONS.map((action) => analogOption(controlId, action)) : [];
@@ -69,7 +79,7 @@ function actionOptions(controlId: ControlId) {
     ...SHORTCUT_GROUPS.map((group) => ({
       label: group,
       options: GAMEPAD_ACTION_IDS
-        .filter((actionId) => getShortcutAction(actionId).group === group && !getShortcutAction(actionId).heldWith)
+        .filter((actionId) => getShortcutAction(actionId).group === group && !speedActions.includes(actionId))
         .flatMap((actionId): ActionOption[] => [
           { value: actionId, label: getShortcutAction(actionId).title },
           // After jumping forwards (and backwards)
@@ -197,24 +207,51 @@ function CustomControls({
   onHoveredChange: (controlId: ControlId | null) => void,
   onChange: (bindings: GamepadBindings) => void,
 }) {
+  /** What every row needs, for a control (or the direction standing for a whole stick) */
+  const rowProps = (controlId: ControlId) => ({
+    controlId,
+    flashing: flashed?.controlId === controlId,
+    hovered: hovered === controlId,
+    onHoveredChange,
+    pressed: pressedControls.has(controlId),
+  });
+  // A new row for each click, so its light starts again
+  const rowKey = (controlId: ControlId) => flashed?.controlId === controlId ? `${controlId}-${flashed.count}` : controlId;
+
   return <div className="custom-controls">
-    {CONTROL_GROUPS.map((group) => <Form.Group key={group}>
-      <Form.Label as="h4" className="group-heading">{group}</Form.Label>
-      <ul className="control-list">
-        {CONTROL_IDS.filter((controlId) => getControl(controlId).group === group).map((controlId) => <ControlRow
-          // A new row for each click, so its light starts again
-          key={flashed?.controlId === controlId ? `${controlId}-${flashed.count}` : controlId}
-          flashing={flashed?.controlId === controlId}
-          hovered={hovered === controlId}
-          onHoveredChange={onHoveredChange}
-          controlId={controlId}
-          bindings={bindings}
-          layout={layout}
-          pressed={pressedControls.has(controlId)}
-          onChange={onChange}
-        />)}
-      </ul>
-    </Form.Group>)}
+    {CONTROL_GROUPS.map((group) => {
+      const stickId = STICK_IDS.find((id) => STICKS[id].group === group);
+      const isWhole = stickId !== undefined && bindings.sticks?.[stickId] !== undefined;
+      const controlIds = CONTROL_IDS.filter((controlId) => getControl(controlId).group === group
+        && !(isWhole && STICKS[stickId].directions.includes(controlId)));
+      return <Form.Group key={group}>
+        <Form.Label as="h4" className="group-heading" id={groupHeadingId(group)}>{group}</Form.Label>
+        {stickId && <div className="stick-use">
+          <ChoiceButtons
+            choices={stickUses}
+            value={isWhole ? "whole" : "separate"}
+            onChange={(use) => onChange(withStickAction(bindings, stickId, use === "whole" ? "jump-menu" : undefined))}
+            labelledBy={groupHeadingId(group)}
+          />
+        </div>}
+        <ul className="control-list">
+          {isWhole && <StickRow
+            key={rowKey(STICKS[stickId].directions[0])}
+            {...rowProps(STICKS[stickId].directions[0])}
+            stickId={stickId}
+            bindings={bindings}
+            onChange={onChange}
+          />}
+          {controlIds.map((controlId) => <ControlRow
+            key={rowKey(controlId)}
+            {...rowProps(controlId)}
+            bindings={bindings}
+            layout={layout}
+            onChange={onChange}
+          />)}
+        </ul>
+      </Form.Group>;
+    })}
     <Form.Group className="reset">
       <Dropdown>
         <Dropdown.Toggle variant="outline-warning">Reset to…</Dropdown.Toggle>
@@ -231,47 +268,105 @@ function CustomControls({
   </div>;
 }
 
-/**
- * A control, named, with a dropdown of what it does beside it. It's named without what its group's heading already says
- * (the d-pad's buttons and the sticks' directions by just their arrows, a stick's press as "Press (L3)").
- */
-function ControlRow({ controlId, bindings, layout, pressed, flashing, hovered, onHoveredChange, onChange }: {
+/** Whether each of a stick's directions does something of its own, or the stick does one thing as a whole */
+const stickUses = { separate: "Each direction", whole: "Whole stick" };
+
+const groupHeadingId = (group: ControlGroup) => `gamepad-group-${group.toLowerCase().replace(/\W+/g, "-")}`;
+
+type RowProps = {
   controlId: ControlId,
   /** Lights it up for a moment, fading out */
   flashing: boolean,
   /** Lights it up, for as long as its control in the diagram is hovered over */
   hovered: boolean,
   onHoveredChange: (controlId: ControlId | null) => void,
-  bindings: GamepadBindings,
-  layout: ControllerLayout,
   pressed: boolean,
-  onChange: (bindings: GamepadBindings) => void,
+};
+
+/** A control's name, with a dropdown of what it does beside it */
+function Row<Option extends { label: string, chosenLabel?: string }>({
+  controlId,
+  flashing,
+  hovered,
+  onHoveredChange,
+  pressed,
+  title,
+  name,
+  value,
+  options,
+  onChoose,
+}: RowProps & {
+  /** Its name under its group's heading, and on its own */
+  title: string,
+  name: string,
+  value: Option,
+  options: readonly (Option | { label: string, options: readonly Option[] })[],
+  onChoose: (option: Option) => void,
 }) {
-  const label = controlLabel(controlId, layout);
-  const arrow = directionArrow(controlId);
-  const analog = bindings.analog[controlId];
-  const { plain, heldWith } = controlActions(bindings, controlId);
   const inputId = `gamepad-control-${controlId}`;
-
-  const choose = (value: ActionOption["value"]) => onChange(value === "analog-seek-forwards" || value === "analog-seek-backwards"
-    ? withAnalogAction(bindings, controlId, value)
-    : withControlAction(bindings, controlId, value));
-
   return <li
-    className={cx("control", { pressed, flashing, hovered, direction: arrow })}
+    className={cx("control", { pressed, flashing, hovered, direction: title === directionArrow(controlId) })}
     data-control={controlId}
     onMouseEnter={() => onHoveredChange(controlId)}
     onMouseLeave={() => onHoveredChange(null)}
   >
-    <label className="control-title" htmlFor={inputId}>{controlShortLabel(controlId, layout)}</label>
-    <Select<ActionOption>
+    <label className="control-title" htmlFor={inputId}>{title}</label>
+    <Select<Option>
       inputId={inputId}
-      aria-label={`Action for ${label}`}
-      value={analog ? analogOption(controlId, analog) : findOption(plain ?? heldWith)}
-      options={actionOptions(controlId)}
-      onChange={(option: ActionOption | null) => option && choose(option.value)}
-      formatOptionLabel={(option: ActionOption, { context }: { context: "menu" | "value" }) =>
+      aria-label={`Action for ${name}`}
+      value={value}
+      options={options}
+      onChange={(option: Option | null) => option && onChoose(option)}
+      formatOptionLabel={(option: Option, { context }: { context: "menu" | "value" }) =>
         context === "value" ? option.chosenLabel ?? option.label : option.label}
     />
   </li>;
+}
+
+/**
+ * A control's row. It's named without what its group's heading already says (the d-pad's buttons and the sticks'
+ * directions by just their arrows, a stick's press as "Press (L3)").
+ */
+function ControlRow({ bindings, layout, onChange, ...rowProps }: RowProps & {
+  bindings: GamepadBindings,
+  layout: ControllerLayout,
+  onChange: (bindings: GamepadBindings) => void,
+}) {
+  const { controlId } = rowProps;
+  const analog = bindings.analog[controlId];
+  const { plain, heldWith } = controlActions(bindings, controlId);
+  return <Row<ActionOption>
+    {...rowProps}
+    title={controlShortLabel(controlId, layout)}
+    name={controlLabel(controlId, layout)}
+    value={analog ? analogOption(controlId, analog) : findOption(plain ?? heldWith)}
+    options={actionOptions(controlId)}
+    onChoose={({ value }) => onChange(value === "analog-seek-forwards" || value === "analog-seek-backwards"
+      ? withAnalogAction(bindings, controlId, value)
+      : withControlAction(bindings, controlId, value))}
+  />;
+}
+
+type StickOption = { value: StickAction | null, label: string };
+
+const stickOptions: readonly StickOption[] = [
+  { value: null, label: "Nothing" },
+  ...(Object.keys(STICK_ACTIONS) as StickAction[]).map((action) => ({ value: action, label: STICK_ACTIONS[action].title })),
+];
+
+/** The row for a stick used as a whole, in place of its directions' */
+function StickRow({ stickId, bindings, onChange, ...rowProps }: RowProps & {
+  stickId: StickId,
+  bindings: GamepadBindings,
+  onChange: (bindings: GamepadBindings) => void,
+}) {
+  const action = bindings.sticks?.[stickId] ?? null;
+  return <Row<StickOption>
+    {...rowProps}
+    title="Stick"
+    name={STICKS[stickId].group}
+    value={stickOptions.find(({ value }) => value === action) ?? stickOptions[0]}
+    options={stickOptions}
+    onChoose={({ value }) => onChange(withStickAction(bindings, stickId, value))}
+  />;
 }

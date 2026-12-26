@@ -1,5 +1,5 @@
 import { getShortcutAction, SHORTCUT_ACTION_IDS, type ShortcutActionId } from "../shortcut-actions/actions";
-import { CONTROL_IDS, isAnalogControl, type ControlId } from "./controls";
+import { CONTROL_IDS, isAnalogControl, STICK_IDS, stickOf, type ControlId, type StickId } from "./controls";
 import { GAMEPAD_PRESETS, type GamepadPresetId } from "./presets";
 
 /**
@@ -19,6 +19,12 @@ export const GAMEPAD_ACTION_IDS: readonly ShortcutActionId[] = SHORTCUT_ACTION_I
 export type AnalogAction = "analog-seek-forwards" | "analog-seek-backwards";
 export const ANALOG_ACTIONS: readonly AnalogAction[] = ["analog-seek-forwards", "analog-seek-backwards"];
 
+/** What a stick used as a whole can do */
+export type StickAction = "jump-menu";
+export const STICK_ACTIONS: Record<StickAction, { title: string, shortTitle: string }> = {
+  "jump-menu": { title: "Jump and skim menu", shortTitle: "Jump menu" },
+};
+
 export type GamepadBindings = {
   /**
    * Each control's actions: at most one plain one, and at most one with `heldWith` (done instead while a control for
@@ -27,6 +33,12 @@ export type GamepadBindings = {
   buttons: Partial<Record<ControlId, readonly ShortcutActionId[]>>;
   /** Controls read as how far they're pushed or pressed, for seeking. They're not buttons then. */
   analog: Partial<Record<ControlId, AnalogAction>>;
+  /**
+   * Sticks used as a whole, rather than each direction for something of its own, and what they do (null for nothing).
+   * What their directions do is kept, for if they're used separately again. Missing from a mapping saved before there
+   * were any.
+   */
+  sticks?: Partial<Record<StickId, StickAction | null>>;
 };
 
 /** The user's choice: one of the presets, or their own (kept when they go back to a preset, in case they return) */
@@ -54,7 +66,18 @@ export function resolveGamepadBindings(mapping: GamepadMapping): GamepadBindings
     const actions = bindings.buttons?.[controlId]?.filter((actionId) => GAMEPAD_ACTION_IDS.includes(actionId));
     if (actions?.length) buttons[controlId] = actions;
   }
-  return { buttons, analog };
+  const sticks: GamepadBindings["sticks"] = {};
+  for (const stickId of STICK_IDS) {
+    const action = bindings.sticks?.[stickId];
+    if (action === null || (action && action in STICK_ACTIONS)) sticks[stickId] = action;
+  }
+  return { buttons, analog, ...(Object.keys(sticks).length && { sticks }) };
+}
+
+/** Whether a control's a direction of a stick that's used as a whole, so does nothing itself */
+export function isPartOfWholeStick(bindings: GamepadBindings, controlId: ControlId): boolean {
+  const stickId = stickOf(controlId);
+  return stickId !== null && bindings.sticks?.[stickId] !== undefined;
 }
 
 const isHeldWithAction = (actionId: ShortcutActionId) => Boolean(getShortcutAction(actionId).heldWith);
@@ -79,13 +102,23 @@ export function withControlAction(
 ): GamepadBindings {
   const { [controlId]: _previous, ...buttons } = bindings.buttons;
   const { [controlId]: _previousAnalog, ...analog } = bindings.analog;
-  return { buttons: actionId ? { ...buttons, [controlId]: [actionId] } : buttons, analog };
+  return { ...bindings, buttons: actionId ? { ...buttons, [controlId]: [actionId] } : buttons, analog };
 }
 
 /** The bindings with a control (one whose range can be read) seeking, in place of whatever it had */
 export function withAnalogAction(bindings: GamepadBindings, controlId: ControlId, action: AnalogAction): GamepadBindings {
   const { [controlId]: _previous, ...buttons } = bindings.buttons;
-  return { buttons, analog: { ...bindings.analog, [controlId]: action } };
+  return { ...bindings, buttons, analog: { ...bindings.analog, [controlId]: action } };
+}
+
+/** The bindings with a stick used as a whole, for an action or nothing (null), or its directions separately (undefined) */
+export function withStickAction(
+  bindings: GamepadBindings,
+  stickId: StickId,
+  action: StickAction | null | undefined,
+): GamepadBindings {
+  const { [stickId]: _previous, ...sticks } = bindings.sticks ?? {};
+  return { ...bindings, sticks: action === undefined ? sticks : { ...sticks, [stickId]: action } };
 }
 
 /**

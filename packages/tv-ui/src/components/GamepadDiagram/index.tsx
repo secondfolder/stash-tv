@@ -2,11 +2,13 @@ import React, { useState } from "react";
 import cx from "classnames";
 import "./GamepadDiagram.scss";
 import { getShortcutAction } from "../../helpers/shortcut-actions/actions";
-import { controlActions, type GamepadBindings } from "../../helpers/gamepad/bindings";
+import { controlActions, isPartOfWholeStick, STICK_ACTIONS, type GamepadBindings } from "../../helpers/gamepad/bindings";
 import {
   CONTROL_IDS,
   controlLabel,
   getControl,
+  stickOf,
+  STICKS,
   type ControllerLayout,
   type ControlId,
 } from "../../helpers/gamepad/controls";
@@ -171,15 +173,27 @@ const halfWidths: Partial<Record<ControlId, number>> = {
 
 /**
  * A control's label: its action, or which way it seeks. What it does while holding a seek control (speeding up or
- * slowing down) is left out, unless it does nothing else. Null for a control that does nothing.
+ * slowing down) is left out, unless it does nothing else. A stick used as a whole has one, on the direction that stands
+ * for it. Null for a control that does nothing.
  */
 function calloutText(bindings: GamepadBindings, controlId: ControlId): string | null {
+  const stickId = stickOf(controlId);
+  if (stickId && isPartOfWholeStick(bindings, controlId)) {
+    const action = bindings.sticks?.[stickId];
+    return action && controlId === wholeStickControl(controlId) ? STICK_ACTIONS[action].shortTitle : null;
+  }
   const analog = bindings.analog[controlId];
   if (analog) return analog === "analog-seek-forwards" ? "Fast fwd" : "Rewind";
   const { plain, heldWith } = controlActions(bindings, controlId);
   const actionId = plain ?? heldWith;
   return actionId ? getShortcutAction(actionId).shortTitle : null;
 }
+
+/** The direction that stands for a stick used as a whole, whose ring is one control: its label, hovering and clicks */
+const wholeStickControl = (controlId: ControlId): ControlId => {
+  const stickId = stickOf(controlId);
+  return stickId ? STICKS[stickId].directions[0] : controlId;
+};
 
 /** The height of a label (whose text is 24 high) */
 const labelHeight = 27;
@@ -386,7 +400,9 @@ export function GamepadDiagram({
   const lowestLabel = Math.max(...callouts.map((callout) => calloutGeometry(callout).textAt.y + labelHeight / 2));
   const viewBox = [viewX, viewY, viewWidth, Math.max(viewHeight, lowestLabel - viewY)];
 
-  const buttonLabel = (controlId: ControlId) => controlLabel(controlId, layout);
+  const buttonLabel = (controlId: ControlId) => isPartOfWholeStick(bindings, controlId)
+    ? getControl(controlId).group
+    : controlLabel(controlId, layout);
   const faceButton = (controlId: "south" | "east" | "west" | "north") => (
     <g {...controlProps(controlId)}>
       <circle cx={anchors[controlId].x} cy={anchors[controlId].y} r={faceRadius} />
@@ -417,7 +433,8 @@ export function GamepadDiagram({
   };
   /**
    * A stick, in five parts that light up on their own: its middle (its press), and a quarter of the ring around it for
-   * each direction, so hovering over or pushing one direction lights up just that quarter
+   * each direction, so hovering over or pushing one direction lights up just that quarter. Used as a whole, its ring's
+   * one control, so lights up all together.
    */
   const stick = (side: "left" | "right") => {
     const centre = sticks[side];
@@ -441,6 +458,8 @@ export function GamepadDiagram({
     ].join(" ");
     const edge = (angle: number) =>
       `M ${pointAt(angle - 45, stickRadius)} A ${stickRadius} ${stickRadius} 0 0 1 ${pointAt(angle + 45, stickRadius)}`;
+    /** The control a direction's quarter is for */
+    const controlOf = (controlId: ControlId) => isPartOfWholeStick(bindings, controlId) ? wholeStickControl(controlId) : controlId;
     const partState = (controlId: ControlId) => ({ pressed: isPressed(controlId), hovered: hovered === controlId });
     return <g className="stick">
       <circle
@@ -450,9 +469,9 @@ export function GamepadDiagram({
         r={stickRadius}
       />
       {directions.map(({ controlId, angle }) => (
-        <g key={controlId} data-control={controlId} {...interactions(controlId)}>
-          <path className={cx("stick-part", partState(controlId))} d={quarter(angle)} />
-          <path className={cx("stick-part-edge", partState(controlId))} d={edge(angle)} />
+        <g key={controlId} data-control={controlOf(controlId)} {...interactions(controlOf(controlId))}>
+          <path className={cx("stick-part", partState(controlOf(controlId)))} d={quarter(angle)} />
+          <path className={cx("stick-part-edge", partState(controlOf(controlId)))} d={edge(angle)} />
         </g>
       ))}
       <circle

@@ -16,3 +16,26 @@ export function keepOldPreset(state: Record<string, unknown>, presetId: GamepadP
   if (!state.gamepadUsed || mapping?.preset !== presetId) return;
   state.gamepadMapping = { preset: "custom", custom: oldBindings } satisfies GamepadMapping;
 }
+
+/** The standard preset before version 10 of tvConfig, with the jump menu on the right stick, which did nothing then */
+export const standardPresetBeforeV10: GamepadBindings = {
+  buttons: {
+    "south": ["play-pause"],
+    "east": ["toggle-scene-info"],
+    "west": ["edit-tags"],
+    "north": ["toggle-looping"],
+    "select": ["play-pause"],
+    "start": ["toggle-fullscreen"],
+    "touchpad": ["play-pause"],
+    "dpad-up": ["previous", "seek-faster"],
+    "dpad-down": ["next", "seek-slower"],
+    "dpad-left": ["seek-backwards"],
+    "dpad-right": ["seek-forwards"],
+    "lb": ["toggle-mute"],
+    "rb": ["toggle-looping"],
+    "lt": ["seek-backwards"],
+    "rt": ["seek-forwards"],
+  },
+  analog: {},
+  sticks: { "right-stick": "jump-menu" },
+};

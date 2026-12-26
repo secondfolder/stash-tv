@@ -9,8 +9,9 @@ Every shortcut is an **action** in `SHORTCUT_ACTIONS` (`src/helpers/shortcut-act
 - a short title, for the gamepad diagram's labels
 - a group (General, Playback, Scene/Marker Actions, Display), the same groups as the help
 - optionally, `heldWith`: actions whose keys are held down while pressing this one's (see [Held keys](#held-keys))
+- optionally, `held`: it lasts for as long as its key's held (the jump and skim lists), so its key can be a modifier (see [Modifiers on their own](#modifiers-on-their-own))
 
-Its default keys are in `KEYBOARD_DEFAULTS` (`src/helpers/keyboard-shortcuts/definitions.ts`), either one set or one per rating system (`unset-rating` is `r 0` for stars, but ``r ` `` for decimal, where `r 0` starts `r 0 0`). A default can also depend on the platform (`isMac`, from `key-combos.ts`, read once when the module loads): next/previous channel are ⌘↓/⌘↑ on a Mac, as its apps use ⌘↑/⌘↓ to jump to the start or end, and Alt+↓/Alt+↑ elsewhere. Defaults aren't stored, so each device gets its own while the user's changes still sync. Everything else in `keyboard-shortcuts/` is about keys too: bindings, matching, clashes, formatting.
+Its default keys are in `KEYBOARD_DEFAULTS` (`src/helpers/keyboard-shortcuts/definitions.ts`), either one set or one per rating system (`unset-rating` is `r 0` for stars, but ``r ` `` for decimal, where `r 0` starts `r 0 0`). A default can also depend on the platform (`isMac`, from `key-combos.ts`, read once when the module loads): next/previous channel are ⌘↓/⌘↑ on a Mac, as its apps use ⌘↑/⌘↓ to jump to the start or end, and Alt+↓/Alt+↑ elsewhere. The skim list is held with Ctrl, but ⌥ on a Mac, where macOS takes ⌃ with the arrows, even with Shift (⌥ isn't used elsewhere, as Alt+← is the browser's Back and Alt+Shift can switch the keyboard's layout). Defaults aren't stored, so each device gets its own while the user's changes still sync. Everything else in `keyboard-shortcuts/` is about keys too: bindings, matching, clashes, formatting.
 
 The user's keys are tvConfig's `keyboardShortcuts`, which is synced through Stash's config like most settings. It holds **only the actions the user has changed**: an action left out has its defaults. So a new action, or a new default, reaches users who never touched it. Resetting an action deletes its entry (`withActionBindings()` does this whenever an action is given its defaults). An empty list turns a shortcut off.
 
@@ -32,7 +33,7 @@ A combo is a normalised string of modifiers (`Ctrl`, `Alt`, `Meta`, `Shift`, in 
 - The key is `KeyboardEvent.key`, so it follows the keyboard layout: `?` is `?` wherever it is on the keyboard.
 - **Shift:** letters are lower case with Shift written (`Shift+d`). Any other character already says whether Shift was held (`?`, not `Shift+/`), so Shift isn't written for it. Named keys write Shift (`Shift+ArrowUp`).
 - Modifiers must match exactly: `d` doesn't fire on Ctrl+D, so browser shortcuts keep working.
-- A modifier pressed on its own isn't a combo; it's the start of one.
+- A modifier pressed on its own isn't a combo; it's the start of one. A few actions are the exception (see [Modifiers on their own](#modifiers-on-their-own)).
 - ⚠️ On macOS, Alt (⌥) changes the character typed, so ⌥D is recorded as `Alt+∂`. That works where it was recorded, but may not on a computer with another OS or layout, since bindings sync.
 - Labels show letters in lower case, like Stash's own shortcut list, and macOS's modifier symbols (⌃⌥⌘⇧) on a Mac.
 - In text (help, warnings, accessible names) a combo's parts are joined with ` + ` (`g + m`). The settings' chips (`ShortcutKeys`) join them with a faint `+` and no spaces (`g+m`), as it isn't a key itself.
@@ -48,6 +49,16 @@ A combo is a normalised string of modifiers (`Ctrl`, `Alt`, `Meta`, `Shift`, in 
   - Speed up and slow down use it, held with the seek keys. Rebinding seek to `j`/`l` makes speed up `{j/l}+↑` with no other change. They only do anything while rewinding or fast forwarding: `useShortcutSeeking` ignores them otherwise.
   - Since ↑ held with a seek key is a different combo from ↑ alone, it never goes to the previous media while seeking.
   - An action whose `heldWith` actions have no keys between them can't be used, so the settings hide it (the seek speed with no seek keys). It comes back with its keys when they get some.
+
+### Modifiers on their own
+
+The jump list is shown while Shift is held, and the skim list while Ctrl (⌥ on a Mac) is too. Only an action with `held` can have a modifier as its key: for any other it would fire on the way to every combo with it.
+- `modifierComboFromEvent()` gives the combo for a modifier's own key press. Modifiers held together are always written in the same order (`Ctrl+Shift`), so it doesn't matter which was pressed first.
+- The tracker matches it only against `held` actions, and otherwise ignores it, so it never interrupts a sequence being typed.
+- `heldWith` an action whose key's a modifier gives a combo with that modifier, rather than a chord (`Ctrl+Shift`, `Shift+k`).
+- **While the jump or skim list is open**, next/previous and the seek keys work it. Shift's held, so they arrive as `Shift+ArrowUp`: the tracker tries them first without the lists' modifiers, for those four actions (`LIST_ACTION_IDS`) alone.
+- So a shortcut on `Shift+ArrowUp` could never be pressed, and `findClashingBindings()` counts it as clashing with the list.
+- The settings record one when it's let go of without another key having been pressed, as until then it may be the start of a combo. It replaces whatever's been typed.
 
 ## Matching
 
@@ -90,6 +101,7 @@ So every shortcut works from a gamepad with no code of its own. The listeners:
 - **Per-slide shortcuts** (delete, tag edit, info, mute, looping, subtitles, fullscreen, picture-in-picture, viewport rotation): `MediaSlide`, registered only while `isCurrentVideo` is true. An action → handler map.
 - **Seeking and play/pause** (seek backwards/forwards, speed up/slow down while seeking, play/pause): `useShortcutSeeking()` (`src/hooks/`), called by `MediaSlide`, likewise only while `isCurrentVideo`.
   - Its listeners use the capture phase, so Video.js never sees the arrow keys.
+  - It works the jump and skim lists, and the list of speeds (see [video player](video-player.md) § "The jump and skim lists"). The one that's open is in `useJumpMenuState`.
   - Holding is about the last key of the sequence.
   - It also handles a gamepad stick direction or trigger bound to seeking (see [gamepad](gamepad.md) § "Analog seeking").
   - It shares its seeking with gestures (see [video player](video-player.md) § "Gestures").
@@ -100,7 +112,7 @@ So every shortcut works from a gamepad with no code of its own. The listeners:
 - **Rating**: `useRatingShortcuts()` (`src/hooks/rating/`). See [Rating shortcuts](#rating-shortcuts).
 - **The feed's thumbnails**: `FeedOverview`, `v` by default (see [thumbnail panels](thumbnail-panels.md) § "Keyboard and gamepad"). While they're showing it takes next/previous, the seek keys and play/pause, to move between them.
 
-⚠️ **Taking a key from another listener:** `handled()` stops the event propagating, but another listener on `window` in the same phase (as most are) still runs, and for a gamepad it does nothing at all. So a listener that should stand aside checks for itself: `VideoScroller`'s next/previous and `useShortcutSeeking()`'s presses and analog seeking return early while the feed's thumbnails are showing (`globalState.thumbnailPanel`). `useShortcutSeeking()`'s releases still run, so a seek held as they open still ends.
+⚠️ **Taking a key from another listener:** `handled()` stops the event propagating, but another listener on `window` in the same phase (as most are) still runs, and for a gamepad it does nothing at all. So a listener that should stand aside checks for itself: `VideoScroller`'s next/previous and `useShortcutSeeking()`'s presses and analog seeking return early while the feed's thumbnails are showing (`globalState.thumbnailPanel`), and `VideoScroller`'s while a jump, skim or speed list is open too. `useShortcutSeeking()`'s releases still run, so a seek held as they open still ends.
 
 ⚠️ **Video.js's own hotkeys** (Stash's `handleHotkeys`: arrows, Space, m, f, l, digits…) still apply while the player itself has focus. Our seeking listener captures the keys it's bound to before Video.js sees them, so those never reach it. But a key the user has unbound can.
 
@@ -110,7 +122,7 @@ The **Settings → Keyboard Shortcuts** section (`src/components/settings/sectio
 
 Keys are typed into a **command palette**: `ShortcutRecorder` (`src/components/settings/ShortcutRecorder/`), built on the generic `CommandPalette` (`src/components/CommandPalette/`).
 - **+** opens it to add a binding. Clicking a chip's keys opens it with them filled in, to change that binding.
-- It shows "Type shortcut for …" with the action's title (in lower case, unless it starts with an acronym, so the placeholder is in sentence case) until a key is typed. Every key typed (with its modifiers) is added to the sequence, shown as key badges with "then" between them. A modifier pressed on its own isn't a key.
+- It shows "Type shortcut for …" with the action's title (in lower case, unless it starts with an acronym, so the placeholder is in sentence case) until a key is typed. Every key typed (with its modifiers) is added to the sequence, shown as key badges with "then" between them. A modifier pressed on its own isn't a key, except for the lists (see [Modifiers on their own](#modifiers-on-their-own)).
 - Clicking a key typed removes it (hovering over it darkens it and shows an ×), and typing carries on.
 - For the rating action, once anything's been typed, its digits follow as tokens of their own (`then {1-5}`, or `then {0-9} then {0-9}`). They're fixed: they can't be removed, and hovering over them shows nothing. Only the keys before them are saved.
 - A key pressed while holding the key just typed becomes a chord with it, in its place (hold `g`, press `m`: `g + m`).

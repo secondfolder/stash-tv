@@ -17,9 +17,12 @@ import { getShortcutAction, type ShortcutActionId } from "../../../helpers/short
 import {
   comboFromEvent,
   formatKeyCombo,
+  isLoneModifier,
   keyFromEvent,
   keyOfCombo,
+  modifierFromEvent,
   withoutHeldKeys,
+  withoutModifiers,
   type KeyCombo,
 } from "../../../helpers/keyboard-shortcuts/key-combos";
 import { joinKeySequence, parseKeySequence, type KeySequence } from "../../../helpers/keyboard-shortcuts/key-sequences";
@@ -61,7 +64,8 @@ function midSentence(title: string) {
 /**
  * A command palette recording the keys of one of an action's shortcuts: every key typed is added to the sequence,
  * except Escape (which closes it) and Tab (which moves to its buttons). A key pressed while holding another is a chord
- * with it (← + ↑). A key typed is removed by clicking it. Clashes with other shortcuts are shown as keys
+ * with it (← + ↑). A modifier pressed and let go of on its own is a key only for an action that lasts while it's held (the
+ * jump list). A key typed is removed by clicking it. Clashes with other shortcuts are shown as keys
  * are typed, but nothing changes until Done.
  *
  * @see docs/keyboard-shortcuts.md § "Changing shortcuts"
@@ -84,7 +88,7 @@ export function ShortcutRecorder({
 }) {
   const viewportRotation = useTvConfig((state) => state.viewportRotation);
   const [combos, setCombos] = useState<KeyCombo[]>(() => initial ? parseKeySequence(initial) : []);
-  const { title } = getShortcutAction(actionId);
+  const { title, held: canBeModifier } = getShortcutAction(actionId);
 
   // No shortcut fires while it's open
   useEffect(() => {
@@ -95,6 +99,9 @@ export function ShortcutRecorder({
 
   // The keys held down in the palette, so a key pressed while holding another is recorded as a chord (← + ↑)
   const heldKeys = useRef(new Set<string>());
+  // The modifier held down with nothing else pressed since: for an action that lasts while its key's held, that's its
+  // key once it's let go of (until then it may be the start of a combo)
+  const loneModifier = useRef<string | null>(null);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     // Escape closes the palette, and Tab moves to its buttons, so neither can be recorded
@@ -102,15 +109,19 @@ export function ShortcutRecorder({
     // Nothing else happens with the key, e.g. Space scrolling
     event.preventDefault();
     if (event.repeat) return;
+    loneModifier.current = canBeModifier ? modifierFromEvent(event) : null;
     // Arrow keys are recorded as they are in portrait, so they do what they were pressed for in either orientation. Keys
     // held that are the fixed part held with these keys (a seek key, for the seek speed) aren't part of them
     const fixedHeld = heldWithKeys(actionId, bindings) ?? [];
     const held = [...heldKeys.current].filter((key) => !fixedHeld.includes(keyFromEvent({ key }, { viewportRotation }) ?? ""));
-    const combo = comboFromEvent(event.nativeEvent, { viewportRotation, heldKeys: held });
+    const typed = comboFromEvent(event.nativeEvent, { viewportRotation, heldKeys: held });
+    const combo = typed && withoutModifiers(typed, fixedHeld);
     heldKeys.current.add(event.key);
     // A modifier pressed on its own is the start of a combo, and a fixed held key is only being held
     if (!combo || fixedHeld.includes(combo)) return;
     setCombos((previous) => {
+      // Nothing follows a modifier on its own
+      if (previous.some(isLoneModifier)) return [combo];
       // Pressed while holding the key just typed: it becomes a chord with it, in its place
       const last = previous[previous.length - 1];
       const held = [...heldKeys.current].map((key) => keyFromEvent({ key }, { viewportRotation }));
@@ -122,6 +133,10 @@ export function ShortcutRecorder({
 
   const handleKeyUp = (event: React.KeyboardEvent<HTMLElement>) => {
     heldKeys.current.delete(event.key);
+    const modifier = modifierFromEvent(event);
+    if (!modifier || modifier !== loneModifier.current) return;
+    loneModifier.current = null;
+    if (!(heldWithKeys(actionId, bindings) ?? []).includes(modifier)) setCombos([modifier]);
   };
 
   // The keys typed, and once anything's been typed, the fixed parts of the shortcut that aren't its own keys: before

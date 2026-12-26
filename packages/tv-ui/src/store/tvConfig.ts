@@ -11,6 +11,7 @@ import { END_POSITION_OPTIONS, START_POSITION_OPTIONS, TV_CONFIG_STORAGE_KEY, TV
 import { defaultSceneInfoLayout } from '../components/slide/SceneInfo/default-layout';
 import type { SceneInfoFieldOptionsConfig, SceneInfoLayout } from '../components/slide/SceneInfo/scene-info-config';
 import type { ShortcutBindingOverrides } from '../helpers/keyboard-shortcuts/definitions';
+import { keepOldPreset, standardPresetBeforeV10 } from '../helpers/gamepad/preset-changes';
 import type { GamepadMapping } from '../helpers/gamepad/bindings';
 import type { ControllerLayout } from '../helpers/gamepad/controls';
 import { DEFAULT_VIDEO_ZOOM_LEVEL, type VideoZoomLevel } from '../helpers/video-zoom';
@@ -413,6 +414,13 @@ export const useTvConfig = create<TvConfig & AppAction>()(
           // The channel settings' "Add channel from filter" section, which could be collapsed, became the "Add channel"
           // dialog
           delete (persistedState as Record<string, unknown>).otherFiltersExpanded
+        }
+
+        if (version < 10 && persistedState && typeof persistedState === "object") {
+          const state = persistedState as Record<string, unknown>
+          // LB became the standard gamepad preset's jump list, moving mute to RB. Someone used to it keeps it as it
+          // was, with the jump menu on the right stick, which did nothing before.
+          keepOldPreset(state, "standard", standardPresetBeforeV10)
         }
         return persistedState
       }

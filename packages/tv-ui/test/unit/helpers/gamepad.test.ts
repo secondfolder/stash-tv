@@ -4,6 +4,7 @@ import {
   resolveGamepadBindings,
   withAnalogAction,
   withControlAction,
+  withStickAction,
   type GamepadBindings,
 } from "../../../src/helpers/gamepad/bindings";
 import { controllerLayout, controlLabel, controlShortLabel, directionArrow, isAnalogControl } from "../../../src/helpers/gamepad/controls";
@@ -103,6 +104,54 @@ describe("gamepad bindings", () => {
     const bindings = withControlAction(standard, "east", "seek-faster");
     expect(resolveControlPress(bindings, "east", [])).toEqual([]);
     expect(resolveControlPress(bindings, "east", ["dpad-right"])).toEqual(["seek-faster"]);
+  });
+});
+
+/** @see docs/gamepad.md § "Sticks as a whole" */
+describe("a stick used as a whole", () => {
+  const whole = withStickAction(sticks, "left-stick", "jump-menu");
+
+  it("keeps what its directions do for if they're used separately again, whatever else changes", () => {
+    const changed = withAnalogAction(withControlAction(whole, "south", "next"), "lt", "analog-seek-forwards");
+    expect(changed.sticks).toEqual({ "left-stick": "jump-menu", "right-stick": "jump-menu" });
+    const separate = withStickAction(changed, "left-stick", undefined);
+    expect(separate.sticks).toEqual({ "right-stick": "jump-menu" });
+    expect(separate.buttons["left-stick-up"]).toEqual(["previous"]);
+    expect(separate.analog["left-stick-left"]).toBe("analog-seek-backwards");
+  });
+
+  it("can do nothing, and is read as separate from a mapping saved before there were any", () => {
+    const nothing = resolveGamepadBindings({ preset: "custom", custom: withStickAction(sticks, "left-stick", null) });
+    expect(nothing.sticks?.["left-stick"]).toBeNull();
+    expect(readFrames(nothing, [snapshot({ axes: [0, 0.9] })])).toEqual([[]]);
+    const { sticks: _, ...old } = sticks;
+    expect(resolveGamepadBindings({ preset: "custom", custom: old })).toEqual(old);
+  });
+
+  it("sends where it's pushed as it moves, and the middle once it's let go of, but none of its directions' actions", () => {
+    expect(readFrames(whole, [
+      snapshot({ axes: [0.1, 0.1] }),
+      snapshot({ axes: [0.5, 0.8] }),
+      snapshot({ axes: [0.51, 0.8] }),
+      snapshot({ axes: [0.05] }),
+      snapshot(),
+    ])).toEqual([
+      [],
+      [{ kind: "stick", action: "jump-menu", x: 0.5, y: 0.8 }],
+      [],
+      [{ kind: "stick", action: "jump-menu", x: 0, y: 0 }],
+      [],
+    ]);
+  });
+
+  it("is let go of when the gamepad's gone", () => {
+    expect(readFrames(whole, [snapshot({ axes: [0.9] }), null])[1]).toEqual([{ kind: "stick", action: "jump-menu", x: 0, y: 0 }]);
+  });
+
+  it("has B close a jump menu that's open instead of what it does", () => {
+    const { state, events } = readGamepad(snapshot({ pressed: [1] }), initialGamepadReadState, whole, { menuOpen: true });
+    expect(events).toEqual([{ kind: "close-menu" }]);
+    expect(readGamepad(snapshot(), state, whole).events).toEqual([]);
   });
 });
 

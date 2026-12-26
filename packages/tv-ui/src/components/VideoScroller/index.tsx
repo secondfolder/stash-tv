@@ -16,6 +16,7 @@ import hashObject from 'object-hash';
 import { getLogger } from "@logtape/logtape";
 import { useCurrentOpenPopover } from "../PopoverPanel";
 import { useGlobalState } from "../../store/globalState";
+import { useJumpMenuState } from "../../store/jumpMenuState";
 import { onShortcut } from "../../helpers/shortcut-actions/input";
 import { useShallow } from "zustand/react/shallow";
 
@@ -359,6 +360,8 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
     if (!action) return;
     // The feed overview's thumbnails take them while they're showing (see FeedOverview)
     if (useGlobalState.getState().thumbnailPanel?.kind === "feed") return;
+    // ...and the jump, skim and speed lists do (see useShortcutSeeking)
+    if (useJumpMenuState.getState().list) return;
     changeItemHandlerRef.current(prevIndex => prevIndex + (action === "next" ? 1 : -1), { behavior: "instant" });
     trigger.preventDefault();
   }, { capture: true }), []);
