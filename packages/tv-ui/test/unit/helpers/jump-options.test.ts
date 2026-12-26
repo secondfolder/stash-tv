@@ -28,11 +28,24 @@ describe("jumpOptions", () => {
 });
 
 describe("skimRates", () => {
-  it("offers only rates the video lasts at least 2 seconds at", () => {
-    expect(skimRates(2)).toEqual([]);
-    expect(skimRates(12)).toEqual([4, 2, 1.5]);
-    expect(skimRates(59)).toEqual([10, 4, 2, 1.5]);
-    expect(skimRates(60)).toEqual([30, 10, 4, 2, 1.5]);
+  it.each([
+    ["2 seconds", 2, []],
+    ["12 seconds", 12, [4, 2, 1.5]],
+    ["1 minute", 60, [10, 4, 2, 1.5]],
+    ["2 minutes", 120, [20, 10, 4, 2, 1.5]],
+    ["5 minutes", 300, [60, 30, 10, 4, 2, 1.5]],
+    ["30 minutes", 1800, [400, 100, 30, 10, 4, 2, 1.5]],
+    ["4 hours", 14400, [3000, 1000, 300, 100, 30, 10, 4, 2, 1.5]],
+  ])("offers a video of %s rates that suit its length, fastest first", (_, duration, expected) => {
+    expect(skimRates(duration)).toEqual(expected);
+  });
+
+  it("goes through a video of any length in around 5 seconds at the fastest", () => {
+    for (let duration = 30; duration < 6 * 60 * 60; duration *= 1.07) {
+      const time = duration / skimRates(duration)[0];
+      expect(time).toBeGreaterThan(3.3);
+      expect(time).toBeLessThan(8);
+    }
   });
 });
 

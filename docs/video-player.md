@@ -96,7 +96,7 @@ The jump menu and the lists offer the same jumps and rates, worked out from the 
 - **One frame**, by the scene's frame rate (30 if Stash doesn't know it), to the middle of the frame, as a time on the edge between two can show either. It pauses the video.
 - **Marker:** to the next marker, or back to the one playing (or the one before it, within 2 seconds of its start). With none that way, to the video's end or start. ⚠️ Only for a scene that has markers: never on a marker's slide, which is a marker already.
 
-**Rates** (`skimRates()`): those of 1.5x, 2x, 4x, 10x and 30x the video lasts at least 2 seconds at. A preview-only scene is like any other short video, though taps on it still step between its segments.
+**Rates** (`skimRates()`): 1.5x, 2x and 4x, if the video lasts at least 2 seconds at them, then steps of about 3 times (10x, 30x, 100x…) up to one that goes through the whole video in around 5 seconds, rounded to one digit: 60x for 5 minutes, 400x for 30, 3000x for 4 hours. A preview-only scene is like any other short video, though taps on it still step between its segments.
 
 **However far a jump goes**, `useJumps()` treats it as a tap's skip: past the end moves on to the next slide, or loops, and before the start goes to the previous one if it's there already.
 

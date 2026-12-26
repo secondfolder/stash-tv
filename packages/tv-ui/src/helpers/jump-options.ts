@@ -25,7 +25,13 @@ const defaultFrameRate = 30;
 export const shortestFixedJump = 5;
 const longerFixedJumps = [10, 30, 60];
 const percentageJumps = [20, 10, 5, 1];
-const allSkimRates = [30, 10, 4, 2, 1.5];
+const slowSkimRates = [4, 2, 1.5];
+/** ...and those offered up to the fastest for its length, each about 3 times the last */
+const fastSkimRates = [10, 30, 100, 300, 1000, 3000];
+/** How long the fastest rate takes to go through the whole video, roughly, in seconds */
+const fastestSkimTime = 5;
+/** How many times faster than the last a rate has to be to be worth offering */
+const smallestRateStep = 1.5;
 
 const timeOption = (seconds: number, label: string): JumpOption =>
   ({ id: label, kind: "time", seconds, label, shortLabel: label });
@@ -52,10 +58,20 @@ export function jumpOptions(
   ];
 }
 
-/** The rates to offer skimming a video at, fastest first: those it lasts at least 2 seconds at */
+/**
+ * The rates to offer skimming a video at, fastest first. The fastest goes through all of it in around 5 seconds, as a
+ * round number. A short one still has the slower rates it lasts at least 2 seconds at.
+ */
 export function skimRates(duration: number): number[] {
-  return allSkimRates.filter((rate) => duration / rate >= 2);
+  const slow = slowSkimRates.filter((rate) => duration / rate >= 2);
+  const fastest = roundToOneDigit(duration / fastestSkimTime);
+  if (fastest < slowSkimRates[0] * smallestRateStep) return slow;
+  const between = fastSkimRates.filter((rate) => rate * smallestRateStep <= fastest);
+  return [fastest, ...between.reverse(), ...slow];
 }
+
+/** To one significant digit: 2880 to 3000 */
+const roundToOneDigit = (value: number) => Number(value.toPrecision(1));
 
 /**
  * The time to move to for a jump of one frame: the middle of the frame, as a time on the edge between two can show
