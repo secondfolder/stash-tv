@@ -18,10 +18,10 @@ const connectedGamepads = () => navigator.getGamepads().filter((gamepad): gamepa
 const sameControls = (a: ReadonlySet<ControlId>, b: ReadonlySet<ControlId>) =>
   a.size === b.size && [...a].every((control) => b.has(control));
 
-/** Whether there's a menu open on the video for B to close */
+/** Whether there's a menu or list left open on the video for B to close */
 function menuOpen(): boolean {
-  const { pie, holdList } = useJumpMenuState.getState();
-  return pie !== null || holdList !== null;
+  const { pie, holdList, list } = useJumpMenuState.getState();
+  return pie !== null || holdList !== null || Boolean(list?.leftOpen);
 }
 
 /**

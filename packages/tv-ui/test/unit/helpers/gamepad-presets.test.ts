@@ -40,7 +40,7 @@ const PRESETS_AS_RELEASED = {
       "rt": ["seek-forwards"],
     },
     analog: {},
-    sticks: { "right-stick": "jump-menu" },
+    groups: { "right-stick": "playback-rate" },
   },
   sticks: {
     buttons: {
@@ -57,7 +57,7 @@ const PRESETS_AS_RELEASED = {
       "rt": ["skim-list"],
     },
     analog: { "left-stick-left": "analog-seek-backwards", "left-stick-right": "analog-seek-forwards" },
-    sticks: { "right-stick": "jump-menu" },
+    groups: { "right-stick": "playback-rate" },
   },
 };
 

@@ -319,7 +319,12 @@ Someone already on a custom mapping isn't changed: they can add either in the se
   percent sign, both added as the user asked after trying it.
 - **Holding the video opens a list instead of the pie**, as the user found every option being there twice too noisy:
   speeds from 1x where it's held, with skip back and forward buttons the other way changing them to
-  jumps that way. The pie stays on a gamepad's
-  stick, and for holding too with a developer option (`holdMenu`). See `docs/video-player.md` § "The hold list".
+  jumps that way. The pie's kept behind a
+  developer option (`holdMenu`). See `docs/video-player.md` § "The hold list".
 - **Rates go as fast as the video's length needs**, not up to 30x: the fastest goes through it in around 5 seconds, as
   the user asked after trying it.
+- **A gamepad's stick has no menu for rates**: right plays and left rewinds, faster the higher up it points. It only works
+  the pie with that developer option. A stick or the d-pad can be used as a whole for this or for jumping, which shows the
+  jump list. See `docs/gamepad.md` § "Sticks and the d-pad as a whole".
+- **A stick or trigger that seeks by how far it's pushed uses the video's own rates** rather than a curve of its own, as
+  the user asked, so every way of skimming offers the same speeds.

@@ -1,8 +1,10 @@
+import type { APIRequestContext, Page } from '@playwright/test';
 import { setTvConfig } from './helpers/stash';
-import { bootFeed, expectCurrentSlide, expectFeedback, jumpMenu, seekCurrentVideo, shownFeedback, videoState, waitForPlayback } from './helpers/gestures';
+import { bootFeed, bootFeedWithPie, expectCurrentSlide, expectFeedback, jumpMenu, pauseCurrentVideo, seekCurrentVideo, shownFeedback, videoState, waitForPlayback } from './helpers/gestures';
 import { expect, test } from './helpers/test';
 import { currentIndex, currentSlide } from './helpers/feed';
 import { addFakeGamepad, buttons, pressButton, setAxes, setAxis, setButton } from './helpers/gamepad';
+import { GAMEPAD_PRESETS } from '../../src/helpers/gamepad/presets';
 import { expandSectionPicker, openSettingsSection, sectionItem } from './helpers/settings';
 
 /**
@@ -15,7 +17,7 @@ import { expandSectionPicker, openSettingsSection, sectionItem } from './helpers
 
 test.afterEach(async ({ request }) => setTvConfig(request, null));
 
-const openGamepadSettings = async (page: import('@playwright/test').Page) => {
+const openGamepadSettings = async (page: Page) => {
   await currentSlide(page).getByRole('button', { name: 'Settings' }).click();
   await openSettingsSection(page, 'Game Controller');
 };
@@ -82,50 +84,50 @@ test.describe('With the standard preset', () => {
     expect(await currentIndex(page)).toBe(index);
   });
 
-  // @see docs/gamepad.md § "The jump menu on a stick"
-  test('the right stick opens the jump menu, jumping when let go of part way', async ({ page }) => {
-    await seekCurrentVideo(page, 2);
-    const before = (await videoState(currentSlide(page))).currentTime;
+  // @see docs/gamepad.md § "Playback rates with a stick"
+  test('the right stick plays to the right and rewinds to the left, faster the higher up it points, with no menu', async ({ page }) => {
+    await seekCurrentVideo(page, 6);
+    const index = await currentIndex(page);
 
-    // Up and to the right: the first jump forwards
-    await setAxes(page, { 2: 0.4, 3: -0.4 });
-    await expect(jumpMenu(page)).toBeVisible();
-    await expect.poll(() => shownFeedback(page).then((feedback) => feedback?.text)).toMatch(/^Let go to jump 5s/);
-    await setAxes(page, { 2: 0, 3: 0 });
-
-    await expect.poll(async () => (await videoState(currentSlide(page))).currentTime - before).toBeGreaterThan(4.5);
-    await expect(jumpMenu(page)).toHaveClass(/resting/);
-    // It closes by itself after a while
-    await expect(jumpMenu(page)).toHaveCount(0);
-  });
-
-  test('the right stick pushed all the way skims until it\'s let go of', async ({ page }) => {
-    await setAxis(page, 2, 1);
+    // Down and to the right
+    await setAxes(page, { 2: 0.4, 3: 0.9 });
+    await expectFeedback(page, '1.5x', 'play');
+    await setAxes(page, { 2: 1, 3: 0 });
     await expectFeedback(page, '2x', 'play');
     expect((await videoState(currentSlide(page))).playbackRate).toBe(2);
+    await setAxes(page, { 2: -0.4, 3: 0.9 });
+    await expectFeedback(page, '−1.5x', 'backward');
+    await setAxes(page, { 2: -0.4, 3: -0.9 });
+    await expectFeedback(page, '−4x', 'backward');
+    await expect(currentSlide(page).locator('.JumpMenu, .HoldList, .JumpList')).toHaveCount(0);
 
-    await setAxis(page, 2, 0);
-    await expect(jumpMenu(page)).toHaveCount(0);
-    expect((await videoState(currentSlide(page))).playbackRate).toBe(1);
-  });
-
-  test('B closes the jump menu left open, without its own action', async ({ page }) => {
-    await setAxes(page, { 2: 0.4, 3: -0.4 });
     await setAxes(page, { 2: 0, 3: 0 });
-    await expect(jumpMenu(page)).toHaveClass(/resting/);
-
-    await pressButton(page, buttons.east);
-
-    // (Before it would by itself)
-    await expect(jumpMenu(page)).toHaveCount(0, { timeout: 1000 });
-    await page.waitForTimeout(300);
-    await expect(currentSlide(page).locator('.SceneInfo.active')).toHaveCount(0);
+    await expect.poll(() => videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
+    await expect.poll(() => page.locator('.FeedbackOverlay:not(.fade-out)').count()).toBe(0);
+    expect(await currentIndex(page)).toBe(index);
   });
 
-  test('the settings switch a stick between each direction and the whole stick', async ({ page }) => {
+  test('the right stick still pushed when the slide changes does nothing until let go of', async ({ page }) => {
+    const index = await currentIndex(page);
+    await setAxes(page, { 2: 1, 3: 0 });
+    await expectFeedback(page, '2x', 'play');
+    await pressButton(page, buttons.dpadDown);
+    await expectCurrentSlide(page, index + 1);
+
+    await setAxes(page, { 2: 0.9, 3: -0.3 });
+    await page.waitForTimeout(300);
+    expect((await videoState(currentSlide(page))).playbackRate).toBe(1);
+
+    await setAxes(page, { 2: 0, 3: 0 });
+    await setAxes(page, { 2: 1, 3: 0 });
+    await expectFeedback(page, '2x', 'play');
+    await setAxes(page, { 2: 0, 3: 0 });
+  });
+
+  test('the settings use a stick or the d-pad by each direction or as a whole, for playback rates or jumping', async ({ page }) => {
     await openGamepadSettings(page);
     const front = page.locator('.GamepadDiagram.mapping.view-front');
-    await expect(front).toHaveAttribute('aria-label', /Right stick: Jump menu/);
+    await expect(front).toHaveAttribute('aria-label', /Right stick: Speed/);
     await page.getByRole('button', { name: 'Custom' }).click();
     const rightStick = page.getByRole('group', { name: 'Right stick' });
     await expect(rightStick.getByRole('button', { name: 'Whole stick', pressed: true })).toBeVisible();
@@ -133,13 +135,25 @@ test.describe('With the standard preset', () => {
 
     await rightStick.getByRole('button', { name: 'Each direction' }).click();
     await expect(page.getByRole('combobox', { name: 'Action for Right stick →' })).toBeVisible();
-    await expect(front).not.toHaveAttribute('aria-label', /Right stick: Jump menu/);
+    await expect(front).not.toHaveAttribute('aria-label', /Right stick: Speed/);
 
-    await page.getByRole('group', { name: 'Left stick' }).getByRole('button', { name: 'Whole stick' }).click();
-    await expect(front).toHaveAttribute('aria-label', /Left stick: Jump menu/);
-    await page.getByRole('combobox', { name: 'Action for Left stick', exact: true }).click();
+    await page.getByRole('group', { name: 'D-pad' }).getByRole('button', { name: 'Whole d-pad' }).click();
+    await expect(front).toHaveAttribute('aria-label', /D-pad: Speed/);
+    await expect(front).not.toHaveAttribute('aria-label', /D-pad ↓/);
+    const dpadAction = page.getByRole('combobox', { name: 'Action for D-pad', exact: true });
+    await dpadAction.click();
+    await page.getByRole('option', { name: 'Jump', exact: true }).click();
+    await expect(front).toHaveAttribute('aria-label', /D-pad: Jump/);
+    await dpadAction.click();
+    await page.getByRole('option', { name: 'Next/previous video' }).click();
+    await expect(front).toHaveAttribute('aria-label', /D-pad: Next\/prev/);
+    await dpadAction.click();
     await page.getByRole('option', { name: 'Nothing' }).click();
-    await expect(front).not.toHaveAttribute('aria-label', /Left stick: Jump menu/);
+    await expect(front).not.toHaveAttribute('aria-label', /D-pad/);
+
+    // What each button did is kept
+    await page.getByRole('group', { name: 'D-pad' }).getByRole('button', { name: 'Each button' }).click();
+    await expect(front).toHaveAttribute('aria-label', /D-pad ↓: Next(,|$)/);
   });
 
   test('the actions offered for a control leave out rating, which needs digits typed', async ({ page }) => {
@@ -225,6 +239,137 @@ test.describe('With the standard preset', () => {
   });
 });
 
+test.describe('With the pie as the hold menu', () => {
+  test.beforeEach(async ({ page, request }) => {
+    await addFakeGamepad(page);
+    await bootFeedWithPie(page, request);
+  });
+
+  // @see docs/gamepad.md § "The jump menu on a stick"
+  test('the right stick opens the jump menu, jumping when let go of part way', async ({ page }) => {
+    await seekCurrentVideo(page, 2);
+    const before = (await videoState(currentSlide(page))).currentTime;
+
+    // Up and to the right: the first jump forwards
+    await setAxes(page, { 2: 0.4, 3: -0.4 });
+    await expect(jumpMenu(page)).toBeVisible();
+    await expect.poll(() => shownFeedback(page).then((feedback) => feedback?.text)).toMatch(/^Let go to jump 5s/);
+    await setAxes(page, { 2: 0, 3: 0 });
+
+    await expect.poll(async () => (await videoState(currentSlide(page))).currentTime - before).toBeGreaterThan(4.5);
+    await expect(jumpMenu(page)).toHaveClass(/resting/);
+    // It closes by itself after a while
+    await expect(jumpMenu(page)).toHaveCount(0);
+  });
+
+  test('the right stick pushed all the way skims until it\'s let go of', async ({ page }) => {
+    await setAxis(page, 2, 1);
+    await expectFeedback(page, '2x', 'play');
+    expect((await videoState(currentSlide(page))).playbackRate).toBe(2);
+
+    await setAxis(page, 2, 0);
+    await expect(jumpMenu(page)).toHaveCount(0);
+    expect((await videoState(currentSlide(page))).playbackRate).toBe(1);
+  });
+
+  test('B closes the jump menu left open, without its own action', async ({ page }) => {
+    await setAxes(page, { 2: 0.4, 3: -0.4 });
+    await setAxes(page, { 2: 0, 3: 0 });
+    await expect(jumpMenu(page)).toHaveClass(/resting/);
+
+    await pressButton(page, buttons.east);
+
+    // (Before it would by itself)
+    await expect(jumpMenu(page)).toHaveCount(0, { timeout: 1000 });
+    await page.waitForTimeout(300);
+    await expect(currentSlide(page).locator('.SceneInfo.active')).toHaveCount(0);
+  });
+});
+
+// @see docs/gamepad.md § "Sticks and the d-pad as a whole"
+test('a whole stick for the next/previous video moves one each time it is pushed down or up', async ({ page, request }) => {
+  await addFakeGamepad(page);
+  const { bindings } = GAMEPAD_PRESETS.standard;
+  const custom = { ...bindings, groups: { 'left-stick': 'next-previous' } };
+  await bootFeed(page, request, { gamepadMapping: { preset: 'custom', custom } });
+  const index = await currentIndex(page);
+
+  await setAxis(page, 1, 1);
+  await expectCurrentSlide(page, index + 1);
+  // Held there, it stays
+  await page.waitForTimeout(500);
+  expect(await currentIndex(page)).toBe(index + 1);
+  await setAxis(page, 1, 0);
+
+  await setAxis(page, 1, -1);
+  await setAxis(page, 1, 0);
+  await expectCurrentSlide(page, index);
+});
+
+// @see docs/gamepad.md § "Jumping with a stick or the d-pad"
+test.describe('With a stick or the d-pad for jumping', () => {
+  const bootJumpingWith = async (page: Page, request: APIRequestContext, groupId: 'left-stick' | 'dpad') => {
+    await addFakeGamepad(page);
+    const { bindings } = GAMEPAD_PRESETS.standard;
+    const custom = { ...bindings, groups: { ...bindings.groups, [groupId]: 'jump' } };
+    await bootFeed(page, request, { gamepadMapping: { preset: 'custom', custom } });
+    await pauseCurrentVideo(page);
+    await seekCurrentVideo(page, 2);
+    await currentSlide(page).locator('video').first().evaluate((video: HTMLVideoElement) => {
+      video.addEventListener('seeking', () => { video.dataset.lastJumpedTo = String(video.currentTime); });
+    });
+  };
+  /** Where the video was last moved to: it plays on from a jump, so its time may be well past that by the time it's read */
+  const lastJumpedTo = (page: Page) =>
+    currentSlide(page).locator('video').first().evaluate((video: HTMLVideoElement) => Number(video.dataset.lastJumpedTo));
+  const jumpList = (page: Page) => currentSlide(page).locator('.JumpList');
+  const selectedJump = (page: Page) => jumpList(page).locator('.selected');
+
+  test('pushing the stick sideways lists the jumps and jumps, leaving the list open for a moment', async ({ page, request }) => {
+    await bootJumpingWith(page, request, 'left-stick');
+    await setAxis(page, 0, 1);
+    await expect(selectedJump(page)).toHaveText('←5s→');
+    await expectFeedback(page, '+5s', null);
+    await expect.poll(() => lastJumpedTo(page)).toBeCloseTo(7, 1);
+    await setAxis(page, 0, 0);
+
+    await pauseCurrentVideo(page);
+    await seekCurrentVideo(page, 8);
+    await setAxis(page, 0, -1);
+    await expect.poll(() => lastJumpedTo(page)).toBeCloseTo(3, 1);
+    await setAxis(page, 0, 0);
+    await expect(jumpList(page)).toBeVisible();
+    await expect(jumpList(page)).toHaveCount(0);
+  });
+
+  test('the d-pad chooses a jump with up and down rather than changing media, and B closes the list', async ({ page, request }) => {
+    await bootJumpingWith(page, request, 'dpad');
+    const index = await currentIndex(page);
+    await pressButton(page, buttons.dpadDown);
+    await expect(selectedJump(page)).toHaveText('←1 frame→');
+    await pressButton(page, buttons.dpadUp);
+    await expect(selectedJump(page)).toHaveText('←5s→');
+    await pressButton(page, buttons.dpadRight);
+    await expect.poll(() => lastJumpedTo(page)).toBeCloseTo(7, 1);
+    expect(await currentIndex(page)).toBe(index);
+
+    await pressButton(page, buttons.east);
+    await expect(jumpList(page)).toHaveCount(0, { timeout: 500 });
+    await expect(currentSlide(page).locator('.SceneInfo.active')).toHaveCount(0);
+  });
+
+  test('the other stick changes the playback rate straight after a jump, closing the list', async ({ page, request }) => {
+    await bootJumpingWith(page, request, 'left-stick');
+    await setAxis(page, 1, 1);
+    await setAxis(page, 1, 0);
+    await expect(jumpList(page)).toBeVisible();
+    await setAxes(page, { 2: 1, 3: 0 });
+    await expect(jumpList(page)).toHaveCount(0, { timeout: 500 });
+    await expectFeedback(page, '2x', 'play');
+    await setAxes(page, { 2: 0, 3: 0 });
+  });
+});
+
 test.describe('With the sticks preset', () => {
   test.beforeEach(async ({ page, request }) => {
     await addFakeGamepad(page);
@@ -237,14 +382,13 @@ test.describe('With the sticks preset', () => {
     await setAxis(page, 0, 0.2);
     await expectFeedback(page, '1.5x', 'play');
 
-    // All the way, it skips through (the video's paused while its time moves on), by at most a third of the video a
-    // second
+    // Then the other rates the video offers, up to its fastest all the way
+    await setAxis(page, 0, 0.6);
+    await expectFeedback(page, '2x', 'play');
     await setAxis(page, 0, 1);
-    await expect.poll(() => shownFeedback(page)).toMatchObject({ icon: 'forward' });
-    const { duration } = await videoState(currentSlide(page));
-    const before = (await videoState(currentSlide(page))).currentTime;
-    await page.waitForTimeout(500);
-    expect((await videoState(currentSlide(page))).currentTime - before).toBeGreaterThan(duration / 12);
+    await expectFeedback(page, '4x', 'play');
+    await setAxis(page, 0, -1);
+    await expectFeedback(page, '−4x', 'backward');
 
     await setAxis(page, 0, 0);
     await expect.poll(() => page.locator('.FeedbackOverlay:not(.fade-out)').count()).toBe(0);

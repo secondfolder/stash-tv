@@ -17,7 +17,7 @@ export function keepOldPreset(state: Record<string, unknown>, presetId: GamepadP
   state.gamepadMapping = { preset: "custom", custom: oldBindings } satisfies GamepadMapping;
 }
 
-/** The standard preset before version 10 of tvConfig, with the jump menu on the right stick, which did nothing then */
+/** The standard preset before version 10 of tvConfig, with playback rates on the right stick, which did nothing then */
 export const standardPresetBeforeV10: GamepadBindings = {
   buttons: {
     "south": ["play-pause"],
@@ -37,5 +37,5 @@ export const standardPresetBeforeV10: GamepadBindings = {
     "rt": ["seek-forwards"],
   },
   analog: {},
-  sticks: { "right-stick": "jump-menu" },
+  groups: { "right-stick": "playback-rate" },
 };

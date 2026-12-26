@@ -1,5 +1,13 @@
 import { getShortcutAction, SHORTCUT_ACTION_IDS, type ShortcutActionId } from "../shortcut-actions/actions";
-import { CONTROL_IDS, isAnalogControl, STICK_IDS, stickOf, type ControlId, type StickId } from "./controls";
+import {
+  CONTROL_IDS,
+  DIRECTION_GROUP_IDS,
+  directionOf,
+  isAnalogControl,
+  type ControlId,
+  type Direction,
+  type DirectionGroupId,
+} from "./controls";
 import { GAMEPAD_PRESETS, type GamepadPresetId } from "./presets";
 
 /**
@@ -19,10 +27,20 @@ export const GAMEPAD_ACTION_IDS: readonly ShortcutActionId[] = SHORTCUT_ACTION_I
 export type AnalogAction = "analog-seek-forwards" | "analog-seek-backwards";
 export const ANALOG_ACTIONS: readonly AnalogAction[] = ["analog-seek-forwards", "analog-seek-backwards"];
 
-/** What a stick used as a whole can do */
-export type StickAction = "jump-menu";
-export const STICK_ACTIONS: Record<StickAction, { title: string, shortTitle: string }> = {
-  "jump-menu": { title: "Jump and skim menu", shortTitle: "Jump menu" },
+/** What a stick or the d-pad can do used as a whole: play or rewind at a rate, work the jump list, or change media */
+export type GroupAction = "playback-rate" | "jump" | "next-previous";
+export const GROUP_ACTIONS: Record<GroupAction, { title: string, shortTitle: string }> = {
+  "playback-rate": { title: "Playback rate", shortTitle: "Speed" },
+  "jump": { title: "Jump", shortTitle: "Jump" },
+  "next-previous": { title: "Next/previous video", shortTitle: "Next/prev" },
+};
+
+/** The d-pad has no angle to choose a rate by, so it does what the arrow keys do: hold a side, then up and down */
+const dpadRateActions: Record<Direction, ShortcutActionId> = {
+  up: "seek-faster",
+  right: "seek-forwards",
+  down: "seek-slower",
+  left: "seek-backwards",
 };
 
 export type GamepadBindings = {
@@ -34,11 +52,11 @@ export type GamepadBindings = {
   /** Controls read as how far they're pushed or pressed, for seeking. They're not buttons then. */
   analog: Partial<Record<ControlId, AnalogAction>>;
   /**
-   * Sticks used as a whole, rather than each direction for something of its own, and what they do (null for nothing).
-   * What their directions do is kept, for if they're used separately again. Missing from a mapping saved before there
-   * were any.
+   * Sticks (and the d-pad) used as a whole, rather than each direction for something of its own, and what they do (null
+   * for nothing). What their directions do is kept, for if they're used separately again. Missing from a mapping saved
+   * before there were any.
    */
-  sticks?: Partial<Record<StickId, StickAction | null>>;
+  groups?: Partial<Record<DirectionGroupId, GroupAction | null>>;
 };
 
 /** The user's choice: one of the presets, or their own (kept when they go back to a preset, in case they return) */
@@ -66,28 +84,43 @@ export function resolveGamepadBindings(mapping: GamepadMapping): GamepadBindings
     const actions = bindings.buttons?.[controlId]?.filter((actionId) => GAMEPAD_ACTION_IDS.includes(actionId));
     if (actions?.length) buttons[controlId] = actions;
   }
-  const sticks: GamepadBindings["sticks"] = {};
-  for (const stickId of STICK_IDS) {
-    const action = bindings.sticks?.[stickId];
-    if (action === null || (action && action in STICK_ACTIONS)) sticks[stickId] = action;
+  const groups: GamepadBindings["groups"] = {};
+  for (const groupId of DIRECTION_GROUP_IDS) {
+    const action = bindings.groups?.[groupId];
+    if (action === null || (action && action in GROUP_ACTIONS)) groups[groupId] = action;
   }
-  return { buttons, analog, ...(Object.keys(sticks).length && { sticks }) };
+  return { buttons, analog, ...(Object.keys(groups).length && { groups }) };
 }
 
-/** Whether a control's a direction of a stick that's used as a whole, so does nothing itself */
-export function isPartOfWholeStick(bindings: GamepadBindings, controlId: ControlId): boolean {
-  const stickId = stickOf(controlId);
-  return stickId !== null && bindings.sticks?.[stickId] !== undefined;
+/**
+ * For a direction of a stick or d-pad used as a whole, what that does (null for nothing). Undefined for a control that
+ * does something of its own.
+ */
+export function wholeGroupAction(bindings: GamepadBindings, controlId: ControlId): GroupAction | null | undefined {
+  const groupId = directionOf(controlId)?.groupId;
+  return groupId && bindings.groups?.[groupId];
 }
 
 const isHeldWithAction = (actionId: ShortcutActionId) => Boolean(getShortcutAction(actionId).heldWith);
+
+/** The shortcut actions a control's for, whether they're its own or come from what it's a direction of */
+function actionsOf(bindings: GamepadBindings, controlId: ControlId): readonly ShortcutActionId[] {
+  const groupAction = wholeGroupAction(bindings, controlId);
+  if (groupAction === undefined) return bindings.buttons[controlId] ?? [];
+  const direction = directionOf(controlId);
+  if (!direction) return [];
+  if (groupAction === "next-previous") {
+    return direction.direction === "up" ? ["previous"] : direction.direction === "down" ? ["next"] : [];
+  }
+  return groupAction === "playback-rate" && direction.groupId === "dpad" ? [dpadRateActions[direction.direction]] : [];
+}
 
 /** A control's plain action, and the one it has for while a `heldWith` action's control is held */
 export function controlActions(bindings: GamepadBindings, controlId: ControlId): {
   plain: ShortcutActionId | null,
   heldWith: ShortcutActionId | null,
 } {
-  const actions = bindings.buttons[controlId] ?? [];
+  const actions = actionsOf(bindings, controlId);
   return {
     plain: actions.find((actionId) => !isHeldWithAction(actionId)) ?? null,
     heldWith: actions.find(isHeldWithAction) ?? null,
@@ -111,14 +144,17 @@ export function withAnalogAction(bindings: GamepadBindings, controlId: ControlId
   return { ...bindings, buttons, analog: { ...bindings.analog, [controlId]: action } };
 }
 
-/** The bindings with a stick used as a whole, for an action or nothing (null), or its directions separately (undefined) */
-export function withStickAction(
+/**
+ * The bindings with a stick or the d-pad used as a whole, for an action or nothing (null), or its directions separately
+ * (undefined)
+ */
+export function withGroupAction(
   bindings: GamepadBindings,
-  stickId: StickId,
-  action: StickAction | null | undefined,
+  groupId: DirectionGroupId,
+  action: GroupAction | null | undefined,
 ): GamepadBindings {
-  const { [stickId]: _previous, ...sticks } = bindings.sticks ?? {};
-  return { ...bindings, sticks: action === undefined ? sticks : { ...sticks, [stickId]: action } };
+  const { [groupId]: _previous, ...groups } = bindings.groups ?? {};
+  return { ...bindings, groups: action === undefined ? groups : { ...groups, [groupId]: action } };
 }
 
 /**
@@ -131,12 +167,12 @@ export function resolveControlPress(
   controlId: ControlId,
   heldControls: Iterable<ControlId>,
 ): ShortcutActionId[] {
-  if (bindings.analog[controlId]) return [];
+  if (wholeGroupAction(bindings, controlId) === undefined && bindings.analog[controlId]) return [];
   const { plain, heldWith } = controlActions(bindings, controlId);
   if (heldWith) {
     const heldActions = new Set<ShortcutActionId>();
     for (const held of heldControls) {
-      if (held !== controlId) bindings.buttons[held]?.forEach((actionId) => heldActions.add(actionId));
+      if (held !== controlId) actionsOf(bindings, held).forEach((actionId) => heldActions.add(actionId));
     }
     if (getShortcutAction(heldWith).heldWith?.some((actionId) => heldActions.has(actionId))) return [heldWith];
   }

@@ -85,27 +85,43 @@ export function isAnalogControl(controlId: ControlId): boolean {
   return control.kind === "stick-direction" || control.analog;
 }
 
-/** A stick, as one control */
-export type StickId = "left-stick" | "right-stick";
+/** Controls that are the four directions of one thing, which can be used as a whole: a stick or the d-pad */
+export type DirectionGroupId = "dpad" | "left-stick" | "right-stick";
+export const DIRECTIONS = ["up", "right", "down", "left"] as const;
+export type Direction = typeof DIRECTIONS[number];
 
-/** Each stick's axes (X, Y), the controls that are its directions, and the group they're in */
-export const STICKS: Record<StickId, { axes: readonly [number, number], directions: readonly ControlId[], group: ControlGroup }> = {
+export const DIRECTION_GROUPS: Record<DirectionGroupId, {
+  /** The controls that are its directions, in the order of `DIRECTIONS` */
+  directions: readonly ControlId[],
+  /** A stick's axes (X, Y), or null for the d-pad */
+  axes: readonly [number, number] | null,
+  group: ControlGroup,
+}> = {
+  "dpad": {
+    directions: ["dpad-up", "dpad-right", "dpad-down", "dpad-left"],
+    axes: null,
+    group: "D-pad",
+  },
   "left-stick": {
-    axes: [0, 1],
     directions: ["left-stick-up", "left-stick-right", "left-stick-down", "left-stick-left"],
+    axes: [0, 1],
     group: "Left stick",
   },
   "right-stick": {
-    axes: [2, 3],
     directions: ["right-stick-up", "right-stick-right", "right-stick-down", "right-stick-left"],
+    axes: [2, 3],
     group: "Right stick",
   },
 };
-export const STICK_IDS = Object.keys(STICKS) as StickId[];
+export const DIRECTION_GROUP_IDS = Object.keys(DIRECTION_GROUPS) as DirectionGroupId[];
 
-/** The stick a control's a direction of, or null for any other control (a stick's press is a button of its own) */
-export function stickOf(controlId: ControlId): StickId | null {
-  return STICK_IDS.find((stickId) => STICKS[stickId].directions.includes(controlId)) ?? null;
+/** What a control's a direction of, and which, or null for any other control (a stick's press is a button of its own) */
+export function directionOf(controlId: ControlId): { groupId: DirectionGroupId, direction: Direction } | null {
+  for (const groupId of DIRECTION_GROUP_IDS) {
+    const index = DIRECTION_GROUPS[groupId].directions.indexOf(controlId);
+    if (index !== -1) return { groupId, direction: DIRECTIONS[index] };
+  }
+  return null;
 }
 
 const dpadArrows: Partial<Record<ControlId, string>> = {

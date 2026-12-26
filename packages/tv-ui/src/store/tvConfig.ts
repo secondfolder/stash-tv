@@ -80,7 +80,7 @@ type TvConfig = {
   fakeGamepad: ControllerLayout | null;
   // Developer options
   showDevOptions: boolean;
-  /** Which menu holding the video opens (see docs/video-player.md § "The hold list") */
+  /** Which menu holding the video opens, and with the pie, a gamepad's stick for playback rates (see docs/video-player.md § "The hold list") */
   holdMenu: HoldMenuType;
   renderedMediaItemsBuffer: number;
   logLevel: LogLevel;

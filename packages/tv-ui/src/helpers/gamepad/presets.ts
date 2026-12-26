@@ -35,7 +35,7 @@ export const GAMEPAD_PRESETS = {
         "rt": ["seek-forwards"],
       },
       analog: {},
-      sticks: { "right-stick": "jump-menu" },
+      groups: { "right-stick": "playback-rate" },
     },
   },
   sticks: {
@@ -56,7 +56,7 @@ export const GAMEPAD_PRESETS = {
         "rt": ["skim-list"],
       },
       analog: { "left-stick-left": "analog-seek-backwards", "left-stick-right": "analog-seek-forwards" },
-      sticks: { "right-stick": "jump-menu" },
+      groups: { "right-stick": "playback-rate" },
     },
   },
 } as const satisfies Record<string, { title: string, description: string, bindings: GamepadBindings }>;

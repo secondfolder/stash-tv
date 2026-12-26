@@ -4,37 +4,15 @@ import {
   isPlayedSpeed,
   seekFeedback,
   showsThumbnail,
-  analogSeekSpeed,
-  roundSeekSpeed,
+  analogRateIndex,
 } from "../../../src/helpers/seek-speed";
 
 /**
- * Seek speeds for the jump menu, the arrow keys and gamepads: the steps a stick's are rounded to, and what the feedback
- * overlay shows for each.
+ * Seek speeds for the jump menu, the arrow keys and gamepads: which rate a stick or trigger's pushed to, and what the
+ * feedback overlay shows for each.
  *
  * @see docs/video-player.md § "Gestures"
  */
-
-/** @see docs/gamepad.md § "Analog seeking" */
-describe("roundSeekSpeed", () => {
-  it.each([
-    [0.04, 0],
-    [1.46, 1.5],
-    [2, 2],
-    [-1, -1],
-    [2.4, 2],
-    [-1.6, -2],
-    [5, 5],
-    [8, 10],
-    [-15, -15],
-    [50, 45],
-    [100, 90],
-    [200, 180],
-    [-300, -300],
-  ])("rounds %d to %d", (speed, rounded) => {
-    expect(roundSeekSpeed(speed)).toBeCloseTo(rounded);
-  });
-});
 
 describe("gestureArea", () => {
   it.each([
@@ -49,29 +27,26 @@ describe("gestureArea", () => {
 });
 
 /** @see docs/gamepad.md § "Analog seeking" */
-describe("analogSeekSpeed", () => {
-  it("is 0 in the deadzone", () => {
-    expect(analogSeekSpeed(0.1, 600)).toBe(0);
-    expect(analogSeekSpeed(-0.19, 600)).toBe(0);
+describe("analogRateIndex", () => {
+  const rates = [30, 10, 4, 2, 1.5];
+  const rateAt = (amount: number, previous: number | null = null) => rates[analogRateIndex(previous, amount, rates.length)!];
+
+  it("goes from the slowest rate just past the deadzone to the fastest all the way, each for as much of the way", () => {
+    expect([0.2, 0.4, 0.6, 0.75, 0.9, 1].map((amount) => rateAt(amount))).toEqual([1.5, 2, 4, 10, 30, 30]);
   });
 
-  it("is 1.5x either way just past the deadzone", () => {
-    expect(analogSeekSpeed(0.2, 600)).toBe(1.5);
-    expect(analogSeekSpeed(-0.2, 600)).toBe(-1.5);
+  it("doesn't flicker between two rates", () => {
+    // 1.5x is up to 0.36
+    expect(rateAt(0.37)).toBe(2);
+    expect(rateAt(0.37, 4)).toBe(1.5);
+    expect(rateAt(0.39, 4)).toBe(2);
+    expect(rateAt(0.35, 3)).toBe(2);
+    expect(rateAt(0.33, 3)).toBe(1.5);
+    expect(rateAt(1, 4)).toBe(30);
   });
 
-  it("rises with the 4th power of how much further it's pushed", () => {
-    // A quarter of the rest of the way further: +1
-    expect(analogSeekSpeed(0.4, 600)).toBeCloseTo(2.5);
-    // Half of it: +16
-    expect(analogSeekSpeed(-0.6, 600)).toBeCloseTo(-17.5);
-    // All of it: +256
-    expect(analogSeekSpeed(1, 6000)).toBeCloseTo(257.5);
-  });
-
-  it("changes by at most a third of the video's duration", () => {
-    expect(analogSeekSpeed(1, 30)).toBe(11.5);
-    expect(analogSeekSpeed(-1, 30)).toBe(-11.5);
+  it("is none for a video too short to have any", () => {
+    expect(analogRateIndex(null, 1, 0)).toBeNull();
   });
 });
 

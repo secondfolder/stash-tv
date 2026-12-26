@@ -4,7 +4,7 @@ import {
   resolveGamepadBindings,
   withAnalogAction,
   withControlAction,
-  withStickAction,
+  withGroupAction,
   type GamepadBindings,
 } from "../../../src/helpers/gamepad/bindings";
 import { controllerLayout, controlLabel, controlShortLabel, directionArrow, isAnalogControl } from "../../../src/helpers/gamepad/controls";
@@ -107,24 +107,24 @@ describe("gamepad bindings", () => {
   });
 });
 
-/** @see docs/gamepad.md § "Sticks as a whole" */
-describe("a stick used as a whole", () => {
-  const whole = withStickAction(sticks, "left-stick", "jump-menu");
+/** @see docs/gamepad.md § "Sticks and the d-pad as a whole" */
+describe("a stick or the d-pad used as a whole", () => {
+  const whole = withGroupAction(sticks, "left-stick", "playback-rate");
 
   it("keeps what its directions do for if they're used separately again, whatever else changes", () => {
     const changed = withAnalogAction(withControlAction(whole, "south", "next"), "lt", "analog-seek-forwards");
-    expect(changed.sticks).toEqual({ "left-stick": "jump-menu", "right-stick": "jump-menu" });
-    const separate = withStickAction(changed, "left-stick", undefined);
-    expect(separate.sticks).toEqual({ "right-stick": "jump-menu" });
+    expect(changed.groups).toEqual({ "left-stick": "playback-rate", "right-stick": "playback-rate" });
+    const separate = withGroupAction(changed, "left-stick", undefined);
+    expect(separate.groups).toEqual({ "right-stick": "playback-rate" });
     expect(separate.buttons["left-stick-up"]).toEqual(["previous"]);
     expect(separate.analog["left-stick-left"]).toBe("analog-seek-backwards");
   });
 
   it("can do nothing, and is read as separate from a mapping saved before there were any", () => {
-    const nothing = resolveGamepadBindings({ preset: "custom", custom: withStickAction(sticks, "left-stick", null) });
-    expect(nothing.sticks?.["left-stick"]).toBeNull();
+    const nothing = resolveGamepadBindings({ preset: "custom", custom: withGroupAction(sticks, "left-stick", null) });
+    expect(nothing.groups?.["left-stick"]).toBeNull();
     expect(readFrames(nothing, [snapshot({ axes: [0, 0.9] })])).toEqual([[]]);
-    const { sticks: _, ...old } = sticks;
+    const { groups: _, ...old } = sticks;
     expect(resolveGamepadBindings({ preset: "custom", custom: old })).toEqual(old);
   });
 
@@ -137,15 +137,57 @@ describe("a stick used as a whole", () => {
       snapshot(),
     ])).toEqual([
       [],
-      [{ kind: "stick", action: "jump-menu", x: 0.5, y: 0.8 }],
+      [{ kind: "stick", x: 0.5, y: 0.8 }],
       [],
-      [{ kind: "stick", action: "jump-menu", x: 0, y: 0 }],
+      [{ kind: "stick", x: 0, y: 0 }],
       [],
     ]);
   });
 
   it("is let go of when the gamepad's gone", () => {
-    expect(readFrames(whole, [snapshot({ axes: [0.9] }), null])[1]).toEqual([{ kind: "stick", action: "jump-menu", x: 0, y: 0 }]);
+    expect(readFrames(whole, [snapshot({ axes: [0.9] }), null])[1]).toEqual([{ kind: "stick", x: 0, y: 0 }]);
+  });
+
+  it("sends which way it's pushed when it's for jumping, one way at a time", () => {
+    const jumping = withGroupAction(sticks, "left-stick", "jump");
+    const sent = (direction: string, pressed: boolean) => ({ kind: "jump-direction", direction, pressed });
+    expect(readFrames(jumping, [
+      snapshot({ axes: [0.4, -0.3] }),
+      snapshot({ axes: [0.9, -0.6] }),
+      snapshot({ axes: [0.2, -0.9] }),
+      null,
+    ])).toEqual([[], [sent("right", true)], [sent("right", false), sent("up", true)], [sent("up", false)]]);
+  });
+
+  it("can be the d-pad, for jumping, or for playback rates as the arrow keys do", () => {
+    const [up, right] = [12, 15];
+    const jumping = withGroupAction(standard, "dpad", "jump");
+    expect(readFrames(jumping, [snapshot({ pressed: [up] }), snapshot()])).toEqual([
+      [{ kind: "jump-direction", direction: "up", pressed: true }],
+      [{ kind: "jump-direction", direction: "up", pressed: false }],
+    ]);
+    // Up does nothing without a side held (in the standard preset it's the previous media)
+    const rates = withGroupAction(standard, "dpad", "playback-rate");
+    expect(readFrames(rates, [snapshot({ pressed: [up] }), snapshot(), snapshot({ pressed: [right] }), snapshot({ pressed: [up, right] })])).toEqual([
+      [], [], [{ kind: "press", actionIds: ["seek-forwards"] }], [{ kind: "press", actionIds: ["seek-faster"] }],
+    ]);
+    expect(readFrames(withGroupAction(standard, "dpad", null), [snapshot({ pressed: [up] })])).toEqual([[]]);
+  });
+
+  it("goes to the next or previous media once each time it's pushed down or up, and does nothing sideways", () => {
+    const changing = withGroupAction(sticks, "right-stick", "next-previous");
+    expect(readFrames(changing, [
+      snapshot({ axes: [0, 0, 0.2, 0.9] }),
+      snapshot({ axes: [0, 0, 0, 1] }),
+      snapshot(),
+      snapshot({ axes: [0, 0, 0, -1] }),
+      snapshot(),
+      snapshot({ axes: [0, 0, 1, 0] }),
+    ])).toEqual([
+      [{ kind: "press", actionIds: ["next"] }], [], [{ kind: "release", actionIds: ["next"] }],
+      [{ kind: "press", actionIds: ["previous"] }], [{ kind: "release", actionIds: ["previous"] }],
+      [],
+    ]);
   });
 
   it("has B close a jump menu that's open instead of what it does", () => {

@@ -117,11 +117,11 @@ What holding the video opens, unless **Settings → Developer Options → Menu W
 
 ⚠️ Don't give its rows Bootstrap's class names: `.row` has a negative margin, which put them 15px to the left of where they're pointed at.
 
-`useGestureControls()` works either menu through the same `HoldMenu` type (`src/hooks/hold-menu.ts`). A gamepad's stick always uses the pie.
+`useGestureControls()` works either menu through the same `HoldMenu` type (`src/hooks/hold-menu.ts`). A gamepad's stick for playback rates works the pie if that's what's chosen, and otherwise just plays and rewinds, with nothing drawn (see [gamepad](gamepad.md) § "Playback rates with a stick").
 
 ### The jump menu
 
-What a gamepad's stick opens, and holding the video when the developer options say so. A pie around where the video's held: jumps in the inner ring and skim rates in the outer one, forwards on the right and backwards on the left. `JumpMenu` (`src/components/JumpMenu/`) only draws it, from `useJumpMenuState` (`src/store/jumpMenuState.ts`: a store of its own, as it changes with every move of the pointer, which mustn't re-render the slide), and lets presses through to the video. `jump-menu-geometry.ts` has its shape, used both to draw it and to tell what's pointed at.
+What holding the video opens, or a gamepad's stick for playback rates, when the developer options say so. A pie around where the video's held: jumps in the inner ring and skim rates in the outer one, forwards on the right and backwards on the left. `JumpMenu` (`src/components/JumpMenu/`) only draws it, from `useJumpMenuState` (`src/store/jumpMenuState.ts`: a store of its own, as it changes with every move of the pointer, which mustn't re-render the slide), and lets presses through to the video. `jump-menu-geometry.ts` has its shape, used both to draw it and to tell what's pointed at.
 
 - **On a jump**, the feedback overlay says what letting go would do ("Let go to jump 5s → 6:12", or "Next: Kitchen" for a marker), and letting go does it, saying so.
 - **On a rate**, the video skims at it straight away. Back in the middle or over the jumps it plays at 1x, and out past the rates it pauses. Letting go then leaves it as it was before the hold.
@@ -138,7 +138,7 @@ What a gamepad's stick opens, and holding the video when the developer options s
 
 ### The jump and skim lists
 
-The same jumps and rates for a keyboard, or a gamepad's buttons, as a list in the middle of the video while a key's held. `JumpList` (`src/components/JumpList/`) draws it and `useShortcutSeeking()` works it. With the default keys:
+The same jumps and rates for a keyboard, or a gamepad's buttons, as a list in the middle of the video while a key's held (a gamepad's stick or d-pad can open the jumps without one: see [gamepad](gamepad.md) § "Jumping with a stick or the d-pad"). `JumpList` (`src/components/JumpList/`) draws it and `useShortcutSeeking()` works it. With the default keys:
 
 - **Shift: the jump list**, starting on 5s. ↑ and ↓ choose, and ← or → jumps that far, as many times as it's pressed. The marker's row names the marker either side.
 - **Shift+Ctrl (⇧⌥ on a Mac): the skim list.** ← or → skims at the rate chosen while it's held. Letting go of Ctrl goes back to the jump list, whichever was pressed first.

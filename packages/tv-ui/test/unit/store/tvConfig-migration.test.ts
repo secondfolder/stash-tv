@@ -376,7 +376,7 @@ describe("tvConfig migration", () => {
 
   describe("v9 → v10 migration", () => {
     // @see docs/gamepad.md § "Changing a preset"
-    it("keeps the old standard gamepad preset for someone who's used it, adding the jump menu to its right stick", async () => {
+    it("keeps the old standard gamepad preset for someone who's used it, adding playback rates to its right stick", async () => {
       seedPersistedState(9, { gamepadUsed: true, gamepadMapping: { preset: "standard", custom: null } });
 
       const { gamepadMapping } = await reimportStore();
@@ -384,7 +384,7 @@ describe("tvConfig migration", () => {
       expect(gamepadMapping.preset).toBe("custom");
       expect(gamepadMapping.custom?.buttons.lb).toEqual(["toggle-mute"]);
       expect(gamepadMapping.custom?.buttons["dpad-up"]).toEqual(["previous", "seek-faster"]);
-      expect(gamepadMapping.custom?.sticks).toEqual({ "right-stick": "jump-menu" });
+      expect(gamepadMapping.custom?.groups).toEqual({ "right-stick": "playback-rate" });
     });
   });
 

@@ -84,10 +84,6 @@ export function roundTo(num: number, decimals = 0) {
   return Math.round(num * factor) / factor;
 }
 
-export function roundToNearest(num: number, nearest = 1) {
-  return Math.round(num / nearest) * nearest;
-}
-
 /** Returns the option after the one whose value is `current` (or with a `step` of -1, the
  * one before), wrapping around. An unknown `current` yields the first option (or the last). */
 export function getNextOption<Option extends { value: unknown }>(

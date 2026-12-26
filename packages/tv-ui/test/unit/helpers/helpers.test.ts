@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GenderEnum } from "stash-ui/dist/src/core/generated-graphql";
-import { clamp, formatDuration, getNextOption, roundTo, roundToNearest, sortPerformers } from "../../../src/helpers";
+import { clamp, formatDuration, getNextOption, roundTo, sortPerformers } from "../../../src/helpers";
 
 describe("clamp", () => {
   it("clamps below the minimum", () => {
@@ -30,17 +30,6 @@ describe("roundTo", () => {
   it("defaults to whole numbers", () => {
     expect(roundTo(1.5)).toBe(2);
     expect(roundTo(1.4)).toBe(1);
-  });
-});
-
-describe("roundToNearest", () => {
-  it("rounds to nearest interval", () => {
-    expect(roundToNearest(96, 5)).toBe(95);
-    expect(roundToNearest(98, 5)).toBe(100);
-  });
-
-  it("defaults to nearest 1", () => {
-    expect(roundToNearest(2.6)).toBe(3);
   });
 });
 

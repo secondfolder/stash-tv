@@ -2,13 +2,13 @@ import React, { useState } from "react";
 import cx from "classnames";
 import "./GamepadDiagram.scss";
 import { getShortcutAction } from "../../helpers/shortcut-actions/actions";
-import { controlActions, isPartOfWholeStick, STICK_ACTIONS, type GamepadBindings } from "../../helpers/gamepad/bindings";
+import { controlActions, GROUP_ACTIONS, wholeGroupAction, type GamepadBindings } from "../../helpers/gamepad/bindings";
 import {
   CONTROL_IDS,
   controlLabel,
   getControl,
-  stickOf,
-  STICKS,
+  DIRECTION_GROUPS,
+  directionOf,
   type ControllerLayout,
   type ControlId,
 } from "../../helpers/gamepad/controls";
@@ -173,14 +173,13 @@ const halfWidths: Partial<Record<ControlId, number>> = {
 
 /**
  * A control's label: its action, or which way it seeks. What it does while holding a seek control (speeding up or
- * slowing down) is left out, unless it does nothing else. A stick used as a whole has one, on the direction that stands
- * for it. Null for a control that does nothing.
+ * slowing down) is left out, unless it does nothing else. A stick or d-pad used as a whole has one, on the direction that
+ * stands for it. Null for a control that does nothing.
  */
 function calloutText(bindings: GamepadBindings, controlId: ControlId): string | null {
-  const stickId = stickOf(controlId);
-  if (stickId && isPartOfWholeStick(bindings, controlId)) {
-    const action = bindings.sticks?.[stickId];
-    return action && controlId === wholeStickControl(controlId) ? STICK_ACTIONS[action].shortTitle : null;
+  const groupAction = wholeGroupAction(bindings, controlId);
+  if (groupAction !== undefined) {
+    return groupAction && controlId === directionsWith(controlId)[0] ? GROUP_ACTIONS[groupAction].shortTitle : null;
   }
   const analog = bindings.analog[controlId];
   if (analog) return analog === "analog-seek-forwards" ? "Fast fwd" : "Rewind";
@@ -189,10 +188,13 @@ function calloutText(bindings: GamepadBindings, controlId: ControlId): string | 
   return actionId ? getShortcutAction(actionId).shortTitle : null;
 }
 
-/** The direction that stands for a stick used as a whole, whose ring is one control: its label, hovering and clicks */
-const wholeStickControl = (controlId: ControlId): ControlId => {
-  const stickId = stickOf(controlId);
-  return stickId ? STICKS[stickId].directions[0] : controlId;
+/**
+ * All the directions of the stick or d-pad a control's a direction of (just the control, if it isn't one). Used as a
+ * whole they're one control, which the first stands for: its label, hovering and clicks.
+ */
+const directionsWith = (controlId: ControlId): readonly ControlId[] => {
+  const groupId = directionOf(controlId)?.groupId;
+  return groupId ? DIRECTION_GROUPS[groupId].directions : [controlId];
 };
 
 /** The height of a label (whose text is 24 high) */
@@ -363,7 +365,11 @@ export function GamepadDiagram({
   const controls = CONTROL_IDS.filter((controlId) => isShoulder(controlId) === (view === "top"));
   const labels = new Map(controls.map((controlId) => [controlId, calloutText(bindings, controlId)]));
   const isBound = (controlId: ControlId) => Boolean(labels.get(controlId));
-  const isPressed = (controlId: ControlId) => pressedControls?.has(controlId) ?? false;
+  const isWhole = (controlId: ControlId) => wholeGroupAction(bindings, controlId) !== undefined;
+  /** The control a part of the drawing's for: a direction of a stick or d-pad used as a whole is for all of it */
+  const controlOf = (controlId: ControlId) => isWhole(controlId) ? directionsWith(controlId)[0] : controlId;
+  const isPressed = (controlId: ControlId) =>
+    (isWhole(controlId) ? directionsWith(controlId) : [controlId]).some((id) => pressedControls?.has(id));
   const controlClass = (...controlIds: ControlId[]) => cx("control", {
     bound: controlIds.some(isBound),
     pressed: controlIds.some(isPressed),
@@ -376,9 +382,9 @@ export function GamepadDiagram({
     ...(onControlClick && { onClick: () => onControlClick(controlId), style: { cursor: "pointer" } }),
   });
   const controlProps = (controlId: ControlId) => ({
-    className: controlClass(controlId),
-    "data-control": controlId,
-    ...interactions(controlId),
+    className: controlClass(controlOf(controlId)),
+    "data-control": controlOf(controlId),
+    ...interactions(controlOf(controlId)),
   });
 
   const unplaced = controls.flatMap((controlId) => {
@@ -400,7 +406,7 @@ export function GamepadDiagram({
   const lowestLabel = Math.max(...callouts.map((callout) => calloutGeometry(callout).textAt.y + labelHeight / 2));
   const viewBox = [viewX, viewY, viewWidth, Math.max(viewHeight, lowestLabel - viewY)];
 
-  const buttonLabel = (controlId: ControlId) => isPartOfWholeStick(bindings, controlId)
+  const buttonLabel = (controlId: ControlId) => isWhole(controlId)
     ? getControl(controlId).group
     : controlLabel(controlId, layout);
   const faceButton = (controlId: "south" | "east" | "west" | "north") => (
@@ -458,8 +464,6 @@ export function GamepadDiagram({
     ].join(" ");
     const edge = (angle: number) =>
       `M ${pointAt(angle - 45, stickRadius)} A ${stickRadius} ${stickRadius} 0 0 1 ${pointAt(angle + 45, stickRadius)}`;
-    /** The control a direction's quarter is for */
-    const controlOf = (controlId: ControlId) => isPartOfWholeStick(bindings, controlId) ? wholeStickControl(controlId) : controlId;
     const partState = (controlId: ControlId) => ({ pressed: isPressed(controlId), hovered: hovered === controlId });
     return <g className="stick">
       <circle

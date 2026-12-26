@@ -17,13 +17,13 @@ import {
   controlActions,
   GAMEPAD_ACTION_IDS,
   resolveGamepadBindings,
-  STICK_ACTIONS,
+  GROUP_ACTIONS,
   withAnalogAction,
   withControlAction,
-  withStickAction,
+  withGroupAction,
   type AnalogAction,
   type GamepadBindings,
-  type StickAction,
+  type GroupAction,
 } from "../../../../helpers/gamepad/bindings";
 import {
   CONTROL_GROUPS,
@@ -33,12 +33,12 @@ import {
   directionArrow,
   getControl,
   isAnalogControl,
-  STICK_IDS,
-  STICKS,
+  DIRECTION_GROUP_IDS,
+  DIRECTION_GROUPS,
   type ControlGroup,
   type ControllerLayout,
   type ControlId,
-  type StickId,
+  type DirectionGroupId,
 } from "../../../../helpers/gamepad/controls";
 import { GAMEPAD_PRESET_IDS, GAMEPAD_PRESETS, type GamepadPresetId } from "../../../../helpers/gamepad/presets";
 
@@ -207,7 +207,7 @@ function CustomControls({
   onHoveredChange: (controlId: ControlId | null) => void,
   onChange: (bindings: GamepadBindings) => void,
 }) {
-  /** What every row needs, for a control (or the direction standing for a whole stick) */
+  /** What every row needs, for a control (or the direction standing for a whole stick or d-pad) */
   const rowProps = (controlId: ControlId) => ({
     controlId,
     flashing: flashed?.controlId === controlId,
@@ -220,25 +220,27 @@ function CustomControls({
 
   return <div className="custom-controls">
     {CONTROL_GROUPS.map((group) => {
-      const stickId = STICK_IDS.find((id) => STICKS[id].group === group);
-      const isWhole = stickId !== undefined && bindings.sticks?.[stickId] !== undefined;
+      const directionGroupId = DIRECTION_GROUP_IDS.find((id) => DIRECTION_GROUPS[id].group === group);
+      const directions = directionGroupId ? DIRECTION_GROUPS[directionGroupId].directions : [];
+      const isWhole = directionGroupId !== undefined && bindings.groups?.[directionGroupId] !== undefined;
       const controlIds = CONTROL_IDS.filter((controlId) => getControl(controlId).group === group
-        && !(isWhole && STICKS[stickId].directions.includes(controlId)));
+        && !(isWhole && directions.includes(controlId)));
       return <Form.Group key={group}>
         <Form.Label as="h4" className="group-heading" id={groupHeadingId(group)}>{group}</Form.Label>
-        {stickId && <div className="stick-use">
+        {directionGroupId && <div className="group-use">
           <ChoiceButtons
-            choices={stickUses}
+            choices={directionGroupId === "dpad" ? dpadUses : stickUses}
             value={isWhole ? "whole" : "separate"}
-            onChange={(use) => onChange(withStickAction(bindings, stickId, use === "whole" ? "jump-menu" : undefined))}
+            onChange={(use) => onChange(withGroupAction(bindings, directionGroupId, use === "whole" ? "playback-rate" : undefined))}
             labelledBy={groupHeadingId(group)}
           />
         </div>}
         <ul className="control-list">
-          {isWhole && <StickRow
-            key={rowKey(STICKS[stickId].directions[0])}
-            {...rowProps(STICKS[stickId].directions[0])}
-            stickId={stickId}
+          {isWhole && <GroupRow
+            key={rowKey(directions[0])}
+            {...rowProps(directions[0])}
+            pressed={directions.some((controlId) => pressedControls.has(controlId))}
+            groupId={directionGroupId}
             bindings={bindings}
             onChange={onChange}
           />}
@@ -268,8 +270,9 @@ function CustomControls({
   </div>;
 }
 
-/** Whether each of a stick's directions does something of its own, or the stick does one thing as a whole */
+/** Whether each direction of a stick or the d-pad does something of its own, or it does one thing as a whole */
 const stickUses = { separate: "Each direction", whole: "Whole stick" };
+const dpadUses = { separate: "Each button", whole: "Whole d-pad" };
 
 const groupHeadingId = (group: ControlGroup) => `gamepad-group-${group.toLowerCase().replace(/\W+/g, "-")}`;
 
@@ -347,26 +350,26 @@ function ControlRow({ bindings, layout, onChange, ...rowProps }: RowProps & {
   />;
 }
 
-type StickOption = { value: StickAction | null, label: string };
+type GroupOption = { value: GroupAction | null, label: string };
 
-const stickOptions: readonly StickOption[] = [
+const groupOptions: readonly GroupOption[] = [
   { value: null, label: "Nothing" },
-  ...(Object.keys(STICK_ACTIONS) as StickAction[]).map((action) => ({ value: action, label: STICK_ACTIONS[action].title })),
+  ...(Object.keys(GROUP_ACTIONS) as GroupAction[]).map((action) => ({ value: action, label: GROUP_ACTIONS[action].title })),
 ];
 
-/** The row for a stick used as a whole, in place of its directions' */
-function StickRow({ stickId, bindings, onChange, ...rowProps }: RowProps & {
-  stickId: StickId,
+/** The row for a stick or the d-pad used as a whole, in place of its directions' */
+function GroupRow({ groupId, bindings, onChange, ...rowProps }: RowProps & {
+  groupId: DirectionGroupId,
   bindings: GamepadBindings,
   onChange: (bindings: GamepadBindings) => void,
 }) {
-  const action = bindings.sticks?.[stickId] ?? null;
-  return <Row<StickOption>
+  const action = bindings.groups?.[groupId] ?? null;
+  return <Row<GroupOption>
     {...rowProps}
-    title="Stick"
-    name={STICKS[stickId].group}
-    value={stickOptions.find(({ value }) => value === action) ?? stickOptions[0]}
-    options={stickOptions}
-    onChoose={({ value }) => onChange(withStickAction(bindings, stickId, value))}
+    title={groupId === "dpad" ? "D-pad" : "Stick"}
+    name={DIRECTION_GROUPS[groupId].group}
+    value={groupOptions.find(({ value }) => value === action) ?? groupOptions[0]}
+    options={groupOptions}
+    onChoose={({ value }) => onChange(withGroupAction(bindings, groupId, value))}
   />;
 }

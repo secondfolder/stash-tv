@@ -40,6 +40,7 @@ import { useSeeking } from "../../../hooks/useSeeking";
 import { useJumps } from "../../../hooks/useJumps";
 import { useJumpMenu } from "../../../hooks/useJumpMenu";
 import { useHoldList } from "../../../hooks/useHoldList";
+import { useStickSkimming } from "../../../hooks/useStickSkimming";
 import { useStickJumpMenu } from "../../../hooks/useStickJumpMenu";
 import JumpMenu from "../../JumpMenu";
 import JumpList from "../../JumpList";
@@ -462,7 +463,8 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     menus: [jumpMenu, holdList],
     logger,
   })
-  useStickJumpMenu({ isCurrentVideo, jumpMenu })
+  useStickJumpMenu({ enabled: isCurrentVideo && holdMenuType === "pie", jumpMenu })
+  useStickSkimming({ enabled: isCurrentVideo && holdMenuType === "list", jumps, seeking })
   useShortcutSeeking({
     mediaItemId: props.mediaItem.id,
     isCurrentVideo,

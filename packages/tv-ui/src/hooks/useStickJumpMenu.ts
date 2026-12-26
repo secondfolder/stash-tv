@@ -2,34 +2,35 @@ import { useEffect } from "react";
 import { useLatest } from "react-use";
 import { onCloseMenu, onStick } from "../helpers/shortcut-actions/input";
 import { pointAt, stickOpenAt, stickPie, type PieHit, type StickPieState } from "../helpers/jump-menu-geometry";
-import { STICK_IDS, STICKS } from "../helpers/gamepad/controls";
-import { useGamepadState } from "../store/gamepadState";
 import { useGlobalState } from "../store/globalState";
 import { useJumpMenuState } from "../store/jumpMenuState";
+import { isWholeStickPushed } from "./whole-stick";
 import { type JumpMenu } from "./useJumpMenu";
 
 /** How long the jump menu stays open after a jump made with a stick, for another, in ms */
 const restTime = 2000;
 
 /**
- * Works the current slide's jump menu with a gamepad's stick, one that's used as a whole for it: pushing it opens the
+ * Works the current slide's jump menu with a gamepad's stick, one that's used as a whole for playback rates: pushing it opens the
  * menu in the middle of the slide, and letting go jumps.
  *
  * @see docs/gamepad.md § "The jump menu on a stick"
  */
-export function useStickJumpMenu({ isCurrentVideo, jumpMenu }: { isCurrentVideo: boolean, jumpMenu: JumpMenu }) {
+export function useStickJumpMenu({ enabled, jumpMenu }: {
+  /** Whether it's the current slide's, and what the stick's for */
+  enabled: boolean,
+  jumpMenu: JumpMenu,
+}) {
   const latest = useLatest(jumpMenu);
 
   useEffect(() => {
-    if (!isCurrentVideo) return;
+    if (!enabled) return;
     let state: StickPieState | null = null;
-    // Whether it has to be let go of before it does anything, as it's still pushed from the slide before (only a stick
-    // used as a whole is ever pushed every way at once)
-    const { pressedControls } = useGamepadState.getState();
-    let waitingForCentre = STICK_IDS.some((stickId) => STICKS[stickId].directions.every((control) => pressedControls.has(control)));
+    // Whether it has to be let go of before it does anything, as it's still pushed from the slide before
+    let waitingForCentre = isWholeStickPushed();
     let restTimer: ReturnType<typeof setTimeout> | undefined;
 
-    const stopStick = onStick("jump-menu", ({ x, y }) => {
+    const stopStick = onStick(({ x, y }) => {
       const menu = latest.current;
       if (waitingForCentre || (state && !menu.isOpen())) {
         // (Or the menu's been closed while it's pushed)
@@ -77,5 +78,5 @@ export function useStickJumpMenu({ isCurrentVideo, jumpMenu }: { isCurrentVideo:
       stopClose();
       clearTimeout(restTimer);
     };
-  }, [isCurrentVideo]);
+  }, [enabled]);
 }

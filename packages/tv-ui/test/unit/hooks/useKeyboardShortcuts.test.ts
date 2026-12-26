@@ -161,7 +161,7 @@ describe("matching shortcuts", () => {
       expect(pressUp()).toBeNull();
 
       useJumpMenuState.setState({
-        list: { mediaItemId: "scene:1", kind: "jump", jumps: [], selected: 0, heldDirection: null },
+        list: { mediaItemId: "scene:1", kind: "jump", jumps: [], selected: 0, heldDirection: null, leftOpen: false },
       });
       expect(pressUp()).toBe("previous");
       // Nothing else is

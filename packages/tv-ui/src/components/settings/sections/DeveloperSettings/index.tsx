@@ -162,7 +162,8 @@ export function DeveloperSettings() {
       />
       <Form.Text className="text-muted">
         What tapping and holding a video opens, to choose how fast to play it or how far to jump: a list to slide along
-        then left or right, or a pie with every option on both sides.
+        then left or right, or a pie with every option on both sides. A gamepad stick
+        for playback rates works the pie too, or with the list just plays faster the higher up it points.
       </Form.Text>
     </Form.Group>
 

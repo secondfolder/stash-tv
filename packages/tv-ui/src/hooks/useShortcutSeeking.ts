@@ -2,9 +2,9 @@ import React, { useEffect } from "react";
 import { type VideoJsPlayer } from "video.js";
 import { useLatest } from "react-use";
 import { clamp } from "../helpers";
-import { analogSeekSpeed, holdDelay, roundSeekSpeed } from "../helpers/seek-speed";
+import { analogRateIndex, holdDelay } from "../helpers/seek-speed";
 import { shortestFixedJump, type JumpDirection } from "../helpers/jump-options";
-import { onAnalogSeek, onShortcut } from "../helpers/shortcut-actions/input";
+import { onAnalogSeek, onCloseMenu, onJumpDirection, onShortcut } from "../helpers/shortcut-actions/input";
 import { stickPressThreshold, stickReleaseThreshold } from "../helpers/gamepad/reader";
 import { useFeedback } from "../components/FeedbackOverlay";
 import { useGlobalState } from "../store/globalState";
@@ -22,6 +22,9 @@ const heldSeekRate = 2;
 /** How long after letting go of a seek key the other can be pressed to carry on at the same speed the other way */
 const switchDirectionDelay = 250;
 
+/** How long the jump list stays open after the gamepad's stick or d-pad that opened it is let go of, for more */
+const leftOpenTime = 2000;
+
 const directionOf = (action: "seek-backwards" | "seek-forwards"): JumpDirection =>
   action === "seek-forwards" ? "forwards" : "backwards";
 
@@ -35,12 +38,16 @@ const directionOf = (action: "seek-backwards" | "seek-forwards"): JumpDirection 
  *
  * With the page rotated the arrows are turned with the screen (see `matchShortcut`).
  *
- * A gamepad stick or trigger bound to seeking seeks at a speed set by how far it's pushed or pressed, or skips if it's
+ * A gamepad stick or trigger bound to seeking seeks at one of the video's rates, faster the further it's pushed or pressed, or skips if it's
  * only flicked. While a list's open it's a seek key.
+ *
+ * A stick or d-pad used as a whole for jumping works the jump list on its own: any way it's pushed opens it, up and down
+ * choose, and left and right jump.
  *
  * @see docs/video-player.md § "The jump and skim lists"
  * @see docs/keyboard-shortcuts.md § "Where shortcuts live"
  * @see docs/gamepad.md § "Analog seeking"
+ * @see docs/gamepad.md § "Jumping with a stick or the d-pad"
  */
 export function useShortcutSeeking(options: {
   mediaItemId: string,
@@ -93,16 +100,16 @@ export function useShortcutSeeking(options: {
       if (getList()) setList(null);
     }
 
-    function openJumpList() {
+    function openJumpList({ leftOpen = false } = {}) {
       const jumps = latest.current.jumps.options();
       const selected = jumps.findIndex((jump) => jump.kind === "time" && jump.seconds === shortestFixedJump);
-      setList({ mediaItemId, kind: "jump", jumps, selected, heldDirection });
+      setList({ mediaItemId, kind: "jump", jumps, selected, heldDirection, leftOpen });
     }
 
     function openSkimList() {
       const rates = latest.current.jumps.rates();
       // Starting on the slowest
-      if (rates.length) setList({ mediaItemId, kind: "skim", rates, selected: rates.length - 1, heldDirection });
+      if (rates.length) setList({ mediaItemId, kind: "skim", rates, selected: rates.length - 1, heldDirection, leftOpen: false });
     }
 
     /** Move the selection of the list that's open, skimming at the new rate if it's being used */
@@ -152,7 +159,7 @@ export function useShortcutSeeking(options: {
         const rates = [...latest.current.jumps.rates(), 1];
         // Before it's started seeking too, as if it had
         const selected = rates.indexOf(heldSeekRate);
-        setList({ mediaItemId, kind: "speed", rates, selected: Math.max(0, selected), heldDirection });
+        setList({ mediaItemId, kind: "speed", rates, selected: Math.max(0, selected), heldDirection, leftOpen: false });
         // `choose()` only seeks if it's seeking already
         seekAt(heldSeekRate, direction);
       }
@@ -268,9 +275,12 @@ export function useShortcutSeeking(options: {
     /** While a list's open it's used as a seek key instead: whether it's been pushed since then, and the way it's pressed */
     let analogUsedList = false;
     let analogPressed: JumpDirection | null = null;
+    /** The rate it's seeking at, by its index in those offered */
+    let analogRate: number | null = null;
     const seekAtAnalog = () => {
-      const { seeking, playerRef } = latest.current;
-      seeking.seek(roundSeekSpeed(analogSeekSpeed(analogValue, playerRef.current?.duration() || Infinity)));
+      const rates = latest.current.jumps.rates();
+      analogRate = analogRateIndex(analogRate, Math.abs(analogValue), rates.length);
+      if (analogRate !== null) seekAt(rates[analogRate], analogValue > 0 ? "forwards" : "backwards");
     };
     const pressAnalog = (value: number) => {
       const direction = value > 0 ? "forwards" : "backwards";
@@ -300,6 +310,7 @@ export function useShortcutSeeking(options: {
         }
         analogSeeking = false;
         analogValue = 0;
+        analogRate = null;
         return;
       }
       if (feedOverviewOpen() && !analogSeeking && !analogTimer) return;
@@ -315,13 +326,40 @@ export function useShortcutSeeking(options: {
       }
     });
 
+    let leftOpenTimer: ReturnType<typeof setTimeout> | undefined;
+    const closeLeftOpen = () => {
+      if (getList()?.leftOpen) stop();
+    };
+    const stopJumpDirection = onJumpDirection(({ direction, pressed }) => {
+      const way = direction === "left" ? "backwards" : direction === "right" ? "forwards" : null;
+      if (!pressed) {
+        if (way && heldListOpen()) stopUsingSelected(way);
+        clearTimeout(leftOpenTimer);
+        leftOpenTimer = setTimeout(closeLeftOpen, leftOpenTime);
+        return;
+      }
+      if (useGlobalState.getState().thumbnailPanel) return;
+      if (!heldListOpen()) {
+        // Something else is seeking, or about to
+        if (heldDirection || latest.current.seeking.isSeeking()) return;
+        openJumpList({ leftOpen: true });
+      }
+      clearTimeout(leftOpenTimer);
+      if (way) useSelected(way);
+      else choose(direction === "up" ? -1 : 1);
+    });
+    const stopCloseMenu = onCloseMenu(closeLeftOpen);
+
     return () => {
       stopPress();
       stopRelease();
       stopAnalog();
+      stopJumpDirection();
+      stopCloseMenu();
       window.removeEventListener("blur", handleBlur);
       clearTimers();
       clearTimeout(analogTimer);
+      clearTimeout(leftOpenTimer);
       // (Its seek ends itself: see useSeeking)
       if (getList()?.mediaItemId === mediaItemId) setList(null);
     };

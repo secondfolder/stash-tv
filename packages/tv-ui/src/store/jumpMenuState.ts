@@ -30,7 +30,7 @@ export type JumpPie = {
 
 /**
  * The list of jumps, skim rates or speeds that's open, if any: `jump` and `skim` while their key's held, `speed` while a
- * seek key's held and its speed's being changed
+ * seek key's held and its speed's being changed. A gamepad can leave `jump` open too (`leftOpen`).
  *
  * @see docs/video-player.md § "The jump and skim lists"
  */
@@ -39,6 +39,8 @@ export type JumpList = {
   selected: number;
   /** The way of the seek key held down, if one is */
   heldDirection: JumpDirection | null;
+  /** Opened by a gamepad's stick or d-pad for jumping, so it stays for a moment after that's let go of */
+  leftOpen: boolean;
 } & ({ kind: "jump", jumps: readonly JumpOption[] } | { kind: "skim" | "speed", rates: readonly number[] });
 
 /**
