@@ -30,38 +30,12 @@
     }
   }
 
-  .label {
-    position: relative;
-    display: flex;
-    align-items: center;
-    white-space: nowrap;
-  }
-
-  /* Beside the label, the same distance from it whatever its width, without moving it */
   .arrow {
-    position: absolute;
-    display: flex;
-    align-items: center;
-    gap: 12px;
     font-size: 13px;
     font-weight: 500;
-
-    &.backwards {
-      right: calc(100% + 12px);
-      flex-direction: row-reverse;
-    }
-
-    &.forwards {
-      left: calc(100% + 12px);
-    }
 
     &.held {
       font-weight: 700;
     }
-  }
-
-  .marker-target {
-    font-size: 15px;
-    font-weight: 500;
   }
 }

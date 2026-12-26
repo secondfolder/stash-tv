@@ -60,6 +60,11 @@ export async function bootFeed(page: Page, request: Parameters<typeof setTvConfi
   }
 }
 
+/** `bootFeed()`, with holding the video opening the pie menu rather than the list */
+export async function bootFeedWithPie(page: Page, request: Parameters<typeof setTvConfig>[0], config: Record<string, unknown> = {}) {
+  await bootFeed(page, request, { holdMenu: 'pie', ...config });
+}
+
 /* ------------------------------ Slides & video ----------------------------- */
 
 

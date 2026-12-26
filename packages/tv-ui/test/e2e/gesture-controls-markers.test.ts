@@ -1,6 +1,6 @@
 import { setTvConfig } from './helpers/stash';
 import {
-  bootFeed,
+  bootFeedWithPie as bootFeed,
   expectFeedback,
   expectFeedbackGone,
   jumpMenuOptions,

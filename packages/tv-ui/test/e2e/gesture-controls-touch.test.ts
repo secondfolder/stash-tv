@@ -1,7 +1,7 @@
 import { setTvConfig } from './helpers/stash';
 import {
   areaPoint,
-  bootFeed,
+  bootFeedWithPie as bootFeed,
   expectCurrentSlide,
   expectFeedbackGone,
   expectSkimming,

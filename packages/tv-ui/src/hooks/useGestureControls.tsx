@@ -7,7 +7,7 @@ import { UAParser } from "ua-parser-js";
 import { gestureArea, holdDelay, type GestureArea } from "../helpers/seek-speed";
 import type { Point } from "../helpers/viewport-rotation";
 import { type Jumps } from "./useJumps";
-import { type JumpMenu } from "./useJumpMenu";
+import { type HoldMenu } from "./hold-menu";
 import { useGlobalState } from "../store/globalState";
 
 type Press = {
@@ -15,18 +15,21 @@ type Press = {
   area: GestureArea,
   pointerId: number,
   pointerType: string,
-  /** Where the pointer is on the page */
+  /** Where it started on the page, and where the pointer is now */
+  start: Point,
   point: Point,
-  /** Whether it's on the jump menu left open by the last one, rather than the video */
+  /** The menu it opens if it's held, or is on */
+  menu: HoldMenu,
+  /** Whether it's on a menu left open by the last one, rather than the video */
   onMenu: boolean,
-  /** Whether it's been held long enough to open the jump menu (or bring all of it back), which it now works */
+  /** Whether it's been held long enough to open the menu (or bring all of it back), which it now works */
   held: boolean,
   holdTimer?: ReturnType<typeof setTimeout>,
 };
 
 /**
  * Tapping, holding and dragging on a slide's video: a tap on its left, middle or right third skips back, plays/pauses
- * or skips forwards, and a hold opens the jump menu around it, to drag to a jump or a skim rate.
+ * or skips forwards, and a hold opens a menu where it is, to drag to how fast to skim or how far to jump.
  * @see docs/video-player.md § "Gestures"
  *
  * Returns an element to render in the player, which gestures are also made on. On iOS it goes over the video and
@@ -39,7 +42,10 @@ export function useGestureControls(options: {
   videoRef: React.RefObject<HTMLVideoElement | null>,
   playerRef: React.RefObject<VideoJsPlayer | null>,
   jumps: Jumps,
-  jumpMenu: JumpMenu,
+  /** The menu a hold opens */
+  holdMenu: HoldMenu,
+  /** Every menu that could've been left open: a gamepad can open one a hold doesn't */
+  menus: readonly HoldMenu[],
   logger: Logger,
 }) {
   const { isCurrentVideo, videoRef } = options;
@@ -52,7 +58,7 @@ export function useGestureControls(options: {
   const backdropRef = useRef<HTMLDivElement>(null);
 
   /**
-   * Forget the press, without letting go: closes the jump menu it opened (unless its slide's no longer current, which
+   * Forget the press, without letting go: closes the menu it opened (unless its slide's no longer current, which
    * closes it itself), or if it was only pressing a menu left open, leaves that open
    */
   function endPress({ closeMenu = true } = {}) {
@@ -61,19 +67,20 @@ export function useGestureControls(options: {
     pressRef.current = null;
     clearTimeout(press.holdTimer);
     if (!closeMenu) return;
-    if (press.held) latest.current.jumpMenu.close();
-    else if (press.onMenu) latest.current.jumpMenu.rest();
+    if (press.held) press.menu.close();
+    else if (press.onMenu) press.menu.rest();
   }
 
   function hold(press: Press) {
-    const { jumpMenu, logger } = latest.current;
-    logger.getChild("useGestureControls").debug("Holding");
+    latest.current.logger.getChild("useGestureControls").debug("Holding");
     clearTimeout(press.holdTimer);
     press.held = true;
-    if (!press.onMenu) jumpMenu.open(press.point);
+    if (!press.onMenu) press.menu.open(press.point);
     // A drag made before it was held counts
-    jumpMenu.pointAt(press.point);
+    press.menu.pointAt(press.point);
   }
+
+  const restingMenu = () => latest.current.menus.find((menu) => menu.isResting());
 
   function tap(area: GestureArea) {
     const { playerRef, jumps } = latest.current;
@@ -98,23 +105,31 @@ export function useGestureControls(options: {
       // menu takes the release, leaving it held
       if (event.button !== 0) return;
       endPress();
-      const { jumpMenu } = latest.current;
       const point = { x: event.clientX, y: event.clientY };
-      const onMenu = jumpMenu.isResting();
-      if (onMenu) {
-        if (jumpMenu.hitAt(point)?.zone !== "inner") {
+      const openMenu = restingMenu();
+      if (openMenu) {
+        if (openMenu.whatsAt(point) !== "option") {
           // Its X, or anywhere else. That's all the press does.
-          jumpMenu.close();
+          openMenu.close();
           return;
         }
-        jumpMenu.highlight(point, { canClose: false });
+        openMenu.press(point);
       }
       // The elements pressed on are the player's size, but the video is turned (see docs/video-player.md § "Rotation")
       // and scaled by its zoom (§ "Zoom") about its middle, so a point on it is mapped back to where it is across the
       // player. A press's offset is in the element's own, unturned and unscaled, coordinates.
       const { x, width } = pressAcrossPlayer(event.target, event.offsetX, event.offsetY);
       const { target, pointerId, pointerType } = event;
-      const press: Press = { area: gestureArea(x, width), pointerId, pointerType, point, onMenu, held: false };
+      const press: Press = {
+        area: gestureArea(x, width),
+        pointerId,
+        pointerType,
+        start: point,
+        point,
+        menu: openMenu ?? latest.current.holdMenu,
+        onMenu: openMenu !== undefined,
+        held: false,
+      };
       // Until it's been held a moment it might be a tap
       press.holdTimer = setTimeout(() => {
         // Dragged off the video (over the action buttons, say), it still works the menu
@@ -126,24 +141,21 @@ export function useGestureControls(options: {
       pressRef.current = press;
     },
     onPointerMove: ({ event }) => {
-      const { jumpMenu } = latest.current;
       const point = { x: event.clientX, y: event.clientY };
       const press = pressRef.current;
       if (!press) {
-        // A mouse over the menu left open
-        if (jumpMenu.isResting()) jumpMenu.highlight(point, { canClose: true });
+        // A mouse over a menu left open
+        restingMenu()?.highlight(point, { canClose: true });
         return;
       }
       if (event.pointerId !== press.pointerId) return;
       press.point = point;
       if (press.held) {
-        jumpMenu.pointAt(point);
+        press.menu.pointAt(point);
       } else if (press.onMenu) {
-        const zone = jumpMenu.hitAt(point)?.zone;
-        // Dragged out towards the skim rates, they come back at once
-        if (zone === "outer" || zone === "beyond") hold(press);
-        // (Letting go on the middle doesn't close it)
-        else jumpMenu.highlight(point, { canClose: false });
+        if (press.menu.whatsAt(point) === "more") hold(press);
+        // (Letting go on its X doesn't close it)
+        else press.menu.highlight(point, { canClose: false });
       }
     },
     // Video.js stops click events on touch devices, so a tap is a pointerup before the press is held
@@ -152,12 +164,12 @@ export function useGestureControls(options: {
       if (!press) return;
       pressRef.current = null;
       clearTimeout(press.holdTimer);
-      const { jumpMenu } = latest.current;
-      if (press.held) jumpMenu.release();
+      const { menu } = press;
+      if (press.held) menu.release();
       else if (!press.onMenu) tap(press.area);
-      else if (jumpMenu.hitAt(press.point)?.zone === "inner") jumpMenu.release();
-      // Slid off the jumps onto the middle: that's thinking better of it, not pressing the X
-      else jumpMenu.rest();
+      else if (menu.whatsAt(press.point) === "option") menu.release();
+      // Slid off its options: that's thinking better of it, not pressing the X
+      else menu.rest();
     },
     // Its release never comes: iOS cancels a touch that moves a little, taking it over to scroll, and if it's left
     // waiting it becomes a hold, opening the menu with nothing pressing it
@@ -190,23 +202,41 @@ export function useGestureControls(options: {
     return () => window.removeEventListener("click", handleClick, { capture: true });
   }, []);
 
-  // Scrolling the feed (e.g. a touch swipe) during a press means it wasn't a tap, and closes a jump menu left open
+  // A finger swiping sideways on a menu left open is using it, but the browser would take a quick one over to scroll,
+  // cancelling the press. Up or down still scrolls the feed.
+  useEffect(() => {
+    if (!isCurrentVideo) return;
+    const handleTouchMove = (event: TouchEvent) => {
+      const press = pressRef.current;
+      if (!press?.onMenu || !event.cancelable) return;
+      // (Its pointermove comes first, with where it is on the page, however that's turned)
+      const { start, point } = press;
+      const sideways = Math.abs(point.x - start.x) >= Math.abs(point.y - start.y);
+      if (press.held || sideways) event.preventDefault();
+    };
+    const targets = [videoRef.current, iosTargetRef.current, backdropRef.current]
+      .filter((element): element is HTMLVideoElement | HTMLDivElement => element !== null);
+    targets.forEach((element: HTMLElement) => element.addEventListener("touchmove", handleTouchMove, { passive: false }));
+    return () => targets.forEach((element: HTMLElement) => element.removeEventListener("touchmove", handleTouchMove));
+  }, [isCurrentVideo]);
+
+  // Scrolling the feed (e.g. a touch swipe) during a press means it wasn't a tap, and closes a menu left open
   useEffect(() => {
     const handleScroll = () => {
       if (pressRef.current && !pressRef.current.held) endPress();
-      if (latest.current.jumpMenu.isResting()) latest.current.jumpMenu.close();
+      restingMenu()?.close();
     };
     window.addEventListener("scroll", handleScroll, { capture: true });
     return () => window.removeEventListener("scroll", handleScroll, { capture: true });
   }, []);
 
-  // A press anywhere but the video (a button, the progress bar) closes a jump menu left open, as one on the video does
+  // A press anywhere but the video (a button, the progress bar) closes a menu left open, as one on the video does
   useEffect(() => {
     if (!isCurrentVideo) return;
     const handlePointerDown = ({ target }: PointerEvent) => {
       const gestureTargets = [videoRef.current, iosTargetRef.current, backdropRef.current];
       if (gestureTargets.some((element) => element === target)) return;
-      if (latest.current.jumpMenu.isResting()) latest.current.jumpMenu.close();
+      restingMenu()?.close();
     };
     window.addEventListener("pointerdown", handlePointerDown, { capture: true });
     return () => window.removeEventListener("pointerdown", handlePointerDown, { capture: true });
@@ -229,7 +259,7 @@ export function useGestureControls(options: {
     return () => window.removeEventListener("blur", handleBlur);
   }, []);
 
-  // A press belongs to the slide it started on, as does the jump menu, which closes itself
+  // A press belongs to the slide it started on, as does its menu, which closes itself
   useEffect(() => {
     if (!isCurrentVideo) endPress({ closeMenu: false });
   }, [isCurrentVideo]);

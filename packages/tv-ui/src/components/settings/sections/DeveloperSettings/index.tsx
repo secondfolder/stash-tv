@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Button, Form } from "react-bootstrap";
 import { LogLevel } from "@logtape/logtape";
-import { DebuggingInfo, useTvConfig } from "../../../../store/tvConfig";
+import { DebuggingInfo, useTvConfig, type HoldMenuType } from "../../../../store/tvConfig";
 import { getLoggers } from "../../../../helpers/logging";
 import { getFunctionFromString } from "../../../../helpers/getFunctionFromString";
 import { resetStashTvConfig } from "../../../../helpers/stash-config-storage";
@@ -42,6 +42,16 @@ const showDebuggingInfoOptions = Object.entries(
   label,
 }));
 
+const holdMenuOptions = Object.entries(
+  {
+    "list": "List",
+    "pie": "Pie",
+  } satisfies { [K in HoldMenuType]: string; }
+).map(([value, label]) => ({
+  value: value as HoldMenuType,
+  label,
+}));
+
 type LoggerOption = { value: readonly string[]; label: string };
 
 /** Whether two logger categories are the same */
@@ -65,6 +75,7 @@ export function DeveloperSettings() {
     renderedMediaItemsBuffer,
     mediaItemsModifierFunction,
     fakeGamepad,
+    holdMenu,
     set: setTvConfig,
     getDefault: getDefaultAppSetting,
   } = useTvConfig(useShallow(state => ({
@@ -78,6 +89,7 @@ export function DeveloperSettings() {
     renderedMediaItemsBuffer: state.renderedMediaItemsBuffer,
     mediaItemsModifierFunction: state.mediaItemsModifierFunction,
     fakeGamepad: state.fakeGamepad,
+    holdMenu: state.holdMenu,
     set: state.set,
     getDefault: state.getDefault,
   })));
@@ -136,6 +148,22 @@ export function DeveloperSettings() {
         onChange={() => setTvConfig("showDevOptions", false)}
       />
       <Form.Text className="text-muted">Hide developer options.</Form.Text>
+    </Form.Group>
+
+    <Form.Group>
+      <label htmlFor="hold-menu">
+        Menu When Holding the Video
+      </label>
+      <Select<{ value: HoldMenuType; label: string }>
+        inputId="hold-menu"
+        value={holdMenuOptions.find(option => option.value === holdMenu) ?? null}
+        onChange={(newValue: { value: HoldMenuType; label: string } | null) => newValue && setTvConfig("holdMenu", newValue.value)}
+        options={holdMenuOptions}
+      />
+      <Form.Text className="text-muted">
+        What tapping and holding a video opens, to choose how fast to play it or how far to jump: a list to slide along
+        then left or right, or a pie with every option on both sides.
+      </Form.Text>
     </Form.Group>
 
     <Form.Group>

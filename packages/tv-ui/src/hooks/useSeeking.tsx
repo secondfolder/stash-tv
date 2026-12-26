@@ -182,8 +182,8 @@ export function useSeeking(options: {
       showFeedback(text, icon);
     }
 
-    /** Seek at a speed, or stop seeking if it's null */
-    function seek(speed: number | null) {
+    /** Seek at a speed (saying which, unless `silent`), or stop seeking if it's null */
+    function seek(speed: number | null, { silent = false }: { silent?: boolean } = {}) {
       if (speed === null) return end();
       const player = playerRef.current;
       if (!player) return;
@@ -219,7 +219,8 @@ export function useSeeking(options: {
       }
       setPaused(session.paused);
 
-      showSpeed();
+      if (silent) setFeedback(null, { fade: false });
+      else showSpeed();
       showThumbnails(session, showsThumbnail(speed));
     }
 

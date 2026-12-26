@@ -16,6 +16,8 @@ import type { GamepadMapping } from '../helpers/gamepad/bindings';
 import type { ControllerLayout } from '../helpers/gamepad/controls';
 import { DEFAULT_VIDEO_ZOOM_LEVEL, type VideoZoomLevel } from '../helpers/video-zoom';
 import type { Rotation } from '../helpers/viewport-rotation';
+/** What holding the video opens: a list of speeds from where it's held, or the pie of jumps and speeds around it */
+export type HoldMenuType = "list" | "pie";
 export type DebuggingInfo = "render-debugging" | "onscreen-info" | "virtualizer-debugging";
 
 type TvConfig = {
@@ -78,6 +80,8 @@ type TvConfig = {
   fakeGamepad: ControllerLayout | null;
   // Developer options
   showDevOptions: boolean;
+  /** Which menu holding the video opens (see docs/video-player.md § "The hold list") */
+  holdMenu: HoldMenuType;
   renderedMediaItemsBuffer: number;
   logLevel: LogLevel;
   loggersToShow: (readonly string[])[];
@@ -118,6 +122,7 @@ const defaults = {
   endPosition: 'video-end',
   showGuideOverlay: true,
   showDevOptions: false,
+  holdMenu: 'list',
   logLevel: defaultLogLevel,
   pageSize: 5,
   loggersToShow: [],

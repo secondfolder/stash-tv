@@ -1,0 +1,84 @@
+.HoldList {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+  /* Never fully opaque, so it never hides what's playing */
+  opacity: 0.9;
+  /* As the jump menu's */
+  --shadow-offset: 1.5px;
+  --shadow-blur: 2.5px;
+  --shadow-layer-opacity: 0.4;
+
+  /* Each is centred on the point it's placed at: it has no size of its own, and its contents spill out evenly */
+  li {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 0;
+    height: 0;
+    white-space: nowrap;
+    font-size: 17px;
+    font-weight: 500;
+    opacity: 0.55;
+
+    &.selected {
+      font-weight: 700;
+      opacity: 1;
+    }
+  }
+
+  .unavailable {
+    visibility: hidden;
+  }
+
+  .skip {
+    transition: opacity 0.15s;
+
+    &.away {
+      opacity: 0;
+    }
+  }
+
+  /* As wide as the widest speed, so the icons beside one are as far apart whichever it is: how far to slide to a side is
+     the same for all of them */
+  &.speeds .JumpOptionLabel {
+    justify-content: center;
+    min-width: 54px;
+  }
+
+  /* All of them can be tapped, so none's fainter than the rest */
+  &.jumps .option:not(.selected) {
+    opacity: 0.8;
+  }
+
+  svg {
+    flex: none;
+  }
+
+  /* Its row can be tapped this far across (see hold-list-geometry.ts) */
+  .marker-target {
+    overflow: hidden;
+    max-width: 170px;
+    text-overflow: ellipsis;
+  }
+
+  .skim-icon.turned {
+    transform: scaleX(-1);
+  }
+
+  .close-button {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+
+  .selected .close-button path {
+    stroke-width: 2;
+  }
+}

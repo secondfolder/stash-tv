@@ -147,6 +147,9 @@ export function useJumps(options: {
       /** The rates this video offers skimming at, fastest first */
       rates: () => skimRates(duration()),
       target,
+      /** Whether an option goes anywhere that way: a marker doesn't with none that way, but for the video's start or end */
+      hasTarget: (option: JumpOption, direction: JumpDirection) =>
+        option.kind !== "marker" || markerToJumpTo(markers(), currentTime(), direction) !== null,
       /** Jump by what a tap on the video (or a seek key) skips */
       skip(direction: JumpDirection) {
         if (!ready()) return;

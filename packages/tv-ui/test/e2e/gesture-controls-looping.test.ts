@@ -1,7 +1,7 @@
 import { graphql, setTvConfig } from './helpers/stash';
 import {
   areaPoint,
-  bootFeed,
+  bootFeedWithPie as bootFeed,
   changeSlideWithKeyboard,
   expectFeedback,
   expectFeedbackGone,

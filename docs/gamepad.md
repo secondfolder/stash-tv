@@ -78,7 +78,7 @@ What changed since the last frame is worked out by `readGamepad()` (`src/helpers
 - **Stick directions** are pressed once pushed past 0.5 and released once back within 0.3, so one held near the threshold doesn't flicker. A direction is only pressed if it's the way the stick is mostly pushed, so a diagonal can't press two. It isn't pressed while another direction of the same stick is seeking either.
 - **Controls bound to seeking** (stick directions, and triggers by their `value`) are read for how far they're pushed or pressed, 0 within the deadzone (0.2, `analogDeadzone` in `seek-speed.ts`). The one pushed furthest seeks: its amount (negative to seek backwards) is sent whenever it changes by more than 0.02, and 0 once none is. A stick direction isn't read while another direction of the same stick is held as a button, so pushing up for the previous media doesn't seek a little too.
 - **Sticks used as a whole** are sent as where they're pushed to (`onStick()`) as they move by more than 0.02, and as 0, 0 once back in the deadzone.
-- **While the jump menu's open**, B (○) closes it (`onCloseMenu()`) instead of doing its own action.
+- **While the hold list's or jump menu's open**, B (○) closes it (`onCloseMenu()`) instead of doing its own action.
 - **A gamepad that's gone** has everything it held released, so a seek can't carry on forever.
 - Each gamepad's state is kept apart, so two gamepads don't interfere.
 

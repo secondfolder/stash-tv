@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useMemo } from "react";
 import { useLatest } from "react-use";
 import { useFeedback } from "../components/FeedbackOverlay";
 import { pieGeometry, pieHit, type PieHit } from "../helpers/jump-menu-geometry";
 import type { Point } from "../helpers/viewport-rotation";
-import { useGlobalState } from "../store/globalState";
 import { useJumpMenuState, type JumpPie } from "../store/jumpMenuState";
 import { jumpFeedback, type Jumps } from "./useJumps";
+import { useMenuClosing, type HoldMenu } from "./hold-menu";
 import type { Seeking } from "./useSeeking";
 
 export type JumpMenu = ReturnType<typeof useJumpMenu>;
@@ -130,10 +130,11 @@ export function useJumpMenu(options: {
         const pointer = fromCentre(pie, point);
         pointAtHit(hitAt(pie, pointer), pointer);
       },
-      /** What's at a point on the page */
-      hitAt(point: Point): PieHit | null {
+      whatsAt(point: Point) {
         const pie = getPie();
-        return pie && hitAt(pie, fromCentre(pie, point));
+        const zone = pie && hitAt(pie, fromCentre(pie, point)).zone;
+        // Dragged out towards the skim rates, they come back at once
+        return zone === "inner" ? "option" : zone === "outer" || zone === "beyond" ? "more" : null;
       },
       /**
        * Highlight a jump while the menu's resting, without the rest of the menu coming back, or its close button if
@@ -145,6 +146,9 @@ export function useJumpMenu(options: {
         const pointer = fromCentre(pie, point);
         const hit = hitAt(pie, pointer);
         update({ pointer, hit: hit.zone === "inner" || (canClose && hit.zone === "centre") ? hit : null });
+      },
+      press(point: Point) {
+        menu.highlight(point, { canClose: false });
       },
       /** Let go: jump if it's on a jump (leaving the menu open to jump again), otherwise close */
       release() {
@@ -161,20 +165,10 @@ export function useJumpMenu(options: {
       },
       rest,
       close,
-    };
+    } satisfies HoldMenu & Record<string, unknown>;
   }, []);
 
-  // It belongs to the slide it was opened on, whose seek ends with it (see useSeeking)
-  useEffect(() => {
-    if (!isCurrentVideo) menu.close({ endSeek: false });
-  }, [isCurrentVideo]);
-  useEffect(() => () => menu.close({ endSeek: false }), []);
-
-  // A thumbnail panel takes its place
-  const thumbnailPanelOpen = useGlobalState((state) => state.thumbnailPanel !== null);
-  useEffect(() => {
-    if (thumbnailPanelOpen) menu.close();
-  }, [thumbnailPanelOpen]);
+  useMenuClosing(menu, isCurrentVideo);
 
   return menu;
 }

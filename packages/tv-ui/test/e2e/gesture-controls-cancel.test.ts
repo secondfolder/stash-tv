@@ -2,7 +2,7 @@ import { type Page } from '@playwright/test';
 import { setTvConfig } from './helpers/stash';
 import {
   areaPoint,
-  bootFeed,
+  bootFeedWithPie as bootFeed,
   expectFeedbackGone,
   feedbackShownDuring,
   jumpMenu,

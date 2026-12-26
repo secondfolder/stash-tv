@@ -33,7 +33,7 @@ video-js.video-js {
     /* But not over a dialog, the guide (which pauses the video, as it covers it) or under the jump menu or list (jumping
     a frame pauses it). Here, nested, to outweigh the rule above: on its own it lost to it, so a paused video's button
     showed anyway */
-    :root:has(dialog[open], .GuideOverlay, .JumpMenu, .JumpList) & {
+    :root:has(dialog[open], .GuideOverlay, .JumpMenu, .JumpList, .HoldList) & {
       display: none;
     }
   }

@@ -317,3 +317,9 @@ Someone already on a custom mapping isn't changed: they can add either in the se
   `seek-slower` ↓, on the keyboard and the d-pad, and their keys need no migration.
 - **An icon in the menu's middle** for the option pointed at (skip, or rewind or fast forward over a rate), and a smaller
   percent sign, both added as the user asked after trying it.
+- **Holding the video opens a list instead of the pie**, as the user found every option being there twice too noisy:
+  speeds from 1x where it's held, with skip back and forward buttons the other way changing them to
+  jumps that way. The pie stays on a gamepad's
+  stick, and for holding too with a developer option (`holdMenu`). See `docs/video-player.md` § "The hold list".
+- **Rates go as fast as the video's length needs**, not up to 30x: the fastest goes through it in around 5 seconds, as
+  the user asked after trying it.

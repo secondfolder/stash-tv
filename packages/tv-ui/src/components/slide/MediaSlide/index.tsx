@@ -39,9 +39,11 @@ import { useGamepadStatus } from "../../../hooks/useGamepadStatus";
 import { useSeeking } from "../../../hooks/useSeeking";
 import { useJumps } from "../../../hooks/useJumps";
 import { useJumpMenu } from "../../../hooks/useJumpMenu";
+import { useHoldList } from "../../../hooks/useHoldList";
 import { useStickJumpMenu } from "../../../hooks/useStickJumpMenu";
 import JumpMenu from "../../JumpMenu";
 import JumpList from "../../JumpList";
+import HoldList from "../../HoldList";
 import { useGestureControls } from "../../../hooks/useGestureControls";
 import { useShortcutSeeking } from "../../../hooks/useShortcutSeeking";
 import { onShortcut } from "../../../helpers/shortcut-actions/input";
@@ -443,12 +445,21 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     jumps,
     seeking,
   })
+  const holdList = useHoldList({
+    mediaItemId: props.mediaItem.id,
+    isCurrentVideo,
+    slideRef: mediaSlideElementRef,
+    jumps,
+    seeking,
+  })
+  const holdMenuType = useTvConfig((state) => state.holdMenu)
   const { gestureTargetElement } = useGestureControls({
     isCurrentVideo,
     videoRef,
     playerRef: videojsPlayerRef,
     jumps,
-    jumpMenu,
+    holdMenu: holdMenuType === "pie" ? jumpMenu : holdList,
+    menus: [jumpMenu, holdList],
     logger,
   })
   useStickJumpMenu({ isCurrentVideo, jumpMenu })
@@ -845,6 +856,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
           {isCurrentVideo && <>
             <JumpMenu mediaItemId={props.mediaItem.id} />
             <JumpList mediaItemId={props.mediaItem.id} jumps={jumps} playerRef={videojsPlayerRef} />
+            <HoldList mediaItemId={props.mediaItem.id} jumps={jumps} playerRef={videojsPlayerRef} />
           </>}
           {deleteConfirmationDialog}
           {showTagEditor && (

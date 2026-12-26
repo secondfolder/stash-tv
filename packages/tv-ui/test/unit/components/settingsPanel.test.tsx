@@ -109,4 +109,16 @@ describe("Settings panel", () => {
 
     expect(listedSections().at(-1)).toBe("Developer Options");
   });
+
+  /** @see docs/video-player.md § "The hold list" */
+  it("lets the menu holding the video opens be chosen in the developer options, a list unless it's changed", async () => {
+    act(() => useTvConfig.getState().set("showDevOptions", true));
+    act(() => useGlobalState.getState().set("settingsSection", "developer-options"));
+    await renderSettings();
+
+    expect(useTvConfig.getState().holdMenu).toBe("list");
+    await userEvent.click(screen.getByLabelText("Menu When Holding the Video"));
+    await userEvent.click(screen.getByText("Pie"));
+    expect(useTvConfig.getState().holdMenu).toBe("pie");
+  });
 });

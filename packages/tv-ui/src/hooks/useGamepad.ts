@@ -18,6 +18,12 @@ const connectedGamepads = () => navigator.getGamepads().filter((gamepad): gamepa
 const sameControls = (a: ReadonlySet<ControlId>, b: ReadonlySet<ControlId>) =>
   a.size === b.size && [...a].every((control) => b.has(control));
 
+/** Whether there's a menu open on the video for B to close */
+function menuOpen(): boolean {
+  const { pie, holdList } = useJumpMenuState.getState();
+  return pie !== null || holdList !== null;
+}
+
 /**
  * Turns gamepads' buttons and sticks into shortcut actions, as the user's gamepad mapping says (tvConfig's
  * `gamepadMapping`), and keeps `gamepadState` up to date: whether one's connected, what kind it is, and which controls
@@ -54,7 +60,7 @@ export function useGamepad() {
       for (const index of indexes) {
         const gamepad = gamepads.find((gamepad) => gamepad.index === index) ?? null;
         const { state, events } = readGamepad(gamepad, readStates.get(index) ?? initialGamepadReadState, bindings, {
-          menuOpen: useJumpMenuState.getState().pie !== null,
+          menuOpen: menuOpen(),
         });
         events.forEach(dispatchGamepadAction);
         if (gamepad) readStates.set(index, state);

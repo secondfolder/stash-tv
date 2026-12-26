@@ -3,7 +3,7 @@ import { setTvConfig } from './helpers/stash';
 import {
   areaPoint,
   openJumpMenu,
-  bootFeed,
+  bootFeedWithPie as bootFeed,
   changeSlideWithKeyboard,
   expectCurrentSlide,
   expectFeedbackGone,

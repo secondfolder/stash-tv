@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { JumpDirection, JumpOption } from "../helpers/jump-options";
+import type { HoldListHit, HoldListLayout } from "../helpers/hold-list-geometry";
 import type { PieGeometry, PieHit } from "../helpers/jump-menu-geometry";
 import type { Point } from "../helpers/viewport-rotation";
 
@@ -40,4 +41,23 @@ export type JumpList = {
   heldDirection: JumpDirection | null;
 } & ({ kind: "jump", jumps: readonly JumpOption[] } | { kind: "skim" | "speed", rates: readonly number[] });
 
-export const useJumpMenuState = create<{ pie: JumpPie | null, list: JumpList | null }>()(() => ({ pie: null, list: null }));
+/**
+ * The list opened by holding the video, if it's open: of speeds while it's held, or of jumps, left open to tap
+ *
+ * @see docs/video-player.md § "The hold list"
+ */
+export type HoldList = {
+  mediaItemId: string;
+  layout: HoldListLayout;
+  /** What's pointed at, or null while nothing is */
+  hit: HoldListHit | null;
+} & ({ kind: "speeds", rates: readonly number[] } | {
+  kind: "jumps",
+  jumps: readonly JumpOption[],
+  /** Which way tapping one jumps */
+  direction: JumpDirection,
+});
+
+export const useJumpMenuState = create<{ pie: JumpPie | null, list: JumpList | null, holdList: HoldList | null }>()(
+  () => ({ pie: null, list: null, holdList: null }),
+);

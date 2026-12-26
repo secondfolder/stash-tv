@@ -39,7 +39,7 @@ export function useStickJumpMenu({ isCurrentVideo, jumpMenu }: { isCurrentVideo:
       }
       if (!state && Math.hypot(x, y) < stickOpenAt) return;
       // Something else is using the menu, or it's covered
-      if (!state && ((menu.isOpen() && !menu.isResting()) || useGlobalState.getState().thumbnailPanel)) return;
+      if (!state && ((menu.isOpen() && !menu.isResting()) || useJumpMenuState.getState().holdList || useGlobalState.getState().thumbnailPanel)) return;
 
       if (!menu.isOpen()) menu.open();
       const pie = useJumpMenuState.getState().pie;
