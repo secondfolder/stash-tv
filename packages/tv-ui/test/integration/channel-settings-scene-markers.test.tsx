@@ -11,7 +11,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { ChannelConfig, SceneMarkersSource } from "../../src/components/channels/channel-config";
 import { bootWithTvConfig, click, feedDoesNotShow, feedShows, setChannel, slides, tvConfig } from "./helpers/feed";
 import { setupChannelSettingsTest, alphaChannel } from "./helpers/channel-settings";
-import { channelItem, listedChannels, openChannelSettings } from "../helpers/channelSettings";
+import { channelItem, filterNameField, listedChannels, openChannelSettings } from "../helpers/channelSettings";
 
 const integration = setupChannelSettingsTest();
 
@@ -122,7 +122,7 @@ describe("Scene filters for markers", () => {
     // In place of the marker filter, without a search term, order or "Has markers"
     await waitFor(() => expect(screen.getByRole("button", { name: /Marker filter/ })).toBeInTheDocument());
     const sceneEditor = await editorOpen();
-    expect(screen.getByLabelText("Scene filter name:")).toHaveValue("New filter");
+    expect(filterNameField("Scene")).toHaveValue("New filter");
     expect(within(sceneEditor).queryByLabelText("Search term")).not.toBeInTheDocument();
     expect(within(sceneEditor).queryByLabelText("Sort by")).not.toBeInTheDocument();
     expect(sceneEditor.querySelector('.filter-field[data-criterion="has_markers"]')).toBeNull();
@@ -132,7 +132,7 @@ describe("Scene filters for markers", () => {
       scenes: { type: "temporary-filter", filter: { name: "New filter" } },
     }));
 
-    fireEvent.change(screen.getByLabelText("Scene filter name:"), { target: { value: "Marked up" } });
+    fireEvent.change(filterNameField("Scene"), { target: { value: "Marked up" } });
     click(screen.getByRole("button", { name: "Save as new scene filter" }));
     const saved = await waitFor(() => {
       const filter = [...integration.server.store.savedFilters.values()].find(f => f.name === "Marked up");
@@ -159,8 +159,8 @@ describe("Scene filters for markers", () => {
     const editor = await editChannel("All Markers");
 
     click(within(sceneFilterField(editor)).getByRole("button", { name: "Edit scene filter" }));
-    await waitFor(() => expect(screen.getByLabelText("Scene filter name:")).toHaveValue("Alpha Scenes"));
-    fireEvent.change(screen.getByLabelText("Scene filter name:"), { target: { value: "Alpha, my way" } });
+    await waitFor(() => expect(filterNameField("Scene")).toHaveValue("Alpha Scenes"));
+    fireEvent.change(filterNameField("Scene"), { target: { value: "Alpha, my way" } });
     const keep = screen.getByRole("button", { name: "Keep in this channel only" });
     await waitFor(() => expect(keep).toBeEnabled());
     expect(screen.getByRole("button", { name: "Update “Alpha Scenes” filter" })).toBeEnabled();

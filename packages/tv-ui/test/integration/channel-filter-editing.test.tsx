@@ -10,7 +10,14 @@ import { savedTvConfig } from "./helpers/harness";
 import { bootWithTvConfig, currentSlide, feedDoesNotShow, feedShows, click, goToSlide, sceneIdOf, tvConfig } from "./helpers/feed";
 import { setupChannelSettingsTest, ALPHA_SCENE, alphaChannel } from "./helpers/channel-settings";
 import { temporaryChannelFilter } from "./helpers/entity-popovers";
-import { channelItem, listedChannels, openChannelSettings, startNewFilter } from "../helpers/channelSettings";
+import {
+  channelItem,
+  filterEditorPart,
+  filterNameField,
+  listedChannels,
+  openChannelSettings,
+  startNewFilter,
+} from "../helpers/channelSettings";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import type { ChannelConfig } from "../../src/components/channels/channel-config";
 import { getFilterOptions } from "stash-ui/dist/src/models/list-filter/factory";
@@ -41,19 +48,19 @@ async function editChannel(name: string) {
 }
 
 function backToChannels() {
-  click(screen.getByRole("button", { name: /Channels/ }));
+  click(within(filterEditorPart("header")).getByRole("button", { name: /Channels/ }));
 }
 
 /** Clicks one of the footer's buttons saving the filter, once it's enabled (when the change reaches the draft) */
 async function clickOnceEnabled(name: string) {
-  const button = screen.getByRole("button", { name });
+  const button = within(filterEditorPart("footer")).getByRole("button", { name });
   await waitFor(() => expect(button).toBeEnabled());
   click(button);
 }
 
 /** The footer's button reverting the changes, only usable while there are changes */
 function revertButton() {
-  return screen.getByRole("button", { name: "Revert" })
+  return within(filterEditorPart("footer")).getByRole("button", { name: "Revert" });
 }
 
 /** The fields the editor lists, by criterion type */
@@ -86,7 +93,7 @@ describe("Editing a channel's filter", () => {
     await openChannelSettings();
 
     const editor = await editChannel("Alpha Scenes");
-    expect(screen.getByLabelText("Scene filter name:")).toHaveValue("Alpha Scenes");
+    expect(filterNameField("Scene")).toHaveValue("Alpha Scenes");
     search(editor, ALPHA_SCENE);
 
     await feedDoesNotShow(app, OTHER_ALPHA_SCENE);
@@ -116,7 +123,7 @@ describe("Editing a channel's filter", () => {
     const editor = await editChannel("Alpha Scenes");
     search(editor, ALPHA_SCENE);
     await feedDoesNotShow(app, OTHER_ALPHA_SCENE);
-    const save = screen.getByRole("button", { name: "Update “Alpha Scenes” filter" });
+    const save = within(filterEditorPart("footer")).getByRole("button", { name: "Update “Alpha Scenes” filter" });
     await waitFor(() => expect(save).toBeEnabled());
     click(save);
 
@@ -169,7 +176,7 @@ describe("Editing a channel's filter", () => {
 
     const editor = await editChannel("Alpha Scenes");
     search(editor, ALPHA_SCENE);
-    fireEvent.change(screen.getByLabelText("Scene filter name:"), { target: { value: "Straight Away" } });
+    fireEvent.change(filterNameField("Scene"), { target: { value: "Straight Away" } });
     await clickOnceEnabled("Save as new filter");
 
     const saved = await waitFor(() => {
@@ -588,7 +595,7 @@ describe("Previewing a channel being edited", () => {
     expect(savedTvConfig(integration).lastViewedChannelId).toBe("all-scenes");
 
     // Its name as edited
-    fireEvent.change(screen.getByLabelText("Scene filter name:"), { target: { value: "Renamed" } });
+    fireEvent.change(filterNameField("Scene"), { target: { value: "Renamed" } });
     await waitFor(() => expect(feedbackText()).toBe("Previewing “Renamed”"));
 
     // Back to the channels: the active channel again, where it was

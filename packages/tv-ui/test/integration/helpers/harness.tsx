@@ -40,6 +40,23 @@ let configWritesSettledPerBoot: (() => Promise<void>)[] = [];
 // are failing anyway.
 configure({ asyncUtilTimeout: 15000 });
 
+/**
+ * Load the app's modules once before a file's tests, so its first test isn't the one that waits for them all to be
+ * transformed (far quicker for the later tests, which only run them again).
+ *
+ * @see docs/testing-unit-integration.md § "Gotchas"
+ */
+async function preloadAppModules() {
+  await loadFreshAppModules();
+  // The tvConfig store asks the server for its config as it's imported. Let that finish, so it's not still going on, nor
+  // counted, in the first test.
+  const { useGlobalState } = await import("../../../src/store/globalState");
+  await waitFor(() => expect(useGlobalState.getState().tvConfigLoaded).toBe(true));
+  const { stashConfigWritesSettled } = await import("../../../src/helpers/stash-config-storage");
+  await stashConfigWritesSettled();
+  server.resetRequestCounts();
+}
+
 export function setupIntegrationTest() {
   beforeAll(async () => {
     // Each integration project runs the suite against one Stash version (its MOCK_STASH_VERSION)
@@ -49,6 +66,7 @@ export function setupIntegrationTest() {
     // Must be stubbed before any app module import — the Apollo link captures it at
     // construction (DEV mode reads VITE_APP_PLATFORM_URL).
     vi.stubEnv("VITE_APP_PLATFORM_URL", server.url);
+    await preloadAppModules();
   });
 
   afterEach(async () => {

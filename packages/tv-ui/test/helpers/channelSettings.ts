@@ -70,3 +70,21 @@ export async function startNewFilter(type: "Scenes" | "Markers") {
   act(() => within(dialog).getByRole("button", { name: type }).click());
   act(() => within(dialog).getByRole("button", { name: type === "Scenes" ? "New scene filter" : "New marker filter" }).click());
 }
+
+/**
+ * The filter editor's header (the way back, the filter's name, finding a field) or footer (reverting and saving). Query
+ * within these rather than the whole page, whose many fields make a query by label or role slow (see
+ * docs/testing-unit-integration.md § "Gotchas")
+ */
+export function filterEditorPart(part: "header" | "footer") {
+  const element = document.querySelector<HTMLElement>(
+    part === "header" ? ".ChannelFilterEditorHeader" : ".ChannelFilterEditorFooter"
+  );
+  if (!element) throw new Error(`The filter editor's ${part} isn't shown`);
+  return element;
+}
+
+/** The filter editor's field for the filter's name */
+export function filterNameField(type: "Scene" | "Marker") {
+  return within(filterEditorPart("header")).getByLabelText(`${type} filter name:`);
+}
