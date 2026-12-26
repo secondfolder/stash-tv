@@ -107,6 +107,17 @@ test.describe('The skim list', () => {
     await page.keyboard.up('Shift');
     await expect(jumpList(page)).toHaveCount(0);
   });
+
+  test('goes back to the jumps too when its key was held before Shift', async ({ page }) => {
+    await page.keyboard.down(skimKey);
+    await page.keyboard.down('Shift');
+    await expect(selectedRow(page)).toHaveText('←1.5x→');
+
+    await page.keyboard.up(skimKey);
+    await expect(selectedRow(page)).toHaveText('←5s→');
+    await page.keyboard.up('Shift');
+    await expect(jumpList(page)).toHaveCount(0);
+  });
 });
 
 test.describe('Seeking with the keyboard', () => {

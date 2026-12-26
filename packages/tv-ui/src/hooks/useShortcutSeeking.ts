@@ -196,7 +196,9 @@ export function useShortcutSeeking(options: {
         trigger.handled();
         // A seek key held for its own list, or about to be, carries on with that
         if (trigger.repeat || (heldDirection && !heldListOpen())) return;
-        if (heldList === "jump-list") jumpListHeld = true;
+        // On a keyboard the skim list's key only opens it with the jump list's held, which may have gone down last: then
+        // this is the only press for either
+        if (heldList === "jump-list" || trigger.source === "keyboard") jumpListHeld = true;
         latest.current.seeking.end();
         if (heldList === "jump-list") openJumpList();
         else openSkimList();
