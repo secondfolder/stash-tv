@@ -1,0 +1,68 @@
+/* Nested in .video-js to be more specific than Video.js's own styles for controls */
+.video-js {
+  /* Kept on one line with the times, however long the names, with all the room between them */
+  .vjs-control-bar:has(.with-scene) .vjs-custom-control-spacer {
+    display: none;
+  }
+  .center-controls.with-scene {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+
+    .currently-playing-marker {
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .vjs-control-bar .MarkerScene {
+    display: flex;
+    /* The scene's name is cut short before the marker's */
+    flex: 0 1000 auto;
+    align-items: center;
+    gap: 0.4em;
+    min-width: 8em;
+
+    .from {
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .scene-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    button {
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      /* Bigger to press than it looks, without making the bar taller */
+      width: 2.6em;
+      height: 2.6em;
+      margin: -0.8em -0.4em;
+      cursor: pointer;
+
+      svg {
+        width: 1.4em;
+        height: 1.4em;
+      }
+    }
+  }
+
+  /* The marker's stretch of the scene, on the whole scene's progress bar */
+  .marker-stretch {
+    position: absolute;
+    top: 50%;
+    height: 0.3em;
+    transform: translateY(-50%);
+    background: var(--primary);
+    pointer-events: none;
+  }
+}

@@ -31,6 +31,8 @@ import SceneInfo from "../SceneInfo";
 import { getLogger } from "@logtape/logtape";
 import {Options as AbLoopPluginOptions} from "videojs-abloop";
 import ClipTimestamp from "../ClipTimestamp";
+import { MarkerScene } from "../MarkerScene";
+import { setPlayedClip } from "../../ScenePlayer/video.js/played-clip";
 import TimelineFrames from "../../TimelineFrames";
 import { roundTo } from "../../../helpers";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -170,9 +172,13 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   const markerEnd = props.mediaItem.entityType === "marker" && !markerPreviewOnly
     ? markerEndTime(props.mediaItem.entity, scene.files[0].duration, defaultMarkerLength)
     : undefined
-  const getMediaItemDuration = () => props.mediaItem.entityType === "marker" && markerEnd !== undefined
-    ? markerEnd - props.mediaItem.entity.seconds
-    : scene.files[0]?.duration;
+  const markerClip = props.mediaItem.entityType === "marker" && markerEnd !== undefined
+    ? { start: props.mediaItem.entity.seconds, end: markerEnd }
+    : undefined;
+  // ...or, once asked to, the whole scene (see docs/video-player.md § "Playing on into the whole scene")
+  const [playingMarkerScene, setPlayingMarkerScene] = useState(false);
+  const playedClip = playingMarkerScene ? undefined : markerClip;
+  const getMediaItemDuration = () => playedClip ? playedClip.end - playedClip.start : scene.files[0]?.duration;
 
   // Stash itself has a "maximum loop duration" setting: videos shorter than it auto-loop regardless of our own
   // loop toggle. Respect that alongside our own setting whenever it's set to something other than 0 (disabled).
@@ -291,6 +297,14 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     window.tvCurrentMediaItem = showDevOptions ? props.mediaItem : undefined;
   }, [isCurrentVideo, showDevOptions, playerReady, props.mediaItem])
 
+  const changePlayingMarkerScene = (playingScene: boolean) => {
+    const player = videojsPlayerRef.current;
+    if (!player || !markerClip) return;
+    setPlayingMarkerScene(playingScene);
+    setPlayedClip(player, playingScene ? null : markerClip);
+    player.play();
+  };
+
   // If duration changes (such as when scenePreviewOnly is toggled) we manually update the player since the
   // progress bar doesn't seem to update otherwise
   const firstDurationChangeRef = useRef(true);
@@ -304,7 +318,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   }, [getMediaItemDuration()])
 
   useEffect(() => {
-    if (!effectiveLooping || props.mediaItem.entityType !== "marker" || !videojsPlayerRef.current) return;
+    if (!effectiveLooping || props.mediaItem.entityType !== "marker" || playingMarkerScene || !videojsPlayerRef.current) return;
     // videojs-offset doesn't seem to respect loop so we have to manually restart video after it's ended
     // when loop is true
     const handleEnded = () => {
@@ -315,7 +329,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     }
     videojsPlayerRef.current?.on('ended', handleEnded);
     return () => { videojsPlayerRef.current?.off('ended', handleEnded) };
-  }, [effectiveLooping])
+  }, [effectiveLooping, playingMarkerScene])
 
   /* ------------------------------- Play/pause ------------------------------- */
 
@@ -774,10 +788,10 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
             optionsToMerge={{
               plugins: {
                 styledBigPlayButton: {},
-                ...(props.mediaItem.entityType === "marker" && !markerPreviewOnly ? {
+                ...(markerClip ? {
                   offset: {
-                    start: props.mediaItem.entity.seconds,
-                    end: markerEnd,
+                    start: playedClip?.start ?? 0,
+                    end: playedClip?.end ?? 0,
                     // This moves the play head to the start of the marker clip but does not resume play even if loop is
                     // true so we handle that ourselves in an onEnded handler
                     restart_beginning: true
@@ -791,11 +805,19 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
           />}
           {videoJsControlBarElm && createPortal(
             <>
-              <div className="center-controls">
+              <div className={cx("center-controls", { "with-scene": props.mediaItem.entityType === "marker" })}>
               {currentlyPlayingMarkers.length > 0 && (
                 <div className="vjs-control currently-playing-marker">
                   {currentlyPlayingMarkersDisplayName}
                 </div>
+              )}
+              {props.mediaItem.entityType === "marker" && (
+                <MarkerScene
+                  scene={scene}
+                  playingScene={playingMarkerScene}
+                  onChange={markerClip && changePlayingMarkerScene}
+                  uiShown={uiShown}
+                />
               )}
 
               </div>
@@ -825,9 +847,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
               slideElement={mediaSlideElementRef.current}
               scene={scene}
               isCurrentVideo={isCurrentVideo}
-              clip={props.mediaItem.entityType === "marker" && markerEnd !== undefined
-                ? { start: props.mediaItem.entity.seconds, end: markerEnd }
-                : undefined}
+              clip={playedClip}
               playedRange={endTimestamp !== undefined && endPosition !== "video-end"
                 ? { start: initialTimestamp ?? 0, end: endTimestamp }
                 : undefined}
@@ -840,6 +860,16 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
           )}
           {endTimestamp !== undefined && videoJsProgressControlElm && createPortal(
             <ClipTimestamp type="end" progressPercentage={(endTimestamp / (videojsPlayerRef.current?.duration() || 1)) * 100} />,
+            videoJsProgressControlElm
+          )}
+          {markerClip && playingMarkerScene && videoJsProgressControlElm && createPortal(
+            <div
+              className="marker-stretch"
+              style={{
+                left: `${(markerClip.start / scene.files[0].duration) * 100}%`,
+                width: `${((markerClip.end - markerClip.start) / scene.files[0].duration) * 100}%`,
+              }}
+            />,
             videoJsProgressControlElm
           )}
           <SceneInfo

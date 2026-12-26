@@ -90,4 +90,53 @@ test.describe('Marker clips', () => {
     await page.waitForTimeout(500);
     await expect(currentSlide(page).locator('.vjs-marker, .vjs-marker-range')).toHaveCount(0);
   });
+
+  /** @see docs/video-player.md § "Playing on into the whole scene" */
+  test.describe('playing on into the scene', () => {
+    const playScene = (page: Page) => currentSlide(page).getByRole('button', { name: 'Play the whole scene from here' });
+    const playMarker = (page: Page) => currentSlide(page).getByRole('button', { name: 'Play just the marker' });
+    /** The time and length the player has, and where the video itself is */
+    const player = (page: Page) => currentSlide(page).locator('video-js, .video-js').first().evaluate((element) => {
+      const { videojs } = window as unknown as { videojs: { getPlayer(element: Element): { currentTime(): number, duration(): number } } };
+      const player = videojs.getPlayer(element);
+      const video = element.querySelector('video')!;
+      return { time: player.currentTime(), duration: player.duration(), videoTime: video.currentTime, videoDuration: video.duration, paused: video.paused };
+    });
+
+    test('says which scene a marker is from, and plays on into it from the same moment', async ({ page }) => {
+      await expect(currentSlide(page).locator('.MarkerScene .scene-name')).toHaveText(/./);
+      const start = await clipStart(page);
+      const before = await player(page);
+      expect(before.duration).toBeLessThan(before.videoDuration);
+      const src = await currentSlide(page).locator('video').first().getAttribute('src');
+
+      await playScene(page).click();
+      const after = await player(page);
+      expect(after.duration).toBeCloseTo(after.videoDuration, 0);
+      expect(after.videoTime).toBeGreaterThanOrEqual(before.videoTime);
+      expect(after.time).toBeCloseTo(after.videoTime, 1);
+      expect(after.time).toBeGreaterThanOrEqual(start);
+      expect(after.paused).toBe(false);
+      // Without loading it again
+      expect(await currentSlide(page).locator('video').first().getAttribute('src')).toBe(src);
+      await expect(currentSlide(page).locator('.marker-stretch')).toBeVisible();
+    });
+
+    test('plays the scene outside the marker, then goes back to it', async ({ page }) => {
+      const start = await clipStart(page);
+      const { duration } = await player(page);
+      await playScene(page).click();
+      await currentSlide(page).locator('video').first().evaluate((video: HTMLVideoElement) => { video.currentTime = 1; });
+      await expect.poll(async () => (await player(page)).videoTime).toBeGreaterThan(1.3);
+      expect((await player(page)).videoTime).toBeLessThan(start);
+
+      await playMarker(page).click();
+      const clip = await player(page);
+      expect(clip.duration).toBeCloseTo(duration, 1);
+      expect(clip.videoTime).toBeGreaterThanOrEqual(start);
+      expect(clip.videoTime).toBeLessThan(start + duration);
+      await expect(playScene(page)).toBeVisible();
+      await expect(currentSlide(page).locator('.marker-stretch')).toHaveCount(0);
+    });
+  });
 });
