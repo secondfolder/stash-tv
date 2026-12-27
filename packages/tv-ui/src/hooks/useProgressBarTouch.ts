@@ -11,6 +11,12 @@ const SCRUB_THRESHOLD = 5;
 const TOUCHED_CLASS = "progress-bar-touched";
 
 /**
+ * On the player from when anything's touched until a mouse is moved: iOS has the bar match `:hover` from a touch on it, or
+ * near it, until something else is touched, so what shows on hover mustn't meanwhile
+ */
+const USING_TOUCH_CLASS = "using-touch";
+
+/**
  * Triggered on the player when its progress bar's tapped, once the video's moved there, with the element tapped as its
  * `pressed`: a marker may move the video to its start instead
  */
@@ -110,6 +116,14 @@ export function useProgressBarTouch(options: {
       end();
     };
 
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") player.addClass(USING_TOUCH_CLASS);
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      // Browsers send one without the mouse moving when what's under it changes
+      if (event.pointerType === "mouse" && (event.movementX || event.movementY)) player.removeClass(USING_TOUCH_CLASS);
+    };
+
     const listening = new AbortController();
     // Before Video.js's own, and able to keep the touch from it and the browser
     const listenerOptions = { capture: true, passive: false, signal: listening.signal };
@@ -117,6 +131,8 @@ export function useProgressBarTouch(options: {
     element.addEventListener("touchmove", onTouchMove as EventListener, listenerOptions);
     element.addEventListener("touchend", onTouchEnd as EventListener, listenerOptions);
     element.addEventListener("touchcancel", onTouchCancel as EventListener, listenerOptions);
+    window.addEventListener("pointerdown", onPointerDown, listenerOptions);
+    window.addEventListener("pointermove", onPointerMove, listenerOptions);
     return () => {
       listening.abort();
       if (!press) return;

@@ -102,6 +102,16 @@
       }
     }
 
+    /* Once the finger's lifted, iOS has the bar still hovered over, which would leave them there */
+    &.using-touch:not(.progress-bar-touched) .vjs-progress-control {
+      .vjs-mouse-display {
+        display: none;
+      }
+      .vjs-progress-holder {
+        font-size: 1em;
+      }
+    }
+
     .vjs-control-bar {
       height: unset;
       padding-bottom: calc(var(--y-dynamic-diff) + var(--crt-inset-bottom));
@@ -110,6 +120,9 @@
       flex-wrap: wrap;
       column-gap: 0.5em;
       align-items: center;
+      // Holding near the progress bar mustn't select the text there
+      -webkit-user-select: none;
+      user-select: none;
 
       &::before {
         left: 0;
@@ -139,6 +152,7 @@
         width: calc(100% - (15px * 2));
         height: 2em; /* give the container (but not the bar itself) more height to make it a larger touch target on mobile */
         translate: 0 0.7em; /* but move down visually so it's not too spaced out */
+        z-index: 1; /* and over the row under it, which would otherwise take touches just below the bar */
 
         .vjs-progress-holder {
           margin: 0;

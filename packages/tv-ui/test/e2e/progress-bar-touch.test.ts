@@ -82,6 +82,59 @@ for (const device of devices) {
       expect(await time(page)).toBeCloseTo(2, 1);
     });
 
+    test('nothing stays shown for being hovered over after the finger lifts, as iOS has it, until a mouse moves there', async ({ page }) => {
+      // A mouse left on the bar has it hovered over, as a finger does on iOS
+      const { x, y } = await pointAt(page, 8);
+      await page.mouse.move(x, y);
+      await expect(marker(page)).toHaveCSS('opacity', '1');
+      expect(await knobShown(page)).toBe(true);
+
+      await pointer.down(await pointAt(page, 6));
+      await page.waitForTimeout(400);
+      expect(await knobShown(page)).toBe(false);
+      await pointer.up();
+      expect(await currentSlide(page).locator('.vjs-progress-control').evaluate((bar) => bar.matches(':hover'))).toBe(true);
+      expect(await knobShown(page)).toBe(false);
+      await expect(marker(page)).toHaveCSS('opacity', '0');
+
+      await page.mouse.move(x + 10, y);
+      await expect(marker(page)).toHaveCSS('opacity', '1');
+      expect(await knobShown(page)).toBe(true);
+    });
+
+    test('holding it while the UI is auto-hidden shows the markers without seeking', async ({ page }) => {
+      const controlBar = currentSlide(page).locator('.vjs-control-bar');
+      await currentSlide(page).locator('video').first().evaluate((video: HTMLVideoElement) => { video.loop = true; return video.play(); });
+      await pointer.down(await pointAt(page, 6, 200));
+      await pointer.moveTo(await pointAt(page, 6, 220), { steps: 3 });
+      await page.waitForTimeout(200);
+      await pointer.up();
+      await expect(controlBar).toHaveCSS('opacity', '0');
+
+      const before = await time(page);
+      await pointer.down(await pointAt(page, 11));
+      await expect(controlBar).toHaveCSS('opacity', '1');
+      await expect(marker(page)).toHaveCSS('opacity', '1');
+      expect(await knobShown(page)).toBe(false);
+      await page.waitForTimeout(400);
+      await pointer.up();
+      expect(await knobShown(page)).toBe(false);
+      const { currentTime, paused } = await videoState(currentSlide(page));
+      expect(currentTime).toBeLessThan(before + 3);
+      expect(paused).toBe(false);
+    });
+
+    test('a finger just above or below it is on it', async ({ page }) => {
+      for (const above of [11, -11]) {
+        await pointer.down(await pointAt(page, 6, above));
+        await expect(currentSlide(page).locator('.vjs-mouse-display .vjs-time-tooltip')).toBeVisible();
+        await page.waitForTimeout(400);
+        await pointer.up();
+        await expect(currentSlide(page).locator('.vjs-mouse-display .vjs-time-tooltip')).toBeHidden();
+      }
+      expect(await time(page)).toBeCloseTo(2, 1);
+    });
+
     test("holding it doesn't pause a playing video", async ({ page }) => {
       await currentSlide(page).locator('video').first().evaluate((video: HTMLVideoElement) => video.play());
       await pointer.down(await pointAt(page, 8));
