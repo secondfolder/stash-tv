@@ -134,7 +134,7 @@ $palette-bg: #30404d;
     display: flex;
     flex-direction: column;
     gap: 0.25em;
-    font-size: 0.9em;
+    font-size: 1rem;
   }
 
   .command-palette-items {
@@ -161,11 +161,6 @@ $palette-bg: #30404d;
     font-size: 1rem;
     // In line with the items under it
     padding-left: 0.1rem;
-
-    // Bootstrap's small buttons have smaller text
-    .btn {
-      font-size: inherit;
-    }
   }
 
   .command-palette-ranked-items {

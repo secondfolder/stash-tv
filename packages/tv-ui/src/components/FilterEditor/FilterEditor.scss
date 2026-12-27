@@ -60,7 +60,7 @@
       color: #fff;
 
       .continued-note {
-        font-size: 0.9rem;
+        font-size: 1rem;
         font-weight: 400;
         color: var(--text-muted, #bfccd6);
       }
@@ -448,8 +448,9 @@
   flex: none;
 
   .btn {
-    min-width: 3em;
-    padding-block: 2px;
+    // No wider than this, or two columns of Duplicated's options don't fit
+    min-width: 2.6em;
+    padding: 2px 0.35em;
   }
 
   // Plainly the one chosen (as specific as Bootstrap's own pressed style, to win over it)
@@ -561,7 +562,7 @@
 
       .tag-exclude-text {
         display: none;
-        font-size: 12px;
+        font-size: 1rem;
         font-weight: 600;
       }
 

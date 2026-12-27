@@ -47,6 +47,19 @@ html:has(dialog[open]) {
   }
 }
 
+/* Bootstrap's smaller text would be under our 14px minimum (see AGENTS.md § "File Structure Best Practices"), as the root
+font size is 14px */
+small,
+.small,
+code,
+kbd,
+.btn-sm,
+.btn-group-sm > .btn,
+.form-control-sm,
+.invalid-feedback {
+  font-size: 1rem;
+}
+
 .ErrorMessage {
   margin: 1em;
 }

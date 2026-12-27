@@ -48,6 +48,9 @@
 }
 
 .KeyboardShortcutSettings .shortcut-key {
+  // Stash's tags' text, which it's styled as, is smaller
+  font-size: 1rem;
+
   // The label is a button, to change the keys, but looks like the badge's text rather than one of Stash's faded badge
   // buttons
   .btn.shortcut-key-label {

@@ -133,7 +133,7 @@
   }
 
   .item-details {
-    font-size: 0.85em;
+    font-size: 1rem;
   }
 
   .remove-item {
@@ -192,7 +192,7 @@
 
     .item-time {
       flex: none;
-      font-size: 0.85em;
+      font-size: 1rem;
     }
 
     .playing .item-title {
@@ -242,13 +242,13 @@
       padding: 0 5px;
       border-radius: 3px;
       background-color: rgba(0, 0, 0, 0.65);
-      font-size: 0.8em;
+      font-size: 1rem;
     }
 
     .item-title {
       max-width: 100%;
       margin-top: 2px;
-      font-size: 0.85em;
+      font-size: 1rem;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -325,7 +325,7 @@
   .saved-note {
     flex: 1 1 auto;
     min-width: 0;
-    font-size: 0.9em;
+    font-size: 1rem;
   }
 
   .save-error {

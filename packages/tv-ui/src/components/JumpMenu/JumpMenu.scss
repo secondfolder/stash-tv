@@ -36,10 +36,12 @@
   }
 
   .percent-sign {
+    /* Smaller than text may usually be, as full size it crowds the options beside it */
     font-size: 10px;
   }
 
   .small text {
+    /* Under the usual 14px minimum, as these options' slices are too narrow for more */
     font-size: 13px;
   }
 

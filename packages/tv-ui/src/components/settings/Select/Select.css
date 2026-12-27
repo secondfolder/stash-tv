@@ -9,6 +9,11 @@
       align-items: center;
     }
 
+    /* What's chosen, when there can be more than one: react-select's own is smaller */
+    .react-select__multi-value__label {
+      font-size: 1rem;
+    }
+
     .react-select__input-container {
       margin: 0;
     }

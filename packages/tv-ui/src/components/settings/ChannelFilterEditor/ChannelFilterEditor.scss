@@ -188,7 +188,7 @@
 // A scene filter's note, under its name, that the channel only shows markers in the scenes it finds
 // @see docs/channels.md § "Scene filters for markers"
 .ChannelFilterEditorHeader .scene-filter-note {
-  font-size: 0.9rem;
+  font-size: 1rem;
 }
 
 // A marker filter's "Scene filter" field (`SceneFilterField`): what's picked, its edit button, then what it finds
@@ -233,7 +233,7 @@
   }
 
   .scene-filter-summary {
-    font-size: 0.85rem;
+    font-size: 1rem;
     overflow-wrap: anywhere;
   }
 }

@@ -1,7 +1,7 @@
 .SearchPalette {
   .command-palette-input-field {
     // At least 16px, or iOS zooms the page in when the field is focused
-    font-size: 1rem;
+    font-size: max(1rem, 16px);
   }
 
   // Tall enough to tap easily

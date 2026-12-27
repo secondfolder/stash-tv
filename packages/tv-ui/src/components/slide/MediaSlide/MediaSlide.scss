@@ -62,7 +62,7 @@
     color: white;
     background-color: rgba(0,0,0,0.5);
     z-index: 5;
-    font-size: 12px;
+    font-size: 1rem;
     padding: 2px 5px;
     max-width: fit-content;
   }
@@ -106,7 +106,7 @@
       }
 
       .vjs-time-control {
-        font-size: 0.8rem;
+        font-size: 1rem;
         display: block;
         height: unset;
       }
@@ -168,7 +168,7 @@
       .current-stream-indicator {
         display: flex;
         align-items: center;
-        font-size: 0.8em;
+        font-size: 1rem;
         opacity: 0.7;
         white-space: nowrap;
       }

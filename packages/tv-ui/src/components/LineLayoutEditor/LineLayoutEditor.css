@@ -339,7 +339,7 @@ below the lines or beside them */
 
     .hint {
       color: var(--text-muted);
-      font-size: 0.8rem;
+      font-size: 1rem;
       margin-bottom: 0.4em;
     }
   }
