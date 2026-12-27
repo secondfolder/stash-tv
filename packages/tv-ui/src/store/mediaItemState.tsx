@@ -2,6 +2,7 @@ import React from "react"
 import { createContext, ReactNode, useContext, useLayoutEffect, useMemo } from 'react';
 import { createStore, useStore } from 'zustand';
 import type { VideoZoom } from '../hooks/useVideoZoom';
+import type { CustomLoop } from '../hooks/useCustomLoop';
 import type { Rotation } from '../helpers/viewport-rotation';
 
 type MediaItemState = {
@@ -15,6 +16,8 @@ type MediaItemState = {
    * slide: a video recorded sideways is turned on its own. Null outside a slide.
    */
   videoRotation: { rotation: Rotation, set: React.Dispatch<React.SetStateAction<Rotation>> } | null;
+  /** Looping only part of the slide's video (the `loop` button's panel). Null outside a slide. */
+  customLoop: CustomLoop | null;
   /**
    * The slide's timeline frames: whether they're open, opening them as dragging up from the progress bar does (the
    * `timeline-frames` button), and closing them, going back to where the video was, as tapping their backdrop does
@@ -38,6 +41,7 @@ const defaults = {
   },
   videoZoom: null,
   videoRotation: null,
+  customLoop: null,
   timelineFrames: null,
 } satisfies MediaItemState;
 

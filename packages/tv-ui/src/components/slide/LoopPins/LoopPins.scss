@@ -1,0 +1,104 @@
+/* Nested in .video-js to outweigh its own styles, as ClipTimestamp's are */
+.video-js {
+  .loop-pins-range {
+    position: absolute;
+    top: 50%;
+    height: 0.3em;
+    transform: translateY(-50%);
+    background: rgb(255 255 255 / 25%);
+    pointer-events: none;
+  }
+
+  /* Over a pin, a press moves the pin rather than seeking. (Video.js also works out where the mouse is on the bar from
+  its place on what's under it, so these would be in the wrong place) */
+  .vjs-progress-control:has(.LoopPin:hover, .LoopPin.dragging) {
+    .vjs-mouse-display,
+    .vjs-vtt-thumbnail-display {
+      visibility: hidden;
+    }
+  }
+
+  .LoopPin {
+    --pin-color: var(--green);
+    --head-size: 14px;
+    position: absolute;
+    /* Over the scene's markers */
+    z-index: 2;
+    /* Bigger than the pin looks, to be easy to get hold of. It stands on the middle of the progress bar, and leans out
+    of the loop, so the pins of a loop too short to see still don't cover each other */
+    --needle-inset: 3px;
+    width: 28px;
+    height: 32px;
+    bottom: calc(50% - 5px);
+    transform: translateX(calc(-100% + var(--needle-inset)));
+    cursor: ew-resize;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+
+    &.end {
+      --pin-color: var(--red);
+      transform: translateX(calc(-1 * var(--needle-inset)));
+    }
+
+    &.dragging {
+      z-index: 3;
+    }
+
+    /* Its needle, then its head */
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      right: calc(var(--needle-inset) - 1px);
+      background: var(--pin-color);
+      box-shadow: 0 0 2px rgb(0 0 0 / 70%);
+    }
+    &::before {
+      bottom: 0;
+      width: 2px;
+      height: 16px;
+    }
+    &::after {
+      bottom: 14px;
+      width: var(--head-size);
+      height: var(--head-size);
+      border-radius: 50%;
+      border: 2px solid white;
+    }
+    &.start::after {
+      border-bottom-right-radius: 0;
+    }
+    &.end::after {
+      border-bottom-left-radius: 0;
+    }
+    &.end::before,
+    &.end::after {
+      right: unset;
+      left: calc(var(--needle-inset) - 1px);
+    }
+
+    .time {
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 0.1em 0.4em;
+      border-radius: 0.3em;
+      background: rgb(0 0 0 / 75%);
+      font-size: 0.9rem;
+      line-height: 1.4;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s;
+    }
+    &.dragging .time {
+      opacity: 1;
+    }
+    @media (hover: hover) {
+      &:hover .time {
+        opacity: 1;
+      }
+    }
+  }
+}

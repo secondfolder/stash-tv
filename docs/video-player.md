@@ -162,6 +162,27 @@ A looping video (the `loop` button, or Stash's own "maximum loop duration" for s
 
 Tests: `test/e2e/gesture-controls-looping.test.ts`.
 
+### Looping part of a video
+
+Holding the `loop` button opens a panel for looping only part of the video (`useCustomLoop()`), in place of looping all of it:
+
+- **A marker:** the panel lists the markers covering where the video is, one without an end lasting [its default length](media-loading.md#marker-length). They're those where it was when the panel opened: kept up to date as the video played on, one could go from under the pointer. Its loop follows edits to the marker, and ends if it's deleted.
+- **Manual loop:** from 30 seconds before where the video is to 30 seconds after (less at the video's ends), with a pin on the progress bar at each end (`LoopPins`, `src/components/slide/LoopPins/`) to drag. They can't be dragged closer than a second.
+
+How it behaves:
+
+- **It's the slide's own and isn't saved**, unlike the `looping` setting, so other videos aren't affected.
+- **A tap on the button (or the `toggle-looping` shortcut) stops all looping**: the loop, and the `looping` setting if that was on too, so one tap always does it. So does choosing what's looping in the panel again, but that leaves the setting alone.
+- **The video goes to the loop's start if it's outside it** when it's chosen, or once a pin's let go of. Otherwise it plays on from where it is. After that it's like any other loop: scrubbed outside it, the video plays on from there.
+- **It takes the place of the start position and end timestamp** for everything to do with looping: skipping, seeking, and which timeline frames are greyed out.
+- **At the very end of the video** the plugin can miss the loop's end, as the video ends between two `timeupdate`s. So the `<video>`'s own `loop` is off with part of it looping, and `handleOnEnded` goes back to the loop's start. ⚠️ It waits a microtask to, as the offset plugin moves the video to its clip's start straight after sending `ended`.
+- **On a marker's slide**, times are kept as the scene's. A manual loop stays within the clip. Looping another marker that reaches outside the clip plays on into the whole scene, and going back to just the marker ends the loop.
+- **Previews** have no markers to loop, and turning previews on or off ends a loop, as they're different videos.
+
+⚠️ The pins listen for presses with native listeners, not React's: Video.js and the timeline frames listen on the progress control they're in, which React's handlers run after, so a press on a pin would scrub as well.
+
+Tests: `test/e2e/custom-loop.test.ts`, and `test/unit/components/loopActionButton.test.tsx`.
+
 ---
 
 ## Timeline frames

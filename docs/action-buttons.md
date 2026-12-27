@@ -21,7 +21,7 @@ The action buttons are the vertical button rail on each media slide (TikTok-styl
 
 ## Anatomy of a Button
 
-Each button file exports a `buttonDefinition` and a component. Minimal example (`LoopActionButton.tsx`):
+Each button file exports a `buttonDefinition` and a component. Minimal example (`LoopActionButton.tsx`, without its panel):
 
 ```ts
 const id = "loop";
@@ -81,7 +81,7 @@ The presentational shell all buttons render. Props (beyond those above):
 - `sidePanel` — content (node or render prop `{isOpen, close}`) shown in a popover beside the button; used for things like the volume slider or playback-rate options
 - `sideInfo` — small text rendered next to the button (e.g. o-counter count, scene rating)
 - `onClick({toggleSidePanel})` — custom click handling; call `toggleSidePanel()` to open/close the side panel (e.g. o-counter toggles the panel only when active)
-- `holdForSidePanel` — the side panel opens on holding the button for `SIDE_PANEL_HOLD_DELAY` (500ms) instead of on a click, which then only calls `onClick` (the click that ends a hold does nothing). A hold doesn't bring up the browser's own menu or select text. With no side panel (e.g. `volume` on iOS) a hold is just a tap. Used by `zoom`, `rotate`, `change-channel`, `volume`, `playback-rate`, `start-position` and `end-position`: a tap does the button's most used thing straight away, and a hold opens the panel for choosing exactly. Since a hold can't be seen, each says so in its [info](#button-info).
+- `holdForSidePanel` — the side panel opens on holding the button for `SIDE_PANEL_HOLD_DELAY` (500ms) instead of on a click, which then only calls `onClick` (the click that ends a hold does nothing). A hold doesn't bring up the browser's own menu or select text. With no side panel (e.g. `volume` on iOS) a hold is just a tap. Used by `zoom`, `rotate`, `change-channel`, `volume`, `playback-rate`, `loop`, `start-position` and `end-position`: a tap does the button's most used thing straight away, and a hold opens the panel for choosing exactly. Since a hold can't be seen, each says so in its [info](#button-info).
 - `displayOnly` — renders a non-interactive `<div>` instead of a `<button>`
 - `config` — passed through so dynamic titles/icons can read it
 - Inside `ActionButtonFolderContext` it wraps its icon in a `.folder-icon` marked with the button's id, for the folder to animate. With `iconOnly` (the folder's preview) it renders only that icon in an `.ActionButton.icon-only` root, with no button, side panel, side info or title
@@ -161,7 +161,7 @@ Some buttons step through the options of a multi-option setting instead of toggl
 
 ## Per-Button Behaviour
 
-What each remaining button does, as the tests check it. Buttons not listed here simply toggle the setting their title names (`loop`, `ui-visibility`, `settings`, `fullscreen`, `show-scene-info`). `fullscreen` renders nothing in browsers without the Fullscreen API.
+What each remaining button does, as the tests check it. Buttons not listed here simply toggle the setting their title names (`ui-visibility`, `settings`, `fullscreen`, `show-scene-info`). `fullscreen` renders nothing in browsers without the Fullscreen API.
 
 - **`o-counter`**: the first click adds an orgasm mark. Once the scene's o-count is above what it was when the slide was shown, the button is active and a click opens a panel with −/+ instead. − removes the latest mark from `o_history` and is disabled at 0. If the count drops below its starting point, the start point moves down with it, so the next click adds a mark again. The count shows beside the button when it's above 0.
 - **`rate-scene`**: opens Stash's rating control (stars, or a number input for Stash's decimal system, focused on open). Choosing the current star rating again clears it. The rating shows beside the button: stars out of 5 (e.g. `3.5`), decimal out of 10. On marker slides it rates the marker's scene.
@@ -170,6 +170,7 @@ What each remaining button does, as the tests check it. Buttons not listed here 
 - **`edit-tags`**: opens a tag editor in a side panel. Save writes the tags and closes it. Cancel discards the edits. Its `pinnedTagIds` setting offers those tags for adding in one click. On markers it edits the marker's tags and notes the primary tag, which it never changes. Invalid config just means no pinned tags.
 - **`delete-media-item`**: opens Stash's delete confirmation for the scene or marker; once confirmed, the feed moves on.
 - **`volume`**: a tap mutes, or unmutes back to the volume it was muted at (`toggleMute()` in `src/helpers/volume.ts`, shared with the `toggle-mute` shortcut, keeping that volume in `globalState.volumeBeforeMute`; full volume if nothing's been muted). A hold opens a volume slider, except on iOS, where a video's volume can't be set from code, so there a hold is a tap. It replaced the `fullControl` setting, which chose between the two: a saved `fullControl` is ignored.
+- **`loop`**: a tap loops the whole video, or stops whatever's looping. Holding it opens a panel for looping only a marker, or a stretch set with pins on the progress bar (see [video player](video-player.md) § "Looping part of a video").
 - **`playback-rate`**: a tap steps up to the next speed (`nextPlaybackRate()`: the next faster one listed, after 8x back to 0.5x), saying which in the `FeedbackOverlay` ("1.25x speed"). A hold opens a panel of the speeds (`PLAYBACK_RATES`, 0.5x–8x) that sets the player's rate. It follows the player's `ratechange`, so the highlighted speed is right wherever the rate was changed. Active while the rate isn't 1x.
 - **`resolution`**: lists the scene's streams grouped by resolution and sets the preferred stream (see [video player](video-player.md) § "Source Selection").
 - **`zoom`**: a tap changes to the next zoom level the video offers; holding it opens a panel listing the five levels, saving the one chosen (see [video player](video-player.md) § "Zoom"). It replaced the `letterboxing` toggle; the v4 config migration renames that button and turns its setting into a level (on → 3, off → 5).

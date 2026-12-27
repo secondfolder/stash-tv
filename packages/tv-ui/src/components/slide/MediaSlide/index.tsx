@@ -15,6 +15,8 @@ import { useTvConfig } from "../../../store/tvConfig";
 import CrtEffect from "../../CrtEffect";
 import { MediaItem, MediaItemRef } from "../../../hooks/useMediaItems";
 import { markerEndTime } from "../../../helpers/mediaItem";
+import { markersPlayingAt } from "../../../helpers/markers";
+import { toggleLooping, useCustomLoop } from "../../../hooks/useCustomLoop";
 import { useDefaultMarkerLength } from "../../../hooks/useDefaultMarkerLength";
 import { useLiveMediaItem } from "../../../hooks/useLiveMediaItem";
 import { useUiVisible } from "../../../hooks/useUiVisible";
@@ -31,6 +33,7 @@ import SceneInfo from "../SceneInfo";
 import { getLogger } from "@logtape/logtape";
 import {Options as AbLoopPluginOptions} from "videojs-abloop";
 import ClipTimestamp from "../ClipTimestamp";
+import { LoopPins } from "../LoopPins";
 import { MarkerScene } from "../MarkerScene";
 import { setPlayedClip } from "../../ScenePlayer/video.js/played-clip";
 import TimelineFrames from "../../TimelineFrames";
@@ -54,7 +57,7 @@ import { onShortcut } from "../../../helpers/shortcut-actions/input";
 import type { ShortcutActionId } from "../../../helpers/shortcut-actions/actions";
 import { objectKeys } from "ts-extras";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
-import { useFirstMountState } from "react-use";
+import { useFirstMountState, useLatest } from "react-use";
 import { MediaItemStateContextProvider } from "../../../store/mediaItemState";
 import { useDeleteMediaItemDialog } from "../../../hooks/useDeleteMediaItemDialog";
 import { useGlobalState } from "../../../store/globalState";
@@ -186,7 +189,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   const maximumLoopDuration = stashConfig?.interface.maximumLoopDuration ?? 0;
   const mediaItemDuration = getMediaItemDuration();
   const stashAutoLoop = maximumLoopDuration > 0 && !!mediaItemDuration && mediaItemDuration < maximumLoopDuration;
-  const effectiveLooping = looping || stashAutoLoop;
+  const loopingWhole = looping || stashAutoLoop;
 
   // Don't return player if it's disposed
   const videojsPlayerRef = useGetterRef<VideoJsPlayer | null>(
@@ -195,6 +198,17 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     []
   );
   const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  // Part of the video, looped instead of all of it (see docs/video-player.md § "Looping part of a video")
+  const customLoop = useCustomLoop({
+    playerRef: videojsPlayerRef,
+    scene,
+    clip: playedClip,
+    previewOnly: props.mediaItem.entityType === "marker" ? markerPreviewOnly : scenePreviewOnly,
+    playWholeScene: () => changePlayingMarkerScene(true),
+  });
+  const customLoopRef = useLatest(customLoop);
+  const effectiveLooping = loopingWhole || !!customLoop.range;
 
   // Even if we don't use metadataLoaded state setting it means we can make sure a render occurs right after the player has
   // a duration which is important for certain elements that use the duration when rendering like the end timestamp
@@ -302,6 +316,8 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     const player = videojsPlayerRef.current;
     if (!player || !markerClip) return;
     setPlayingMarkerScene(playingScene);
+    // A loop chosen in the scene may well be outside the marker
+    if (!playingScene) customLoop.clear();
     setPlayedClip(player, playingScene ? null : markerClip);
     player.play();
   };
@@ -391,12 +407,16 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
 
       return (initialTimestamp || 0) + Math.floor(Math.random() * (effectiveMaxPlayLength - effectiveMinPlayLength + 1)) + effectiveMinPlayLength
     } else if (endPosition === 'video-end') {
-      return effectiveLooping ? duration : undefined;
+      return loopingWhole ? duration : undefined;
     } else {
       endPosition satisfies never
       return undefined;
     }
-  }, [endPosition, initialTimestamp, minPlayLength, maxPlayLength, playLength, getMediaItemDuration(), scenePreviewOnly, effectiveLooping]);
+  }, [endPosition, initialTimestamp, minPlayLength, maxPlayLength, playLength, getMediaItemDuration(), scenePreviewOnly, loopingWhole]);
+
+  // What a looping video loops between, or where one that isn't looping ends
+  const loopStart = customLoop.range ? customLoop.range.start : initialTimestamp;
+  const loopEnd = customLoop.range ? customLoop.range.end : endTimestamp;
 
   useEffect(() => {
     logger.info(`Initial timestamp: ${initialTimestamp}, End timestamp: ${endTimestamp}`, {initialTimestamp, endTimestamp})
@@ -438,8 +458,8 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     videoRef,
     playerRef: videojsPlayerRef,
     looping: effectiveLooping,
-    initialTimestamp,
-    endTimestamp,
+    initialTimestamp: loopStart,
+    endTimestamp: loopEnd,
     onSeekingChange: timelineUse.setSeeking,
     logger,
   })
@@ -449,8 +469,8 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     scene,
     scenePreviewOnly,
     looping: effectiveLooping,
-    initialTimestamp,
-    endTimestamp,
+    initialTimestamp: loopStart,
+    endTimestamp: loopEnd,
     isFirst: props.index === 0,
     goToPrevious: () => goToItem('previous'),
     onJump: (time) => {
@@ -523,6 +543,17 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
 
   /** Handle the event fired at the end of video playback. */
   const handleOnEnded = () => {
+    if (customLoopRef.current.range) {
+      // The end of the video (or a marker's clip) got to before the AB loop plugin looped, or played on to from past the
+      // loop. Once this event's been handled, as the offset plugin goes to the clip's start after sending it.
+      queueMicrotask(() => {
+        const range = customLoopRef.current.range;
+        if (!range) return;
+        videojsPlayerRef.current?.currentTime(range.start);
+        videojsPlayerRef.current?.play();
+      });
+      return;
+    }
     // If not looping on end, scroll to the next item.
     if (effectiveLooping) return
     videojsPlayerRef.current?.pause()
@@ -578,7 +609,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
       "toggle-mute": toggleMute,
       "toggle-viewport-rotation": () => setTvConfig("viewportRotation", (prev) => prev ? 0 : 270),
       "cycle-zoom": cycleVideoZoom,
-      "toggle-looping": () => setTvConfig("looping", (prev) => !prev),
+      "toggle-looping": () => toggleLooping(customLoopRef.current),
       "toggle-subtitles": () => setTvConfig("showSubtitles", (prev) => !prev),
       "toggle-fullscreen": () => setGlobalState("fullscreen", (prev) => !prev),
       "toggle-pip": () => {
@@ -631,24 +662,19 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
       pauseAfterLooping: false,
       pauseBeforeLooping: false,
       enabled: effectiveLooping,
-      start: initialTimestamp ?? false,
-      end: endTimestamp ?? false,
+      start: loopStart ?? false,
+      end: loopEnd ?? false,
     }
     logger.debug(`Setting AB loop plugin options{*}`, {options});
     videojsPlayerRef.current?.abLoopPlugin.setOptions(options);
-  }, [effectiveLooping, playerReady, initialTimestamp, endTimestamp])
+  }, [effectiveLooping, playerReady, loopStart, loopEnd])
 
   // Track what marker (if any) is currently playing
   const findCurrentlyPlayingMarkers = (currentTime: number) => {
     if (props.mediaItem.entityType === "marker") {
       return [props.mediaItem.entity];
     } else if (props.mediaItem.entityType === "scene") {
-      const scene = props.mediaItem.entity;
-      const markers = scene.scene_markers.filter(marker => {
-        const end = markerEndTime(marker, scene.files[0].duration, defaultMarkerLength);
-        return marker.seconds <= currentTime && end > currentTime
-      });
-      return markers
+      return markersPlayingAt(props.mediaItem.entity, currentTime, defaultMarkerLength);
     } else {
       props.mediaItem satisfies never
       throw new Error(`Unknown media item type: ${props.mediaItem}`);
@@ -707,12 +733,13 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   const handleOnTimeUpdate = useCallback(() => {
     const currentTime = videojsPlayerRef.current?.currentTime();
     if (currentTime === undefined) return;
-    if (endTimestamp !== undefined && currentTime >= endTimestamp && currentTime <= (endTimestamp + 3) && !videojsPlayerRef.current?.scrubbing() && !timelineFramesOpenRef.current) {
+    // A loop of part of the video takes the place of where it would end
+    if (!customLoop.range && endTimestamp !== undefined && currentTime >= endTimestamp && currentTime <= (endTimestamp + 3) && !videojsPlayerRef.current?.scrubbing() && !timelineFramesOpenRef.current) {
       logger.debug(`End timestamp reached at ${currentTime}s (end: ${endTimestamp}s)`);
       videojsPlayerRef.current?.trigger('ended');
     }
     updateCurrentlyPlayingMarkers(currentTime);
-  }, [endTimestamp, updateCurrentlyPlayingMarkers]);
+  }, [endTimestamp, !customLoop.range, updateCurrentlyPlayingMarkers]);
 
   /* -------------------------------- Component ------------------------------- */
 
@@ -725,7 +752,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
         mediaSlideElementRef,
         preIncrementOCounterValue: scene.o_counter ?? undefined
       }}
-      values={{ videoZoom, videoRotation }}
+      values={{ videoZoom, videoRotation, customLoop }}
     >
       <div
         className={cx("MediaSlide", {'current-video': isCurrentVideo, 'hide-controls': !uiShown, 'ui-idle': uiIdle, 'timeline-in-use': timelineUse.inUse, 'left-handed': leftHandedUi, 'zoom-animating': animateVideoZoom, 'video-sideways': videoSideways}, props.className)}
@@ -774,7 +801,8 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
             volume={volume}
             playbackRate={playbackRate}
             autoplay={autoplay}
-            loop={effectiveLooping}
+            // The whole video: one looping only part of it is sent back to that part when it ends (handleOnEnded)
+            loop={effectiveLooping && !customLoop.range}
             preload={props.index >= props.currentIndex && props.index <= props.currentIndex + 1 ? "metadata" : "none"}
             initialTimestamp={initialTimestamp}
             sendSetTimestamp={() => {}}
@@ -851,19 +879,27 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
               scene={scene}
               isCurrentVideo={isCurrentVideo}
               clip={playedClip}
-              playedRange={endTimestamp !== undefined && endPosition !== "video-end"
+              playedRange={customLoop.range ?? (endTimestamp !== undefined && endPosition !== "video-end"
                 ? { start: initialTimestamp ?? 0, end: endTimestamp }
-                : undefined}
+                : undefined)}
               onOpenChange={setTimelineFramesOpen}
               onPick={timelineUse.jumped}
             />
           )}
-          {effectiveLooping && initialTimestamp !== undefined && videoJsProgressControlElm && createPortal(
-            <ClipTimestamp type="start" progressPercentage={(initialTimestamp / (videojsPlayerRef.current?.duration() || 1)) * 100} />,
+          {customLoop.type === "manual" && customLoop.range && videoJsProgressControlElm && createPortal(
+            <LoopPins
+              range={customLoop.range}
+              duration={videojsPlayerRef.current?.duration() || 0}
+              onChange={customLoop.setManualRange}
+            />,
             videoJsProgressControlElm
           )}
-          {endTimestamp !== undefined && videoJsProgressControlElm && createPortal(
-            <ClipTimestamp type="end" progressPercentage={(endTimestamp / (videojsPlayerRef.current?.duration() || 1)) * 100} />,
+          {customLoop.type !== "manual" && effectiveLooping && loopStart !== undefined && videoJsProgressControlElm && createPortal(
+            <ClipTimestamp type="start" progressPercentage={(loopStart / (videojsPlayerRef.current?.duration() || 1)) * 100} />,
+            videoJsProgressControlElm
+          )}
+          {customLoop.type !== "manual" && loopEnd !== undefined && videoJsProgressControlElm && createPortal(
+            <ClipTimestamp type="end" progressPercentage={(loopEnd / (videojsPlayerRef.current?.duration() || 1)) * 100} />,
             videoJsProgressControlElm
           )}
           <SceneInfo
