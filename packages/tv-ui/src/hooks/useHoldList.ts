@@ -199,7 +199,7 @@ export function useHoldList(options: {
   }, []);
 
   useMenuClosing(menu, isCurrentVideo);
-  // B on a gamepad closes it, as it does the jump menu
+  // Escape, or B on a gamepad, closes it, as it does the jump menu
   useEffect(() => isCurrentVideo ? onCloseMenu(() => menu.close()) : undefined, [isCurrentVideo]);
 
   return menu;

@@ -14,6 +14,7 @@ import {
 } from "react-bootstrap-icons";
 import { type VideoJsPlayer } from "video.js";
 import "./HoldList.scss";
+import { CloseIcon } from "../JumpList/CloseIcon";
 import { JumpOptionLabel, MarkerTarget, useRenderOnTimeUpdate } from "../JumpList/JumpOptionLabel";
 import type { Jumps } from "../../hooks/useJumps";
 import type { JumpDirection, JumpOption } from "../../helpers/jump-options";
@@ -97,10 +98,7 @@ const HoldList = memo(({ mediaItemId, jumps, playerRef }: {
       })}
       {list.kind === "jumps" && (
         <li className={cx({ selected: hit?.on === "close" })} style={at(skipButtonsY(layout, closeButtonDistance))}>
-          <svg className="close-button" width="38" height="38" viewBox="-23 -23 46 46" role="img" aria-label="Close">
-            <circle r="22" />
-            <path d="M-7 -7l14 14M7 -7l-14 14" />
-          </svg>
+          <CloseIcon />
         </li>
       )}
     </ul>

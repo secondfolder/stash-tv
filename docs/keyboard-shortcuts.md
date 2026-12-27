@@ -57,6 +57,7 @@ The jump list is shown while Shift is held, and the skim list while Ctrl (⌥ on
 - The tracker matches it only against `held` actions, and otherwise ignores it, so it never interrupts a sequence being typed.
 - `heldWith` an action whose key's a modifier gives a combo with that modifier, rather than a chord (`Ctrl+Shift`, `Shift+k`).
 - **While the jump or skim list is open**, next/previous and the seek keys work it. Shift's held, so they arrive as `Shift+ArrowUp`: the tracker tries them first without the lists' modifiers, for those four actions (`LIST_ACTION_IDS`) alone.
+- **While a list's kept open** (by double tapping its key: see [video player](video-player.md) § "Keeping a list open") nothing's held for it, so the skim list's key is matched on its own (`resolveKeptOpenListKey()`). If that's a key another shortcut has too, the list gets it until it's closed, as it does the arrows. The settings don't count that as a clash.
 - So a shortcut on `Shift+ArrowUp` could never be pressed, and `findClashingBindings()` counts it as clashing with the list.
 - The settings record one when it's let go of without another key having been pressed, as until then it may be the start of a combo. It replaces whatever's been typed.
 
@@ -92,6 +93,8 @@ Rules:
 Listeners don't listen for keys themselves. `onShortcut(phase, handler, { capture })` (`src/helpers/shortcut-actions/input.ts`) calls them for every press (or release) of a key or a gamepad control, with a `ShortcutTrigger`:
 - `trigger.match(actionIds)` gives which of the actions it's for. For a key press that's `matchShortcut()`, for a release `matchShortcutKey()`, and for a gamepad the actions it sent (see [gamepad](gamepad.md)).
 - `source` (`"keyboard"` or `"gamepad"`), `repeat`, and `digits()` (the rating's, keyboard only).
+- `isEnter`, for pressing the button selected in a list (the jump list's close button). It isn't an action, so can't be changed.
+- (Escape, to close a menu or list left open on the video, isn't an action either: listeners use `onCloseMenu()`, which a gamepad's B calls too.)
 - `preventDefault()`, and `handled()`, which also stops the key reaching anything else (Video.js). They do nothing for a gamepad.
 - `capture` listens for keys in the capture phase.
 

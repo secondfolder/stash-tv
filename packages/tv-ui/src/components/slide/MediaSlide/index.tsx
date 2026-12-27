@@ -509,6 +509,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     mediaItemId: props.mediaItem.id,
     isCurrentVideo,
     playerRef: videojsPlayerRef,
+    playerReady,
     jumps,
     seeking,
   })

@@ -54,7 +54,7 @@ export const SHORTCUT_ACTIONS = {
   // Lists shown while they're held: the previous and next keys choose from them and the seek keys use what's chosen
   "jump-list": {
     group: "Playback",
-    title: "Jump list (hold)",
+    title: "Jump list (hold, or double tap to keep open)",
     shortTitle: "Jump list",
     held: true,
   },

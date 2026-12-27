@@ -113,7 +113,7 @@ What holding the video opens, unless **Settings → Developer Options → Menu W
 - Beside the speed it's on are a rewind and a fast forward icon (at 1x, a play icon each way), outlined, and solid for the way it's going. They're the same distance apart whatever the speed's width, as the middle is the same size for all of them.
 - The other way from the speeds are **two skip buttons**, back and forward, as far from 1x as the next speed is, and only shown on 1x (or on one of them), as that's where they're reached from. Letting go on one changes the list to jumps that way.
 
-**The jumps are left open to tap**, the smallest where the video was held (some are left out where there isn't room for all, like the speeds). Each jumps the way of the skip button that's solid, as many times as wanted. The buttons stay exactly where they were: tapping the other turns the jumps round. So does swiping a jump the other way (20px or more, straight away or after holding it), which jumps that way as well. A marker's row names the marker it goes to that way, as part of its label. With none that way it's a gap, so the rest don't move, and pressing it does nothing (not even close the list, as the last tap may have been what got rid of it). While a jump's held the feedback overlay says where it'd go, and sliding off it makes no jump. Past the skip buttons is an X: a press on it or anywhere else only closes the list, as does everything that closes the pie left open.
+**The jumps are left open to tap**, the smallest where the video was held (some are left out where there isn't room for all, like the speeds). Each jumps the way of the skip button that's solid, as many times as wanted. The buttons stay exactly where they were: tapping the other turns the jumps round. So does swiping a jump the other way (20px or more, straight away or after holding it), which jumps that way as well. A marker's row names the marker it goes to that way, as part of its label. With none that way it's a gap, so the rest don't move, and pressing it does nothing (not even close the list, as the last tap may have been what got rid of it). While a jump's held the feedback overlay says where it'd go, and sliding off it makes no jump. Past the skip buttons is an X: a press on it or anywhere else only closes the list, as does Escape and everything that closes the pie left open.
 
 ⚠️ Don't give its rows Bootstrap's class names: `.row` has a negative margin, which put them 15px to the left of where they're pointed at.
 
@@ -134,7 +134,7 @@ What holding the video opens, or a gamepad's stick for playback rates, when the 
 **After a jump it's left open** ("resting"), for another: just the jumps, half see-through, and an X in the middle. A mouse over a jump or the X brings it to full strength.
 - A tap on a jump jumps again, without the rest of the menu coming back. Held for 250ms, or dragged out to the rates, the whole menu comes back.
 - A press on the X or anywhere else only closes it: it isn't a tap on the video as well.
-- It also closes when the slide stops being current, the feed scrolls, a thumbnail panel opens or the keyboard's list does.
+- It also closes with Escape, or when the slide stops being current, the feed scrolls, a thumbnail panel opens or the keyboard's list does.
 
 ### The jump and skim lists
 
@@ -146,6 +146,17 @@ The same jumps and rates for a keyboard, or a gamepad's buttons, as a list in th
   - **Pressing the other arrow** with that list open goes the other way at the same speed, whether it's pressed before letting go of the first or up to 250ms after. The list stays open for that long.
 - Only the selected row has arrows, bold while their key's held. The list of speeds has only the arrow held.
 - Any other key closes the jump and skim lists, as Shift was being held for that (typing `?`), as does the window losing focus.
+- **They show for at least 400ms** (`doubleTapTime`), however quickly their key's let go of. That's how soon a second tap has to come to be a double tap, so the list never flashes off and on between the two.
+
+#### Keeping a list open
+
+**Double tapping Shift** keeps the list open (`JumpList.keptOpen`), used the same way without anything held, until Shift's double tapped again, its close button's pressed or Escape is. That's timed from one press to the next, with nothing else pressed between.
+
+- **The close button** looks like the hold list's (`CloseIcon`) and comes after the last option: ↓ reaches it and Enter presses it, or it can be clicked. ← and → do nothing on it. It takes up no room, so the options don't move as it appears. Enter isn't an action of its own, as it's what presses any button (`trigger.isEnter`, never in a text field or dialog).
+- **Tapping Ctrl** (⌥ on a Mac) switches between the jump and skim lists. **Holding it** (for 300ms, or while using the list) shows the skim list only until it's let go of. Each list keeps what was selected in it.
+- **Other shortcuts do what they always do** and leave it open. The window losing focus does too.
+- **It moves to the next slide** with the feed, with what that video offers, as a jump past the end goes there. It's updated on `durationchange`, as a slide can become current before its video's length is known. The slide left keeps the list in the store for the next to take on (`updateKeptList()`).
+- It's hidden while the hold list, the pie or a thumbnail panel is open, and comes back after.
 
 Tests: `test/e2e/gesture-controls*.test.ts` and `test/e2e/keyboard-seeking.test.ts` (see [E2E tests](testing-e2e.md) § "Running E2E tests"), and `test/unit/helpers/{seek-speed,jump-options,jump-menu-geometry}.test.ts`.
 

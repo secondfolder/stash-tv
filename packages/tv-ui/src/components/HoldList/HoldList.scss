@@ -70,15 +70,4 @@
   .skim-icon.turned {
     transform: scaleX(-1);
   }
-
-  .close-button {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.5;
-    stroke-linecap: round;
-  }
-
-  .selected .close-button path {
-    stroke-width: 2;
-  }
 }

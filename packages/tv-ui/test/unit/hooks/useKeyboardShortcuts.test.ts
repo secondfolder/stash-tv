@@ -156,12 +156,28 @@ describe("matching shortcuts", () => {
       expect(press("Alt", ["toggle-mute"], { altKey: true })).toBeNull();
     });
 
+    it("matches the skim list's key on its own only while a list's kept open, whatever its key is", () => {
+      const list = { mediaItemId: "scene:1", kind: "jump", jumps: [], selected: 0, heldDirection: null, leftOpen: false } as const;
+      useJumpMenuState.setState({ list: { ...list, keptOpen: true } });
+      expect(press("Control", [...listActions], { ctrlKey: true })).toBe("skim-list");
+      expect(press("Shift", [...listActions], { shiftKey: true, ctrlKey: true })).toBe("jump-list");
+      useTvConfig.getState().set("keyboardShortcuts", { "jump-list": ["j"], "skim-list": ["k"] });
+      expect(press("k", [...listActions])).toBe("skim-list");
+      expect(press("j", [...listActions])).toBe("jump-list");
+      // Nor does it take the browser's shortcuts
+      expect(press("k", [...listActions], { metaKey: true })).toBeNull();
+
+      useJumpMenuState.setState({ list: { ...list, keptOpen: false } });
+      expect(press("k", [...listActions])).toBeNull();
+      useJumpMenuState.setState({ list: null });
+    });
+
     it("matches the keys that work a list without its modifier only while it's open", () => {
       const pressUp = () => press("ArrowUp", ["previous", "jump-list"], { shiftKey: true });
       expect(pressUp()).toBeNull();
 
       useJumpMenuState.setState({
-        list: { mediaItemId: "scene:1", kind: "jump", jumps: [], selected: 0, heldDirection: null, leftOpen: false },
+        list: { mediaItemId: "scene:1", kind: "jump", jumps: [], selected: 0, heldDirection: null, leftOpen: false, keptOpen: false },
       });
       expect(pressUp()).toBe("previous");
       // Nothing else is

@@ -1,4 +1,5 @@
 import { useGlobalState } from "../../store/globalState";
+import { isMenuOpen } from "../../store/jumpMenuState";
 import { matchShortcut, matchShortcutKey, shortcutDigits } from "../../hooks/useKeyboardShortcuts";
 import { isTypingTarget } from "../keyboard-shortcuts/key-combos";
 import type { Direction } from "../gamepad/controls";
@@ -21,6 +22,11 @@ export type ShortcutTrigger = {
   repeat: boolean;
   /** For a press completing the rating's keys, the digits typed after them (never any, for a gamepad) */
   digits(): string[];
+  /**
+   * Whether it's Enter, which presses the button selected in a list. Not a shortcut the user can change, as it's what
+   * presses any button. Never while typing, or in a dialog, whose own buttons it's for.
+   */
+  isEnter: boolean;
   /** Stops the browser's default for the key (scrolling with the arrows or Space) */
   preventDefault(): void;
   /** Stops anything else (Video.js) handling the key as well */
@@ -52,6 +58,8 @@ function onGamepadAction(handler: (detail: GamepadActionDetail) => void): () => 
   return () => window.removeEventListener(GAMEPAD_ACTION_EVENT, listener);
 }
 
+const isInDialog = ({ target }: Event) => target instanceof Element && target.closest("dialog, [role='dialog']") !== null;
+
 /**
  * Calls the handler for every press (or release) of a key or gamepad control, until the function returned is called.
  * `capture` listens for keys in the capture phase, so they can be stopped before reaching the video player.
@@ -70,6 +78,7 @@ export function onShortcut(
       source: "keyboard",
       repeat: event.repeat,
       digits: () => shortcutDigits(event),
+      isEnter: event.key === "Enter" && !isTypingTarget(event) && !isInDialog(event),
       preventDefault: () => event.preventDefault(),
       handled: () => {
         event.preventDefault();
@@ -89,6 +98,7 @@ export function onShortcut(
       source: "gamepad",
       repeat: false,
       digits: () => [],
+      isEnter: false,
       preventDefault: () => {},
       handled: () => {},
     });
@@ -121,9 +131,24 @@ export function onJumpDirection(handler: (press: { direction: Direction, pressed
   });
 }
 
-/** Calls the handler when a gamepad's button for closing what's left open is pressed, until the function returned is called */
+/**
+ * Calls the handler when Escape, or a gamepad's button for it, is pressed to close what's left open on the video, until
+ * the function returned is called. Escape isn't a shortcut the user can change, as it's what closes anything, and does
+ * what it otherwise would with nothing open, while typing or in a dialog.
+ */
 export function onCloseMenu(handler: () => void): () => void {
-  return onGamepadAction((detail) => {
+  const handleKey = (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || isTypingTarget(event) || isInDialog(event) || !isMenuOpen()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    handler();
+  };
+  window.addEventListener("keydown", handleKey, { capture: true });
+  const stopGamepad = onGamepadAction((detail) => {
     if (detail.kind === "close-menu") handler();
   });
+  return () => {
+    window.removeEventListener("keydown", handleKey, { capture: true });
+    stopGamepad();
+  };
 }

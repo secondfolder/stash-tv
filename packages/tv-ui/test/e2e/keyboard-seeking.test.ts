@@ -120,6 +120,152 @@ test.describe('The skim list', () => {
   });
 });
 
+// @see docs/video-player.md § "Keeping a list open"
+test.describe('The jump list kept open', () => {
+  const closeButton = (page: Page) => jumpList(page).getByRole('button', { name: 'Close' });
+
+  /** Tap a key twice, quickly enough to be a double tap however slow the machine: both are sent at once */
+  async function doubleTap(page: Page, key: string) {
+    const { keyboard } = page;
+    // (Two presses at once would be down, down, up, up)
+    await Promise.all([keyboard.down(key), keyboard.up(key), keyboard.down(key), keyboard.up(key)]);
+  }
+
+  async function keepOpen(page: Page) {
+    await doubleTap(page, 'Shift');
+    await expect(closeButton(page)).toBeVisible();
+  }
+
+  /** Hold a key for longer than a tap */
+  async function holdKey(page: Page, key: string, whileHeld: () => Promise<void>) {
+    await page.keyboard.down(key);
+    await whileHeld();
+    await page.waitForTimeout(350);
+    await page.keyboard.up(key);
+  }
+
+  test('double tapping Shift keeps it open, used without Shift, until it is double tapped again', async ({ page }) => {
+    await keepOpen(page);
+    // Longer than it takes to close when it's only tapped
+    await page.waitForTimeout(600);
+    await expect(selectedRow(page)).toHaveText('←5s→');
+
+    const before = (await videoState(currentSlide(page))).currentTime;
+    await page.keyboard.press('ArrowRight');
+    await expectFeedback(page, '+5s', null);
+    expect((await videoState(currentSlide(page))).currentTime - before).toBeGreaterThan(4.5);
+    // Another shortcut does what it does, and one tap of Shift nothing
+    await page.keyboard.press('m');
+    await page.keyboard.press('Shift');
+    await page.waitForTimeout(600);
+    await expect(closeButton(page)).toBeVisible();
+
+    await doubleTap(page, 'Shift');
+    await expect(jumpList(page)).toHaveCount(0);
+  });
+
+  test('a tap shows it for long enough that a double tap never makes it flash', async ({ page }) => {
+    await page.evaluate(() => {
+      const times: { shown: boolean, at: number }[] = [];
+      Object.assign(window, { listTimes: times });
+      new MutationObserver(() => {
+        const shown = document.querySelector('.JumpList') !== null;
+        if (shown !== (times[times.length - 1]?.shown ?? false)) times.push({ shown, at: performance.now() });
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    const times = () => page.evaluate(() => (window as unknown as { listTimes: { shown: boolean, at: number }[] }).listTimes);
+
+    await page.keyboard.press('Shift');
+    await expect.poll(async () => (await times()).map(({ shown }) => shown)).toEqual([true, false]);
+    const [opened, closed] = await times();
+    expect(closed.at - opened.at).toBeGreaterThan(350);
+
+    await keepOpen(page);
+    expect((await times()).map(({ shown }) => shown)).toEqual([true, false, true]);
+  });
+
+  test('the close button is after the last option, and Enter presses it', async ({ page }) => {
+    await keepOpen(page);
+    const options = await jumpList(page).getByRole('listitem').count() - 1;
+    for (let press = 0; press < options; press++) await page.keyboard.press('ArrowDown');
+    await expect(selectedRow(page).getByRole('button', { name: 'Close' })).toBeVisible();
+
+    // It's not something to jump by
+    expect(await feedbackShownDuring(page, () => page.keyboard.press('ArrowRight'))).toEqual([]);
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    await expect(selectedRow(page)).toHaveText('←1 frame→');
+
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(jumpList(page)).toHaveCount(0);
+    expect(await currentIndex(page)).toBe(0);
+  });
+
+  test('Escape closes it', async ({ page }) => {
+    await keepOpen(page);
+    await page.keyboard.press('Escape');
+
+    await expect(jumpList(page)).toHaveCount(0);
+    expect((await videoState(currentSlide(page))).paused).toBe(false);
+  });
+
+  test('clicking the close button closes it, without pausing the video', async ({ page }) => {
+    await keepOpen(page);
+    await closeButton(page).click();
+
+    await expect(jumpList(page)).toHaveCount(0);
+    await page.waitForTimeout(400);
+    expect((await videoState(currentSlide(page))).paused).toBe(false);
+  });
+
+  test("tapping the skim list's key switches between the lists, and holding it only does while it's held", async ({ page }) => {
+    await keepOpen(page);
+    await page.keyboard.press('ArrowDown');
+
+    await holdKey(page, skimKey, () => expect(selectedRow(page)).toHaveText('←1.5x→'));
+    // As it was left
+    await expect(selectedRow(page)).toHaveText('←1 frame→');
+
+    await page.keyboard.press(skimKey);
+    await expect(selectedRow(page)).toHaveText('←1.5x→');
+    await page.waitForTimeout(400);
+    await page.keyboard.down('ArrowRight');
+    await expectFeedback(page, '1.5x', 'play');
+    await page.keyboard.up('ArrowRight');
+    await expectFeedbackGone(page);
+    await holdKey(page, skimKey, () => expect(selectedRow(page)).toHaveText('←1.5x→'));
+    await expect(selectedRow(page)).toHaveText('←1.5x→');
+
+    await page.keyboard.press(skimKey);
+    await expect(selectedRow(page)).toHaveText('←1 frame→');
+    await expect(closeButton(page)).toBeVisible();
+  });
+
+  test('stays open on the next slide when a jump goes past the end', async ({ page }) => {
+    await seekCurrentVideo(page, -2);
+    await keepOpen(page);
+    await page.keyboard.press('ArrowRight');
+
+    await expectCurrentSlide(page, 1);
+    await expect(selectedRow(page)).toHaveText('←5s→');
+    await expect(closeButton(page)).toBeVisible();
+  });
+
+  test('works with the keys the user has given the lists', async ({ page, request }) => {
+    await bootFeed(page, request, { keyboardShortcuts: { 'jump-list': ['j'], 'skim-list': ['k'] } });
+    await doubleTap(page, 'j');
+    await expect(closeButton(page)).toBeVisible();
+    await page.keyboard.press('k');
+    await expect(selectedRow(page)).toHaveText('←1.5x→');
+    await page.keyboard.press('k');
+    await expect(selectedRow(page)).toHaveText('←5s→');
+
+    await doubleTap(page, 'j');
+    await expect(jumpList(page)).toHaveCount(0);
+  });
+});
+
 test.describe('Seeking with the keyboard', () => {
   test('tapping → skips forwards without any feedback', async ({ page }) => {
     const before = (await videoState(currentSlide(page))).currentTime;

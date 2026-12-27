@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useJumpMenuState } from "../store/jumpMenuState";
+import { isMenuOpen } from "../store/jumpMenuState";
 import { useGamepadState } from "../store/gamepadState";
 import { useTvConfig } from "../store/tvConfig";
 import { useGlobalState } from "../store/globalState";
@@ -17,12 +17,6 @@ const connectedGamepads = () => navigator.getGamepads().filter((gamepad): gamepa
 
 const sameControls = (a: ReadonlySet<ControlId>, b: ReadonlySet<ControlId>) =>
   a.size === b.size && [...a].every((control) => b.has(control));
-
-/** Whether there's a menu or list left open on the video for B to close */
-function menuOpen(): boolean {
-  const { pie, holdList, list } = useJumpMenuState.getState();
-  return pie !== null || holdList !== null || Boolean(list?.leftOpen);
-}
 
 /**
  * Turns gamepads' buttons and sticks into shortcut actions, as the user's gamepad mapping says (tvConfig's
@@ -60,7 +54,7 @@ export function useGamepad() {
       for (const index of indexes) {
         const gamepad = gamepads.find((gamepad) => gamepad.index === index) ?? null;
         const { state, events } = readGamepad(gamepad, readStates.get(index) ?? initialGamepadReadState, bindings, {
-          menuOpen: menuOpen(),
+          menuOpen: isMenuOpen(),
         });
         events.forEach(dispatchGamepadAction);
         if (gamepad) readStates.set(index, state);

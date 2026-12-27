@@ -70,8 +70,9 @@ async function openJumps(page: Page, pointer: Pointer, direction: Direction = 'f
 
 /** Pause the video at a time, so where it is doesn't depend on how long the test takes */
 async function pauseAt(page: Page, time: number) {
-  await seekCurrentVideo(page, time);
+  // Paused first, or it plays on past that time until the pause gets to it
   await currentSlide(page).locator('video').evaluate((video: HTMLVideoElement) => video.pause());
+  await seekCurrentVideo(page, time);
 }
 
 const currentTime = async (page: Page) => (await videoState(currentSlide(page))).currentTime;
@@ -256,12 +257,20 @@ for (const kind of ['mouse', 'touch'] as const) {
       await expect(holdList(page)).toBeVisible();
     });
 
+    test('closes the jumps with Escape', async ({ page }) => {
+      await openJumps(page, pointer);
+
+      await page.keyboard.press('Escape');
+
+      await expect(holdList(page)).toHaveCount(0);
+    });
+
     test('closes the jumps with a press on the X or anywhere else, which does nothing more', async ({ page }) => {
       // Paused, so a press that did something more would play it or skip, and so it can't end, moving on to the next slide
       await pauseAt(page, 3);
       for (const where of ['x', 'elsewhere']) {
         await openJumps(page, pointer);
-        const close = await holdList(page).locator('.close-button').boundingBox();
+        const close = await holdList(page).locator('.CloseIcon').boundingBox();
         expect(close!.y).toBeGreaterThan((await skipPoint(page, 'forwards')).y);
         await tap(pointer, where === 'x' ? { x: close!.x + close!.width / 2, y: close!.y + close!.height / 2 } : await areaPoint(page, 'left'));
         await expect(holdList(page)).toHaveCount(0);

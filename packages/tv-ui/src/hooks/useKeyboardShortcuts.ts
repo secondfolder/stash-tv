@@ -165,14 +165,33 @@ function resolveListKey(chord: KeyCombo): Resolution | null {
   return complete(withoutHeldKeys(withoutModifiers(chord, listModifiers(getShortcutBindings()))), LIST_ACTION_IDS);
 }
 
+/**
+ * Which list's key a press is while a list's kept open, if either's. Nothing's held for the list then, so the skim list's
+ * key is pressed on its own, and whatever else is held doesn't matter.
+ */
+function resolveKeptOpenListKey(event: KeyboardEvent, chord: KeyCombo | null): Resolution | null {
+  if (!useJumpMenuState.getState().list?.keptOpen) return null;
+  const bindings = getShortcutBindings();
+  const key = modifierFromEvent(event) ?? (chord && withoutHeldKeys(withoutModifiers(chord, listModifiers(bindings))));
+  if (!key) return null;
+  const actionId = (["skim-list", "jump-list"] as const).find((listId) => bindings[listId].includes(key));
+  return actionId ? { actions: new Set([actionId]), digits: [] } : null;
+}
+
 function resolve(event: KeyboardEvent): Resolution {
   if (useGlobalState.getState().recordingShortcut || isTypingTarget(event)) return NOTHING;
   const keyContext = { viewportRotation: useTvConfig.getState().viewportRotation, heldKeys };
+  const chord = comboFromEvent(event, keyContext);
+  const keptOpenListKey = resolveKeptOpenListKey(event, chord);
+  if (keptOpenListKey) {
+    // As for the keys that work a list, below
+    if (chord) lastMatch = { key: keyOfCombo(chord), resolution: NOTHING };
+    return keptOpenListKey;
+  }
   // A modifier pressed on its own may be the start of a combo, so it's nothing to a sequence being typed, but it may be
   // held for a list
   const modifierCombo = modifierComboFromEvent(event, keyContext);
   if (modifierCombo) return complete(modifierCombo, HELD_ACTION_IDS) ?? NOTHING;
-  const chord = comboFromEvent(event, keyContext);
   if (!chord) return NOTHING;
   const listKey = resolveListKey(chord);
   if (listKey) {

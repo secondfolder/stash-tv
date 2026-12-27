@@ -39,13 +39,13 @@ export function useStickSkimming({ enabled, jumps, seeking }: {
       if (!skim) {
         // Something else is seeking, or being chosen from
         const { list, holdList } = useJumpMenuState.getState();
-        const listInUse = list && !(list.leftOpen && !list.heldDirection);
+        const listInUse = list && !((list.leftOpen || list.keptOpen) && !list.heldDirection);
         if (seeking.isSeeking() || listInUse || holdList?.kind === "speeds" || useGlobalState.getState().thumbnailPanel) return;
       }
       const rates = jumps.rates();
       const next = stickSkim(skim, { x, y }, rates.length);
       // It takes over from the jump list left open by another stick
-      if (next && !skim) useJumpMenuState.setState({ list: null });
+      if (next && !skim && !useJumpMenuState.getState().list?.keptOpen) useJumpMenuState.setState({ list: null });
       if (next) seeking.seek(next.direction === "forwards" ? rates[next.index] : -rates[next.index]);
       else if (skim) seeking.end();
       skim = next;

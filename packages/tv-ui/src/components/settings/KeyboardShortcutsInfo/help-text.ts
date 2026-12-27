@@ -90,6 +90,22 @@ const HELP_ENTRIES: HelpEntry[] = [
   },
   {
     group: "Playback",
+    actions: ["jump-list", "previous", "next"],
+    rows: ({ keys }) => [[
+      `Double tap ${keys("jump-list")}`,
+      `Keep the list of jumps open, or close it again (as does choosing its close button with ${keys("previous")} or ${keys("next")} then pressing \`Enter\`, or pressing \`Esc\`)`,
+    ]],
+  },
+  {
+    group: "Playback",
+    actions: ["jump-list", "skim-list"],
+    rows: ({ keys }) => [[
+      `Tap ${keys("skim-list")} with the list kept open`,
+      "Switch between how far to jump and how fast to skim, or hold it down to switch only while it's held",
+    ]],
+  },
+  {
+    group: "Playback",
     actions: ["next", "previous"],
     rows: ({ keys }) => [[`${keys("next")} or ${keys("previous")}`, "Go to next/previous media"]],
   },

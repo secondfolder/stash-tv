@@ -84,6 +84,32 @@ test.describe('With the standard preset', () => {
     expect(await currentIndex(page)).toBe(index);
   });
 
+  // @see docs/video-player.md § "Keeping a list open"
+  test('double tapping LB keeps the jump list open, until B or its close button closes it', async ({ page }) => {
+    const list = currentSlide(page).locator('.JumpList');
+    const closeButton = list.getByRole('button', { name: 'Close' });
+    // In the page, a frame apart (as often as it's read), so it's a double tap however slow the machine
+    const doubleTapLb = () => page.evaluate(async (lb) => {
+      for (const pressed of [true, false, true, false]) {
+        window.__fakeGamepad!.buttons[lb] = { pressed, touched: pressed, value: pressed ? 1 : 0 };
+        await new Promise(requestAnimationFrame);
+      }
+    }, buttons.lb);
+
+    await doubleTapLb();
+    await expect(closeButton).toBeVisible();
+    await pressButton(page, buttons.east);
+    await expect(list).toHaveCount(0);
+
+    await doubleTapLb();
+    await expect(closeButton).toBeVisible();
+    for (let press = 0; press < await list.getByRole('listitem').count() - 1; press++) await pressButton(page, buttons.dpadDown);
+    await expect(list.locator('[aria-current]').getByRole('button')).toBeVisible();
+    await pressButton(page, buttons.south);
+    await expect(list).toHaveCount(0);
+    expect((await videoState(currentSlide(page))).paused).toBe(false);
+  });
+
   // @see docs/gamepad.md § "Playback rates with a stick"
   test('the right stick plays to the right and rewinds to the left, faster the higher up it points, with no menu', async ({ page }) => {
     await seekCurrentVideo(page, 6);

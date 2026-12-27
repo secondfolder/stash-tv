@@ -2,17 +2,19 @@ import React, { memo } from "react";
 import cx from "classnames";
 import { type VideoJsPlayer } from "video.js";
 import "./JumpList.scss";
+import { useGlobalState } from "../../store/globalState";
 import type { Jumps } from "../../hooks/useJumps";
 import type { JumpDirection } from "../../helpers/jump-options";
 import { JumpOptionLabel, MarkerTarget } from "./JumpOptionLabel";
-import { useJumpMenuState } from "../../store/jumpMenuState";
+import { CloseIcon } from "./CloseIcon";
+import { isCloseSelected, useJumpMenuState } from "../../store/jumpMenuState";
 
 /** How opaque the rows are, by how far they are from the selected one */
 const rowOpacities = [1, 0.55, 0.4, 0.3, 0.22];
 
 /**
- * The list of jumps, skim rates or speeds shown while its key's held, with the one ← and → use selected. It's only drawn
- * here: `useShortcutSeeking()` works it.
+ * The list of jumps, skim rates or speeds shown while its key's held (or kept open), with the one ← and → use selected.
+ * It's only drawn here, apart from a click on its close button: `useShortcutSeeking()` works it.
  *
  * @see docs/video-player.md § "The jump and skim lists"
  */
@@ -22,7 +24,10 @@ const JumpList = memo(({ mediaItemId, jumps, playerRef }: {
   playerRef: React.RefObject<VideoJsPlayer | null>,
 }) => {
   const list = useJumpMenuState((state) => state.list?.mediaItemId === mediaItemId ? state.list : null);
-  if (!list) return null;
+  // One that's kept open makes way for whatever's opened over the video, and comes back after it
+  const isCovered = useJumpMenuState((state) => state.pie !== null || state.holdList !== null);
+  const thumbnailsOpen = useGlobalState((state) => state.thumbnailPanel !== null);
+  if (!list || (list.keptOpen && (isCovered || thumbnailsOpen))) return null;
   const { heldDirection } = list;
   const options = list.kind === "jump" ? list.jumps : list.rates;
   // Holding a seek key it's already going that way, so there's no choosing the other
@@ -48,6 +53,13 @@ const JumpList = memo(({ mediaItemId, jumps, playerRef }: {
           </li>
         );
       })}
+      {list.keptOpen && (
+        <li className={cx("close-row", { selected: isCloseSelected(list) })} aria-current={isCloseSelected(list) || undefined}>
+          <button type="button" onClick={() => useJumpMenuState.setState({ list: null })}>
+            <CloseIcon />
+          </button>
+        </li>
+      )}
     </ul>
   );
 });

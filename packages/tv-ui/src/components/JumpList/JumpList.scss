@@ -30,6 +30,32 @@
     }
   }
 
+  /* It takes up no room, so the options don't move when the list's kept open */
+  li.close-row {
+    position: relative;
+    height: 0;
+    opacity: 0.55;
+
+    &.selected,
+    &:hover {
+      opacity: 1;
+    }
+
+    button {
+      position: absolute;
+      top: 10px;
+      left: 0;
+      display: flex;
+      padding: 3px;
+      border: 0;
+      border-radius: 50%;
+      color: inherit;
+      background: none;
+      transform: translateX(-50%);
+      pointer-events: auto;
+    }
+  }
+
   .arrow {
     font-size: 13px;
     font-weight: 500;
