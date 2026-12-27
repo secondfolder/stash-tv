@@ -55,14 +55,4 @@
       }
     }
   }
-
-  /* The marker's stretch of the scene, on the whole scene's progress bar */
-  .marker-stretch {
-    position: absolute;
-    top: 50%;
-    height: 0.3em;
-    transform: translateY(-50%);
-    background: var(--primary);
-    pointer-events: none;
-  }
 }

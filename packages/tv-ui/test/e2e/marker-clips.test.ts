@@ -119,7 +119,6 @@ test.describe('Marker clips', () => {
       expect(after.paused).toBe(false);
       // Without loading it again
       expect(await currentSlide(page).locator('video').first().getAttribute('src')).toBe(src);
-      await expect(currentSlide(page).locator('.marker-stretch')).toBeVisible();
     });
 
     test('plays the scene outside the marker, then goes back to it', async ({ page }) => {
@@ -136,7 +135,6 @@ test.describe('Marker clips', () => {
       expect(clip.videoTime).toBeGreaterThanOrEqual(start);
       expect(clip.videoTime).toBeLessThan(start + duration);
       await expect(playScene(page)).toBeVisible();
-      await expect(currentSlide(page).locator('.marker-stretch')).toHaveCount(0);
     });
 
     test("shows the scene's markers on the progress bar only while it's the scene's", async ({ page }) => {

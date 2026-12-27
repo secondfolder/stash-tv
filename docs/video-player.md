@@ -172,10 +172,13 @@ Dragging up while scrubbing the progress bar raises a strip of frames from the v
 
 ## Markers on the progress bar
 
-A scene's markers show above its progress bar while it's hovered over: a bar for how long each lasts, stacked in layers where they overlap. Stash's `markers` plugin makes them, and `src/components/ScenePlayer/video.js/markers-plugin.ts` subclasses it with our changes. The subclass is registered as `markers` in place of Stash's, so Stash's ScenePlayer uses it without knowing.
+A scene's markers show above its progress bar while it's hovered over: a bar for how long each lasts, stacked in layers where they overlap. The names of those playing show below it, each for as long as its marker lasts, whatever others start or end meanwhile. Stash's `markers` plugin makes them, and `src/components/ScenePlayer/video.js/markers-plugin.ts` subclasses it with our changes. The subclass is registered as `markers` in place of Stash's, so Stash's ScenePlayer uses it without knowing.
 
 - **Change how markers show in the subclass**, not by working around Stash's plugin elsewhere. Its private members are made protected when stash-ui is built (see [stash-ui package](stash-ui-package.md) § "Structure"). Call the overridden method with `super` and adjust what it made, rather than copying its body, and mark overrides `override`, so typecheck fails if Stash renames or removes what they override.
 - **Layers:** the subclass sets `--marker-layer` on each range, and `--marker-layer-height` on the player, for `ScenePlayer.scss` to position ranges with, and to extend their invisible hitboxes down to the progress bar, so they don't disappear as the mouse moves up to one through a gap.
+- **Short markers are widened** to 8px, or they'd be too thin to see in a long scene. Stash's layering goes by when markers start and end, so it's given widened ones as ending where they're drawn to, or they'd overlap. How long 8px is depends on the progress bar's width, so the ranges are drawn again, on new layers, when that changes.
+- **Pressing a widened marker, or a dot, plays it from its start.** Pressing any other goes to where on the bar it was pressed, which on these can be outside the marker, so it would neither play nor be named. ⚠️ Markers never get a `click`: the progress bar captures the pointer as it's pressed, to scrub, so listen for `pointerdown` on the marker and `pointerup` on the window.
+- ⚠️ **Give Stash's ScenePlayer a new scene object only when the scene changes.** It removes and remakes every marker for a new one, so they can't animate, and one that's hovered over is lost. Ours once made one on every render.
 - **Fixes for Stash's plugin** in the subclass: Stash's ScenePlayer could add a scene's markers twice when its data changed (it adds them a frame later, without cancelling an earlier request), so adding a set clears any before it. And a marker's name disappeared as the mouse moved between its hitboxes, so it's shown again on `mouseover`. It also placed ranges for margins at the ends of the bar that ours doesn't have, up to 15px out.
 - **A marker without an end** is shown as long as it plays for, [its default length](media-loading.md#marker-length). Our ScenePlayer gives it that end in the scene it passes to Stash's, which would show it as a dot otherwise.
 - ⚠️ Dots are still used, for every marker: on a narrow screen (up to 576px), or with Stash's "show range markers" setting off, Stash's ScenePlayer shows them all with `addDotMarker()`.
@@ -184,6 +187,7 @@ A scene's markers show above its progress bar while it's hovered over: a bar for
 
 Markers also show while the video's moved through without the progress bar: seeking at a speed, or jumping (with a tap, the hold list, the keyboard's keys and lists, or a gamepad), or picking a [timeline frame](#timeline-frames). `useTimelineUse()` is told of each by `useSeeking()`, `useJumps()` and `TimelineFrames`, and `MediaSlide` has the class `timeline-in-use` meanwhile.
 
+- **They show at once, but hide with the same animation** as when the pointer leaves the progress bar.
 - **They stay for as long as a seek lasts, then as long as the UI takes to auto-hide** (`uiAutoHideDelay`, or 3 seconds with that off), from the last jump or change of speed. Only opening a list doesn't show them.
 - **The UI comes back for it if it was auto-hidden**, and doesn't auto-hide during a seek (`globalState.timelineUse`, see [state & config](state-and-config.md) § "UI visibility & auto-hide"). If the user hid the UI themselves, it and the markers stay hidden.
 - Scrubbing with the progress bar keeps them shown even if the pointer leaves it (`.vjs-scrubbing`).
@@ -203,8 +207,8 @@ A marker plays its clip of the scene's video with the `videojs-offset` plugin (i
 ### Playing on into the whole scene
 
 Beside a marker's name, under the progress bar, is the scene it's from and a button to play on into it (`MarkerScene`, `src/components/slide/MarkerScene/`). The scene's name is cut short where there isn't room, so the button's always there.
-- **It carries on from the same frame**, without loading the video again: `setPlayedClip()` (`src/components/ScenePlayer/video.js/played-clip.ts`) changes the stretch the offset plugin plays, so everything reading the time or length has the scene's. The progress bar is then the scene's, with the marker's stretch marked.
-- **The scene's markers show on the progress bar** while it's the scene's, as on a scene's slide. The markers plugin is always loaded: `ScenePlayer`'s `markers` prop only decides whether Stash's ScenePlayer is given the scene's markers, which it updates without reloading the video.
+- **It carries on from the same frame**, without loading the video again: `setPlayedClip()` (`src/components/ScenePlayer/video.js/played-clip.ts`) changes the stretch the offset plugin plays, so everything reading the time or length has the scene's. The progress bar is then the scene's.
+- **The scene's markers show on the progress bar** while it's the scene's, as on a scene's slide. The slide's own marker is one of them, so it isn't marked any other way. The markers plugin is always loaded: `ScenePlayer`'s `markers` prop only decides whether Stash's ScenePlayer is given the scene's markers, which it updates without reloading the video.
 - **The button then goes back to just the marker**, from its start if the video's been played or moved out of it.
 - At the scene's end the feed moves on, as for a scene. Looping loops the scene.
 - Swiping away and back carries on in the scene, as any slide does from where it was left. A slide scrolled far enough away to be removed starts with just the marker again.

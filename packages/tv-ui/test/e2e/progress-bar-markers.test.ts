@@ -1,6 +1,6 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { graphql, setTvConfig } from './helpers/stash';
-import { bootFeed, pauseCurrentVideo } from './helpers/gestures';
+import { bootFeed, pauseCurrentVideo, seekCurrentVideo } from './helpers/gestures';
 import { box, currentSlide } from './helpers/feed';
 import { expect, test } from './helpers/test';
 
@@ -27,8 +27,10 @@ const endless = { title: 'Endless', seconds: 11.4, end_seconds: null };
 
 let markerIds: string[] = [];
 
-async function createMarkers(request: APIRequestContext) {
-  for (const { title, seconds, end_seconds } of [...ranges, endless]) {
+type Marker = { title: string, seconds: number, end_seconds: number | null };
+
+async function createMarkers(request: APIRequestContext, markers: Marker[] = [...ranges, endless]) {
+  for (const { title, seconds, end_seconds } of markers) {
     const data = await graphql(
       request,
       `mutation ($input: SceneMarkerCreateInput!) { sceneMarkerCreate(input: $input) { id } }`,
@@ -115,6 +117,116 @@ test("stay shown, each naming itself, as the mouse moves up through them from th
   }
 });
 
+test("are named under the progress bar for as long as they're playing, whatever starts meanwhile", async ({ page }) => {
+  const playing = currentSlide(page).locator('.currently-playing-marker');
+  // [seconds, names]: in the last two, others have started and ended since
+  for (const [seconds, names] of [[2.5, 'Long'], [4, 'Long, Early & Inner'], [4.8, 'Long & Early'], [5.5, 'Long']] as const) {
+    await seekCurrentVideo(page, seconds);
+    await expect(playing).toHaveText(names);
+  }
+});
+
+test.describe('too short to see at their real length', () => {
+  /** Each lasts a pixel or two, starting `spacing` seconds apart */
+  const tiny = (count: number, spacing: number): Marker[] => Array.from({ length: count }, (_, index) => {
+    const seconds = 1 + index * spacing;
+    return { title: `Tiny ${index}`, seconds, end_seconds: seconds + 0.01 };
+  });
+  /** Replaces the markers of the tests above */
+  async function showMarkers(page: Page, request: APIRequestContext, markers: Marker[]) {
+    for (const id of markerIds) await graphql(request, `mutation ($id: ID!) { sceneMarkerDestroy(id: $id) }`, { id });
+    markerIds = [];
+    await createMarkers(request, markers);
+    await bootFeed(page, request);
+    await pauseCurrentVideo(page);
+    await expect(rangeElements(page)).toHaveCount(markers.length);
+  }
+  const layout = (page: Page) => rangeElements(page).evaluateAll((elements) => elements.map((element) => {
+    const { left, right, width } = element.getBoundingClientRect();
+    return { left, right, width, layer: Number((element as HTMLElement).style.getPropertyValue('--marker-layer')) };
+  }));
+  function expectNoOverlaps(boxes: Awaited<ReturnType<typeof layout>>) {
+    for (const a of boxes) {
+      for (const b of boxes) {
+        if (a === b || a.layer !== b.layer) continue;
+        expect(a.right <= b.left + 0.1 || b.right <= a.left + 0.1, JSON.stringify([a, b])).toBe(true);
+      }
+    }
+  }
+
+  test('are widened, on as many layers as it takes for them not to overlap', async ({ page, request }) => {
+    await showMarkers(page, request, tiny(6, 0.03));
+    const boxes = await layout(page);
+    for (const { width } of boxes) expect(width).toBeCloseTo(8, 0);
+    expect(new Set(boxes.map(({ layer }) => layer)).size).toBeGreaterThan(1);
+    expectNoOverlaps(boxes);
+  });
+
+  test('are put on layers again as the progress bar changes size', async ({ page, request }) => {
+    await page.setViewportSize({ width: 1500, height: 720 });
+    await showMarkers(page, request, tiny(4, 0.1));
+    const layers = async () => new Set((await layout(page)).map(({ layer }) => layer)).size;
+    expect(await layers()).toBe(1);
+    expectNoOverlaps(await layout(page));
+
+    await page.setViewportSize({ width: 700, height: 720 });
+    await expect.poll(layers).toBeGreaterThan(1);
+    expectNoOverlaps(await layout(page));
+    await expect(rangeElements(page)).toHaveCount(4);
+
+    await page.setViewportSize({ width: 1500, height: 720 });
+    await expect.poll(layers).toBe(1);
+    expectNoOverlaps(await layout(page));
+  });
+
+  test('play from their start when pressed anywhere on them, naming them under the progress bar', async ({ page, request }) => {
+    await showMarkers(page, request, tiny(1, 1));
+    await hoverAt(page, 1);
+    await expect(rangeElements(page)).toHaveCSS('opacity', '1');
+    await expect(async () => {
+      const { x, y, width, height } = await box(rangeElements(page));
+      // Its right end, long after the marker's
+      await page.mouse.click(x + width - 1, y + height / 2);
+      await expect(currentSlide(page).locator('.currently-playing-marker')).toHaveText('Tiny 0', { timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
+  });
+
+  test('play from their start when pressed as dots, on a narrow screen', async ({ page, request }) => {
+    await page.setViewportSize({ width: 500, height: 800 });
+    for (const id of markerIds) await graphql(request, `mutation ($id: ID!) { sceneMarkerDestroy(id: $id) }`, { id });
+    markerIds = [];
+    await createMarkers(request, tiny(1, 1));
+    await bootFeed(page, request);
+    await pauseCurrentVideo(page);
+    const dot = currentSlide(page).locator('.vjs-marker');
+    await hoverAt(page, 1);
+    await expect(dot).toHaveCSS('opacity', '1');
+    // Its left edge is before the marker, and its right after
+    for (const edge of [0, 1]) {
+      await seekCurrentVideo(page, 6);
+      await expect(currentSlide(page).locator('.currently-playing-marker')).toHaveCount(0);
+      const { x, y, width, height } = await box(dot);
+      await page.mouse.click(edge ? x + width - 1 : x + 1, y + height / 2);
+      await expect(currentSlide(page).locator('.currently-playing-marker')).toHaveText('Tiny 0');
+    }
+  });
+
+  test('can still be scrubbed from', async ({ page, request }) => {
+    await showMarkers(page, request, tiny(1, 1));
+    await hoverAt(page, 1);
+    await expect(rangeElements(page)).toHaveCSS('opacity', '1');
+    const { x, y, width, height } = await box(rangeElements(page));
+    const bar = await box(currentSlide(page).locator('.vjs-progress-holder'));
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await page.mouse.down();
+    await page.mouse.move(bar.x + bar.width / 2, y + height / 2, { steps: 8 });
+    await page.mouse.up();
+    const time = () => currentSlide(page).locator('video').first().evaluate((video: HTMLVideoElement) => video.currentTime);
+    await expect.poll(time).toBeGreaterThan(5);
+    expect(await time()).toBeLessThan(7);
+  });
+});
+
 /** @see docs/video-player.md § "Showing markers while seeking" */
 test.describe('while moving through the video without the progress bar', () => {
   const shown = (page: Page) => expect(range(page, 'Long')).toHaveCSS('opacity', '1');
@@ -136,6 +248,29 @@ test.describe('while moving through the video without the progress bar', () => {
     await page.waitForTimeout(2000);
     await shown(page);
     await hidden(page);
+  });
+
+  test('show at once, but animate as they hide, like when the mouse leaves the progress bar', async ({ page }) => {
+    const opacities = () => page.evaluate(() => (window as unknown as { opacities: number[] }).opacities);
+    await range(page, 'Long').evaluate((element) => {
+      const recorded: number[] = [];
+      (window as unknown as { opacities: number[] }).opacities = recorded;
+      const record = () => {
+        // Records nothing more if it's replaced with another element
+        if (element.isConnected) recorded.push(Number(getComputedStyle(element).opacity));
+        requestAnimationFrame(record);
+      };
+      record();
+    });
+    await page.keyboard.press('Shift+ArrowRight');
+    await shown(page);
+    expect((await opacities()).filter((opacity) => opacity > 0 && opacity < 1)).toEqual([]);
+
+    await hidden(page);
+    await expect.poll(async () => (await opacities()).at(-1)).toBe(0);
+    const partway = (await opacities()).filter((opacity) => opacity > 0 && opacity < 1);
+    expect(partway.length).toBeGreaterThan(2);
+    expect(partway).toEqual([...partway].sort((a, b) => b - a));
   });
 
   test('show while the hold list changes the speed, and the UI stays with them', async ({ page }) => {

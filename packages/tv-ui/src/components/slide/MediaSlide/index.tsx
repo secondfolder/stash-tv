@@ -645,11 +645,8 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     } else if (props.mediaItem.entityType === "scene") {
       const scene = props.mediaItem.entity;
       const markers = scene.scene_markers.filter(marker => {
-        const markerStartSearchTime = marker.seconds;
-        const nextMarker = scene.scene_markers.find(m => m.seconds > markerStartSearchTime);
-        const makerEndTime = markerEndTime(marker, scene.files[0].duration, defaultMarkerLength);
-        const makerEndSearchTime = Math.min(makerEndTime, nextMarker?.seconds ?? Infinity);
-        return markerStartSearchTime <= currentTime && makerEndSearchTime > currentTime
+        const end = markerEndTime(marker, scene.files[0].duration, defaultMarkerLength);
+        return marker.seconds <= currentTime && end > currentTime
       });
       return markers
     } else {
@@ -867,16 +864,6 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
           )}
           {endTimestamp !== undefined && videoJsProgressControlElm && createPortal(
             <ClipTimestamp type="end" progressPercentage={(endTimestamp / (videojsPlayerRef.current?.duration() || 1)) * 100} />,
-            videoJsProgressControlElm
-          )}
-          {markerClip && playingMarkerScene && videoJsProgressControlElm && createPortal(
-            <div
-              className="marker-stretch"
-              style={{
-                left: `${(markerClip.start / scene.files[0].duration) * 100}%`,
-                width: `${((markerClip.end - markerClip.start) / scene.files[0].duration) * 100}%`,
-              }}
-            />,
             videoJsProgressControlElm
           )}
           <SceneInfo

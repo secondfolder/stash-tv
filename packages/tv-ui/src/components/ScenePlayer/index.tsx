@@ -274,16 +274,19 @@ const ScenePlayer = forwardRef<
     // ScenePlayer treats as a direct stream at the point where it processes the streams to load. Then we add a wrapper
     // to the Video.js instance's sourceSelector function to revert any preview urls back to remove the "/stream" suffix
     // before Video.js actually uses them.
-    otherProps.scene = {
-        ...otherProps.scene,
-        sceneStreams: otherProps.scene.sceneStreams
+    // Memoised as the wrapped ScenePlayer removes and remakes the scene's markers whenever it's given a new scene object,
+    // so they couldn't animate, and lost the mouse, if that was on every render
+    const originalScene = otherProps.scene;
+    otherProps.scene = useMemo(() => ({
+        ...originalScene,
+        sceneStreams: originalScene.sceneStreams
             .map(
                 stream => ({
                     ...stream,
                     url: stream.url.replace(/\/preview$/, '/preview/stream')
                 })
             ),
-    }
+    }), [originalScene]);
     function addSourceSelectorWrappers(player: VideoJsPlayer) {
         const originalSourceSelector = player.sourceSelector
         player.sourceSelector = function(...args) {
