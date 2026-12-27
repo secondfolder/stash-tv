@@ -1,5 +1,5 @@
 /**
- * The current slide's UI fades out once a mouse user has been idle, and comes back on any interaction. A slide that
+ * The current slide's UI fades out once the user has been idle, with a mouse or a touch screen, and comes back on any interaction. A slide that
  * becomes current starts with its UI shown.
  *
  * @see docs/state-and-config.md § "UI visibility & auto-hide"
@@ -28,6 +28,7 @@ function Feed({ paused = false }: { paused?: boolean }) {
         />
         <button className="hide-on-ui-hide">A control</button>
         <button className="dim-on-ui-hide">Hide UI</button>
+        <div className="vjs-control-bar"><div className="vjs-progress-control" data-testid="progress-bar" /></div>
       </div>
     </div>
   );
@@ -43,10 +44,14 @@ function changeSlide(mediaItemId: string) {
   act(() => useGlobalState.getState().set("currentMediaItemId", mediaItemId));
 }
 
-/** jsdom has no PointerEvent, so this is a MouseEvent with the pointerType the hook reads */
-function pointerEvent(type: string, { pointerType = "mouse", clientX = 0, clientY = 0 } = {}) {
+/** jsdom has no PointerEvent, so this is a MouseEvent with what the hook reads of one */
+function pointerEvent(type: string, { pointerType = "mouse", pointerId = 1, clientX = 0, clientY = 0 } = {}) {
   const event = new MouseEvent(type, { bubbles: true, clientX, clientY });
-  Object.defineProperty(event, "pointerType", { value: pointerType });
+  Object.defineProperties(event, {
+    pointerType: { value: pointerType },
+    pointerId: { value: pointerId },
+    isPrimary: { value: pointerId === 1 },
+  });
   return event;
 }
 
@@ -55,6 +60,15 @@ let pointerX = 0;
 function pointer(type: "pointermove" | "pointerdown", target: Element, pointerType = "mouse") {
   pointerX += 1;
   fireEvent(target, pointerEvent(type, { pointerType, clientX: pointerX }));
+}
+
+function finger(type: "pointerdown" | "pointermove" | "pointerup" | "pointercancel", target: Element, pointerId = 1) {
+  fireEvent(target, pointerEvent(type, { pointerType: "touch", pointerId }));
+}
+
+function touch(target: Element) {
+  finger("pointerdown", target);
+  finger("pointerup", target);
 }
 
 function waitOutDelay() {
@@ -101,23 +115,100 @@ describe("useUiAutoHide", () => {
     expect(uiIdle()).toBe(true);
   });
 
-  it("never hides the UI for touch", () => {
+  it("never hides the UI for someone who's used neither a mouse nor a touch screen", () => {
     render(<Feed />);
 
-    pointer("pointerdown", screen.getByTestId("video"), "touch");
+    fireEvent.keyDown(window, { key: "a" });
     waitOutDelay();
 
     expect(uiIdle()).toBe(false);
   });
 
-  it("stops hiding the UI once the user switches from a mouse to touch", () => {
-    render(<Feed />);
+  describe("on a touch screen", () => {
+    it.each(["pointerup", "pointercancel"] as const)("hides the UI the delay after the last finger's gone (%s)", (type) => {
+      render(<Feed />);
+      const video = screen.getByTestId("video");
 
-    pointer("pointermove", screen.getByTestId("video"));
-    pointer("pointerdown", screen.getByTestId("video"), "touch");
-    waitOutDelay();
+      finger("pointerdown", video);
+      finger("pointerdown", video, 2);
+      waitOutDelay();
+      finger(type, video);
+      waitOutDelay();
+      expect(uiIdle()).toBe(false);
 
-    expect(uiIdle()).toBe(false);
+      finger(type, video, 2);
+      act(() => { vi.advanceTimersByTime(DELAY_MS - 1) });
+      expect(uiIdle()).toBe(false);
+      act(() => { vi.advanceTimersByTime(1) });
+      expect(uiIdle()).toBe(true);
+    });
+
+    it("isn't held up by a finger whose lifting was missed", () => {
+      render(<Feed />);
+      finger("pointerdown", screen.getByTestId("video"), 2);
+
+      touch(screen.getByTestId("video"));
+      waitOutDelay();
+
+      expect(uiIdle()).toBe(true);
+    });
+
+    it("hides the UI after a control's pressed, as a finger doesn't rest on it", () => {
+      render(<Feed />);
+
+      touch(screen.getByRole("button", { name: "A control" }));
+      waitOutDelay();
+
+      expect(uiIdle()).toBe(true);
+    });
+
+    it.each(["SceneInfo active", "folder-contents-popover", "PopoverPanel", "EntityPopover"])(
+      "keeps the UI while a panel's open (%s)",
+      (className) => {
+        render(<><Feed /><div className={className} /></>);
+
+        touch(screen.getByTestId("video"));
+        waitOutDelay();
+
+        expect(uiIdle()).toBe(false);
+      },
+    );
+
+    it("waits a second even when set to hide it immediately, so there's time to press something", () => {
+      useTvConfig.getState().set("uiAutoHideDelay", 0);
+      render(<Feed />);
+
+      touch(screen.getByTestId("video"));
+      act(() => { vi.advanceTimersByTime(999) });
+      expect(uiIdle()).toBe(false);
+
+      act(() => { vi.advanceTimersByTime(1) });
+      expect(uiIdle()).toBe(true);
+    });
+
+    it("keeps a press that wakes the UI from the control it's on, but not from the video or progress bar", () => {
+      const pressed = vi.fn();
+      render(<Feed />);
+      const reached = (target: Element) => {
+        pressed.mockClear();
+        target.addEventListener("pointerdown", pressed, { once: true });
+        touch(target);
+        return pressed.mock.calls.length > 0;
+      };
+      const control = screen.getByRole("button", { name: "A control" });
+      touch(control);
+
+      waitOutDelay();
+      expect(reached(control)).toBe(false);
+      expect(useGlobalState.getState().pressWokeUi).toBe(true);
+      expect(reached(control)).toBe(true);
+      expect(useGlobalState.getState().pressWokeUi).toBe(false);
+
+      waitOutDelay();
+      expect(reached(screen.getByTestId("video"))).toBe(true);
+      waitOutDelay();
+      expect(reached(screen.getByTestId("progress-bar"))).toBe(true);
+    });
   });
 
   it.each([

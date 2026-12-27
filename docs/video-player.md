@@ -192,6 +192,8 @@ Video.js seeks as soon as the bar's pressed, which leaves a finger no way to do 
 - **Holding it still** does neither. A playing video plays on.
 - **Dragging up** still raises the [timeline frames](#timeline-frames), which pause the video themselves, as no scrub has.
 
+While the UI's auto-hidden a tap only brings it back, but holding and dragging work the same (see [state & config](state-and-config.md) § "UI visibility & auto-hide").
+
 Whichever it is, the markers show from when the bar's touched until a while after it's let go (see [Showing markers while seeking](#showing-markers-while-seeking)), and the time and preview thumbnail show at the finger, so holding it does something in a scene without markers too.
 
 - ⚠️ Nothing on the bar is hovered over by a finger: the touch is kept from the browser too (`preventDefault()`), so it doesn't follow it with mouse events, which made it seek again, or a `:hover` that stuck. Show things for touch with the player's `progress-bar-touched` class.
@@ -205,7 +207,7 @@ Tests: `test/e2e/progress-bar-touch.test.ts`.
 Markers also show while the video's moved through without the progress bar: seeking at a speed, or jumping (with a tap, the hold list, the keyboard's keys and lists, or a gamepad), or picking a [timeline frame](#timeline-frames). `useTimelineUse()` is told of each by `useSeeking()`, `useJumps()` and `TimelineFrames`, and by `useProgressBarTouch()` of a finger on the bar, and `MediaSlide` has the class `timeline-in-use` meanwhile.
 
 - **They show at once, but hide with the same animation** as when the pointer leaves the progress bar.
-- **They stay for as long as a seek lasts, then as long as the UI takes to auto-hide** (`uiAutoHideDelay`, or 3 seconds with that off), from the last jump or change of speed. Only opening a list doesn't show them.
+- **They stay for as long as a seek lasts, then as long as the UI takes to auto-hide** (`uiAutoHideDelay`, but at least a second, or 3 seconds with that off), from the last jump or change of speed. Only opening a list doesn't show them.
 - **The UI comes back for it if it was auto-hidden**, and doesn't auto-hide during a seek (`globalState.timelineUse`, see [state & config](state-and-config.md) § "UI visibility & auto-hide"). If the user hid the UI themselves, it and the markers stay hidden.
 - Scrubbing with the progress bar keeps them shown even if the pointer leaves it (`.vjs-scrubbing`).
 

@@ -277,7 +277,6 @@
     .video-js.vjs-user-inactive .vjs-control-bar,
     .video-js .vjs-control-bar {
       opacity: 0;
-      visibility: hidden;
       transition:
         opacity var(--ui-toggle-transition-duration) ease-in-out,
         visibility 0s linear var(--ui-toggle-transition-duration), /* delay visibility change until after opacity fades */
@@ -285,12 +284,20 @@
 
       &.dim-on-ui-hide {
         opacity: 0.35;
-        visibility: unset;
+      }
+    }
+
+    // Auto-hidden, they're only transparent, so a finger where one was presses it, which useUiAutoHide has only bring
+    // the UI back, rather than the video under it. Hidden by the user, they're out of the video's way
+    &:not(.ui-idle) {
+      .hide-on-ui-hide,
+      .video-js .vjs-control-bar {
+        visibility: hidden;
       }
     }
   }
 
-  // The UI faded out after a mouse user went idle takes the cursor with it (see useUiAutoHide), and fades out slowly
+  // The UI faded out after the user went idle takes the cursor with it (see useUiAutoHide), and fades out slowly
   // so it isn't distracting, unless it's set to hide soon. It comes back at the usual speed, as ui-idle goes when it does
   &.ui-idle {
     --ui-toggle-transition-duration: var(--ui-idle-transition-duration);

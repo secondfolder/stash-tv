@@ -5,6 +5,8 @@ import { useTvConfig } from "../store/tvConfig";
 
 /** How long markers stay shown after the timeline's used, in seconds, when the UI isn't set to auto-hide */
 const DEFAULT_LINGER_SECONDS = 3;
+/** The least time they stay, however soon the UI hides, so they can be seen once a finger's out of the way */
+const LEAST_LINGER_SECONDS = 1;
 
 /**
  * Whether a slide's timeline is being used other than with a mouse on the progress bar (which shows its markers while
@@ -40,7 +42,7 @@ export function useTimelineUse(options: { mediaItemId: string, isCurrentVideo: b
       useGlobalState.getState().set("timelineUse", { mediaItemId: latest.current.mediaItemId, seeking });
       if (seeking) return;
       const autoHideDelay = useTvConfig.getState().get("uiAutoHideDelay");
-      timeout = setTimeout(finish, (autoHideDelay < 0 ? DEFAULT_LINGER_SECONDS : autoHideDelay) * 1000);
+      timeout = setTimeout(finish, (autoHideDelay < 0 ? DEFAULT_LINGER_SECONDS : Math.max(autoHideDelay, LEAST_LINGER_SECONDS)) * 1000);
     }
 
     return {

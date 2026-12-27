@@ -99,14 +99,20 @@ export const END_POSITION_OPTIONS = [
   { value: 'random-length', label: 'Play for random length of time', shortLabel: 'Random end' },
 ] as const;
 
-/** The UI controls (and the panels they open) that keep the UI showing while a mouse rests over them, and whose click
- * is swallowed when the press that made it woke the UI (see `useUiAutoHide`) */
-export const UI_CONTROLS_SELECTOR = [
-  ".hide-on-ui-hide",
-  ".dim-on-ui-hide",
-  ".vjs-control-bar",
+/** The panels that UI controls open, which keep the UI showing on a touch screen while they're open (see `useUiAutoHide`) */
+export const UI_PANELS_SELECTOR = [
   ".SceneInfo.active",
   ".folder-contents-popover",
   ".PopoverPanel",
   ".EntityPopover",
+].join(", ");
+
+/** The UI controls (and the panels they open) that keep the UI showing while a mouse rests over them, and that a press
+ * which woke the UI doesn't work (see `useUiAutoHide`) */
+export const UI_CONTROLS_SELECTOR = [
+  ".hide-on-ui-hide",
+  ".dim-on-ui-hide",
+  ".vjs-control-bar",
+  ".feed-handle",
+  UI_PANELS_SELECTOR,
 ].join(", ");

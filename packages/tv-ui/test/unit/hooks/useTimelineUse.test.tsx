@@ -37,6 +37,8 @@ describe("useTimelineUse", () => {
     { setting: 3, seconds: 3 },
     { setting: 5, seconds: 5 },
     { setting: -1, seconds: 3 },
+    // Immediately, but they need to be seen
+    { setting: 0, seconds: 1 },
   ])("lasts $seconds seconds after a jump with the UI's auto-hide delay at $setting", ({ setting, seconds }) => {
     useTvConfig.getState().set("uiAutoHideDelay", setting);
     const { result } = renderTimelineUse();

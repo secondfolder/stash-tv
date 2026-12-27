@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLatest } from "react-use";
 import type { VideoJsPlayer } from "video.js";
+import { useGlobalState } from "../store/globalState";
 import { holdDelay } from "../helpers/seek-speed";
 
 /** How far along the progress bar a finger must move before it's scrubbing, in px */
@@ -92,7 +93,9 @@ export function useProgressBarTouch(options: {
 
     const onTouchEnd = (event: TouchEvent) => {
       if (!press || !pressTouch(event)) return;
-      if (press.mode === "undecided" && event.timeStamp - press.startedAt < holdDelay) {
+      const isTap = press.mode === "undecided" && event.timeStamp - press.startedAt < holdDelay;
+      // Tapped while the UI was auto-hidden, it only brings it back: where it'd seek to couldn't be seen
+      if (isTap && !useGlobalState.getState().get("pressWokeUi")) {
         seekBar.handleMouseDown(event);
         seekBar.handleMouseUp();
         player.trigger({ type: PROGRESS_BAR_TAP_EVENT, pressed: event.target });
