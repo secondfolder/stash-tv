@@ -13,6 +13,7 @@ import { getLogger } from "@logtape/logtape";
 import "./video.js/pause-loading-plugin"
 import "./video.js/hide-stale-frames-plugin"
 import "./video.js/seek-bar-redraw-plugin"
+import "./video.js/frame-accurate-loop-plugin"
 import "./video.js/markers-plugin"
 import { usePlayerManager } from "./video.js/usePlayerManager";
 import { MediaItem } from "../../hooks/useMediaItems";
@@ -415,6 +416,7 @@ const ScenePlayer = forwardRef<
         pauseLoading: {},
         hideStaleFrames: {},
         seekBarRedraw: {},
+        frameAccurateLoop: {},
         ...(!trackActivity ? { trackActivity: undefined } : {}),
         ...(!scrubberThumbnail ? { vttThumbnails: undefined } : {}),
         ...optionsToMerge?.plugins,

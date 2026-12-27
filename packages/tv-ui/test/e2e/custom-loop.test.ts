@@ -178,6 +178,26 @@ test.describe('A manual loop', () => {
     expect(await pinTime(page, 'end') - await pinTime(page, 'start')).toBeCloseTo(0.1, 5);
   });
 
+  test('a very short loop goes back as soon as it gets to its end', async ({ page }) => {
+    await dragPin(page, 'end', 4);
+    await dragPin(page, 'start', 8); // Pushing the end 0.1s ahead of it
+    const end = await pinTime(page, 'end');
+    await currentSlide(page).locator('video').first().evaluate((video: HTMLVideoElement) => video.play());
+
+    const times = await timesOver(page, 4000);
+    // How far each time round got. `timeupdate`s alone, about 0.25s apart, would let it get to about 0.15s past the end.
+    // The median, as a busy machine can hold up the odd one
+    const furthest = times.filter((time, i) => times[i + 1] < time).sort((a, b) => a - b);
+    expect(furthest.length).toBeGreaterThan(5);
+    expect(furthest[Math.floor(furthest.length / 2)] - end).toBeLessThan(0.1);
+  });
+
+  test('says where its pins are to a tenth of a second', async ({ page }) => {
+    await dragPin(page, 'start', 5);
+    await expect(pin(page, 'start')).toHaveText(/^0:0[45]\.\d$/);
+    await expect(pin(page, 'start')).toHaveText(`0:0${(await pinTime(page, 'start')).toFixed(1)}`);
+  });
+
   test('either pin can be dragged to the far end of the bar, taking the other with it', async ({ page }) => {
     await dragPin(page, 'start', 14);
     const end = Number(await pin(page, 'end').getAttribute('aria-valuemax'));

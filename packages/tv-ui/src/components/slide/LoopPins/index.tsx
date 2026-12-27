@@ -83,6 +83,12 @@ export function LoopPins({ range, duration, onChange }: {
   </>;
 }
 
+/** e.g. "1:05.3" */
+function timestampWithTenths(seconds: number) {
+  const tenths = Math.round(seconds * 10);
+  return `${TextUtils.secondsToTimestamp(Math.floor(tenths / 10))}.${tenths % 10}`;
+}
+
 function LoopPin(props: {
   edge: keyof LoopRange,
   time: number,
@@ -151,7 +157,7 @@ function LoopPin(props: {
     };
   }, []);
 
-  const label = TextUtils.secondsToTimestamp(time);
+  const label = timestampWithTenths(time);
   return (
     <div
       ref={pinRef}

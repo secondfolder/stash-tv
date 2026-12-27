@@ -166,19 +166,20 @@ Tests: `test/e2e/gesture-controls*.test.ts` and `test/e2e/keyboard-seeking.test.
 
 A looping video (the `loop` button, or Stash's own "maximum loop duration" for short videos) loops between where it started (its start position: resume time, random start or a marker's start) and its end timestamp (fixed or random play length) or, without one, the end of the video. The `videojs-abloop` plugin does it: playing on to the end of the loop goes back to its start.
 
+- **It loops on the first frame at the loop's end.** The plugin only checks on `timeupdate`, which browsers send about every 250ms, so it used to play up to that much past the end. The `frameAccurateLoop` plugin (`ScenePlayer/video.js/frame-accurate-loop-plugin.ts`) has it check on every frame shown too, through its own API (`loopRequired()` and `goToStart()`), so when and where to loop is still up to it. Its `timeupdate` check is what's left with no frames to go by (a tab in the background). It can't be subclassed, as the markers plugin is: it's one function, everything in it local.
 - **Outside the loop it just plays.** A video scrubbed (or skipped) before the loop's start or past its end plays on from there, so a video started at a random point can still be watched from its beginning. It's `loopIfBeforeStart` and `loopIfAfterEnd` off: with them on, the plugin moved the video back to the loop's start the moment it played anywhere outside the loop, which read as the scrubber being broken. Played on past the loop's end, the video goes on to its own end and loops round from the start of the video (the `<video>`'s own `loop`), and from there plays into the loop again.
   - ⚠️ The plugin still loops a video that's less than a second past the loop's end (its `endMargin`, for a `timeupdate` that comes late), so a scrub to just past the end loops straight back.
 - **Skipping back stops at the loop's start**, as it stops at the start of the video rather than going to the slide before: a tap on the left third that would go past it goes to it instead. A tap made at it, or less than 2 seconds past it (`SKIP_BACK_GRACE_SECONDS`, the same as at the start of the video, as the video plays on from it straight away), goes past it. Holding to rewind does the same (see [Gestures](#gestures)).
 - **Skipping forwards past the loop's end** goes back to its start, as playing there would.
 
-Tests: `test/e2e/gesture-controls-looping.test.ts`.
+Tests: `test/e2e/gesture-controls-looping.test.ts`, and `test/unit/components/frameAccurateLoopPlugin.test.ts`.
 
 ### Looping part of a video
 
 Holding the `loop` button opens a panel for looping only part of the video (`useCustomLoop()`), in place of looping all of it:
 
 - **A marker:** the panel lists the markers covering where the video is, one without an end lasting [its default length](media-loading.md#marker-length). They're those where it was when the panel opened: kept up to date as the video played on, one could go from under the pointer. With none, the panel only offers a manual loop. Its loop follows edits to the marker, and ends if it's deleted.
-- **Manual loop:** from 30 seconds before where the video is to 30 seconds after (less at the video's ends), with a pin on the progress bar at each end (`LoopPins`, `src/components/slide/LoopPins/`) to drag, anywhere along the bar. One dragged into the other pushes it along, 0.1 seconds ahead of it, and leaves it there. They're shared [pins](thumbnail-panels.md#pins), upright until they're less than a pin's width apart, when they lean away from each other so neither hides the other.
+- **Manual loop:** from 30 seconds before where the video is to 30 seconds after (less at the video's ends), with a pin on the progress bar at each end (`LoopPins`, `src/components/slide/LoopPins/`) to drag, anywhere along the bar. One dragged into the other pushes it along, 0.1 seconds ahead of it, and leaves it there. They're shared [pins](thumbnail-panels.md#pins), upright until they're less than a pin's width apart, when they lean away from each other so neither hides the other. Each says where it is, to a tenth of a second, while it's hovered over or dragged.
 
 How it behaves:
 
