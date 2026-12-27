@@ -79,7 +79,7 @@
   .video-js {
     background-color: unset;
 
-    /* The handle and time at a finger on the progress bar, however long it's held there. Video.js only shows them on
+    /* The time at a finger on the progress bar, however long it's held there. Video.js only shows them on
     hover, which a finger never does (see useProgressBarTouch) */
     &.progress-bar-touched .vjs-progress-control .vjs-mouse-display {
       &, .vjs-time-tooltip {
@@ -90,6 +90,15 @@
       }
       .vjs-time-tooltip {
         font-size: 0.6em;
+      }
+    }
+
+    /* ...but the handle only once it's scrubbing: until then the video isn't moving, so it'd look as if it had */
+    &.progress-bar-touched:not(.vjs-scrubbing) .vjs-progress-control .vjs-mouse-display {
+      background-color: transparent;
+
+      &::before {
+        display: none;
       }
     }
 

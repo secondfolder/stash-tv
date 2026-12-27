@@ -22,6 +22,11 @@ const devices = [
 /** The first slide (the newest scene), 12s long */
 const scene = { id: 'scene-7', duration: 12 };
 
+/** Whether the knob at the finger is shown */
+const knobShown = (page: Page) => currentSlide(page).locator('.vjs-mouse-display').evaluate(
+  (element) => getComputedStyle(element).display !== 'none' && getComputedStyle(element, '::before').display !== 'none',
+);
+
 const time = async (page: Page) => (await videoState(currentSlide(page))).currentTime;
 
 for (const device of devices) {
@@ -64,6 +69,10 @@ for (const device of devices) {
       const time6 = currentSlide(page).locator('.vjs-mouse-display .vjs-time-tooltip');
       await expect(time6).toBeVisible();
       await expect(time6).toHaveText(/^0?0:0[56]$/);
+      // The bar still shows the video where it was
+      expect(await knobShown(page)).toBe(false);
+      const played = await box(currentSlide(page).locator('.vjs-play-progress'));
+      expect(played.x + played.width).toBeCloseTo((await pointAt(page, 2)).x, -1);
       await page.waitForTimeout(400);
       await pointer.up();
       await expect(time6).toBeHidden();
@@ -109,6 +118,7 @@ for (const device of devices) {
       expect(await time(page)).toBeCloseTo(2, 1);
       await pointer.moveTo(await pointAt(page, 8), { steps: 8 });
       await expect.poll(() => time(page)).toBeCloseTo(8, 0);
+      expect(await knobShown(page)).toBe(true);
       await pointer.up();
       await page.waitForTimeout(300);
       expect(await time(page)).toBeCloseTo(8, 0);

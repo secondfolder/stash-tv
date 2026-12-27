@@ -7,7 +7,7 @@ import { holdDelay } from "../helpers/seek-speed";
 /** How far along the progress bar a finger must move before it's scrubbing, in px */
 const SCRUB_THRESHOLD = 5;
 
-/** On the player while a finger's on its progress bar, to show where on it */
+/** On the player while a finger's on its progress bar, to show the time there */
 const TOUCHED_CLASS = "progress-bar-touched";
 
 /**
