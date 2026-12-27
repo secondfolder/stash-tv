@@ -12,6 +12,7 @@ import 'videojs-offset'
 import { getLogger } from "@logtape/logtape";
 import "./video.js/pause-loading-plugin"
 import "./video.js/hide-stale-frames-plugin"
+import "./video.js/markers-plugin"
 import { usePlayerManager } from "./video.js/usePlayerManager";
 import { MediaItem } from "../../hooks/useMediaItems";
 import { useShallow } from "zustand/react/shallow";

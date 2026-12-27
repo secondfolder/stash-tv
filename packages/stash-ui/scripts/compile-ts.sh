@@ -17,9 +17,28 @@ mkdir -p "$BUILD_DIR"
 # Compile TypeScript in stash/ui/v2.5
 {
     cd "$STASH_DIR"
+    MARKERS_PLUGIN="src/components/ScenePlayer/markers.ts"
+    ORIGINAL_MARKERS_PLUGIN="$(mktemp)"
+    cp "$MARKERS_PLUGIN" "$ORIGINAL_MARKERS_PLUGIN"
+    # Put Stash's own files back even if tsc fails, or the stash/ checkout is left modified. markers.ts is put back from
+    # a copy rather than git, to keep any edits being made to it
+    restore_stash_files() {
+        git -C "$STASH_DIR" restore src/components/ScenePlayer/util.ts
+        cp "$ORIGINAL_MARKERS_PLUGIN" "$STASH_DIR/$MARKERS_PLUGIN"
+        rm -f "$ORIGINAL_MARKERS_PLUGIN"
+    }
+    trap restore_stash_files EXIT
+
     cp "$PACKAGE_DIR/patches/scene-player-utils.ts" src/components/ScenePlayer/util.ts
-    # Put Stash's own util.ts back even if tsc fails, or the stash/ checkout is left modified
-    trap 'git -C "$STASH_DIR" restore src/components/ScenePlayer/util.ts' EXIT
+
+    # Make the markers plugin's private members protected, so it can be subclassed. Replaced here rather than with a
+    # patch, which would conflict whenever Stash changed the code around any of them
+    if ! grep -qE '^  private ' "$ORIGINAL_MARKERS_PLUGIN"; then
+        echo "No private members found in $MARKERS_PLUGIN: has Stash changed it? See docs/stash-ui-package.md" >&2
+        exit 1
+    fi
+    sed -E 's/^  private /  protected /' "$ORIGINAL_MARKERS_PLUGIN" > "$MARKERS_PLUGIN"
+
     pnpm exec tsc --outDir "$BUILD_DIR" --noEmit false --declaration true --rootDir "."
 };
 

@@ -106,6 +106,19 @@ Dragging up while scrubbing the progress bar raises a strip of frames from the v
 
 ---
 
+## Markers on the progress bar
+
+A scene's markers show above its progress bar while it's hovered over: a bar for one with an end, stacked in layers where they overlap, and a dot for one without. Stash's `markers` plugin makes them, and `src/components/ScenePlayer/video.js/markers-plugin.ts` subclasses it with our changes. The subclass is registered as `markers` in place of Stash's, so Stash's ScenePlayer uses it without knowing.
+
+- **Change how markers show in the subclass**, not by working around Stash's plugin elsewhere. Its private members are made protected when stash-ui is built (see [stash-ui package](stash-ui-package.md) § "Structure"). Call the overridden method with `super` and adjust what it made, rather than copying its body, and mark overrides `override`, so typecheck fails if Stash renames or removes what they override.
+- **Layers:** the subclass sets `--marker-layer` on each range, and `--marker-layer-height` on the player, for `ScenePlayer.scss` to position ranges with, and to extend their invisible hitboxes down to the progress bar, so they don't disappear as the mouse moves up to one through a gap.
+- **Fixes for Stash's plugin** in the subclass: Stash's ScenePlayer could add a scene's markers twice when its data changed (it adds them a frame later, without cancelling an earlier request), so adding a set clears any before it. And a marker's name disappeared as the mouse moved between its hitboxes, so it's shown again on `mouseover`.
+- ⚠️ `addDotMarker()` isn't only given markers without an end: on a narrow screen (up to 576px), or with Stash's "show range markers" setting off, Stash's ScenePlayer gives it every marker. Check `end_seconds`.
+
+Tests: `test/e2e/progress-bar-markers.test.ts`.
+
+---
+
 ## Marker clips
 
 A marker plays its clip of the scene's video with the `videojs-offset` plugin (its `offset` options are set by `MediaSlide`). The plugin makes the player's `currentTime()` and `duration()` the clip's, so the progress bar and everything reading the time see only the clip.
