@@ -54,7 +54,7 @@ export function ActionButtonStack({mediaItem, sceneInfoOpen, setSceneInfoOpen, p
 
   // While the slide's timeline frames are open their backdrop covers the stack, but not the buttons beside the control
   // bar, which it stops at to leave the progress bar pressable. So a press on any button is the backdrop's: it closes
-  // them, going back to where the video was, and never reaches the button
+  // them and never reaches the button
   const { timelineFrames } = useMediaItemState();
   const behindTimelineFrames = timelineFrames?.open ? {
     onPointerDownCapture: (event: React.PointerEvent) => event.stopPropagation(),

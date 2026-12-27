@@ -270,52 +270,10 @@
     }
   }
 
-  // What's playing, on the scroll bar, when it's scrolled out of view: a pin on its side, its point on the bar (whose
-  // inner edge is 10px from the track's). Its top is its middle
-  .playing-marker {
-    position: absolute;
+  // What's playing, on the scroll bar, when it's scrolled out of view: its point on the bar (whose inner edge is 10px
+  // from the track's)
+  .playing-pin {
     right: 9px;
-    z-index: 1;
-    width: 42px;
-    height: 28px;
-    margin-top: -14px;
-    padding: 0;
-    border: none;
-    background: none;
-    pointer-events: none;
-    cursor: pointer;
-    opacity: 0;
-    transition: opacity 0.2s ease-out;
-
-    &.shown {
-      pointer-events: auto;
-      opacity: 1;
-    }
-
-    .playing-marker-pin {
-      display: block;
-      width: 100%;
-      height: 100%;
-      overflow: visible;
-      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
-
-      path {
-        fill: var(--primary, #137cbd);
-        stroke: white;
-        stroke-width: 1.5;
-        stroke-linejoin: round;
-      }
-
-      .play {
-        fill: white;
-        stroke: none;
-      }
-    }
-
-    &:focus-visible {
-      outline: 2px solid white;
-      border-radius: 14px;
-    }
   }
 
   &.ui-hidden .feed-handle {
@@ -429,21 +387,9 @@
       left: calc(100% + 6px);
     }
 
-    // Pointing the other way, at the bar on the left
-    .playing-marker {
+    .playing-pin {
       right: auto;
       left: 9px;
-
-      .playing-marker-pin {
-        transform: scaleX(-1);
-
-        // Its play icon still pointing forwards
-        .play {
-          transform: scaleX(-1);
-          transform-box: fill-box;
-          transform-origin: center;
-        }
-      }
     }
   }
 }
@@ -455,7 +401,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .FeedOverview {
-    .feed-handle, &.jumping .feed-handle, .playing-marker {
+    .feed-handle, &.jumping .feed-handle {
       transition: none;
     }
 

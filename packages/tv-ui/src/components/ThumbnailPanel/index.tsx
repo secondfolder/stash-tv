@@ -62,6 +62,8 @@ export type ThumbnailPanelProps = {
    * how much bigger the thumbnails should get since the last call
    */
   onPinch?: (factor: number) => void
+  /** Called with the tile a mouse or a pen moves onto (never a finger), and `null` as it moves off the tiles */
+  onTileHover?: (index: number | null) => void
   /** Called as the panel scrolls, or its size or layout changes (for a scroll thumb) */
   onScrollChange?: (scroll: ThumbnailPanelScroll) => void
   /**
@@ -111,6 +113,7 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
   header,
   onVisibleRangeChange,
   onPinch,
+  onTileHover,
   onScrollChange,
   scrollBar = false,
   backdrop,
@@ -569,6 +572,13 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
           className={cx("thumbnail-panel-scroll", { horizontal })}
           ref={scrollRef}
           onScroll={() => { onScroll(); reportVisibleRange(); }}
+          // Here, not on the tiles: one scrolled out from under the pointer is taken away without being left
+          onPointerOver={onTileHover && ((event) => {
+            if (event.pointerType === "touch") return;
+            const tile = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-tile-index]") : null;
+            onTileHover(tile ? Number(tile.dataset.tileIndex) : null);
+          })}
+          onPointerLeave={onTileHover && (() => onTileHover(null))}
         >
           <div
             className="thumbnail-panel-content"

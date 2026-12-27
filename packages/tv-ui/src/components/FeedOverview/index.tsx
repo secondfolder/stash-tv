@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import cx from "classnames";
+import { PlayFill } from "react-bootstrap-icons";
 import { useMediaItems, useCurrentFeedPosition, useFeedSourceKey, jumpToPosition, type MediaItemRef, type FeedEntry } from "../../hooks/useMediaItems";
 import { isLoadedItem } from "../../helpers/feed-positions";
 import { useLiveMediaItem } from "../../hooks/useLiveMediaItem";
@@ -35,6 +36,7 @@ import ThumbnailPanelHeader from "../ThumbnailPanelHeader";
 import { mediaItemThumbnail, shownIndexOf, shownPositions } from "./feed-overview-items";
 import { useActionButtonsBeside } from "./useActionButtonsBeside";
 import HandleBar from "./HandleBar";
+import Pin from "../Pin";
 import { useShallow } from "zustand/react/shallow";
 import "./FeedOverview.scss";
 
@@ -389,8 +391,8 @@ const FeedOverview: React.FC = () => {
   const jumpTargetEntry = jumpTargetPosition === undefined ? undefined : positions[jumpTargetPosition];
   const currentInView = !visibleRange || (currentShownIndex >= visibleRange[0] && currentShownIndex <= visibleRange[1]);
   // Where what's playing is on the scroll bar: where the thumb would be with it in the middle of the panel. Worked out
-  // while it's in view too, so the marker can fade out where it was
-  const playingMarkerTop = open && scrollable
+  // while it's in view too, so its pin can fade out where it was
+  const playingPinTop = open && scrollable
     ? (scrollOffsetFor(layout, currentShownIndex, panelScroll.viewport / 2, panelScroll.viewport) / (panelScroll.content - panelScroll.viewport))
       * (track.height - handleHeight) + handleHeight / 2
     : undefined;
@@ -487,25 +489,20 @@ const FeedOverview: React.FC = () => {
         // While the panel's open the handle's its scroll thumb, below its header
         style={open ? { top: `calc(var(--safe-inset-top) + ${headerHeight}px)` } : undefined}
       >
-        {playingMarkerTop !== undefined && (
+        {playingPinTop !== undefined && (
           // What's playing, fading in when it's scrolled out of view: tapped, it scrolls back to it
-          <button
-            type="button"
-            className={cx("playing-marker", { shown: !currentInView })}
-            aria-hidden={currentInView}
-            tabIndex={currentInView ? -1 : undefined}
+          <Pin
+            pointing={edge}
+            className="playing-pin"
+            shown={!currentInView}
             aria-label={`Playing #${(currentShownIndex + 1).toLocaleString()}: scroll to it`}
             title="Scroll to what's playing"
-            data-testid="FeedOverview--playing-marker"
-            style={{ top: playingMarkerTop }}
+            data-testid="FeedOverview--playing-pin"
+            style={{ top: playingPinTop }}
             onClick={() => panelRef.current?.scrollToIndex(currentShownIndex)}
           >
-            {/* A pin on its side: a round head with a play icon, tapering to a point on the scroll bar */}
-            <svg className="playing-marker-pin" viewBox="0 0 36 24" aria-hidden>
-              <path transform="rotate(-90 12 12)" d="M12 0C5.4 0 0 5.4 0 12c0 9 12 24 12 24s12-15 12-24C24 5.4 18.6 0 12 0z" />
-              <path className="play" d="M9.5 7.5v9l7.5-4.5z" />
-            </svg>
-          </button>
+            <PlayFill />
+          </Pin>
         )}
         <div
           className={cx("feed-handle", { "not-scrollable": open && !scrollable })}

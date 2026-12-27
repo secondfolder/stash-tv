@@ -136,17 +136,27 @@
   }
 }
 
-// Where the video was before the scrub that opened the frames: closing without picking one goes back there
-.timeline-origin-tick {
+// The pins pointing at the progress bar, laid over its line (placed inline), above the panel
+.timeline-frames-pins {
   position: absolute;
-  top: 50%;
-  width: 2px;
-  height: 14px;
-  margin: -7px 0 0 -1px;
-  border-radius: 1px;
-  background-color: rgba(255, 255, 255, 0.75);
+  z-index: 6;
+  height: 0;
   pointer-events: none;
-  z-index: 2;
+
+  .Pin {
+    bottom: 0;
+  }
+
+  // Not to be mistaken for the pin to go back with, which it passes over
+  .hovered-frame-pin {
+    --pin-color: #30404d;
+    z-index: 2;
+
+    // Not flickering as the pointer crosses the gaps between frames
+    &:not(.shown) {
+      transition-delay: 0.1s;
+    }
+  }
 }
 
 .video-js.timeline-frames-open .vjs-vtt-thumbnail-display {

@@ -473,30 +473,30 @@ test.describe('Feed overview', () => {
     expect(saves).toHaveLength(1);
   });
 
-  test('a marker on the scroll bar shows where what\'s playing is once it\'s scrolled out of view, and scrolls back to it', async ({ page }) => {
+  test('a pin on the scroll bar shows where what\'s playing is once it\'s scrolled out of view, and scrolls back to it', async ({ page }) => {
     await pullTo(page, 140);
     await expect(currentTile(page)).toBeVisible();
     // Settled: while it settles, it keeps what's playing where it was, scrolling back to it
     await settledWidth(page);
     // Faded out while what's playing is in view
-    const marker = page.getByTestId('FeedOverview--playing-marker');
-    await expect(marker).not.toHaveClass(/shown/);
-    await expect(marker).toHaveCSS('opacity', '0');
+    const pin = page.getByTestId('FeedOverview--playing-pin');
+    await expect(pin).not.toHaveClass(/shown/);
+    await expect(pin).toHaveCSS('opacity', '0');
 
-    // Scrolled to the end, what's playing (the first) is out of view: the marker's where the thumb's middle is with
+    // Scrolled to the end, what's playing (the first) is out of view: the pin's where the thumb's middle is with
     // it in view, at the top
     await panel(page).locator('.thumbnail-panel-scroll').evaluate(element => { element.scrollTop = element.scrollHeight });
-    await expect(marker).toHaveClass(/shown/);
-    await expect(marker).toHaveCSS('opacity', '1');
+    await expect(pin).toHaveClass(/shown/);
+    await expect(pin).toHaveCSS('opacity', '1');
     const track = await box(page.locator('.feed-track'));
     const thumb = await box(handle(page).locator('.handle-bar'));
-    const markerBox = await box(marker);
-    expect(Math.abs(markerBox.y + markerBox.height / 2 - (track.y + thumb.height / 2))).toBeLessThan(2);
+    const pinBox = await box(pin);
+    expect(Math.abs(pinBox.y + pinBox.height / 2 - (track.y + thumb.height / 2))).toBeLessThan(2);
 
-    await marker.click();
+    await pin.click();
     await expect(currentTile(page)).toBeInViewport();
-    await expect(marker).not.toHaveClass(/shown/);
-    await expect(marker).toHaveCSS('opacity', '0');
+    await expect(pin).not.toHaveClass(/shown/);
+    await expect(pin).toHaveCSS('opacity', '0');
   });
 
   test('open, the handle is the panel\'s scroll thumb, as long as the part in view, and gone when it all fits', async ({ page }) => {

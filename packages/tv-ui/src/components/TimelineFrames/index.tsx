@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from "react-dom";
 import cx from "classnames";
 import type { VideoJsPlayer } from "video.js";
+import { ArrowCounterclockwise, Film } from "react-bootstrap-icons";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { getLogger } from "@logtape/logtape";
 import { useTvConfig } from "../../store/tvConfig";
@@ -21,7 +22,8 @@ import {
   centredAlong,
 } from "../../helpers/thumbnail-panel";
 import { SpriteFrame, everyNthFrame, frameIndexAt, frameStepFor, frameSteps, parseThumbnailsVtt, spriteSize } from "../../helpers/thumbnails-vtt";
-import ThumbnailPanel from "../ThumbnailPanel";
+import Pin from "../Pin";
+import ThumbnailPanel, { ThumbnailPanelHandle } from "../ThumbnailPanel";
 import ThumbnailPanelHeader, { ThumbnailPanelHeaderSlider } from "../ThumbnailPanelHeader";
 import { INSIDE_TAB_LENGTH, TAB_WIDTH } from "../ThumbnailPanelTab";
 import { useFeedback } from "../FeedbackOverlay";
@@ -75,16 +77,27 @@ function formatTime(seconds: number) {
   return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${secs}` : `${minutes}:${secs}`
 }
 
-/** How far `element`'s top is from `ancestor`'s, by layout (which forced landscape's rotation doesn't change) */
-function offsetTopWithin(element: HTMLElement, ancestor: HTMLElement) {
+/** How far `element`'s top left is from `ancestor`'s, by layout (which forced landscape's rotation doesn't change) */
+function offsetWithin(element: HTMLElement, ancestor: HTMLElement) {
   let top = 0
+  let left = 0
   let current: HTMLElement | null = element
   while (current && current !== ancestor) {
     top += current.offsetTop
+    left += current.offsetLeft
     const parent: Element | null = current.offsetParent
     current = parent instanceof HTMLElement && ancestor.contains(parent) ? parent : null
   }
-  return top
+  return { top, left }
+}
+
+/** Where the progress bar's line is in the slide, by layout */
+function progressBarWithin(progressControl: HTMLElement, slide: HTMLElement) {
+  const holder = progressControl.querySelector<HTMLElement>(".vjs-progress-holder") ?? progressControl
+  const { top, left } = offsetWithin(holder, slide)
+  // MediaSlide moves it down with `translate`, which layout doesn't count
+  const [, down = "0"] = getComputedStyle(progressControl).translate?.split(" ") ?? []
+  return { left, top: top + (parseFloat(down) || 0), width: holder.offsetWidth }
 }
 
 export type TimelineFramesProps = {
@@ -99,13 +112,14 @@ export type TimelineFramesProps = {
   playedRange?: { start: number, end?: number }
   /** Called as the panel opens and closes */
   onOpenChange?: (open: boolean) => void
-  /** Called when a frame's picked, moving the video to it */
+  /** Called when the video's moved by picking a frame, or going back to where it was */
   onPick?: () => void
 }
 
 /**
  * Frames from the current video, pulled up out of the progress bar while scrubbing: a strip of frames around the
- * scrub, then a grid of the whole video. Closing it without picking a frame goes back to where the video was.
+ * scrub, then a grid of the whole video. Moving the video while it's open pins where it was on the progress bar, to go
+ * back to.
  *
  * @see docs/thumbnail-panels.md § "Timeline frames"
  */
@@ -155,20 +169,21 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   const controlBar = player?.getChild("ControlBar")?.el() as HTMLElement | undefined;
   const progressControl = player?.getChild("ControlBar")?.getChild("ProgressControl")?.el() as HTMLElement | undefined;
   const playerElement = player && !player.isDisposed() ? player.el() as HTMLElement : undefined;
-  const [playerSize, setPlayerSize] = useState({ width: 0, controlBarTop: 0, slideHeight: 0, playerTop: 0, playerHeight: 0 });
+  const [playerSize, setPlayerSize] = useState({ width: 0, controlBarTop: 0, slideHeight: 0, playerTop: 0, playerHeight: 0, progressBar: { left: 0, top: 0, width: 0 } });
   useLayoutEffect(() => {
-    if (!slideElement || !controlBar || !playerElement) return;
+    if (!slideElement || !controlBar || !progressControl || !playerElement) return;
     const measure = () => setPlayerSize({
       width: slideElement.offsetWidth,
-      controlBarTop: offsetTopWithin(controlBar, slideElement),
+      controlBarTop: offsetWithin(controlBar, slideElement).top,
       slideHeight: slideElement.offsetHeight,
-      playerTop: offsetTopWithin(playerElement, slideElement),
+      playerTop: offsetWithin(playerElement, slideElement).top,
       playerHeight: playerElement.offsetHeight,
+      progressBar: progressBarWithin(progressControl, slideElement),
     });
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [slideElement, controlBar, playerElement]);
+  }, [slideElement, controlBar, progressControl, playerElement]);
   // Inside the safe area
   const insets = useSafeInsets();
   const aspect = frames[0] ? frames[0].height / frames[0].width : 9 / 16;
@@ -235,9 +250,12 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     player.toggleClass("timeline-frames-open", open);
   }, [player, open]);
 
-  // Where the video was before the scrub that opened the panel, and whether it was playing, to go back to on closing
-  const originRef = useRef<{ time: number, playing: boolean }>();
-  const [originTime, setOriginTime] = useState<number>();
+  // Whether the video was playing before the panel was opened (it's paused while it's open), to play on once it's closed
+  const wasPlayingRef = useRef(false);
+  // Where the video was before it was first moved with the panel open, pinned on the progress bar to go back to
+  const [pinnedTime, setPinnedTime] = useState<number>();
+  const pinTime = (time: number) => setPinnedTime(pinned => pinned ?? time);
+  useEffect(() => { if (!open) setPinnedTime(undefined) }, [open]);
   // The time being scrubbed to, or the video's while the panel's open
   const [time, setTime] = useState(0);
   useEffect(() => {
@@ -248,28 +266,47 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     return () => { if (!player.isDisposed()) player.off(["timeupdate", "seeking"], update) };
   }, [player, open]);
 
-  const close = useCallback((goBack: boolean) => {
-    const origin = originRef.current;
-    originRef.current = undefined;
-    setOriginTime(undefined);
+  const close = useCallback((playOn: boolean) => {
+    const wasPlaying = wasPlayingRef.current;
+    wasPlayingRef.current = false;
+    setPinnedTime(undefined);
     setPanelRows(0);
-    if (goBack && origin && player && !player.isDisposed()) {
-      player.currentTime(origin.time);
-      if (origin.playing) void player.play();
-    }
+    if (playOn && wasPlaying && player && !player.isDisposed()) void player.play();
   }, [player, setPanelRows]);
 
-  const pick = (frame: TimelineFrame) => {
-    originRef.current = undefined;
-    close(false);
+  // The strip slides under a scrub, but stays still when one of its frames is picked, rather than moving it out from
+  // under the pointer
+  const [followScrub, setFollowScrub] = useState(true);
+  const panelRef = useRef<ThumbnailPanelHandle>(null);
+  const moveTo = (newTime: number) => {
     if (!player || player.isDisposed()) return;
-    player.currentTime(frame.time);
+    setFollowScrub(false);
+    player.currentTime(newTime);
+    setTime(newTime);
     onPick?.();
-    void player.play();
+  };
+
+  const pick = (frame: TimelineFrame) => {
+    if (!player || player.isDisposed()) return;
+    pinTime(player.currentTime());
+    moveTo(frame.time);
+    // The grid covers the video and the progress bar, so it makes way for them: down to a strip, or closed where there's
+    // no room for one
+    if (panelRows !== "grid") return;
+    const strip = stops[1];
+    if (strip && strip.lines !== "grid") setPanelRows(strip.lines);
+    else close(true);
+  };
+
+  const goBack = () => {
+    if (pinnedTime === undefined) return;
+    moveTo(pinnedTime);
+    setPinnedTime(undefined);
+    panelRef.current?.scrollToIndex(indexAt(pinnedTime));
   };
 
   // Opened by the `timeline-frames` button: a strip, as dragging up from the progress bar gives, with the video paused
-  // where it was, to go back to on closing
+  // until it's closed
   const setFeedback = useFeedback(state => state.setFeedback);
   const show = () => {
     if (!player || player.isDisposed() || extentRef.current > 0) return;
@@ -277,8 +314,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
       setFeedback("No frames for this video");
       return;
     }
-    originRef.current = { time: player.currentTime(), playing: !player.paused() };
-    setOriginTime(originRef.current.time);
+    wasPlayingRef.current = !player.paused();
     player.pause();
     setPanelRows(stops[1]?.lines ?? "grid");
   };
@@ -294,7 +330,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   }, [open, setMediaItemState]);
   useEffect(() => () => setMediaItemState("timelineFrames", null), [setMediaItemState]);
 
-  // Closes without going back when the slide stops being current, or the feed overview opens
+  // Closes without playing on when the slide stops being current, or the feed overview opens
   useEffect(() => {
     if (!isCurrentVideo && extentRef.current > 0) close(false);
   }, [isCurrentVideo]);
@@ -308,8 +344,8 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   // ever a scrub. MediaSlide stops `pointermove` leaving the progress control, so it takes the pointer and listens there
   // itself.
   const scrubRef = useRef<{ pointerId: number, y: number, extent: number, time: number, pulling: boolean }>();
-  const latest = useRef({ frames, extentForPanelTop, controlBarTop: playerSize.controlBarTop, pull, endPull, startPull, stopAnimation, setPanelRows, close });
-  latest.current = { frames, extentForPanelTop, controlBarTop: playerSize.controlBarTop, pull, endPull, startPull, stopAnimation, setPanelRows, close };
+  const latest = useRef({ frames, extentForPanelTop, controlBarTop: playerSize.controlBarTop, pull, endPull, startPull, stopAnimation, setPanelRows, close, pinTime });
+  latest.current = { frames, extentForPanelTop, controlBarTop: playerSize.controlBarTop, pull, endPull, startPull, stopAnimation, setPanelRows, close, pinTime };
   useEffect(() => {
     if (!progressControl || !player || !isCurrentVideo) return;
     const onPointerDown = (event: PointerEvent) => {
@@ -317,7 +353,9 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
       latest.current.stopAnimation();
       // Before Video.js's own (compatibility) mousedown moves the video
       const time = player.currentTime();
-      if (extentRef.current === 0) originRef.current = { time, playing: !player.paused() };
+      if (extentRef.current === 0) wasPlayingRef.current = !player.paused();
+      else latest.current.pinTime(time);
+      setFollowScrub(true);
       scrubRef.current = { pointerId: event.pointerId, y: event.clientY, extent: extentRef.current, time, pulling: false };
       progressControl.setPointerCapture(event.pointerId);
     };
@@ -333,7 +371,6 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
         endScrub(scrub.time);
         latest.current.startPull();
         setGlobalState("thumbnailPanel", { kind: "timeline" });
-        setOriginTime(originRef.current?.time);
       }
       latest.current.pull(latest.current.extentForPanelTop(latest.current.controlBarTop - beyond));
     };
@@ -362,7 +399,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
       if (!scrub.pulling) return;
       player.removeClass("timeline-frames-pulling");
       const { lines } = latest.current.endPull();
-      // Let go closed, it goes back to where the video was before the frames were opened, as closing them does
+      // Let go closed, it plays on, as closing it does
       if (lines === 0) latest.current.close(true);
       else latest.current.setPanelRows(lines);
     };
@@ -379,8 +416,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     };
   }, [progressControl, player, isCurrentVideo, setGlobalState]);
 
-  // Pulling it up or down from the panel itself (which scrolls sideways), its header or its tab. Letting it go closed
-  // goes back to where the video was
+  // Pulling it up or down from the panel itself (which scrolls sideways), its header or its tab
   const dragRef = useRef<{ pointerId: number, x: number, y: number, extent: number, mode: "undecided" | "pull", onTap?: () => void }>();
   // The panel stays while it's pulled, even right down: gone, it would never hear the pointer let go
   const [dragging, setDragging] = useState(false);
@@ -433,7 +469,9 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     else setPanelRows(lines);
   };
 
-  const focusIndex = Math.min(frames.length - 1, Math.max(0, frameIndexAt(frames.map(frame => ({ ...frame, start: frame.time })), time)));
+  /** The frame shown for a time in the video */
+  const indexAt = (at: number) => Math.min(frames.length - 1, Math.max(0, frameIndexAt(frames.map(frame => ({ ...frame, start: frame.time })), at)));
+  const focusIndex = indexAt(time);
   // Full, the tab's inside the panel, hanging from its top: in the middle of the header's line if there's room there,
   // otherwise above it
   const [tabInHeader, setTabInHeader] = useState(false);
@@ -495,10 +533,51 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   };
 
   const duration = player && !player.isDisposed() ? player.duration() : 0;
+  // The frame a mouse or a pen's over, pinned on the progress bar, and the last there was, for its pin to fade out where
+  // it was
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  useEffect(() => { if (!open) setHoveredIndex(null) }, [open]);
+  const hoveredFrame = hoveredIndex === null ? undefined : frames[hoveredIndex];
+  const lastHoveredTimeRef = useRef(0);
+  if (hoveredFrame) lastHoveredTimeRef.current = hoveredFrame.time;
+  // Pins only while the progress bar's in view, not covered by the panel on its way to the grid
+  const pinsShown = panelRows !== 0 && !closing && extent <= lastRowsExtent + 1;
+  const alongBar = (at: number) => `${clamp(0, at / duration, 1) * 100}%`;
   return <>
-    {progressControl && originTime !== undefined && duration > 0 && createPortal(
-      <div className="timeline-origin-tick" style={{ left: `${(originTime / duration) * 100}%` }} title="Where the video was" />,
-      progressControl,
+    {/* Over the panel, which comes down to the control bar. So in the slide, not the player: the player's in a stacking
+        context of its own, under the panel */}
+    {open && slideElement && duration > 0 && createPortal(
+      <div
+        className="timeline-frames-pins"
+        style={playerSize.progressBar}
+        onPointerDown={(event) => event.stopPropagation()}
+        onPointerUp={(event) => event.stopPropagation()}
+        onClick={(event) => event.stopPropagation()}
+      >
+        {pinnedTime !== undefined && (
+          <Pin
+            pointing="down"
+            shown={pinsShown}
+            onClick={goBack}
+            title="Go back to where the video was"
+            aria-label={`Go back to ${formatTime(pinnedTime)}, where the video was`}
+            style={{ left: alongBar(pinnedTime) }}
+            data-testid="TimelineFrames--return-pin"
+          >
+            <ArrowCounterclockwise />
+          </Pin>
+        )}
+        <Pin
+          pointing="down"
+          className="hovered-frame-pin"
+          shown={pinsShown && !!hoveredFrame}
+          style={{ left: alongBar(lastHoveredTimeRef.current) }}
+          data-testid="TimelineFrames--hovered-frame-pin"
+        >
+          <Film />
+        </Pin>
+      </div>,
+      slideElement,
     )}
     {/* The panel's background carries on under the control bar to the slide's bottom, so the bar's on the panel, not
         the video. In the player, between the video and its controls: the player's in a stacking context of its own (the
@@ -521,11 +600,13 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     )}
     {(open || dragging || pulling || fadingOut) && slideElement && createPortal(
       <ThumbnailPanel
+        ref={panelRef}
         edge="bottom"
         extent={extent}
         layout={layout}
         focusIndex={focusIndex}
-        followFocus
+        followFocus={followScrub}
+        onTileHover={setHoveredIndex}
         renderTile={renderTile}
         className="timeline-frames-panel"
         onPinch={(factor) => setFrameWidth(width => clamp(TIMELINE_FRAME_WIDTH_RANGE[0], width * factor, TIMELINE_FRAME_WIDTH_RANGE[1]))}
@@ -566,13 +647,13 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
             />
           </div>
         }
-        // As the feed overview's: darkening as the strip comes up, and closing it (going back) when tapped
+        // As the feed overview's: darkening as the strip comes up, and closing it when tapped
         backdrop={open ? {
           opacity: 0.2 * Math.min(1, extent / (stops[1]?.extent || fullExtent)),
           onClick: () => close(true),
           "data-testid": "TimelineFrames--backdrop",
         } : undefined}
-        // Tapped, its halves open the panel right up to the grid or close it (going back), and dragged, either pulls
+        // Tapped, its halves open the panel right up to the grid or close it, and dragged, either pulls
         // the panel, a row at a time
         tab={{
           inside: isFull,

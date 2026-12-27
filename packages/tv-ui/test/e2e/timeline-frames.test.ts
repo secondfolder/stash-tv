@@ -6,14 +6,43 @@ import { box, currentSlide } from './helpers/feed';
 
 /**
  * The timeline frames: dragging up while scrubbing the progress bar raises a strip of frames from the video, then a
- * grid, and closing it without picking one goes back to where the video was.
+ * grid. Moving the video with it open pins where it was on the progress bar, to go back to.
  *
  * @see docs/thumbnail-panels.md § "Timeline frames"
+ * @see docs/thumbnail-panels.md § "Pins"
  */
 
 const progressBar = (page: Page) => currentSlide(page).locator('.vjs-progress-control');
 const frames = (page: Page) => currentSlide(page).getByTestId('TimelineFrames--frame');
 const panel = (page: Page) => currentSlide(page).getByTestId('ThumbnailPanel');
+
+/** Marks where the video was before it was moved with the frames open: pressed, it goes back there */
+const returnPin = (page: Page) => currentSlide(page).getByTestId('TimelineFrames--return-pin');
+/** Points at where the frame the mouse is over is */
+const hoveredFramePin = (page: Page) => currentSlide(page).getByTestId('TimelineFrames--hovered-frame-pin');
+
+/** Open the strip by dragging up from the progress bar, and let it settle */
+async function openStrip(page: Page) {
+  await scrubThenDragUp(page, 0.2, 0.2, 250);
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+}
+
+/** Press the progress bar `fraction` of the way along */
+async function pressProgressBar(page: Page, fraction: number) {
+  const bar = await box(progressBar(page));
+  await page.mouse.click(bar.x + bar.width * fraction, bar.y + bar.height / 2);
+}
+
+/** How far a pin's point is from where `time` is on the progress bar's line, along it and across it, in px */
+async function pinOffset(page: Page, pin: ReturnType<typeof returnPin>, time: number) {
+  const [pinBox, line] = [await box(pin), await box(currentSlide(page).locator('.vjs-progress-holder'))];
+  const duration = await currentSlide(page).locator('video').evaluate((video: HTMLVideoElement) => video.duration);
+  return {
+    along: Math.abs(pinBox.x + pinBox.width / 2 - (line.x + line.width * time / duration)),
+    across: Math.abs(pinBox.y + pinBox.height - line.y),
+  };
+}
 
 /** Press the progress bar at `fraction` of the way along, scrub to `toFraction`, then drag up by `up`, leaving it held */
 async function scrubThenDragUp(page: Page, fraction: number, toFraction: number, up: number) {
@@ -187,26 +216,78 @@ test.describe('Timeline frames', () => {
     expect(await currentTime(page)).toBeGreaterThan(5);
   });
 
-  test('closing without picking a frame goes back to where the video was, and plays on', async ({ page }) => {
-    const viewport = page.viewportSize();
-    if (!viewport) throw new Error('No viewport');
-    await scrubThenDragUp(page, 0.2, 0.7, viewport.height);
-    await page.mouse.up();
-    // Where the video was is marked on the progress bar
-    await expect(progressBar(page).locator('.timeline-origin-tick')).toBeVisible();
+  test('closing it leaves the video where it was moved to, and plays on', async ({ page }) => {
+    await openStrip(page);
+    await pressProgressBar(page, 0.7);
+    await expect.poll(() => currentTime(page)).toBeGreaterThan(6);
+    expect((await videoState(currentSlide(page))).paused).toBe(true);
 
-    // Dragged back down, by its header, once it's settled at the top
-    await expect.poll(async () => (await box(panel(page))).height).toBeGreaterThan(viewport.height / 2);
-    await page.waitForTimeout(300);
-    const grip = await box(panel(page).locator('.timeline-frames-header'));
-    await page.mouse.move(grip.x + 20, grip.y + 6);
+    // Dragged back down, by its header
+    const header = await box(panel(page).locator('.timeline-frames-header'));
+    await page.mouse.move(header.x + 20, header.y + 6);
     await page.mouse.down();
-    await page.mouse.move(grip.x + 20, viewport.height, { steps: 12 });
+    await page.mouse.move(header.x + 20, page.viewportSize()!.height, { steps: 12 });
     await page.mouse.up();
 
     await expect(panel(page)).toHaveCount(0);
+    await expect(returnPin(page)).toHaveCount(0);
     await expect.poll(async () => (await videoState(currentSlide(page))).paused).toBe(false);
-    expect(await currentTime(page)).toBeLessThan(4);
+    expect(await currentTime(page)).toBeGreaterThan(6);
+  });
+
+  test('scrubbing with it open pins where the video was, and pressing the pin goes back there', async ({ page }) => {
+    await openStrip(page);
+    // Nothing's moved yet
+    await expect(returnPin(page)).toHaveCount(0);
+    const start = await currentTime(page);
+
+    await pressProgressBar(page, 0.7);
+    await expect(returnPin(page)).toHaveCSS('opacity', '1');
+    const { along, across } = await pinOffset(page, returnPin(page), start);
+    expect(along).toBeLessThan(2);
+    expect(across).toBeLessThan(2);
+    // Moved again, it still marks where it was at first
+    await pressProgressBar(page, 0.4);
+    await expect.poll(() => currentTime(page)).toBeLessThan(6);
+    expect((await pinOffset(page, returnPin(page), start)).along).toBeLessThan(2);
+
+    await returnPin(page).click();
+    await expect.poll(async () => Math.abs(await currentTime(page) - start)).toBeLessThan(0.1);
+    await expect(returnPin(page)).toHaveCount(0);
+    await expect(panel(page)).toBeVisible();
+    expect((await videoState(currentSlide(page))).paused).toBe(true);
+  });
+
+  test('picking a frame moves the video to it, the strip staying open and still, and pins where the video was', async ({ page }) => {
+    await openStrip(page);
+    const start = await currentTime(page);
+    const frame = currentSlide(page).getByRole('button', { name: /^0:04/ });
+    const before = await box(frame);
+    await frame.click();
+
+    await expect.poll(async () => Math.abs(await currentTime(page) - 4)).toBeLessThan(0.1);
+    await expect(frame).toHaveClass(/current/);
+    await page.waitForTimeout(300);
+    expect(Math.abs((await box(frame)).x - before.x)).toBeLessThan(1);
+    expect((await pinOffset(page, returnPin(page), start)).along).toBeLessThan(2);
+    expect((await videoState(currentSlide(page))).paused).toBe(true);
+  });
+
+  test('hovering over a frame pins where it is on the progress bar, until the mouse leaves the frames', async ({ page }) => {
+    await openStrip(page);
+    // Dragging the strip up left the mouse over a frame
+    const header = await box(panel(page).locator('.timeline-frames-header'));
+    await page.mouse.move(header.x + 20, header.y + 8);
+    await expect(hoveredFramePin(page)).toHaveCSS('opacity', '0');
+    for (const [name, time] of [[/^0:03/, 3], [/^0:04/, 4]] as const) {
+      await currentSlide(page).getByRole('button', { name }).hover();
+      await expect(hoveredFramePin(page)).toHaveCSS('opacity', '1');
+      const { along, across } = await pinOffset(page, hoveredFramePin(page), time);
+      expect(along).toBeLessThan(2);
+      expect(across).toBeLessThan(2);
+    }
+    await page.mouse.move(header.x + 20, header.y + 8);
+    await expect(hoveredFramePin(page)).toHaveCSS('opacity', '0');
   });
 
   test('the strip has the grid\'s header: the video\'s title, the time and the frame size', async ({ page }) => {
@@ -238,7 +319,7 @@ test.describe('Timeline frames', () => {
     await expect.poll(async () => Math.round((await box(panel(page))).height)).toBe(Math.round(height));
   });
 
-  test('the tab on the panel\'s top edge opens it right up to the grid, or closes it, going back, and inside the grid only closes it', async ({ page }) => {
+  test('the tab on the panel\'s top edge opens it right up to the grid, or closes it, and inside the grid only closes it', async ({ page }) => {
     const viewport = page.viewportSize();
     if (!viewport) throw new Error('No viewport');
     await scrubThenDragUp(page, 0.2, 0.7, 250);
@@ -366,7 +447,7 @@ test.describe('Timeline frames', () => {
     if (await expand.count()) expect(settledTop - 28).toBeGreaterThanOrEqual(safeTop - 1);
   });
 
-  test('the timeline-frames action button opens the strip, pausing the video, and pressing it again closes it, going back and playing on', async ({ page, request }) => {
+  test('the timeline-frames action button opens the strip, pausing the video, and pressing it again closes it, playing on from there', async ({ page, request }) => {
     await bootFeed(page, request, {
       actionButtonStackConfig: [
         { id: 'timeline-frames', type: 'button', buttonType: 'timeline-frames', pinned: true },
@@ -380,7 +461,6 @@ test.describe('Timeline frames', () => {
     const tops = await frames(page).evaluateAll(elements => new Set(elements.map(element => Math.round(element.getBoundingClientRect().top))).size);
     expect(tops).toBe(1);
     expect((await videoState(currentSlide(page))).paused).toBe(true);
-    await expect(progressBar(page).locator('.timeline-origin-tick')).toBeVisible();
 
     // Pinned, it's beside the control bar, below the backdrop, which leaves the progress bar pressable
     const pressAt = await box(button);
@@ -569,7 +649,7 @@ test.describe('Timeline frames', () => {
     await expect(loop).toBeVisible();
   });
 
-  test('tapping above the panel closes it, going back, and the backdrop there darkens as it comes up', async ({ page }) => {
+  test('tapping above the panel closes it, and the backdrop there darkens as it comes up', async ({ page }) => {
     const viewport = page.viewportSize();
     if (!viewport) throw new Error('No viewport');
     await scrubThenDragUp(page, 0.2, 0.7, 250);
@@ -753,7 +833,7 @@ test.describe('Timeline frames', () => {
     await expect(panel(page)).toBeVisible();
   });
 
-  test('picking a frame plays from it', async ({ page }) => {
+  test('picking a frame in the grid, which covers the progress bar, moves the video to it and goes down to a strip', async ({ page }) => {
     const viewport = page.viewportSize();
     if (!viewport) throw new Error('No viewport');
     await scrubThenDragUp(page, 0.2, 0.3, viewport.height);
@@ -762,12 +842,18 @@ test.describe('Timeline frames', () => {
     // view, moving the feed)
     const gridHeight = (await box(currentSlide(page))).height - await safeInsetTop(page);
     await expect.poll(async () => Math.round((await box(panel(page))).height)).toBe(Math.round(gridHeight));
+    // Nor is there anything for a pin to point at
+    const frame = currentSlide(page).getByRole('button', { name: /^0:09/ });
+    await frame.hover();
+    await expect(hoveredFramePin(page)).toHaveCSS('opacity', '0');
 
-    await currentSlide(page).getByRole('button', { name: /^0:09/ }).click();
+    await frame.click();
 
-    await expect(panel(page)).toHaveCount(0);
-    await expect.poll(async () => (await videoState(currentSlide(page))).paused).toBe(false);
-    expect(await currentTime(page)).toBeGreaterThanOrEqual(9);
+    await expect.poll(async () => (await box(panel(page))).height).toBeLessThan(viewport.height * 0.7);
+    await expect(returnPin(page)).toHaveCSS('opacity', '1');
+    await expect(frame).toHaveClass(/current/);
+    await expect(frame).toBeInViewport();
+    expect(Math.abs(await currentTime(page) - 9)).toBeLessThan(0.1);
   });
 
   test('looks right', async ({ page }, testInfo) => {
@@ -778,6 +864,16 @@ test.describe('Timeline frames', () => {
     await scrubThenDragUp(page, 0.2, 0.5, 120);
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${dir}/${testInfo.project.name}-timeline-strip.png` });
+    await page.mouse.move(viewport.width / 2, viewport.height / 2);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    await pressProgressBar(page, 0.7);
+    await currentSlide(page).getByRole('button', { name: /^0:04/ }).hover();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${dir}/${testInfo.project.name}-timeline-pins.png` });
+    const header = await box(panel(page).locator('.timeline-frames-header'));
+    await page.mouse.move(header.x + 20, header.y + 8);
+    await page.mouse.down();
     await page.mouse.move(viewport.width / 2, 20, { steps: 10 });
     await page.mouse.up();
     await page.waitForTimeout(800);

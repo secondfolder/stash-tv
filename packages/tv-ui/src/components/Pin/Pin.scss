@@ -1,0 +1,108 @@
+// @see docs/thumbnail-panels.md § "Pins"
+.Pin {
+  --pin-width: 28px;
+  --pin-length: 42px;
+  --pin-color: var(--primary, #137cbd);
+
+  position: absolute;
+  z-index: 1;
+  display: block;
+  width: var(--pin-width);
+  height: var(--pin-length);
+  padding: 0;
+  border: none;
+  background: none;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease-out;
+
+  &.shown {
+    opacity: 1;
+  }
+
+  &:is(button) {
+    cursor: pointer;
+
+    &.shown {
+      pointer-events: auto;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid white;
+    border-radius: calc(var(--pin-width) / 2);
+  }
+
+  // Drawn pointing down, and turned about its middle
+  .pin-shape {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--pin-width);
+    height: var(--pin-length);
+    transform: translate(-50%, -50%) rotate(var(--pin-turn, 0deg));
+    overflow: visible;
+    // The same all round, as it turns with the pin
+    filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.7));
+
+    path {
+      fill: var(--pin-color);
+      stroke: white;
+      stroke-width: 1.5;
+      stroke-linejoin: round;
+    }
+  }
+
+  // Over its head, the end away from its point
+  .pin-icon {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--pin-width);
+    height: var(--pin-width);
+    color: white;
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  &.pointing-down {
+    transform: translateX(-50%);
+
+    .pin-icon {
+      top: 0;
+      left: 0;
+    }
+  }
+
+  &.pointing-left, &.pointing-right {
+    width: var(--pin-length);
+    height: var(--pin-width);
+    transform: translateY(-50%);
+  }
+
+  &.pointing-right {
+    --pin-turn: -90deg;
+
+    .pin-icon {
+      top: 0;
+      left: 0;
+    }
+  }
+
+  &.pointing-left {
+    --pin-turn: 90deg;
+
+    .pin-icon {
+      top: 0;
+      right: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
