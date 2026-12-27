@@ -26,7 +26,7 @@ jobs:
 
       - name: Set version number for release
         id: version
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/main')
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CI_GITHUB_TOKEN: ${{ secrets.CI_GITHUB_TOKEN }}
@@ -402,7 +402,7 @@ jobs:
   release:
     name: Release
     needs: [build, integration, conformance, plugin, e2e]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/main')
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

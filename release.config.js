@@ -1,5 +1,9 @@
 export default {
-  branches: ["main"],
+  branches: [
+    "main",
+    // Releases pre-releases (e.g. v3.9.0-dev.1), which only stash-plugins' develop channel offers
+    { name: "develop", prerelease: "dev" },
+  ],
   preset: "conventionalcommits",
   plugins: [
     [
