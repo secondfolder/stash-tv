@@ -24,8 +24,9 @@
     position: absolute;
     /* Over the scene's markers */
     z-index: 2;
-    width: 28px;
-    height: 42px;
+    /* The pin's size, a little smaller than others (UPRIGHT_GAP in index.tsx is its width) */
+    width: 24px;
+    height: 36px;
     bottom: 50%;
     transform: translateX(-50%) rotate(var(--lean));
     transform-origin: bottom center;
@@ -38,8 +39,10 @@
       z-index: 3;
     }
 
-    /* Its colour's set on the pin itself, which has one of its own */
+    /* Set on the pin itself, which has a size and colour of its own */
     .Pin {
+      --pin-width: 24px;
+      --pin-length: 36px;
       --pin-color: var(--green);
       left: 50%;
       bottom: 0;

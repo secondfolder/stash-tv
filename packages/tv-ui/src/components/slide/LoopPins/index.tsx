@@ -14,7 +14,7 @@ import "./LoopPins.scss";
 export const MIN_LOOP_SECONDS = 1;
 
 /** How far apart the pins have to be to stand upright without covering each other: a pin's width, in px */
-const UPRIGHT_GAP = 28;
+const UPRIGHT_GAP = 24;
 /** How far each leans away from the other when they're in the same place, in degrees */
 const MAX_LEAN = 25;
 
