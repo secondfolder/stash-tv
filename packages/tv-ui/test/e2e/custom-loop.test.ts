@@ -199,6 +199,17 @@ test.describe('A manual loop', () => {
     await expect(seekHandle).toHaveCSS('opacity', '0');
   });
 
+  test("its pins lean apart when they're too close to stand side by side, so neither hides the other", async ({ page }) => {
+    const lean = (edge: 'start' | 'end') => pin(page, edge).evaluate((element: HTMLElement) => parseFloat(element.style.getPropertyValue('--lean')));
+    expect(await lean('end')).toBeCloseTo(0);
+
+    // A second of the video is then only 10px
+    await page.setViewportSize({ width: 200, height: 700 });
+    await dragPin(page, 'end', 1);
+    await expect.poll(() => lean('start')).toBeLessThan(-5);
+    expect(await lean('end')).toBeGreaterThan(5);
+  });
+
   test('its pins go when the button is tapped', async ({ page }) => {
     await loopButton(page, 'Stop manual loop').click();
     await expect(pin(page, 'start')).toHaveCount(0);

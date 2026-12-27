@@ -19,72 +19,41 @@
     }
   }
 
+  /* Its point is on the middle of the progress bar, which it leans about */
   .LoopPin {
-    --pin-color: var(--green);
-    --head-size: 24px;
     position: absolute;
     /* Over the scene's markers */
     z-index: 2;
-    /* Bigger than the pin looks, to be easy to get hold of. It stands on the middle of the progress bar, and its head
-    is mostly outside the loop, so the pins of a loop too short to see still don't cover each other. (Any further out
-    and it would go off the screen's edge at the start of the bar) */
-    --needle-inset: 9px;
-    width: 36px;
-    height: 44px;
-    bottom: calc(50% - 5px);
-    transform: translateX(calc(-100% + var(--needle-inset)));
+    width: 28px;
+    height: 42px;
+    bottom: 50%;
+    transform: translateX(-50%) rotate(var(--lean));
+    transform-origin: bottom center;
     cursor: ew-resize;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
 
-    &.end {
-      --pin-color: var(--red);
-      transform: translateX(calc(-1 * var(--needle-inset)));
-    }
-
     &.dragging {
       z-index: 3;
     }
 
-    /* Its needle, then its head */
-    &::before,
-    &::after {
-      content: "";
-      position: absolute;
-      right: calc(var(--needle-inset) - 1px);
-      background: var(--pin-color);
-      box-shadow: 0 0 2px rgb(0 0 0 / 70%);
-    }
-    &::after {
-      right: 0;
-    }
-    &::before {
+    /* Its colour's set on the pin itself, which has one of its own */
+    .Pin {
+      --pin-color: var(--green);
+      left: 50%;
       bottom: 0;
-      width: 2px;
-      height: 16px;
     }
-    &::after {
-      bottom: 14px;
-      width: var(--head-size);
-      height: var(--head-size);
-      border-radius: 50%;
-      border: 2px solid white;
-    }
-    &.end::before {
-      right: unset;
-      left: calc(var(--needle-inset) - 1px);
-    }
-    &.end::after {
-      right: unset;
-      left: 0;
+    &.end .Pin {
+      --pin-color: var(--red);
     }
 
     .time {
       position: absolute;
       bottom: 100%;
       left: 50%;
-      transform: translateX(-50%);
+      /* Upright, however the pin leans */
+      transform: translateX(-50%) rotate(calc(-1 * var(--lean)));
       padding: 0.1em 0.4em;
       border-radius: 0.3em;
       background: rgb(0 0 0 / 75%);

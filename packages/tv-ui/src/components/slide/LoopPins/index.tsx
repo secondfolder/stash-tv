@@ -5,11 +5,18 @@ import TextUtils from "stash-ui/dist/src/utils/text";
 import type { LoopRange } from "../../../hooks/useCustomLoop";
 import { clamp } from "../../../helpers";
 import { rotateMovement } from "../../../helpers/viewport-rotation";
+import { useResizeObserver } from "../../../hooks/useResizeObserver";
 import { useTvConfig } from "../../../store/tvConfig";
+import Pin from "../../Pin";
 import "./LoopPins.scss";
 
 /** How close the pins can get, in seconds */
 export const MIN_LOOP_SECONDS = 1;
+
+/** How far apart the pins have to be to stand upright without covering each other: a pin's width, in px */
+const UPRIGHT_GAP = 28;
+/** How far each leans away from the other when they're in the same place, in degrees */
+const MAX_LEAN = 25;
 
 /**
  * Two pins on the progress bar for where a manual loop starts and ends, dragged to change it. The loop only changes
@@ -30,12 +37,24 @@ export function LoopPins({ range, duration, onChange }: {
     setDraft(newDraft);
   };
   const shown = draft ?? range;
+
+  // The closer the pins are, the further they lean apart, or with a loop too short to see, one would hide the other
+  const rangeRef = useRef<HTMLDivElement>(null);
+  const [barWidth, setBarWidth] = useState(0);
+  useResizeObserver(
+    () => rangeRef.current?.parentElement,
+    () => setBarWidth(rangeRef.current?.parentElement?.offsetWidth ?? 0),
+    { deps: [!duration] },
+  );
+  const gap = ((shown.end - shown.start) / duration) * barWidth;
+  const lean = barWidth ? MAX_LEAN * clamp(0, 1 - gap / UPRIGHT_GAP, 1) : 0;
   const minLength = Math.min(MIN_LOOP_SECONDS, duration);
 
   const pinProps = (edge: keyof LoopRange) => ({
     edge,
     time: shown[edge],
     duration,
+    lean: edge === "start" ? -lean : lean,
     // Anywhere on the bar, leaving room for the other pin
     min: edge === "start" ? 0 : minLength,
     max: edge === "start" ? duration - minLength : duration,
@@ -55,6 +74,7 @@ export function LoopPins({ range, duration, onChange }: {
   if (!duration) return null;
   return <>
     <div
+      ref={rangeRef}
       className="loop-pins-range"
       style={{ left: `${(shown.start / duration) * 100}%`, width: `${((shown.end - shown.start) / duration) * 100}%` }}
     />
@@ -67,12 +87,14 @@ function LoopPin(props: {
   edge: keyof LoopRange,
   time: number,
   duration: number,
+  /** In degrees, clockwise */
+  lean: number,
   min: number,
   max: number,
   onDrag: (time: number) => void,
   onDragEnd: (cancelled: boolean) => void,
 }) {
-  const { edge, time, duration, min, max } = props;
+  const { edge, time, duration, lean, min, max } = props;
   const pinRef = useRef<HTMLDivElement>(null);
   const latest = useLatest(props);
   const [dragging, setDragging] = useState(false);
@@ -134,7 +156,7 @@ function LoopPin(props: {
     <div
       ref={pinRef}
       className={cx("LoopPin", edge, { dragging })}
-      style={{ left: `${(time / duration) * 100}%` }}
+      style={{ left: `${(time / duration) * 100}%`, "--lean": `${lean}deg` } as React.CSSProperties}
       role="slider"
       aria-label={edge === "start" ? "Loop start" : "Loop end"}
       aria-valuemin={min}
@@ -142,6 +164,7 @@ function LoopPin(props: {
       aria-valuenow={time}
       aria-valuetext={label}
     >
+      <Pin pointing="down" />
       <span className="time">{label}</span>
     </div>
   );

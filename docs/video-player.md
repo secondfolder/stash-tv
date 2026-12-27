@@ -178,7 +178,7 @@ Tests: `test/e2e/gesture-controls-looping.test.ts`.
 Holding the `loop` button opens a panel for looping only part of the video (`useCustomLoop()`), in place of looping all of it:
 
 - **A marker:** the panel lists the markers covering where the video is, one without an end lasting [its default length](media-loading.md#marker-length). They're those where it was when the panel opened: kept up to date as the video played on, one could go from under the pointer. With none, the panel only offers a manual loop. Its loop follows edits to the marker, and ends if it's deleted.
-- **Manual loop:** from 30 seconds before where the video is to 30 seconds after (less at the video's ends), with a pin on the progress bar at each end (`LoopPins`, `src/components/slide/LoopPins/`) to drag, anywhere along the bar. One dragged into the other pushes it along, a second ahead of it, and leaves it there.
+- **Manual loop:** from 30 seconds before where the video is to 30 seconds after (less at the video's ends), with a pin on the progress bar at each end (`LoopPins`, `src/components/slide/LoopPins/`) to drag, anywhere along the bar. One dragged into the other pushes it along, a second ahead of it, and leaves it there. They're shared [pins](thumbnail-panels.md#pins), upright until they're less than a pin's width apart, when they lean away from each other so neither hides the other.
 
 How it behaves:
 

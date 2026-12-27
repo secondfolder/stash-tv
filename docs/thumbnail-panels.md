@@ -66,7 +66,7 @@ Dragging something between set places, the feed overview's columns and its handl
 
 ## Pins
 
-`Pin` (`src/components/Pin/`) marks a place on a bar: a round head holding an icon, tapering to a point on the bar, like a map pin's. It's called a pin so it isn't confused with a scene's markers. The feed overview's scroll bar has one for what's playing, and the progress bar has the timeline frames' two (see "Pins on the progress bar").
+`Pin` (`src/components/Pin/`) marks a place on a bar: a round head holding an icon, tapering to a point on the bar, like a map pin's. It's called a pin so it isn't confused with a scene's markers. The feed overview's scroll bar has one for what's playing, and the progress bar has the timeline frames' two (see "Pins on the progress bar") and a manual loop's two ([video player](video-player.md) § "Looping part of a video").
 
 - **It points `left`, `right` or `down`** at its bar, its icon upright whichever way. Whoever uses it places it: its point along the bar (`top` or `left`), and the side its point's on across it (`right`, `left` or `bottom`).
 - **With `onClick` it's a button**, needing an `aria-label`. Without, it only points: it takes no presses and isn't read out.
