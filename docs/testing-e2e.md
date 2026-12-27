@@ -98,10 +98,13 @@ killing the whole process group. ⚠️ The dev server's proxy settings come fro
 
 ⚠️ **E2E tests that need non-default config set it through the API.** tvConfig lives in Stash's plugin config, so send a `configurePlugin` mutation to `/graphql` (proxied to mock-stash) before `page.goto`, and reset it to `{}` afterwards: the worker's later tests share its mock-stash state. Include `showGuideOverlay: false`, or the first-run guide overlay covers the page and swallows every click.
 
-⚠️ **The iOS on-screen keyboard can only be reproduced in the iOS Simulator, with a person tapping.** Playwright's WebKit has no on-screen keyboard. What works:
-- In the Simulator app, untick I/O ▸ Keyboard ▸ Connect Hardware Keyboard, or the on-screen keyboard never appears.
+⚠️ **The iOS on-screen keyboard can only be reproduced in the iOS Simulator, with real touches.** Playwright's WebKit has no on-screen keyboard. What works:
 - Run the dev server (the simulator shares the Mac's network, so `localhost` works) and open the app in the simulator's Safari with `xcrun simctl openurl booted <url>`.
-- Have someone tap through the steps, with a temporary dev-only script in the app that POSTs measurements (`visualViewport` size/offset, `scrollY`, focus, element rects) on each change to a small local HTTP server. Remove the script afterwards.
+- The touches can come from an XCUITest (a UI test target needs no app of its own: `XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")`), run with `xcodebuild test-without-building`, or from a person. A simulator booted with `simctl boot`, without the Simulator app, shows the on-screen keyboard. In the Simulator app, untick I/O ▸ Keyboard ▸ Connect Hardware Keyboard first.
+- In an XCUITest, tap at fixed points (`coordinate(…).withOffset(…)`). Finding elements in the feed is slow, and finds the buttons of other slides.
+- Test the home-screen app too (Share ▸ Add to Home Screen, then tap its icon through `com.apple.springboard`).
+- Measure with a temporary dev-only script in the app that POSTs what happens (`visualViewport` size/offset, `scrollY`, focus and `focus()` calls, element rects) to a small local HTTP server. Remove the script afterwards.
+- ⚠️ The keyboard coming up in the simulator doesn't prove it will on a phone. iOS 27.3's simulator brings it up for a field focused shortly after a tap, not only during it. Check in the log that the focus lands before the tap's `click` is done.
 - `safaridriver` (with `safari:useSimulator`) can load pages and run scripts in the simulator, but not reproduce this: its taps arrive as a long press with no `touchend` or `click`, a focus it causes doesn't bring up the keyboard, and a person interacting by hand ends its session.
 
 ## Known gaps & deferred improvements

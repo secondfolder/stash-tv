@@ -221,7 +221,10 @@ export function CommandPalette({
   return <Modal
     show={show}
     onHide={onClose}
-    onEntered={() => inputRef.current?.focus()}
+    // As soon as the modal's displayed, while still handling the tap or key that opened it: iOS may not bring up its
+    // on-screen keyboard for a field focused any later (as `onEntered` is). `autoFocus` is too early, as react-bootstrap
+    // hides the modal (`display: none`) until now
+    onEnter={() => inputRef.current?.focus()}
     aria-label={label}
     className={cx("CommandPalette", className)}
     // Without its backdrop it still has one, but unseen, as that's what closes it on a click outside
@@ -256,7 +259,6 @@ export function CommandPalette({
             placeholder={placeholder}
             value={query}
             onChange={(event) => onQueryChange?.(event.target.value)}
-            autoFocus
           />}
         {!isEmpty(inputSuffix) && <span className="command-palette-input-suffix">{inputSuffix}</span>}
         {actions?.map((action) => (

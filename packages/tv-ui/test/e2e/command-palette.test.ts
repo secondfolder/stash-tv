@@ -3,8 +3,9 @@ import { bootFeed } from './helpers/gestures';
 import { expect, test } from './helpers/test';
 
 /**
- * E2E: a palette, once closed, leaves nothing behind over the page. Whether it's gone depends on its CSS transitions
- * (react-bootstrap waits for them to end before removing it), which jsdom tests don't load.
+ * E2E: what depends on the palette's CSS, which jsdom tests don't load. Its field can only be focused once the modal's
+ * displayed, and once closed, whether it's gone depends on its transitions (react-bootstrap waits for them to end before
+ * removing it).
  *
  * @see docs/keyboard-shortcuts.md § "The command palette"
  */
@@ -34,4 +35,18 @@ test('closing the search leaves nothing over the page, even when a transition in
   await expect(page.locator('.CommandPalette-backdrop')).toHaveCount(0);
   // Nothing covers the page: what's in the middle of the screen is the feed's
   expect(await page.evaluate(() => !!document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('.modal, .modal-backdrop'))).toBe(false);
+});
+
+test('opening the search focuses its field while still handling the tap, so iOS brings up its keyboard', async ({ page, request }) => {
+  await bootFeed(page, request, {});
+  const button = page.locator('.ActionButton.search button').first();
+  await expect(button).toBeVisible();
+
+  const focused = await button.evaluate(async (element: HTMLElement) => {
+    element.click();
+    // React renders the palette in a microtask, which a browser runs before it's done with a real tap's click
+    await Promise.resolve();
+    return document.activeElement?.matches('.SearchPalette input');
+  });
+  expect(focused).toBe(true);
 });
