@@ -1,0 +1,191 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useGestureDemos } from "../../store/gestureDemos";
+import { useGlobalState } from "../../store/globalState";
+import { useJumpMenuState } from "../../store/jumpMenuState";
+import { onGamepadUse } from "../../helpers/shortcut-actions/input";
+import type { Point } from "../../helpers/viewport-rotation";
+import type { Demonstration, DemoApp, Stage } from "./demonstrations";
+import type { GuideNote } from "./guide-screens";
+
+/** Before the first one, for the note to be read, and between them */
+const START_DELAY = 900;
+const GAP = 1100;
+
+/** Thrown out of a demonstration that's been stopped */
+class Stopped extends Error {}
+
+const easeInOut = (t: number) => t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+
+type StageOptions = {
+  finger: HTMLElement;
+  page: Stage["page"];
+  isStopped: () => boolean;
+  reducedMotion: boolean;
+  /** Whether what's shown with reduced motion stays, with no other demonstration to get to */
+  staysAtRest: boolean;
+};
+
+function createStage({ finger, page, isStopped, reducedMotion, staysAtRest }: StageOptions): Stage {
+  let at: Point = { x: 0, y: 0 };
+  const place = (to: Point) => {
+    at = to;
+    finger.style.left = `${to.x}px`;
+    finger.style.top = `${to.y}px`;
+  };
+  const check = () => { if (isStopped()) throw new Stopped(); };
+  const wait = async (duration: number) => {
+    await new Promise(resolve => setTimeout(resolve, duration));
+    check();
+  };
+  return {
+    page,
+    wait,
+    async appear(to) {
+      place(to);
+      finger.classList.add("shown");
+      await wait(350);
+    },
+    async press() {
+      finger.classList.add("pressed");
+      await wait(200);
+    },
+    async lift() {
+      finger.classList.remove("pressed", "shown");
+      await wait(250);
+    },
+    async moveTo(to, duration, onMove) {
+      const from = at;
+      const start = performance.now();
+      let progress = reducedMotion ? 1 : 0;
+      do {
+        if (!reducedMotion) {
+          const now = await new Promise<number>(requestAnimationFrame);
+          check();
+          progress = Math.min(1, Math.max(0, now - start) / duration);
+        }
+        const eased = easeInOut(progress);
+        place({ x: from.x + (to.x - from.x) * eased, y: from.y + (to.y - from.y) * eased });
+        onMove?.(at);
+      } while (progress < 1);
+    },
+    async rest(duration) {
+      if (!reducedMotion) return wait(duration);
+      do await wait(5000); while (staysAtRest);
+    },
+  };
+}
+
+/** Whether the user has something of what's demonstrated open themselves */
+const isInUse = () => useGlobalState.getState().thumbnailPanel !== null || useJumpMenuState.getState().holdList !== null;
+
+/**
+ * Shows the notes' gestures with the app's own UI, over and over, until the user does anything themselves: then it's
+ * left to them, and `stopped` until it's asked for again. Not started at all where `autoplay` is false, or they already
+ * have what it'd show open.
+ *
+ * @see docs/guide.md § "Demonstrations"
+ */
+export function useDemonstrations({ notes, autoplay, fingerRef, page }: {
+  notes: readonly GuideNote[],
+  autoplay: boolean,
+  fingerRef: React.RefObject<HTMLElement>,
+  page: Stage["page"],
+}) {
+  const [stopped, setStopped] = useState(false);
+  const [current, setCurrent] = useState<GuideNote | null>(null);
+  // Asked for again, by how many times, for the notes it was asked for on
+  const [replay, setReplay] = useState<{ notes: readonly GuideNote[], count: number }>();
+  const isReplay = replay?.notes === notes;
+  /** Whether what's going on in the app is a demonstration, rather than the user */
+  const runningRef = useRef(false);
+  const autoplayRef = useRef(autoplay);
+  autoplayRef.current = autoplay;
+
+  useEffect(() => {
+    setStopped(false);
+    const demos = notes.filter((note): note is GuideNote & { demonstration: Demonstration } => !!note.demonstration);
+    const finger = fingerRef.current;
+    if (!demos.length || !finger) return;
+    if (isReplay) {
+      useGestureDemos.getState().holdList?.close();
+      useGestureDemos.getState().timeline?.hide();
+    } else if (!autoplayRef.current || isInUse()) {
+      setStopped(true);
+      return;
+    }
+
+    let ended = false;
+    let playing: DemoApp | null = null;
+    /** Puts the app back as it was, or with `handOver` leaves what's open in it for the user */
+    const clear = (handOver = false) => {
+      finger.classList.remove("shown", "pressed");
+      setCurrent(null);
+      if (!playing) return;
+      const { holdList, timeline } = playing;
+      playing = null;
+      if (!(handOver && holdList?.isResting())) holdList?.close();
+      timeline?.end({ leaveOpen: handOver });
+    };
+    const end = (handOver = false) => {
+      ended = true;
+      clear(handOver);
+      runningRef.current = false;
+    };
+
+    const play = async () => {
+      runningRef.current = true;
+      await new Promise(resolve => setTimeout(resolve, START_DELAY));
+      for (let i = 0; !ended; i = (i + 1) % demos.length) {
+        const app = useGestureDemos.getState();
+        playing = app;
+        setCurrent(demos[i]);
+        const stage = createStage({
+          finger,
+          page,
+          // The slide showing it may have gone, or its frames only just loaded
+          isStopped: () => ended || useGestureDemos.getState() !== app,
+          reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+          staysAtRest: demos.length === 1,
+        });
+        try {
+          await demos[i].demonstration(stage, app);
+        } catch (error) {
+          if (!(error instanceof Stopped)) throw error;
+        } finally {
+          if (!ended) clear();
+        }
+        await new Promise(resolve => setTimeout(resolve, GAP));
+      }
+    };
+    void play();
+
+    // Before the app hears of it, so it's as it was for whatever's being done
+    const stopForUser = (handOver = false) => {
+      if (ended) return;
+      end(handOver);
+      setStopped(true);
+    };
+    const onInput = (event: Event) => {
+      if (!(event.target instanceof Element) || event.target.closest(".GuideOverlay")) return;
+      if (event instanceof KeyboardEvent && ["Tab", "Escape"].includes(event.key)) return;
+      // Pressing what it's opened, they've taken it up. The progress bar's under the frames, but starts something new
+      stopForUser(event.type === "pointerdown" && !event.target.closest(".vjs-control-bar"));
+    };
+    const stopListeningToGamepad = onGamepadUse(() => stopForUser());
+    const events = ["pointerdown", "keydown", "wheel"] as const;
+    events.forEach(type => window.addEventListener(type, onInput, { capture: true, passive: true }));
+    return () => {
+      events.forEach(type => window.removeEventListener(type, onInput, { capture: true }));
+      stopListeningToGamepad();
+      if (!ended) end();
+    };
+  }, [notes, page, fingerRef, replay]);
+
+  return {
+    /** The note whose gesture is being shown */
+    current,
+    stopped,
+    runningRef,
+    showAgain: useCallback(() => setReplay(previous => ({ notes, count: (previous?.count ?? 0) + 1 })), [notes]),
+  };
+}

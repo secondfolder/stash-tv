@@ -66,7 +66,7 @@ export function rotateRect(rotation: Rotation, page: Rect, element: Rect): Rect 
   const right = element.x + element.width;
   const bottom = element.y + element.height;
   switch (rotation) {
-    case 0: return element;
+    case 0: return { x: element.x - page.x, y: element.y - page.y, width: element.width, height: element.height };
     case 270: return { x: pageBottom - bottom, y: element.x - page.x, width: element.height, height: element.width };
     case 90: return { x: element.y - page.y, y: pageRight - right, width: element.height, height: element.width };
     case 180: return { x: pageRight - right, y: pageBottom - bottom, width: element.width, height: element.height };

@@ -137,7 +137,7 @@ const ActionButtonBase = <State extends string>(props: ActionButtonBaseProps<Sta
       <PopoverPanel
         content={sidePanel}
         onToggle={onSidePanelToggle}
-        className={sidePanelClassName}
+        className={cx(sidePanelClassName, { "hold-side-panel": holdForSidePanel })}
       >
         {({onClick: sidePanelClick, ref}) => {
           return (

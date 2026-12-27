@@ -148,6 +148,11 @@ if (!window.IntersectionObserver) {
 if (!window.scrollTo) {
   window.scrollTo = () => {};
 }
+// The feed scrolls <body> rather than the window while the page is rotated, or scaled down by the guide
+if (!Element.prototype.scrollTo) {
+  Element.prototype.scrollTo = () => {};
+  Element.prototype.scrollBy = () => {};
+}
 
 // jsdom implements no part of the Pointer Capture API. Radix's slider calls
 // these unconditionally from its own pointer handlers, so without them a

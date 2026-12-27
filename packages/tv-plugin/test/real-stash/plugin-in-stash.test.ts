@@ -97,7 +97,7 @@ test("opens a scene's queue in Stash TV from the scene page, starting at that sc
 test("serves the app, which plays a scene from Stash", async ({ page, stash }) => {
   await page.goto(APP_PATH);
   // Its first-run guide, closed as a user would (a click also lets the browser play the video)
-  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Close the guide" }).click();
   await expect.poll(
     () => page.evaluate(() => [...document.querySelectorAll("video")].some((video) => video.readyState >= 2)),
     { timeout: 30_000 },

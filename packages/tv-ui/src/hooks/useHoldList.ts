@@ -9,6 +9,7 @@ import { useJumpMenuState, type HoldList } from "../store/jumpMenuState";
 import { useMenuClosing, type HoldMenu } from "./hold-menu";
 import { jumpFeedback, type Jumps } from "./useJumps";
 import type { Seeking } from "./useSeeking";
+import type { HoldListDemo } from "../store/gestureDemos";
 
 /**
  * What the list opened by holding the video does. While it's held it's a list of speeds, from 1x where it was held:
@@ -24,17 +25,19 @@ export function useHoldList(options: {
   slideRef: React.RefObject<HTMLElement | null>,
   jumps: Jumps,
   seeking: Seeking,
-}): HoldMenu {
+}): HoldMenu & { demo: HoldListDemo } {
   const latest = useLatest(options);
   const { isCurrentVideo } = options;
 
-  const menu = useMemo((): HoldMenu => {
+  const menu = useMemo(() => {
     // Whether it's skimmed since it was opened: the video then plays at 1x while it isn't pointed to a side
     let skimmed = false;
     // Where the list left open's being pressed, on the slide
     let pressedAt: Point | null = null;
     // Whether the feedback overlay's showing what letting go would do, which has to be taken away again
     let showingTarget = false;
+    // Whether it's the guide showing how it's used, so the video stays where it is
+    let isDemo = false;
 
     const getList = (): HoldList | null => {
       const { holdList } = useJumpMenuState.getState();
@@ -112,9 +115,10 @@ export function useHoldList(options: {
       });
     }
 
-    return {
+    const holdMenu: HoldMenu = {
       isResting: () => getList()?.kind === "jumps",
       open(at) {
+        isDemo = false;
         const { slideRef, jumps, mediaItemId } = latest.current;
         const slide = slideRef.current?.getBoundingClientRect();
         if (!slide) return;
@@ -142,6 +146,7 @@ export function useHoldList(options: {
         }
         const hit = slideHit(list.layout, onSlide(at), list.hit);
         setHit(hit);
+        if (isDemo) return;
         if (hit.on === "row" && hit.direction) {
           skimmed = true;
           const rate = list.rates[hit.index];
@@ -196,6 +201,17 @@ export function useHoldList(options: {
       rest,
       close,
     };
+    const demo: HoldListDemo = {
+      open(at) {
+        holdMenu.open(at);
+        isDemo = true;
+      },
+      pointAt: holdMenu.pointAt,
+      release: holdMenu.release,
+      isResting: holdMenu.isResting,
+      close: () => close(),
+    };
+    return { ...holdMenu, demo };
   }, []);
 
   useMenuClosing(menu, isCurrentVideo);

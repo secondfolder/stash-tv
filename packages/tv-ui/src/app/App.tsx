@@ -7,6 +7,7 @@ import { ToastProvider } from "stash-ui/dist/src/hooks/Toast";
 import { ErrorMessage } from "stash-ui/dist/src/components/Shared/ErrorMessage";
 import { LoadingIndicator } from "stash-ui/wrappers/components/shared/LoadingIndicator";
 import { FormattedMessage } from "react-intl";
+import { useGuideFrame } from "../components/GuideOverlay/guide-frame";
 import { useViewportRotate } from "../hooks/useViewportRotate";
 import { useBrowserZoomResetOnViewportChange } from "../hooks/useBrowserZoomResetOnViewportChange";
 import { ErrorBoundary } from "stash-ui/dist/src/components/ErrorBoundary";
@@ -23,8 +24,9 @@ import { useShallow } from "zustand/react/shallow";
 await setupLogging()
 
 const App = () => {
-  const { viewportRotation, logLevel, loggersToShow, loggersToHide } = useTvConfig(useShallow(state => ({
+  const { viewportRotation, showGuideOverlay, logLevel, loggersToShow, loggersToHide } = useTvConfig(useShallow(state => ({
     viewportRotation: state.viewportRotation,
+    showGuideOverlay: state.showGuideOverlay,
     logLevel: state.logLevel,
     loggersToShow: state.loggersToShow,
     loggersToHide: state.loggersToHide,
@@ -46,7 +48,7 @@ const App = () => {
     }
   };
 
-  useViewportRotate(viewportRotation);
+  useViewportRotate(viewportRotation, useGuideFrame(viewportRotation, tvConfigLoaded && !!showGuideOverlay));
   useBrowserZoomResetOnViewportChange();
 
   const language = stashConfig.data?.configuration?.interface?.language ?? undefined;

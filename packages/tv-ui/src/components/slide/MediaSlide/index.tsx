@@ -46,6 +46,7 @@ import { useJumps } from "../../../hooks/useJumps";
 import { useTimelineUse } from "../../../hooks/useTimelineUse";
 import { useJumpMenu } from "../../../hooks/useJumpMenu";
 import { useHoldList } from "../../../hooks/useHoldList";
+import { useOfferGestureDemo } from "../../../store/gestureDemos";
 import { useStickSkimming } from "../../../hooks/useStickSkimming";
 import { useStickJumpMenu } from "../../../hooks/useStickJumpMenu";
 import JumpMenu from "../../JumpMenu";
@@ -494,6 +495,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     seeking,
   })
   const holdMenuType = useTvConfig((state) => state.holdMenu)
+  useOfferGestureDemo("holdList", isCurrentVideo && holdMenuType === "list" ? holdList.demo : null)
   const { gestureTargetElement } = useGestureControls({
     isCurrentVideo,
     videoRef,

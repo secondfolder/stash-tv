@@ -23,7 +23,7 @@ async function openDemo(page: Page) {
     }
   });
   await page.goto("/demo/");
-  await page.getByRole("button", { name: "Done" }).first().click();
+  await page.getByRole("button", { name: "Close the guide" }).click();
   return errors;
 }
 
@@ -113,7 +113,7 @@ test("keeps a visitor's changes, until they reset the demo", async ({ page }) =>
   await expect(page.getByText("This is a demo of Stash TV")).toBeVisible();
   await page.getByRole("button", { name: "Reset Demo" }).click();
   // Back as on a first visit: the guide's shown again, and the library's as it was
-  await page.getByRole("button", { name: "Done" }).first().click();
+  await page.getByRole("button", { name: "Close the guide" }).click();
   expect(await sceneOneRating(page)).toBe(original);
 });
 

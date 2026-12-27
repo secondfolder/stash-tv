@@ -4,7 +4,7 @@ import { useFirstMountState } from "react-use";
 import cx from "classnames";
 import "./useViewportRotate.css";
 import { propertyRemap } from "../helpers/propertyRemap";
-import { isSideways, rotateMovement, rotatePoint, rotateRect, type Rotation } from "../helpers/viewport-rotation";
+import { isSideways, rotateMovement, rotatePoint, rotateRect, type Point, type Rotation } from "../helpers/viewport-rotation";
 
 // Exactly like useEffect but the first run happens synchronously on first render
 function useEffectKeen(effect: () => void | (() => void), deps: React.DependencyList) {
@@ -20,15 +20,36 @@ function useEffectKeen(effect: () => void | (() => void), deps: React.Dependency
 }
 
 /**
+ * Where the page is shown on the screen when it doesn't fill it: scaled down, and its middle moved from the screen's by
+ * `x` and `y` (px, along the turned page's own axes).
+ */
+export type PageFrame = { scale: number; x: number; y: number };
+
+const getScreenRect = Element.prototype.getBoundingClientRect;
+
+/** The page's box on the screen, and how much it's scaled by. Measured, so it's right part way through a transition */
+function measurePage(sideways: boolean) {
+  const root = document.documentElement;
+  const rect = getScreenRect.call(root);
+  const size = sideways ? { width: rect.height, height: rect.width } : { width: rect.width, height: rect.height };
+  return { rect, size, scale: size.width / root.offsetWidth || 1 };
+}
+
+/**
  * Turns the whole page by `rotation` (degrees clockwise), making everything that measures the page or where a pointer
  * is see it as if the screen itself were turned: the window's and root element's sizes (swapped for a quarter turn),
  * pointer and touch positions, and `getBoundingClientRect()`.
  *
+ * Given a `frame`, it's shown there on the screen too, scaled down, for the guide to go around.
+ *
  * @see docs/state-and-config.md § "Viewport rotation"
+ * @see docs/guide.md § "Scaling the app"
  */
-export function useViewportRotate(rotation: Rotation) {
+export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = null) {
   const isFirstMount = useFirstMountState();
-  const rotationEnabled = rotation !== 0;
+  // Scaled down, even an unturned page is a fixed box whose body scrolls
+  const scaled = frame !== null;
+  const rotationEnabled = rotation !== 0 || scaled;
   // Only a quarter turn swaps the page's width and height
   const sideways = isSideways(rotation);
 
@@ -37,7 +58,12 @@ export function useViewportRotate(rotation: Rotation) {
     "viewport-rotated": rotationEnabled,
     "viewport-sideways": sideways,
     [`viewport-rotated-${rotation}`]: rotationEnabled,
+    "viewport-scaled": scaled,
   });
+  const { style } = document.documentElement;
+  style.setProperty("--page-scale", String(frame?.scale ?? 1));
+  style.setProperty("--page-offset-x", `${frame?.x ?? 0}px`);
+  style.setProperty("--page-offset-y", `${frame?.y ?? 0}px`);
 
   useEffect(() => {
     /*
@@ -46,7 +72,18 @@ export function useViewportRotate(rotation: Rotation) {
     * so we manually scroll back to the top when enabling rotation.
     */
     if (rotationEnabled) window.scrollTo(0,0);
-  }, [rotation]);
+  }, [rotation, scaled]);
+
+  // Nor while it's scaled down: focusing something can scroll the window towards what's off the page's side (the closed
+  // settings drawer), though it's hidden and can't be scrolled to by hand. The feed scrolls in <body>, not the window
+  useEffect(() => {
+    if (!scaled) return;
+    const scrollBack = () => {
+      if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+    };
+    window.addEventListener("scroll", scrollBack);
+    return () => window.removeEventListener("scroll", scrollBack);
+  }, [scaled]);
 
   usePropertyRemap(
     window,
@@ -67,6 +104,18 @@ export function useViewportRotate(rotation: Rotation) {
     Element.prototype
   );
 
+  // Popper places poppers from <html>'s scroll size once it's positioned, as it is here. That's wider than the page with
+  // anything off its side (the closed settings drawer), which put them that much too far left. The remap above does the
+  // same for a quarter turn
+  useEffectKeen(() => {
+    if (!rotationEnabled || sideways) return;
+    return propertyRemap(
+      document.documentElement,
+      { scrollWidth: 'clientWidth', scrollHeight: 'clientHeight' },
+      Element.prototype,
+    );
+  }, [rotationEnabled, sideways]);
+
   usePropertyRemap(
     document.body,
     {
@@ -85,16 +134,20 @@ export function useViewportRotate(rotation: Rotation) {
     VisualViewport.prototype
   );
 
-  // The page's size as it's laid out (before it's turned). The window's are remapped to it while it's sideways.
-  const pageSize = () => ({ width: window.innerWidth, height: window.innerHeight })
+  /** Where a point on the screen is on the page */
+  const toPage = (point: Point): Point => {
+    const { rect, size, scale } = measurePage(sideways);
+    const { x, y } = rotatePoint(rotation, { x: point.x - rect.x, y: point.y - rect.y }, size);
+    return { x: x / scale, y: y / scale };
+  };
 
   // Remap mouse events
   useEffectKeen(() => {
     if (!rotationEnabled) return;
 
     function remapMouseEventForRotation(event: MouseEvent) {
-      const { x: effectiveClientX, y: effectiveClientY } = rotatePoint(rotation, { x: event.clientX, y: event.clientY }, pageSize())
-      const { x: effectiveMovementX, y: effectiveMovementY } = rotateMovement(rotation, { x: event.movementX, y: event.movementY })
+      const { x: effectiveClientX, y: effectiveClientY } = toPage({ x: event.clientX, y: event.clientY })
+      const { x: effectiveMovementX, y: effectiveMovementY } = rotateMovement(rotation, { x: event.movementX / measurePage(sideways).scale, y: event.movementY / measurePage(sideways).scale })
 
       updateReadOnlyProps(event, {
         clientX: effectiveClientX,
@@ -124,7 +177,7 @@ export function useViewportRotate(rotation: Rotation) {
       window.removeEventListener("mouseup", remapMouseEventForRotation, { capture: true });
       window.removeEventListener("click", remapMouseEventForRotation, { capture: true });
     }
-  }, [rotation])
+  }, [rotation, scaled])
 
   // Remap touch events
   useEffectKeen(() => {
@@ -132,7 +185,7 @@ export function useViewportRotate(rotation: Rotation) {
 
     function remapTouchEventForRotation(event: TouchEvent) {
       function remapTouch(touch: Touch) {
-        const { x: effectiveClientX, y: effectiveClientY } = rotatePoint(rotation, { x: touch.clientX, y: touch.clientY }, pageSize())
+        const { x: effectiveClientX, y: effectiveClientY } = toPage({ x: touch.clientX, y: touch.clientY })
         return new Touch({
           ...('altitudeAngle' in touch && typeof touch.altitudeAngle === 'number' ? { altitudeAngle: touch.altitudeAngle } : {}),
           ...('azimuthAngle' in touch && typeof touch.azimuthAngle === 'number' ? { azimuthAngle: touch.azimuthAngle } : {}),
@@ -153,7 +206,7 @@ export function useViewportRotate(rotation: Rotation) {
       }
 
       if ('pageX' in event && typeof event.pageX === 'number' && 'pageY' in event && typeof event.pageY === 'number') {
-        const { x: effectivePageX, y: effectivePageY } = rotatePoint(rotation, { x: event.pageX, y: event.pageY }, pageSize())
+        const { x: effectivePageX, y: effectivePageY } = toPage({ x: event.pageX, y: event.pageY })
 
         updateReadOnlyProps(event, {
           pageX: effectivePageX,
@@ -186,7 +239,7 @@ export function useViewportRotate(rotation: Rotation) {
       window.removeEventListener("touchmove", remapTouchEventForRotation, { capture: true });
       window.removeEventListener("touchend", remapTouchEventForRotation, { capture: true });
     }
-  }, [rotation])
+  }, [rotation, scaled])
 
   // Remap getBoundingClientRect()
   useEffectKeen(() => {
@@ -198,16 +251,16 @@ export function useViewportRotate(rotation: Rotation) {
       // It seems like getBoundingClientRect knows an element has been rotated and so will measure the dimensions of the
       // rotated element. That means for a quarter turn width becomes height and vice versa. The x and y coordinates are
       // now measured from the same viewport edges but to the new closest edges on the element.
-      const viewportRect = originalGetBoundingClientRectFunc.apply(document.documentElement, args);
+      const { rect: viewportRect, scale } = measurePage(sideways);
       const elementRect = originalGetBoundingClientRectFunc.apply(this, args);
       const { x, y, width, height } = rotateRect(rotation, viewportRect, elementRect);
-      return new DOMRect(x, y, width, height);
+      return new DOMRect(x / scale, y / scale, width / scale, height / scale);
     };
 
     return () => {
       Element.prototype.getBoundingClientRect = originalGetBoundingClientRectFunc;
     }
-  }, [rotation])
+  }, [rotation, scaled])
 
   function usePropertyRemap<ObjectToModify extends object, ParentObject extends ObjectToModify>(
     parentObject: ParentObject,
@@ -230,5 +283,5 @@ export function useViewportRotate(rotation: Rotation) {
   useEffect(() => {
     if (isFirstMount) return;
     window.dispatchEvent(new Event("resize"));
-  }, [rotation])
+  }, [rotation, scaled])
 }

@@ -1,3 +1,20 @@
+/* Registered so they can transition, and the page's transform stays in step with the guide's, which undoes it */
+@property --page-scale {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --page-offset-x {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --page-offset-y {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 html {
   --x-unit-small: 1svw;
   --y-unit-small: 1svh;
@@ -44,11 +61,25 @@ html {
     left: 50%;
     top: calc(50% + (env(safe-area-inset-top)/2));
     transform-origin: center center 0px;
+    transform:
+      translate(-50%, -50%) var(--page-turn, rotate(0deg))
+      translate(var(--page-offset-x), var(--page-offset-y)) scale(var(--page-scale));
     overflow: hidden;
 
     body {
       /* Required so that body is scrollable */
       overflow-y: auto;
+    }
+  }
+
+  &.viewport-scaled {
+    background-color: #10161a;
+    transition: --page-scale 0.35s ease, --page-offset-x 0.35s ease, --page-offset-y 0.35s ease;
+
+    /* Nothing in the app shows outside its frame (e.g. the closed settings drawer, off the page's edge). clip-path, as
+    it clips position: fixed descendants without becoming what they're positioned by, which would scroll them. */
+    body {
+      clip-path: inset(0 round 20px);
     }
   }
 
@@ -68,6 +99,9 @@ html {
     width: calc(100svh + env(safe-area-inset-top));
   }
 
+  /* (0: not turned, only scaled down) */
+  &.viewport-rotated-0,
+  &.viewport-rotated-0 body,
   &.viewport-rotated-180,
   &.viewport-rotated-180 body {
     width: 100svw;
@@ -78,7 +112,7 @@ html {
 
   /* Turned 90° anticlockwise: the page's top is the screen's left */
   &.viewport-rotated-270 {
-    transform: translate(-50%, -50%) rotate(-90deg);
+    --page-turn: rotate(-90deg);
     --safe-inset-top: env(safe-area-inset-left, 0);
     --safe-inset-top-min: var(--safe-inset-top);
     --safe-inset-right: var(--physical-safe-inset-top);
@@ -91,7 +125,7 @@ html {
 
   /* Turned 90° clockwise: the page's top is the screen's right */
   &.viewport-rotated-90 {
-    transform: translate(-50%, -50%) rotate(90deg);
+    --page-turn: rotate(90deg);
     --safe-inset-top: env(safe-area-inset-right, 0);
     --safe-inset-top-min: var(--safe-inset-top);
     --safe-inset-right: env(safe-area-inset-bottom, 0);
@@ -104,7 +138,7 @@ html {
 
   /* Upside down: the page's top is the screen's bottom */
   &.viewport-rotated-180 {
-    transform: translate(-50%, -50%) rotate(180deg);
+    --page-turn: rotate(180deg);
     --safe-inset-top: env(safe-area-inset-bottom, 0);
     --safe-inset-top-min: var(--physical-safe-inset-bottom-min);
     --safe-inset-right: env(safe-area-inset-left, 0);

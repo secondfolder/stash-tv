@@ -1,0 +1,128 @@
+import React, { useMemo, useRef } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import { useDemonstrations } from "../../../src/components/GuideOverlay/useDemonstrations";
+import type { Demonstration } from "../../../src/components/GuideOverlay/demonstrations";
+import type { GuideNote } from "../../../src/components/GuideOverlay/guide-screens";
+import { dispatchGamepadAction } from "../../../src/helpers/shortcut-actions/input";
+import { type HoldListDemo, type TimelineDemo, useGestureDemos } from "../../../src/store/gestureDemos";
+import { useGlobalState } from "../../../src/store/globalState";
+
+/** When the guide's demonstrations run and stop. @see docs/guide.md § "Demonstrations" */
+
+const page = { width: 390, height: 844 };
+
+function makeDemos() {
+  const holdList = { open: vi.fn(), pointAt: vi.fn(), release: vi.fn(), isResting: vi.fn(() => false), close: vi.fn() } satisfies HoldListDemo;
+  const timeline = {
+    hasFrames: true, stripHeight: () => 200, begin: () => true, position: () => 0, scrubTo: vi.fn(), pull: vi.fn(), letGo: vi.fn(),
+    show: vi.fn(), hide: vi.fn(), pick: vi.fn(), isOpen: () => false, end: vi.fn(),
+  } satisfies TimelineDemo;
+  return { holdList, timeline };
+}
+
+const Guide = ({ demonstration, autoplay = true }: { demonstration: Demonstration, autoplay?: boolean }) => {
+  const fingerRef = useRef<HTMLDivElement>(null);
+  const notes = useMemo((): GuideNote[] => [{ title: "A gesture", touch: "How to do it", demonstration }], [demonstration]);
+  const { stopped, showAgain } = useDemonstrations({ notes, autoplay, fingerRef, page });
+  return <>
+    <div className="GuideOverlay"><div ref={fingerRef} />{stopped && <button onClick={showAgain}>Show me</button>}</div>
+    <main>The app</main>
+  </>;
+};
+
+describe("useDemonstrations", () => {
+  let demos: ReturnType<typeof makeDemos>;
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  /** A demonstration that goes on for a second */
+  const demonstration = vi.fn<Demonstration>(stage => stage.wait(1000));
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    demonstration.mockClear();
+    demos = makeDemos();
+    useGestureDemos.setState(demos);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    useGestureDemos.setState({ holdList: null, timeline: null });
+    useGlobalState.setState(useGlobalState.getInitialState());
+  });
+
+  it("shows it over and over, putting the app back each time", async () => {
+    render(<Guide demonstration={demonstration} />);
+    await wait(1500);
+    expect(demonstration).toHaveBeenCalledTimes(1);
+    expect(demos.timeline.end).not.toHaveBeenCalled();
+    // The first has ended, and the second started
+    await wait(2000);
+    expect(demonstration).toHaveBeenCalledTimes(2);
+    expect(demos.timeline.end).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["a press", () => screen.getByText("The app").dispatchEvent(new Event("pointerdown", { bubbles: true }))],
+    ["a key", () => screen.getByText("The app").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }))],
+    ["a gamepad", () => dispatchGamepadAction({ kind: "analog-seek", value: 0.5 })],
+  ])("stops at once for %s, until it's asked for again", async (_, use) => {
+    render(<Guide demonstration={demonstration} />);
+    await wait(1500);
+    act(use);
+    // Not a moment later, as the app's about to act on it
+    expect(demos.timeline.end).toHaveBeenCalledTimes(1);
+    expect(demos.holdList.close).toHaveBeenCalledTimes(1);
+    await wait(10_000);
+    expect(demonstration).toHaveBeenCalledTimes(1);
+
+    act(() => screen.getByRole("button", { name: "Show me" }).click());
+    await wait(1500);
+    expect(demonstration).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("button", { name: "Show me" })).toBeNull();
+  });
+
+  it("goes on through presses on the guide itself, and a gamepad letting go", async () => {
+    render(<Guide demonstration={demonstration} />);
+    await wait(1500);
+    act(() => {
+      document.querySelector(".GuideOverlay div")!.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      dispatchGamepadAction({ kind: "analog-seek", value: 0 });
+    });
+    await wait(3000);
+    expect(demonstration).toHaveBeenCalledTimes(2);
+  });
+
+  it("puts the app back when it's taken away", async () => {
+    const { unmount } = render(<Guide demonstration={demonstration} />);
+    await wait(1500);
+    unmount();
+    expect(demos.timeline.end).toHaveBeenCalledTimes(1);
+    await wait(10_000);
+    expect(demonstration).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts over when another slide's gestures take its place", async () => {
+    render(<Guide demonstration={demonstration} />);
+    await wait(1500);
+    const next = makeDemos();
+    useGestureDemos.setState(next);
+    await wait(3000);
+    expect(demos.timeline.end).toHaveBeenCalledTimes(1);
+    expect(demonstration).toHaveBeenCalledTimes(2);
+    expect(demonstration.mock.lastCall![1].timeline).toBe(next.timeline);
+  });
+
+  it("waits to be asked when the user's already doing it", async () => {
+    render(<Guide demonstration={demonstration} autoplay={false} />);
+    await wait(5000);
+    expect(demonstration).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Show me" })).toBeTruthy();
+  });
+
+  it("waits to be asked with a panel of the user's open", async () => {
+    useGlobalState.getState().set("tvConfigLoaded", true);
+    useGlobalState.getState().set("thumbnailPanel", { kind: "timeline" });
+    render(<Guide demonstration={demonstration} />);
+    await wait(5000);
+    expect(demonstration).not.toHaveBeenCalled();
+  });
+});

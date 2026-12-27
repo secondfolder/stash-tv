@@ -136,6 +136,16 @@ export function usePanelPull(stops: readonly PanelStop[], lines: PanelLines) {
     return stop;
   };
 
+  /** Closes it at once, dropping any pull. The feature sets `lines` to 0 */
+  const closeAtOnce = useCallback(() => {
+    stopFading();
+    stopAnimation();
+    pullRef.current = undefined;
+    setPullIndex(undefined);
+    extentRef.current = 0;
+    setExtent(0);
+  }, []);
+
   // The lines laid out: those of the stop a pull is nearest (the first stop's while it's nearest closed, peeking),
   // otherwise the stop it's at or settling on. Closing keeps the lines it had while it slides away
   const lastOpenStopRef = useRef<PanelStop>();
@@ -160,6 +170,7 @@ export function usePanelPull(stops: readonly PanelStop[], lines: PanelLines) {
     startPull,
     pull,
     endPull,
+    closeAtOnce,
   };
 }
 

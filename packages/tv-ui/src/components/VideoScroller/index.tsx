@@ -29,6 +29,7 @@ export type ScrollToIndexOptions = { behavior?: ScrollBehavior }
 const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   const {
     viewportRotation,
+    showGuideOverlay,
     onlyShowMatchingOrientation,
     showDebuggingInfo,
     scenePreviewOnly,
@@ -37,6 +38,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
     set: setTvConfig
   } = useTvConfig(useShallow(state => ({
     viewportRotation: state.viewportRotation,
+    showGuideOverlay: !!state.showGuideOverlay,
     onlyShowMatchingOrientation: state.onlyShowMatchingOrientation,
     showDebuggingInfo: state.showDebuggingInfo,
     scenePreviewOnly: state.scenePreviewOnly,
@@ -45,7 +47,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
     set: state.set,
   })));
   // A rotated page scrolls its body rather than the window (see useViewportRotate.css)
-  const isViewportRotated = viewportRotation !== 0;
+  const isViewportRotated = viewportRotation !== 0 || showGuideOverlay;
   const { orientation } = useWindowSize()
   const rootElmRef = useRef<HTMLDivElement | null>(null);
   const logger = getLogger(["stash-tv", "VideoScroller"]);
@@ -399,7 +401,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   useEffect(() => {
     // Restore scroll position after items have been resized for the page's new rotation
     scrollToIndex(currentIndex => currentIndex, { behavior: "instant" });
-  }, [viewportRotation]);
+  }, [viewportRotation, isViewportRotated]);
 
   const observerRef = useRef<IntersectionObserver | null>(null);
   const mutationObserverRef = useRef<MutationObserver | null>(null);
@@ -487,10 +489,11 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   // This is a fairly ugly solution for that but it works.
   const [itemsToRenderFrozen, setItemsToRenderFrozen] = useState(false);
   const itemsToRenderFrozenRef = useRef(false);
-  const previousViewportRotationRef = useRef<number | undefined>(undefined);
-  if (previousViewportRotationRef.current !== viewportRotation) {
+  const previousViewportRotationRef = useRef<string | undefined>(undefined);
+  const viewportKey = `${viewportRotation} ${isViewportRotated}`;
+  if (previousViewportRotationRef.current !== viewportKey) {
     const previousViewportRotation = previousViewportRotationRef.current;
-    previousViewportRotationRef.current = viewportRotation;
+    previousViewportRotationRef.current = viewportKey;
     if (previousViewportRotation !== undefined) {
       setItemsToRenderFrozen(true);
       itemsToRenderFrozenRef.current = true;

@@ -52,10 +52,22 @@ export function dispatchGamepadAction(detail: GamepadActionDetail) {
   window.dispatchEvent(new CustomEvent<GamepadActionDetail>(GAMEPAD_ACTION_EVENT, { detail }));
 }
 
-function onGamepadAction(handler: (detail: GamepadActionDetail) => void): () => void {
+function onGamepadAction(handler: (detail: GamepadActionDetail) => void, { capture = false } = {}): () => void {
   const listener = (event: Event) => handler((event as CustomEvent<GamepadActionDetail>).detail);
-  window.addEventListener(GAMEPAD_ACTION_EVENT, listener);
-  return () => window.removeEventListener(GAMEPAD_ACTION_EVENT, listener);
+  window.addEventListener(GAMEPAD_ACTION_EVENT, listener, { capture });
+  return () => window.removeEventListener(GAMEPAD_ACTION_EVENT, listener, { capture });
+}
+
+/** Calls the handler when a gamepad's used for anything, before what it's for hears of it, until the function returned is called */
+export function onGamepadUse(handler: () => void): () => void {
+  return onGamepadAction((detail) => {
+    // Letting go of something isn't using it
+    const letGo = detail.kind === "release"
+      || (detail.kind === "analog-seek" && detail.value === 0)
+      || (detail.kind === "stick" && detail.x === 0 && detail.y === 0)
+      || (detail.kind === "jump-direction" && !detail.pressed);
+    if (!letGo) handler();
+  }, { capture: true });
 }
 
 const isInDialog = ({ target }: Event) => target instanceof Element && target.closest("dialog, [role='dialog']") !== null;

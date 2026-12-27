@@ -1,137 +1,225 @@
+/*
+Fills the screen while the app's scaled down in the middle of it. It's inside the transformed <html>, so it undoes the
+scale and offset but not the turn: it's the way up the app is.
+*/
 .GuideOverlay {
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100%;
-  height: calc(var(--y-unit-dynamic) * 100);
-  display: grid;
-  overflow: auto;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: min-content 1fr min-content 1fr min-content;
-  grid-template-areas:
-    "header-left header-middle header-right"
-    "top-left    top-middle    top-right"
-    "middle-left middle-middle middle-right"
-    "bottom-left bottom-middle bottom-right"
-    "footer-left footer-middle footer-right";
-  .header                     { grid-area: header-left / header-left / header-right / header-right; }
-  .spacer.row-top.col-left        { grid-area: header-left / header-left / top-left / top-left; }
-  .spacer.row-top.col-middle      { grid-area: header-middle / header-middle / top-middle / top-middle; }
-  .spacer.row-top.col-right       { grid-area: header-right / header-right / top-right / top-right; }
-  .body.row-middle.col-left   { grid-area: middle-left; }
-  .body.row-middle.col-middle { grid-area: middle-middle; }
-  .body.row-middle.col-right  { grid-area: middle-right; }
-  .spacer.row-bottom.col-left   { grid-area: bottom-left / bottom-left / footer-left / footer-left; }
-  .spacer.row-bottom.col-middle { grid-area: bottom-middle / bottom-middle / footer-middle / footer-middle; }
-  .spacer.row-bottom.col-right  { grid-area: bottom-right / bottom-right / footer-right / footer-right; }
-  .footer                     { grid-area: footer-left / footer-left / footer-right / footer-right; }
-  z-index: 3;
-  background: rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(3px);
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  z-index: 2000;
+  transform: scale(calc(1 / var(--page-scale))) translate(calc(-1 * var(--page-offset-x)), calc(-1 * var(--page-offset-y)));
+  /* The app under it can still be used */
+  pointer-events: none;
 
-  /* Reset styles applied by <dialog /> */
-  color: inherit;
-  border: inherit;
-  padding: inherit;
+  /* Reset styles applied by <dialog />, and set those <body> would */
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #f5f8fa;
+  font-family: var(--font-family-sans-serif);
+  font-size: 15px;
+  line-height: 1.4;
 
-  --view-unit-min: min(var(--x-unit-dynamic), var(--y-unit-dynamic));
+  button { pointer-events: auto; }
 
-  font-size: clamp(1rem, calc(var(--view-unit-min) * 3), 1.3rem);
+  /* Where the app is, in its own coordinates. Edged, as the app's background can be the same black as the screen's */
+  .frame {
+    position: absolute;
+    inset: 0;
+    transform: translate(var(--page-offset-x), var(--page-offset-y)) scale(var(--page-scale));
+    border-radius: 20px;
+    box-shadow: 0 0 0 2px #5c7080;
+  }
 
-  --cell-padding: min(2em, calc(var(--view-unit-min) * 3));
-  --border: 1px solid #ffffff27;
-
-  > * {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    flex-direction: column;
-    gap: 1rem var(--cell-padding);
-    padding: var(--cell-padding);
+  .tap-areas {
+    position: absolute;
+    inset: 30% 0 38%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
     text-align: center;
-    /* Add a shadow to give a slight readability boost against video content */
-    text-shadow: black 0 0 30px;
-
-    .svg-inline--fa {
-      font-size: 5rem;
-      color: #fff;
-    }
-  }
-
-  .header {
-    padding:
-      calc(var(--cell-padding) + var(--safe-inset-top))
-      calc(var(--cell-padding) + var(--safe-inset-left))
-      var(--cell-padding)
-      calc(var(--cell-padding) + var(--safe-inset-left));
-    /* Doesn't really matter but when using dev tools to select the header by default it will select a spacer div
-      instead as that is the next element in the DOM so is layered on top. Explicitly set z-index for the header and
-      footer to change that */
-    z-index: 1;
-  }
-
-  .body {
-    /* we don't want the header/footer and the body double up on padding. But we also can't use gap because we want to
-    use border to show a dividing line between the tap areas */
-    padding-top: 0;
-    padding-bottom: 0;
-  }
-
-  .body,
-  .spacer {
-    &:not(.col-left) {
-      border-left: var(--border);
-    }
-
-    &.row-middle {
-      justify-content: flex-start;
-    }
-
-    &.col-left {
-      padding-left: calc(var(--cell-padding) + var(--safe-inset-left));
-    }
-
-    &.col-right {
-      padding-right: calc(var(--cell-padding) + var(--safe-inset-right));
-    }
+    align-items: center;
+    font-size: calc(14px / var(--page-scale));
+    font-weight: 600;
+    line-height: 1.25;
+    text-shadow: 0 0 8px #000, 0 0 3px #000;
 
     span {
-      max-width: 15rem;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      &:not(:first-child) { border-left: 2px dashed rgb(255 255 255 / 0.65); }
     }
   }
 
-  .footer {
-    flex-direction: row;
-    justify-content: space-between;
-    padding:
-      var(--cell-padding)
-      calc(var(--cell-padding) + var(--safe-inset-right))
-      calc(var(--cell-padding) + var(--safe-inset-bottom))
-      calc(var(--cell-padding) + var(--safe-inset-left));
-    gap: calc(var(--cell-padding) * 2);
+  .swipe {
+    position: absolute;
+    inset: 32% 0 auto;
+    margin: auto;
+    height: 34%;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 5px #000);
+    circle { fill: rgb(72 175 240 / 0.75); }
+  }
 
-    @media (max-width: 600px) {
-      flex-direction: column;
+  /* Placed at its middle, by useDemonstrations() */
+  .fingertip {
+    position: absolute;
+    width: calc(38px / var(--page-scale));
+    height: calc(38px / var(--page-scale));
+    border-radius: 50%;
+    border: calc(2px / var(--page-scale)) solid #fff;
+    background: rgb(72 175 240 / 0.45);
+    box-shadow: 0 0 6px 1px rgb(0 0 0 / 0.6);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.5);
+    transition: opacity 0.2s, transform 0.2s ease-out;
+    &.shown { opacity: 1; }
+    &.pressed { transform: translate(-50%, -50%); }
+    @media (prefers-reduced-motion: reduce) { transition: none; }
+  }
+
+  nav {
+    position: absolute;
+    top: calc(var(--safe-inset-top) + 6px);
+    left: calc(var(--safe-inset-left) + 16px);
+    right: calc(var(--safe-inset-right) + 60px);
+    height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    z-index: 1;
+  }
+  .screens { display: flex; flex: 1; min-width: 0; }
+  .screen-tabs { display: flex; flex: none; }
+  .screens.collapsed .screen-tabs { position: absolute; visibility: hidden; }
+  .steps { display: flex; background: #202b33; border-radius: 6px; padding: 3px; }
+  .screen-tab, .step-tab {
+    background: none;
+    border: 0;
+    color: #bfccd6;
+    padding: 0 12px;
+    height: 44px;
+    font-size: 15px;
+    &:hover { color: #fff; }
+    &.active { color: #fff; font-weight: 600; }
+  }
+  .screen-tab.active { box-shadow: inset 0 -3px #48aff0; }
+  .step-tab {
+    height: 30px;
+    font-size: 14px;
+    border-radius: 4px;
+    &.active { background: #394b59; }
+  }
+
+  /* Where the tabs don't fit: over the app, the screen's full width, as the settings' is over its drawer */
+  .screen-picker {
+    padding-left: 12px;
+    pointer-events: none;
+
+    .title-picker-backdrop { position: fixed; }
+    .title-picker-bar { position: static; }
+    .title-picker-toggle { position: relative; z-index: 4; height: 44px; }
+    .title-picker-list {
+      z-index: 3;
+      top: calc(-1 * (var(--safe-inset-top) + 6px));
+      left: -4px;
+      right: -56px;
+      padding: calc(var(--safe-inset-top) + 50px) 16px 0;
     }
+    &.expanded .title-picker-list { pointer-events: auto; }
+    .title-picker-item { font-size: 1.3rem; }
+  }
 
-    .actions {
-      display: flex;
-      gap: 1rem;
-      justify-content: center;
+  .btn-link {
+    color: #f5f8fa;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    &:disabled { opacity: 0.3; }
+  }
+  .close-guide {
+    z-index: 2;
+    position: absolute;
+    top: calc(var(--safe-inset-top) + 6px);
+    right: calc(var(--safe-inset-right) + 8px);
+    font-size: 30px;
+  }
+
+  /* The outlines and dots over what the notes are about, and the lines to them */
+  .marks {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+
+    .halo { stroke: rgb(0 0 0 / 0.55); stroke-width: 4.5; }
+    .ring rect { stroke: #48aff0; stroke-width: 2; &.halo { stroke: rgb(0 0 0 / 0.55); stroke-width: 5; } }
+    circle { fill: #48aff0; stroke: #fff; stroke-width: 2; }
+  }
+
+  h2 { font-size: 15px; font-weight: 600; margin: 0 0 2px; line-height: 1.3; }
+  p { margin: 0; color: #ced9e0; font-size: 14px; }
+  kbd { background: #394b59; color: #fff; border-radius: 3px; padding: 1px 5px; font-size: 14px; }
+  .show { padding: 4px 8px; border: 0; background: none; color: #48aff0; font-size: 14.5px; }
+
+  &.beside {
+    .note { position: absolute; width: 184px; &.on-left { text-align: right; } }
+    h2 { transition: color 0.2s; }
+    .demonstrated h2 { color: #48aff0; }
+    /* In the middle of the room left below the app, or over its bottom edge where there's hardly any */
+    .show-under-app {
+      position: absolute;
+      inset: auto 0 6px;
+      text-align: center;
+      .show { background: #202b33; border-radius: 6px; }
+    }
+  }
+
+  &.one-at-a-time {
+    nav { left: 4px; right: 56px; }
+    .screen-tabs { min-width: 100%; justify-content: space-between; }
+    .screen-tab { padding: 0 6px; font-size: 14px; }
+    .tap-areas { inset: 25% 0; }
+    .ring rect { stroke-width: 3; &.halo { stroke-width: 7; } }
+
+    .one-note {
+      position: absolute;
+      inset: auto 4px calc(var(--safe-inset-bottom) + 8px);
+      max-width: 520px;
+      margin: 0 auto;
+      height: 132px;
+      display: grid;
+      grid-template: 1fr 10px / 44px 1fr 44px;
+      gap: 0 8px;
       align-items: center;
-      align-self: end;
-
-      .accessInstructions {
-        font-size: 1rem;
-        opacity: 0.8;
-        text-align: right;
-        text-wrap: balance;
-      }
+      .btn-link { height: 88px; font-size: 24px; }
     }
-    button {
-      padding: 0.5rem 1rem;
-      font-size: 1rem;
-      cursor: pointer;
+    .note { text-align: center; text-wrap: balance; }
+    h2 { font-size: 17px; }
+    p { font-size: 14.5px; }
+    .missing { color: #a7b6c2; .show { padding: 4px; } }
+
+    .dots {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      i { width: 6px; height: 6px; border-radius: 3px; background: #5c7080; &.on { background: #48aff0; width: 16px; } }
     }
   }
 }

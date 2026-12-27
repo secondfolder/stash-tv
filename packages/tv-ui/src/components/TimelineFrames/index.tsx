@@ -27,6 +27,7 @@ import ThumbnailPanel, { ThumbnailPanelHandle } from "../ThumbnailPanel";
 import ThumbnailPanelHeader, { ThumbnailPanelHeaderSlider } from "../ThumbnailPanelHeader";
 import { INSIDE_TAB_LENGTH, TAB_WIDTH } from "../ThumbnailPanelTab";
 import { useFeedback } from "../FeedbackOverlay";
+import { type TimelineDemo, useOfferGestureDemo } from "../../store/gestureDemos";
 import { useShallow } from "zustand/react/shallow";
 import "./TimelineFrames.scss";
 
@@ -219,7 +220,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     if (rows !== 0) setGlobalState("thumbnailPanel", { kind: "timeline" });
     else if (useGlobalState.getState().thumbnailPanel?.kind === "timeline") setGlobalState("thumbnailPanel", null);
   }, [setGlobalState]);
-  const { extent, extentRef, layoutStop, pulling, closing, fadingOut, startPull, pull, endPull, stopAnimation } = usePanelPull(stops, panelRows);
+  const { extent, extentRef, layoutStop, pulling, closing, fadingOut, startPull, pull, endPull, closeAtOnce, stopAnimation } = usePanelPull(stops, panelRows);
   const open = extent > 0;
   // The panel rests on the control bar, until it's past its last level of rows (the most that fit above the bar): then
   // its bottom moves down with it, reaching the slide's bottom as it reaches the grid, its top rising all the while
@@ -344,8 +345,21 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   // ever a scrub. MediaSlide stops `pointermove` leaving the progress control, so it takes the pointer and listens there
   // itself.
   const scrubRef = useRef<{ pointerId: number, y: number, extent: number, time: number, pulling: boolean }>();
-  const latest = useRef({ frames, extentForPanelTop, controlBarTop: playerSize.controlBarTop, pull, endPull, startPull, stopAnimation, setPanelRows, close, pinTime });
-  latest.current = { frames, extentForPanelTop, controlBarTop: playerSize.controlBarTop, pull, endPull, startPull, stopAnimation, setPanelRows, close, pinTime };
+  /** Starts pulling the panel up out of the progress bar */
+  const startPullFromBar = () => {
+    startPull();
+    setGlobalState("thumbnailPanel", { kind: "timeline" });
+  };
+  /** ...until its top's `height` above the bar */
+  const pullFromBar = (height: number) => pull(extentForPanelTop(playerSize.controlBarTop - height));
+  const endPullFromBar = () => {
+    const { lines } = endPull();
+    // Let go closed, it plays on, as closing it does
+    if (lines === 0) close(true);
+    else setPanelRows(lines);
+  };
+  const latest = useRef({ frames, startPullFromBar, pullFromBar, endPullFromBar, stopAnimation, pinTime });
+  latest.current = { frames, startPullFromBar, pullFromBar, endPullFromBar, stopAnimation, pinTime };
   useEffect(() => {
     if (!progressControl || !player || !isCurrentVideo) return;
     const onPointerDown = (event: PointerEvent) => {
@@ -369,10 +383,9 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
         if (beyond === 0) return;
         scrub.pulling = true;
         endScrub(scrub.time);
-        latest.current.startPull();
-        setGlobalState("thumbnailPanel", { kind: "timeline" });
+        latest.current.startPullFromBar();
       }
-      latest.current.pull(latest.current.extentForPanelTop(latest.current.controlBarTop - beyond));
+      latest.current.pullFromBar(beyond);
     };
     /**
      * Stops Video.js's scrub, as if the pointer had been let go, without it playing the video (as it would if it was
@@ -398,10 +411,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
       scrubRef.current = undefined;
       if (!scrub.pulling) return;
       player.removeClass("timeline-frames-pulling");
-      const { lines } = latest.current.endPull();
-      // Let go closed, it plays on, as closing it does
-      if (lines === 0) latest.current.close(true);
-      else latest.current.setPanelRows(lines);
+      latest.current.endPullFromBar();
     };
     progressControl.addEventListener("pointerdown", onPointerDown);
     progressControl.addEventListener("pointermove", onPointerMove);
@@ -414,7 +424,76 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
       progressControl.removeEventListener("pointercancel", onPointerUp);
       if (!player.isDisposed()) player.removeClass("timeline-frames-pulling");
     };
-  }, [progressControl, player, isCurrentVideo, setGlobalState]);
+  }, [progressControl, player, isCurrentVideo]);
+
+  // The guide showing how the bar and the frames are used, with no pointer
+  const demoRef = useRef<{ time: number, playing: boolean, pulling: boolean }>();
+  // (Measured again as it opens)
+  const stripHeight = stops[1]?.extent ?? 0;
+  const latestForDemo = useRef({ stripHeight, frames, startPullFromBar, pullFromBar, endPullFromBar, pick, close, closeAtOnce });
+  latestForDemo.current = { stripHeight, frames, startPullFromBar, pullFromBar, endPullFromBar, pick, close, closeAtOnce };
+  const hasFrames = frames.length > 0;
+  const demo = useMemo((): TimelineDemo | null => {
+    if (!isCurrentVideo || !player) return null;
+    const isOpen = () => extentRef.current > 0;
+    /** As a scrub does, so passing the end of the part that's played doesn't move on to the next video */
+    const scrub = (time: number) => {
+      player.scrubbing(true);
+      player.currentTime(time);
+    };
+    return {
+      hasFrames,
+      stripHeight: () => latestForDemo.current.stripHeight,
+      begin() {
+        if (player.isDisposed() || !(player.duration() > 0)) return false;
+        demoRef.current = { time: player.currentTime(), playing: !player.paused(), pulling: false };
+        player.pause();
+        setFollowScrub(true);
+        return true;
+      },
+      position: () => player.currentTime() / player.duration(),
+      scrubTo: (position) => { if (demoRef.current) scrub(position * player.duration()) },
+      pull(height) {
+        if (!demoRef.current) return;
+        if (!demoRef.current.pulling) {
+          demoRef.current.pulling = true;
+          wasPlayingRef.current = false;
+          latestForDemo.current.startPullFromBar();
+        }
+        latestForDemo.current.pullFromBar(height);
+      },
+      letGo() {
+        if (!demoRef.current?.pulling) return;
+        demoRef.current.pulling = false;
+        latestForDemo.current.endPullFromBar();
+      },
+      show: () => latestShowClose.current.show(),
+      hide: () => latestForDemo.current.close(true),
+      pick(index) {
+        const frame = latestForDemo.current.frames[index];
+        if (frame && demoRef.current) latestForDemo.current.pick(frame);
+      },
+      isOpen,
+      end({ leaveOpen = false } = {}) {
+        const before = demoRef.current;
+        demoRef.current = undefined;
+        if (!before || player.isDisposed()) return;
+        if (leaveOpen && isOpen() && !before.pulling) {
+          // With a frame picked, there's a pin to go back
+          wasPlayingRef.current = before.playing;
+          return;
+        }
+        if (isOpen() || before.pulling) {
+          latestForDemo.current.close(false);
+          latestForDemo.current.closeAtOnce();
+        }
+        if (Math.abs(player.currentTime() - before.time) > 0.01) player.currentTime(before.time);
+        player.scrubbing(false);
+        if (before.playing) void player.play();
+      },
+    };
+  }, [isCurrentVideo, player, hasFrames]);
+  useOfferGestureDemo("timeline", demo);
 
   // Pulling it up or down from the panel itself (which scrolls sideways), its header or its tab
   const dragRef = useRef<{ pointerId: number, x: number, y: number, extent: number, mode: "undecided" | "pull", onTap?: () => void }>();
