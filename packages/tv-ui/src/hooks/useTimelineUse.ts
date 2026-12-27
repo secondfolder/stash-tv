@@ -7,9 +7,9 @@ import { useTvConfig } from "../store/tvConfig";
 const DEFAULT_LINGER_SECONDS = 3;
 
 /**
- * Whether a slide's timeline is being moved through other than with the progress bar (which shows its markers while it's
- * hovered over): seeking at a speed, or jumping. Its markers are shown while it is, and for as long after as the UI takes
- * to auto-hide. `useUiAutoHide` brings the UI back for it too, by `globalState.timelineUse`.
+ * Whether a slide's timeline is being used other than with a mouse on the progress bar (which shows its markers while
+ * it's hovered over): seeking at a speed, jumping, or a finger on the bar. Its markers are shown while it is, and for as
+ * long after as the UI takes to auto-hide. `useUiAutoHide` brings the UI back for it too, by `globalState.timelineUse`.
  *
  * @see docs/video-player.md § "Showing markers while seeking"
  */
@@ -46,7 +46,7 @@ export function useTimelineUse(options: { mediaItemId: string, isCurrentVideo: b
     return {
       /** The video was jumped through */
       jumped: used,
-      /** Seeking started or changed speed (true), or stopped (false) */
+      /** Seeking started or changed speed, or a finger was put on the progress bar (true), or it stopped (false) */
       setSeeking(isSeeking: boolean) {
         seeking = isSeeking;
         used();

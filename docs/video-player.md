@@ -183,9 +183,26 @@ A scene's markers show above its progress bar while it's hovered over: a bar for
 - **A marker without an end** is shown as long as it plays for, [its default length](media-loading.md#marker-length). Our ScenePlayer gives it that end in the scene it passes to Stash's, which would show it as a dot otherwise.
 - ⚠️ Dots are still used, for every marker: on a narrow screen (up to 576px), or with Stash's "show range markers" setting off, Stash's ScenePlayer shows them all with `addDotMarker()`.
 
+### Touching the progress bar
+
+Video.js seeks as soon as the bar's pressed, which leaves a finger no way to do what hovering does with a mouse: see the markers without moving the video. So `useProgressBarTouch()` takes touches on the bar before Video.js does (capturing `touchstart`), and gives it each one only once it's clear what it is:
+
+- **A quick tap** (under 250ms, like the video's) seeks there, as the finger's lifted.
+- **Moving along it** 5px or more scrubs, from the finger's place, even after holding it still. From there it's Video.js's own scrub.
+- **Holding it still** does neither. A playing video plays on.
+- **Dragging up** still raises the [timeline frames](#timeline-frames), which pause the video themselves, as no scrub has.
+
+Whichever it is, the markers show from when the bar's touched until a while after it's let go (see [Showing markers while seeking](#showing-markers-while-seeking)), and the time and preview thumbnail show at the finger, so holding it does something in a scene without markers too.
+
+- ⚠️ Nothing on the bar is hovered over by a finger: the touch is kept from the browser too (`preventDefault()`), so it doesn't follow it with mouse events, which made it seek again, or a `:hover` that stuck. Show things for touch with the player's `progress-bar-touched` class.
+- ⚠️ Video.js leaves the time at the pointer (`MouseTimeDisplay`) out on iOS and Android, so the hook adds it.
+- **Markers played from their start when pressed** (dots, and those drawn wider than they last) can't go by `pointerup`, which comes before it's known whether a touch was a tap. The hook triggers `progressbartap` on the player, with what was pressed, after seeking.
+
+Tests: `test/e2e/progress-bar-touch.test.ts`.
+
 ### Showing markers while seeking
 
-Markers also show while the video's moved through without the progress bar: seeking at a speed, or jumping (with a tap, the hold list, the keyboard's keys and lists, or a gamepad), or picking a [timeline frame](#timeline-frames). `useTimelineUse()` is told of each by `useSeeking()`, `useJumps()` and `TimelineFrames`, and `MediaSlide` has the class `timeline-in-use` meanwhile.
+Markers also show while the video's moved through without the progress bar: seeking at a speed, or jumping (with a tap, the hold list, the keyboard's keys and lists, or a gamepad), or picking a [timeline frame](#timeline-frames). `useTimelineUse()` is told of each by `useSeeking()`, `useJumps()` and `TimelineFrames`, and by `useProgressBarTouch()` of a finger on the bar, and `MediaSlide` has the class `timeline-in-use` meanwhile.
 
 - **They show at once, but hide with the same animation** as when the pointer leaves the progress bar.
 - **They stay for as long as a seek lasts, then as long as the UI takes to auto-hide** (`uiAutoHideDelay`, or 3 seconds with that off), from the last jump or change of speed. Only opening a list doesn't show them.
