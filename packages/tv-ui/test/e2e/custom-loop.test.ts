@@ -171,22 +171,22 @@ test.describe('A manual loop', () => {
     await dragPin(page, 'end', 4);
     await dragPin(page, 'start', 8);
     expect(await pinTime(page, 'start')).toBeCloseTo(8, 0);
-    expect(await pinTime(page, 'end') - await pinTime(page, 'start')).toBeCloseTo(1, 5);
+    expect(await pinTime(page, 'end') - await pinTime(page, 'start')).toBeCloseTo(0.1, 5);
 
     await dragPin(page, 'end', 3);
     expect(await pinTime(page, 'end')).toBeCloseTo(3, 0);
-    expect(await pinTime(page, 'end') - await pinTime(page, 'start')).toBeCloseTo(1, 5);
+    expect(await pinTime(page, 'end') - await pinTime(page, 'start')).toBeCloseTo(0.1, 5);
   });
 
   test('either pin can be dragged to the far end of the bar, taking the other with it', async ({ page }) => {
     await dragPin(page, 'start', 14);
     const end = Number(await pin(page, 'end').getAttribute('aria-valuemax'));
     expect(await pinTime(page, 'end')).toBeCloseTo(end, 5);
-    expect(await pinTime(page, 'start')).toBeCloseTo(end - 1, 5);
+    expect(await pinTime(page, 'start')).toBeCloseTo(end - 0.1, 5);
 
     await dragPin(page, 'end', -2);
     expect(await pinTime(page, 'start')).toBe(0);
-    expect(await pinTime(page, 'end')).toBeCloseTo(1, 5);
+    expect(await pinTime(page, 'end')).toBeCloseTo(0.1, 5);
   });
 
   test("hides where a press would seek to while over a pin, which it wouldn't", async ({ page }) => {

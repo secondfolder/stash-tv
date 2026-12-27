@@ -11,7 +11,7 @@ import Pin from "../../Pin";
 import "./LoopPins.scss";
 
 /** How close the pins can get, in seconds */
-export const MIN_LOOP_SECONDS = 1;
+export const MIN_LOOP_SECONDS = 0.1;
 
 /** How far apart the pins have to be to stand upright without covering each other: a pin's width, in px */
 const UPRIGHT_GAP = 24;
