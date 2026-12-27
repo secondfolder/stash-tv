@@ -2,7 +2,7 @@ import { type Page } from '@playwright/test';
 import { setTvConfig } from './helpers/stash';
 import { bootFeed, changeSlideWithKeyboard, waitForPlayback } from './helpers/gestures';
 import { expect, test } from './helpers/test';
-import { currentSlide } from './helpers/feed';
+import { box, currentSlide } from './helpers/feed';
 import { allMarkersChannel } from '../helpers/all-media';
 
 /**
@@ -137,6 +137,32 @@ test.describe('Marker clips', () => {
       expect(clip.videoTime).toBeLessThan(start + duration);
       await expect(playScene(page)).toBeVisible();
       await expect(currentSlide(page).locator('.marker-stretch')).toHaveCount(0);
+    });
+
+    test("shows the scene's markers on the progress bar only while it's the scene's", async ({ page }) => {
+      const markers = currentSlide(page).locator('.vjs-marker, .vjs-marker-range');
+      // So the test can tell it's still the same player
+      const videoElement = await currentSlide(page).locator('video').first().elementHandle();
+      const start = await clipStart(page);
+      for (let round = 0; round < 2; round++) {
+        await expect(markers).toHaveCount(0);
+        await playScene(page).click();
+        await expect(markers).not.toHaveCount(0);
+
+        // Including the marker itself, where it is in the scene
+        const { duration } = await player(page);
+        const bar = await box(currentSlide(page).locator('.vjs-progress-holder'));
+        const places = await markers.evaluateAll((elements) => elements.map((element) => {
+          const { left, width } = element.getBoundingClientRect();
+          return left + (element.classList.contains('vjs-marker') ? width / 2 : 0);
+        }));
+        const expected = bar.x + (bar.width * start) / duration;
+        expect(Math.min(...places.map((place) => Math.abs(place - expected)))).toBeLessThan(2);
+
+        await playMarker(page).click();
+      }
+      await expect(markers).toHaveCount(0);
+      expect(await videoElement!.evaluate((element) => element.isConnected)).toBe(true);
     });
   });
 });

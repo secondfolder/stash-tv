@@ -98,16 +98,5 @@ export function allowPluginRemoval() {
                 }
             }) as unknown as VideoJsPlayer["vttThumbnails"];
         }
-
-        if (!('markers' in plugins)) {
-            player.markers = (() => {
-                return {
-                    findColors: () => {},
-                    addDotMarkers: () => {},
-                    addRangeMarkers: () => {},
-                    clearMarkers: () => {},
-                }
-            }) as unknown as VideoJsPlayer["markers"]
-        }
     });
 }

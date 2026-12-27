@@ -195,6 +195,7 @@ A marker plays its clip of the scene's video with the `videojs-offset` plugin (i
 
 Beside a marker's name, under the progress bar, is the scene it's from and a button to play on into it (`MarkerScene`, `src/components/slide/MarkerScene/`). The scene's name is cut short where there isn't room, so the button's always there.
 - **It carries on from the same frame**, without loading the video again: `setPlayedClip()` (`src/components/ScenePlayer/video.js/played-clip.ts`) changes the stretch the offset plugin plays, so everything reading the time or length has the scene's. The progress bar is then the scene's, with the marker's stretch marked.
+- **The scene's markers show on the progress bar** while it's the scene's, as on a scene's slide. The markers plugin is always loaded: `ScenePlayer`'s `markers` prop only decides whether Stash's ScenePlayer is given the scene's markers, which it updates without reloading the video.
 - **The button then goes back to just the marker**, from its start if the video's been played or moved out of it.
 - At the scene's end the feed moves on, as for a scene. Looping loops the scene.
 - Swiping away and back carries on in the scene, as any slide does from where it was left. A slide scrolled far enough away to be removed starts with just the marker again.

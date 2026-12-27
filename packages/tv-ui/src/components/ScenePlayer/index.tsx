@@ -148,6 +148,7 @@ export type ScenePlayerProps = Omit<React.ComponentProps<typeof ScenePlayerOrigi
     preload?: "auto" | "metadata" | "none";
     trackActivity?: boolean;
     scrubberThumbnail?: boolean;
+    /** Whether the scene's markers show on the progress bar. Can change without the player reloading */
     markers?: boolean;
     refVideo?: ForwardedRef<HTMLVideoElement>
     onPlay?: HTMLVideoElement["onplay"],
@@ -409,7 +410,6 @@ const ScenePlayer = forwardRef<
         hideStaleFrames: {},
         ...(!trackActivity ? { trackActivity: undefined } : {}),
         ...(!scrubberThumbnail ? { vttThumbnails: undefined } : {}),
-        ...(!markers ? { markers: undefined } : {}),
         ...optionsToMerge?.plugins,
       },
     })
@@ -525,10 +525,14 @@ const ScenePlayer = forwardRef<
             scene.resume_time = Infinity;
         }
 
+        // Wrapped ScenePlayer updates the markers whenever the scene changes, so giving it none hides them, and giving it
+        // them again shows them, with the same player
+        if (!markers) scene.scene_markers = [];
+
         // Wrapped ScenePlayer only needs a subset of SceneDataFragment so to reduce network request
         // times we only give it the necessary fields
         return scene as GQL.SceneDataFragment
-    }, [otherProps.scene, initialTimestamp]);
+    }, [otherProps.scene, initialTimestamp, markers]);
 
 
     // We want tapping to trigger click events on mobile which is normally what would happen but Video.js
