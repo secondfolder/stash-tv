@@ -7,7 +7,7 @@ import { holdDelay } from "../helpers/seek-speed";
 /** How far along the progress bar a finger must move before it's scrubbing, in px */
 const SCRUB_THRESHOLD = 5;
 
-/** On the player while a finger's on its progress bar, to show the time there */
+/** On the player while a finger's on its progress bar */
 const TOUCHED_CLASS = "progress-bar-touched";
 
 /**
@@ -31,7 +31,7 @@ type Thumbnails = { showThumbnailHolder: () => void, hideThumbnailHolder: () => 
 /**
  * Lets a finger rest on a video's progress bar without moving the video. Video.js seeks as soon as the bar's pressed, so
  * this keeps touches from it until it's clear what they are: a quick tap seeks there, moving along the bar scrubs, and
- * holding it still does neither, only showing the scene's markers (`onTouchingChange`) and the time and frame there.
+ * holding it still does neither, only showing the scene's markers (`onTouchingChange`).
  *
  * @see docs/video-player.md § "Touching the progress bar"
  */
@@ -83,7 +83,6 @@ export function useProgressBarTouch(options: {
       press = { touchId: touch.identifier, x: touch.clientX, startedAt: event.timeStamp, mode: "undecided" };
       player.addClass(TOUCHED_CLASS);
       latest.current.onTouchingChange(true);
-      showTouchedTime(event);
     };
 
     const onTouchMove = (event: TouchEvent) => {

@@ -22,6 +22,10 @@ const devices = [
 /** The first slide (the newest scene), 12s long */
 const scene = { id: 'scene-7', duration: 12 };
 
+/** What shows where on the bar the finger (or mouse) is, as if to go there: the time and the preview, besides the knob */
+const timeThere = (page: Page) => currentSlide(page).locator('.vjs-mouse-display .vjs-time-tooltip');
+const preview = (page: Page) => currentSlide(page).locator('.vjs-vtt-thumbnail-display');
+
 /** Whether the knob at the finger is shown */
 const knobShown = (page: Page) => currentSlide(page).locator('.vjs-mouse-display').evaluate(
   (element) => getComputedStyle(element).display !== 'none' && getComputedStyle(element, '::before').display !== 'none',
@@ -63,19 +67,21 @@ for (const device of devices) {
       await graphql(request, `mutation ($id: ID!) { sceneMarkerDestroy(id: $id) }`, { id: markerId });
     });
 
-    test('holding it shows the markers and the time there, without seeking', async ({ page }) => {
+    test('holding it only shows the markers, without seeking or looking as if it will', async ({ page }) => {
+      const barHeight = async () => (await box(currentSlide(page).locator('.vjs-progress-holder'))).height;
+      const heightBefore = await barHeight();
       await pointer.down(await pointAt(page, 6));
       await expect(marker(page)).toHaveCSS('opacity', '1');
-      const time6 = currentSlide(page).locator('.vjs-mouse-display .vjs-time-tooltip');
-      await expect(time6).toBeVisible();
-      await expect(time6).toHaveText(/^0?0:0[56]$/);
+      await expect.poll(barHeight).toBeGreaterThan(heightBefore);
       // The bar still shows the video where it was
       expect(await knobShown(page)).toBe(false);
       const played = await box(currentSlide(page).locator('.vjs-play-progress'));
       expect(played.x + played.width).toBeCloseTo((await pointAt(page, 2)).x, -1);
       await page.waitForTimeout(400);
+      await expect(timeThere(page)).toBeHidden();
+      await expect(preview(page)).toBeHidden();
       await pointer.up();
-      await expect(time6).toBeHidden();
+      await expect(timeThere(page)).toBeHidden();
       // They stay a while, then go, though nothing's touched since
       await expect(marker(page)).toHaveCSS('opacity', '1');
       await expect(marker(page)).toHaveCSS('opacity', '0');
@@ -127,10 +133,10 @@ for (const device of devices) {
     test('a finger just above or below it is on it', async ({ page }) => {
       for (const above of [11, -11]) {
         await pointer.down(await pointAt(page, 6, above));
-        await expect(currentSlide(page).locator('.vjs-mouse-display .vjs-time-tooltip')).toBeVisible();
+        await expect(currentSlide(page).locator('.video-js')).toHaveClass(/progress-bar-touched/);
         await page.waitForTimeout(400);
         await pointer.up();
-        await expect(currentSlide(page).locator('.vjs-mouse-display .vjs-time-tooltip')).toBeHidden();
+        await expect(currentSlide(page).locator('.video-js')).not.toHaveClass(/progress-bar-touched/);
       }
       expect(await time(page)).toBeCloseTo(2, 1);
     });
@@ -172,7 +178,11 @@ for (const device of devices) {
       await pointer.moveTo(await pointAt(page, 8), { steps: 8 });
       await expect.poll(() => time(page)).toBeCloseTo(8, 0);
       expect(await knobShown(page)).toBe(true);
+      await expect(timeThere(page)).toBeVisible();
+      await expect(timeThere(page)).toHaveText(/^0?0:0[78]$/);
+      await expect(preview(page)).toBeVisible();
       await pointer.up();
+      await expect(preview(page)).toBeHidden();
       await page.waitForTimeout(300);
       expect(await time(page)).toBeCloseTo(8, 0);
 

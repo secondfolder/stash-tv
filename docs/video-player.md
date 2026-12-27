@@ -194,7 +194,9 @@ Video.js seeks as soon as the bar's pressed, which leaves a finger no way to do 
 
 While the UI's auto-hidden a tap only brings it back, but holding and dragging work the same (see [state & config](state-and-config.md) § "UI visibility & auto-hide").
 
-Whichever it is, the markers show from when the bar's touched until a while after it's let go (see [Showing markers while seeking](#showing-markers-while-seeking)), and the time and preview thumbnail show at the finger, so holding it does something in a scene without markers too. The knob only shows at the finger once it's scrubbing: shown while the bar's held, it looked as if the video had moved there.
+Whichever it is, the markers show from when the bar's touched until a while after it's let go (see [Showing markers while seeking](#showing-markers-while-seeking)). The bar's thicker while it's touched too, so holding it does something in a scene without markers.
+
+⚠️ The knob, time and preview thumbnail only show at the finger once it's scrubbing. Any of them while the bar's only held looks as if the video has moved there, or will once it's let go.
 
 - ⚠️ Nothing on the bar is hovered over by a finger: the touch is kept from the browser too (`preventDefault()`), so it doesn't follow it with mouse events, which made it seek again. Show things for touch with the player's `progress-bar-touched` class.
 - ⚠️ **iOS makes the bar match `:hover` anyway**, from a touch on it, or just near it (so without the bar getting the touch), until something else is touched, which left the knob and markers showing once the finger was lifted. Chrome's touch emulation doesn't. The player has `using-touch` from a touch anywhere until a mouse moves: anything shown on the bar's `:hover` must not be with it.

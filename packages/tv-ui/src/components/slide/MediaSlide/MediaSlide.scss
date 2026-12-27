@@ -79,9 +79,9 @@
   .video-js {
     background-color: unset;
 
-    /* The time at a finger on the progress bar, however long it's held there. Video.js only shows them on
-    hover, which a finger never does (see useProgressBarTouch) */
-    &.progress-bar-touched .vjs-progress-control .vjs-mouse-display {
+    /* The handle and time at a finger scrubbing. Video.js only shows them on hover, which a finger doesn't (see
+    useProgressBarTouch) */
+    &.progress-bar-touched.vjs-scrubbing .vjs-progress-control .vjs-mouse-display {
       &, .vjs-time-tooltip {
         display: block;
         visibility: visible;
@@ -93,23 +93,21 @@
       }
     }
 
-    /* ...but the handle only once it's scrubbing: until then the video isn't moving, so it'd look as if it had */
-    &.progress-bar-touched:not(.vjs-scrubbing) .vjs-progress-control .vjs-mouse-display {
-      background-color: transparent;
-
-      &::before {
+    /* Until it scrubs they, and the preview there, would look as if letting go would move the video there. Nor may they
+    stay once it's lifted, when iOS has the bar still hovered over */
+    &.using-touch:not(.vjs-scrubbing) {
+      .vjs-progress-control .vjs-mouse-display,
+      .vjs-vtt-thumbnail-display {
         display: none;
       }
     }
 
-    /* Once the finger's lifted, iOS has the bar still hovered over, which would leave them there */
-    &.using-touch:not(.progress-bar-touched) .vjs-progress-control {
-      .vjs-mouse-display {
-        display: none;
-      }
-      .vjs-progress-holder {
-        font-size: 1em;
-      }
+    /* A held bar is thicker, as a hovered over one is, so holding it does something in a scene without markers too */
+    &.using-touch .vjs-progress-control .vjs-progress-holder {
+      font-size: 1em;
+    }
+    &.progress-bar-touched .vjs-progress-control .vjs-progress-holder {
+      font-size: 1.6666666667em;
     }
 
     .vjs-control-bar {
