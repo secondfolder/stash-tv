@@ -126,6 +126,7 @@ for (const start of startingSlides) {
 
     test.describe('holding', () => {
       test('opens the jump menu, playing on, and closes it when let go of without dragging', async ({ page }) => {
+        const startedAt = Date.now();
         const before = (await videoState(currentSlide(page))).currentTime;
         await openJumpMenu(page, pointer, await areaPoint(page, 'middle'));
 
@@ -135,7 +136,8 @@ for (const start of startingSlides) {
         await expect(jumpMenu(page)).toHaveCount(0);
         const after = await videoState(currentSlide(page));
         expect(after.paused).toBe(false);
-        expect(after.currentTime - before).toBeLessThan(2.5);
+        // Only played on, without skipping
+        expect(after.currentTime - before).toBeLessThan((Date.now() - startedAt) / 1000 + 0.3);
       });
 
       test('and dragging to a rate skims at it until released', async ({ page }) => {
