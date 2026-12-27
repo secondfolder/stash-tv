@@ -82,6 +82,12 @@ type GlobalState = {
    */
   uiIdleMediaItemId: string | null;
   /**
+   * The slide (by its media item) whose timeline is being moved through by seeking or jumping, or was a moment ago, and
+   * whether it's still seeking: set by `useTimelineUse`, a new object each time it's used, or null. It keeps the UI from
+   * auto-hiding
+   */
+  timelineUse: { mediaItemId: string; seeking: boolean } | null;
+  /**
    * The thumbnail panel that's open, if any: the feed overview, as some number of columns or the grid filling the
    * screen, or the timeline frames. Only one is open at a time (see docs/thumbnail-panels.md § "Levels")
    */
@@ -118,6 +124,7 @@ const defaults = {
   ratingSystem: RatingSystemType.Stars,
   currentMediaItemId: null,
   uiIdleMediaItemId: null,
+  timelineUse: null,
   thumbnailPanel: null,
   volumeBeforeMute: 1,
   tvConfigLoaded: false,

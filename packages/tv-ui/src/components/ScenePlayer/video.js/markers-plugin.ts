@@ -33,9 +33,12 @@ class MarkersPlugin extends StashMarkersPlugin {
     this.keepTooltipShown(this.markerDivs[this.markerDivs.length - 1]?.dot, marker);
   }
 
-  /** Leave where the range goes to our styles, telling them which layer it's on, so they can move it */
+  /**
+   * Leave how high the range goes to our styles, telling them which layer it's on, so they can move it. Along the bar,
+   * Stash allows for margins at its ends that ours doesn't have, which put ranges up to 15px from where they should be.
+   */
   protected override renderRangeMarker(marker: IMarker, ...rest: [layer: number, duration: number, seekBar: Element, parent: Element]) {
-    const [layer] = rest;
+    const [layer, duration] = rest;
     const alreadyRendered = this.markerDivs.length;
     super.renderRangeMarker(marker, ...rest);
     // Nothing is rendered for a marker without an end
@@ -43,6 +46,8 @@ class MarkersPlugin extends StashMarkersPlugin {
       this.keepTooltipShown(range, marker, layer);
       range?.style.setProperty("--marker-layer", String(layer));
       range?.style.removeProperty("bottom");
+      range?.style.setProperty("left", `${(marker.seconds / duration) * 100}%`);
+      range?.style.setProperty("width", `${(((marker.end_seconds ?? marker.seconds) - marker.seconds) / duration) * 100}%`);
     }
   }
 

@@ -48,6 +48,8 @@ export function useSeeking(options: {
   looping: boolean,
   initialTimestamp: number | undefined,
   endTimestamp: number | undefined,
+  /** Called when it starts seeking or changes speed (true), and when it stops (false) */
+  onSeekingChange?: (seeking: boolean) => void,
   logger: Logger,
 }) {
   const { isCurrentVideo, videoRef, playerRef } = options;
@@ -153,6 +155,7 @@ export function useSeeking(options: {
       if (!session) return;
       sessionRef.current = null;
       logger().debug("Seeking ended");
+      latest.current.onSeekingChange?.(false);
       stopSkipping(session);
       showThumbnails(session, false);
       setFeedback(null, { fade: false });
@@ -209,6 +212,7 @@ export function useSeeking(options: {
       session.speed = speed;
       session.paused = !isPlayedSpeed(speed);
       logger().debug(`Seeking at ${speed}`);
+      latest.current.onSeekingChange?.(true);
 
       if (isPlayedSpeed(speed)) {
         stopSkipping(session);

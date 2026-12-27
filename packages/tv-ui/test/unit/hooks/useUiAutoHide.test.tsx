@@ -86,6 +86,21 @@ describe("useUiAutoHide", () => {
     expect(screen.getByTestId("feed").dataset.uiShown).toBe("false");
   });
 
+  /** @see docs/video-player.md § "Showing markers while seeking" */
+  it("doesn't hide the UI while the video's seeked through, but does the delay after", () => {
+    render(<Feed />);
+    pointer("pointermove", screen.getByTestId("video"));
+    const setTimelineUse = (seeking: boolean) => act(() => useGlobalState.getState().set("timelineUse", { mediaItemId: "item-1", seeking }));
+
+    setTimelineUse(true);
+    waitOutDelay();
+    expect(uiIdle()).toBe(false);
+
+    setTimelineUse(false);
+    waitOutDelay();
+    expect(uiIdle()).toBe(true);
+  });
+
   it("never hides the UI for touch", () => {
     render(<Feed />);
 

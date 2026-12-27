@@ -40,6 +40,7 @@ import { faGamepad } from "@fortawesome/free-solid-svg-icons";
 import { useGamepadStatus } from "../../../hooks/useGamepadStatus";
 import { useSeeking } from "../../../hooks/useSeeking";
 import { useJumps } from "../../../hooks/useJumps";
+import { useTimelineUse } from "../../../hooks/useTimelineUse";
 import { useJumpMenu } from "../../../hooks/useJumpMenu";
 import { useHoldList } from "../../../hooks/useHoldList";
 import { useStickSkimming } from "../../../hooks/useStickSkimming";
@@ -431,6 +432,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     return () => clearTimeout(timeout);
   }, [feedGridOpen]);
 
+  const timelineUse = useTimelineUse({ mediaItemId: props.mediaItem.id, isCurrentVideo });
   const seeking = useSeeking({
     isCurrentVideo,
     videoRef,
@@ -438,6 +440,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     looping: effectiveLooping,
     initialTimestamp,
     endTimestamp,
+    onSeekingChange: timelineUse.setSeeking,
     logger,
   })
   const jumps = useJumps({
@@ -450,7 +453,10 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     endTimestamp,
     isFirst: props.index === 0,
     goToPrevious: () => goToItem('previous'),
-    onJump: (time) => setCurrentlyPlayingMarkers(findCurrentlyPlayingMarkers(time)),
+    onJump: (time) => {
+      setCurrentlyPlayingMarkers(findCurrentlyPlayingMarkers(time));
+      timelineUse.jumped();
+    },
     logger,
   })
   const jumpMenu = useJumpMenu({
@@ -725,7 +731,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
       values={{ videoZoom, videoRotation }}
     >
       <div
-        className={cx("MediaSlide", {'current-video': isCurrentVideo, 'hide-controls': !uiShown, 'ui-idle': uiIdle, 'left-handed': leftHandedUi, 'zoom-animating': animateVideoZoom, 'video-sideways': videoSideways}, props.className)}
+        className={cx("MediaSlide", {'current-video': isCurrentVideo, 'hide-controls': !uiShown, 'ui-idle': uiIdle, 'timeline-in-use': timelineUse.inUse, 'left-handed': leftHandedUi, 'zoom-animating': animateVideoZoom, 'video-sideways': videoSideways}, props.className)}
         data-testid="MediaSlide--container"
         data-index={props.index}
         data-scene-id={scene.id}
@@ -852,6 +858,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
                 ? { start: initialTimestamp ?? 0, end: endTimestamp }
                 : undefined}
               onOpenChange={setTimelineFramesOpen}
+              onPick={timelineUse.jumped}
             />
           )}
           {effectiveLooping && initialTimestamp !== undefined && videoJsProgressControlElm && createPortal(

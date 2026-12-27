@@ -69,6 +69,7 @@ export function useUiAutoHide() {
       || getGlobalState("keyboardShortcutsOpen")
       || getGlobalState("sceneInfoDraft") !== null
       || getGlobalState("thumbnailPanel") !== null
+      || !!getGlobalState("timelineUse")?.seeking
       || !!useTvConfig.getState().showGuideOverlay
       || document.body.classList.contains("modal-open")
     );
@@ -125,8 +126,10 @@ export function useUiAutoHide() {
 
     // The new current slide's UI is shown (it isn't the idle one) without waking the UI, which would fade the previous
     // slide's back in as it leaves. It hides once the mouse has been idle for the delay on it.
-    const unsubscribeFromSlideChanges = useGlobalState.subscribe((state, previous) => {
+    // Seeking or jumping shows it too, whatever it's done with (a gamepad sends no events of its own here).
+    const unsubscribeFromGlobalState = useGlobalState.subscribe((state, previous) => {
       if (state.currentMediaItemId !== previous.currentMediaItemId) startTimer();
+      if (state.timelineUse && state.timelineUse !== previous.timelineUse) restartTimer();
     });
 
     const options = { capture: true };
@@ -144,7 +147,7 @@ export function useUiAutoHide() {
       window.removeEventListener("keydown", restartTimer, options);
       window.removeEventListener("wheel", restartTimer, options);
       document.removeEventListener("play", handlePlay, options);
-      unsubscribeFromSlideChanges();
+      unsubscribeFromGlobalState();
       wake();
     };
   }, [tvConfigLoaded, uiVisible, delay]);

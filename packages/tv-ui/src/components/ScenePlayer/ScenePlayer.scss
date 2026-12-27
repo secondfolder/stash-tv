@@ -106,7 +106,9 @@
         margin-bottom: 17px;
         position: absolute;
       }
-      &:not(:hover) {
+      // Shown while the progress bar's hovered over or scrubbed, or the video's moved through some other way (see
+      // useTimelineUse)
+      .MediaSlide:not(.timeline-in-use) &:not(:hover):not(.vjs-scrubbing *) {
         .vjs-marker-range:not(:hover) {
           bottom: 50%;
           margin-bottom: 0;

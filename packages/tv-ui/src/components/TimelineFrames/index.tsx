@@ -99,6 +99,8 @@ export type TimelineFramesProps = {
   playedRange?: { start: number, end?: number }
   /** Called as the panel opens and closes */
   onOpenChange?: (open: boolean) => void
+  /** Called when a frame's picked, moving the video to it */
+  onPick?: () => void
 }
 
 /**
@@ -107,7 +109,7 @@ export type TimelineFramesProps = {
  *
  * @see docs/thumbnail-panels.md § "Timeline frames"
  */
-const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, scene, isCurrentVideo, clip, playedRange, onOpenChange }) => {
+const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, scene, isCurrentVideo, clip, playedRange, onOpenChange, onPick }) => {
   const {
     timelineFrameWidth: savedFrameWidth,
     timelineFrameStep: savedFrameStep,
@@ -262,6 +264,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
     close(false);
     if (!player || player.isDisposed()) return;
     player.currentTime(frame.time);
+    onPick?.();
     void player.play();
   };
 

@@ -16,6 +16,8 @@ import "./video.js/seek-bar-redraw-plugin"
 import "./video.js/markers-plugin"
 import { usePlayerManager } from "./video.js/usePlayerManager";
 import { MediaItem } from "../../hooks/useMediaItems";
+import { useDefaultMarkerLength } from "../../hooks/useDefaultMarkerLength";
+import { markerEndTime } from "../../helpers/mediaItem";
 import { useShallow } from "zustand/react/shallow";
 
 declare module "video.js" {
@@ -517,8 +519,9 @@ const ScenePlayer = forwardRef<
         }
     }, [videoElm, onTimeUpdate]);
 
+    const defaultMarkerLength = useDefaultMarkerLength();
     const scene = useMemo(() => {
-        let scene = JSON.parse(JSON.stringify(otherProps.scene));
+        const scene: GQL.SceneDataFragment = JSON.parse(JSON.stringify(otherProps.scene));
 
         // Wrapped ScenePlayer will start playback from resume_time even if initialTimestamp is set when it's set to 0.
         // By making resume_time at least as long as duration we short circuit some of it's logic and cause it to use
@@ -531,10 +534,16 @@ const ScenePlayer = forwardRef<
         // them again shows them, with the same player
         if (!markers) scene.scene_markers = [];
 
+        // Markers without an end last a default length, so they're shown as long as that, like the others
+        const duration = scene.files[0]?.duration ?? Infinity;
+        for (const marker of scene.scene_markers) {
+            marker.end_seconds = markerEndTime(marker, duration, defaultMarkerLength);
+        }
+
         // Wrapped ScenePlayer only needs a subset of SceneDataFragment so to reduce network request
         // times we only give it the necessary fields
-        return scene as GQL.SceneDataFragment
-    }, [otherProps.scene, initialTimestamp, markers]);
+        return scene;
+    }, [otherProps.scene, initialTimestamp, markers, defaultMarkerLength]);
 
 
     // We want tapping to trigger click events on mobile which is normally what would happen but Video.js

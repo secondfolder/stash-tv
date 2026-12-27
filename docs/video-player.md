@@ -172,14 +172,23 @@ Dragging up while scrubbing the progress bar raises a strip of frames from the v
 
 ## Markers on the progress bar
 
-A scene's markers show above its progress bar while it's hovered over: a bar for one with an end, stacked in layers where they overlap, and a dot for one without. Stash's `markers` plugin makes them, and `src/components/ScenePlayer/video.js/markers-plugin.ts` subclasses it with our changes. The subclass is registered as `markers` in place of Stash's, so Stash's ScenePlayer uses it without knowing.
+A scene's markers show above its progress bar while it's hovered over: a bar for how long each lasts, stacked in layers where they overlap. Stash's `markers` plugin makes them, and `src/components/ScenePlayer/video.js/markers-plugin.ts` subclasses it with our changes. The subclass is registered as `markers` in place of Stash's, so Stash's ScenePlayer uses it without knowing.
 
 - **Change how markers show in the subclass**, not by working around Stash's plugin elsewhere. Its private members are made protected when stash-ui is built (see [stash-ui package](stash-ui-package.md) § "Structure"). Call the overridden method with `super` and adjust what it made, rather than copying its body, and mark overrides `override`, so typecheck fails if Stash renames or removes what they override.
 - **Layers:** the subclass sets `--marker-layer` on each range, and `--marker-layer-height` on the player, for `ScenePlayer.scss` to position ranges with, and to extend their invisible hitboxes down to the progress bar, so they don't disappear as the mouse moves up to one through a gap.
-- **Fixes for Stash's plugin** in the subclass: Stash's ScenePlayer could add a scene's markers twice when its data changed (it adds them a frame later, without cancelling an earlier request), so adding a set clears any before it. And a marker's name disappeared as the mouse moved between its hitboxes, so it's shown again on `mouseover`.
-- ⚠️ `addDotMarker()` isn't only given markers without an end: on a narrow screen (up to 576px), or with Stash's "show range markers" setting off, Stash's ScenePlayer gives it every marker. Check `end_seconds`.
+- **Fixes for Stash's plugin** in the subclass: Stash's ScenePlayer could add a scene's markers twice when its data changed (it adds them a frame later, without cancelling an earlier request), so adding a set clears any before it. And a marker's name disappeared as the mouse moved between its hitboxes, so it's shown again on `mouseover`. It also placed ranges for margins at the ends of the bar that ours doesn't have, up to 15px out.
+- **A marker without an end** is shown as long as it plays for, [its default length](media-loading.md#marker-length). Our ScenePlayer gives it that end in the scene it passes to Stash's, which would show it as a dot otherwise.
+- ⚠️ Dots are still used, for every marker: on a narrow screen (up to 576px), or with Stash's "show range markers" setting off, Stash's ScenePlayer shows them all with `addDotMarker()`.
 
-Tests: `test/e2e/progress-bar-markers.test.ts`.
+### Showing markers while seeking
+
+Markers also show while the video's moved through without the progress bar: seeking at a speed, or jumping (with a tap, the hold list, the keyboard's keys and lists, or a gamepad), or picking a [timeline frame](#timeline-frames). `useTimelineUse()` is told of each by `useSeeking()`, `useJumps()` and `TimelineFrames`, and `MediaSlide` has the class `timeline-in-use` meanwhile.
+
+- **They stay for as long as a seek lasts, then as long as the UI takes to auto-hide** (`uiAutoHideDelay`, or 3 seconds with that off), from the last jump or change of speed. Only opening a list doesn't show them.
+- **The UI comes back for it if it was auto-hidden**, and doesn't auto-hide during a seek (`globalState.timelineUse`, see [state & config](state-and-config.md) § "UI visibility & auto-hide"). If the user hid the UI themselves, it and the markers stay hidden.
+- Scrubbing with the progress bar keeps them shown even if the pointer leaves it (`.vjs-scrubbing`).
+
+Tests: `test/e2e/progress-bar-markers.test.ts`, and `test/unit/hooks/useTimelineUse.test.tsx`.
 
 ---
 
