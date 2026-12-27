@@ -1,9 +1,10 @@
 import React, { ReactNode, useEffect, useId, useRef, useState } from "react";
-import { Button } from "react-bootstrap";
+import { Button, Spinner } from "react-bootstrap";
 import { XLg } from "react-bootstrap-icons";
 import type { ButtonVariant } from "react-bootstrap/esm/types";
 import cx from "classnames";
 import { Modal } from "../containers/Modal";
+import { useResizeObserver } from "../../hooks/useResizeObserver";
 import "./CommandPalette.scss";
 
 export type CommandPaletteItem = {
@@ -12,8 +13,6 @@ export type CommandPaletteItem = {
   description?: ReactNode;
   /** Shown before its label, e.g. a thumbnail */
   icon?: ReactNode;
-  /** A heading it's listed under. Items in a group must be next to each other: a heading starts each run of them */
-  group?: string;
   disabled?: boolean;
   onSelect: () => void;
 };
@@ -59,6 +58,14 @@ export type CommandPaletteProps = {
    * first is highlighted to begin with, and again whenever what's typed changes
    */
   items?: CommandPaletteItem[];
+  /** Results that stay put above `items` whatever's found, so they're never covered by `loading` */
+  pinnedItems?: CommandPaletteItem[];
+  /**
+   * Whether `items` may still change order, as more are to come: they're covered with a spinner, and clicks and taps on
+   * them are ignored, as they could land on another by the time they do. The keyboard still works, as the highlight
+   * stays on its item wherever it moves.
+   */
+  loading?: boolean;
   /** Shown when `items` is empty */
   emptyText?: ReactNode;
   /** Notes in the panel under the bar, after any results */
@@ -70,17 +77,6 @@ export type CommandPaletteProps = {
   className?: string;
 };
 
-/** The items, split into runs of the same group (or of none) */
-function groupRuns(items: CommandPaletteItem[]) {
-  const runs: { group?: string; items: CommandPaletteItem[] }[] = [];
-  for (const item of items) {
-    const last = runs[runs.length - 1];
-    if (last && last.group === item.group) last.items.push(item);
-    else runs.push({ group: item.group, items: [item] });
-  }
-  return runs;
-}
-
 /**
  * Keeps the end of a transition inside the palette (e.g. its input's focus ring fading as a click outside blurs it)
  * from reaching the modal around it. react-bootstrap removes the modal, backdrop and all, once its own transition ends,
@@ -90,6 +86,29 @@ function groupRuns(items: CommandPaletteItem[]) {
  */
 function stopTransitionEndsLeaving(element: HTMLElement | null) {
   element?.addEventListener("transitionend", (event) => event.stopPropagation());
+}
+
+/** How fast the panel's height changes, in px a second */
+const RESIZE_SPEED = 4000;
+
+/** The height an element has laid out, to the fraction of a pixel, or undefined while it isn't displayed */
+const layoutHeight = (element: HTMLElement) => parseFloat(getComputedStyle(element).height) || undefined;
+
+/**
+ * Animates the panel to the height of its content whenever that changes, at a constant speed. So if it changes again on
+ * the way (e.g. more results arriving) the panel carries on from where it is to the new height, at the same speed,
+ * rather than slowing down and starting again. It has its first height at once.
+ */
+function useAnimatedHeight(panelRef: React.RefObject<HTMLElement>, contentRef: React.RefObject<HTMLElement>, shown: boolean) {
+  useResizeObserver(() => contentRef.current, () => {
+    const panel = panelRef.current;
+    const target = contentRef.current && layoutHeight(contentRef.current);
+    if (!panel || !target) return;
+    // Part way through a change, how far it's got
+    const current = panel.style.height ? layoutHeight(panel) ?? target : target;
+    panel.style.transitionDuration = `${Math.abs(target - current) / RESIZE_SPEED}s`;
+    panel.style.height = `${target}px`;
+  }, { enabled: shown });
 }
 
 const isEmpty = (content: ReactNode) =>
@@ -150,6 +169,8 @@ export function CommandPalette({
   inputPrefix,
   inputSuffix,
   items,
+  pinnedItems = [],
+  loading = false,
   emptyText,
   status,
   actions,
@@ -160,7 +181,7 @@ export function CommandPalette({
   const inputRef = useRef<HTMLInputElement & HTMLDivElement>(null);
   const [highlightedId, setHighlightedId] = useState<string>();
   const customInput = inputContent !== undefined;
-  const selectable = items?.filter((item) => !item.disabled) ?? [];
+  const selectable = [...pinnedItems, ...(items ?? [])].filter((item) => !item.disabled);
   // The first result, unless another's been moved to. Results changing keep the one highlighted while it's still there,
   // so results arriving late (e.g. from a server) don't move the highlight off the one the user moved to
   const highlightedItem = selectable.find((item) => item.id === highlightedId) ?? selectable[0];
@@ -189,8 +210,13 @@ export function CommandPalette({
     }
   };
 
+  const hasResults = pinnedItems.length > 0 || !!items?.length || loading;
   // Only shown with something in it, so the palette is just its bar otherwise
-  const showPanel = !isEmpty(status) || (items !== undefined && (items.length > 0 || !isEmpty(emptyText)));
+  const showPanel = !isEmpty(status) || (items !== undefined && (hasResults || !isEmpty(emptyText)));
+
+  const panelRef = useRef<HTMLDivElement>(null);
+  const panelContentRef = useRef<HTMLDivElement>(null);
+  useAnimatedHeight(panelRef, panelContentRef, showPanel);
 
   /**
    * Keeps Tab within the palette, going round from its last control to its first (and the other way with Shift), so
@@ -206,6 +232,24 @@ export function CommandPalette({
     if (index !== -1 && index !== (event.shiftKey ? 0 : focusable.length - 1)) return;
     event.preventDefault();
     focusable[event.shiftKey ? focusable.length - 1 : 0].focus();
+  };
+
+  const renderItem = (item: CommandPaletteItem, covered = false) => {
+    const clickable = !item.disabled && !covered;
+    return <li
+      key={item.id}
+      id={optionId(item)}
+      role="option"
+      aria-selected={item === highlightedItem}
+      aria-disabled={item.disabled || undefined}
+      className={cx("command-palette-item", { highlighted: item === highlightedItem, disabled: item.disabled })}
+      onMouseMove={() => clickable && setHighlightedId(item.id)}
+      onClick={() => clickable && item.onSelect()}
+    >
+      {item.icon && <span className="command-palette-item-icon">{item.icon}</span>}
+      <span className="command-palette-item-label">{item.label}</span>
+      {item.description && <span className="command-palette-item-description text-muted">{item.description}</span>}
+    </li>;
   };
 
   const inputProps = {
@@ -279,37 +323,26 @@ export function CommandPalette({
           </Button>
         ))}
       </div>
-      {showPanel && <div className="command-palette-panel">
-        {items && (items.length
-          ? <ul className="command-palette-items" role="listbox" id={`${id}-listbox`} aria-label={label}>
-            {groupRuns(items).map((run, index) => {
-              const renderedItems = run.items.map((item) => (
-                <li
-                  key={item.id}
-                  id={optionId(item)}
-                  role="option"
-                  aria-selected={item === highlightedItem}
-                  aria-disabled={item.disabled || undefined}
-                  className={cx("command-palette-item", { highlighted: item === highlightedItem, disabled: item.disabled })}
-                  onMouseMove={() => !item.disabled && setHighlightedId(item.id)}
-                  onClick={() => !item.disabled && item.onSelect()}
-                >
-                  {item.icon && <span className="command-palette-item-icon">{item.icon}</span>}
-                  <span className="command-palette-item-label">{item.label}</span>
-                  {item.description && <span className="command-palette-item-description text-muted">{item.description}</span>}
-                </li>
-              ));
-              if (run.group === undefined) return renderedItems;
-              const headingId = `${id}-group-${index}`;
-              return <li key={`group-${index}`} role="presentation" className="command-palette-group">
-                <div className="command-palette-group-heading" id={headingId}>{run.group}</div>
-                <ul role="group" aria-labelledby={headingId}>{renderedItems}</ul>
-              </li>;
-            })}
+      {showPanel && <div ref={panelRef} className="command-palette-panel"><div ref={panelContentRef} className="command-palette-panel-content">
+        {items && (hasResults
+          ? <ul className="command-palette-items" role="listbox" id={`${id}-listbox`} aria-label={label} aria-busy={loading}>
+            {pinnedItems.map((item) => renderItem(item))}
+            <li role="presentation" className={cx("command-palette-ranked-items", { loading })}>
+              <ul role="presentation">{items.map((item) => renderItem(item, loading))}</ul>
+              {loading && <div
+                className="command-palette-loading"
+                aria-hidden
+                // Clicking it leaves focus in the input
+                onMouseDown={(event) => event.preventDefault()}
+              >
+                <Spinner animation="border" />
+              </div>}
+            </li>
           </ul>
-          : <div className="command-palette-empty text-muted">{emptyText}</div>)}
+          : !isEmpty(emptyText) && <div className="command-palette-empty text-muted">{emptyText}</div>)}
+        {loading && <div className="sr-only" role="status">Searching…</div>}
         {!isEmpty(status) && <div className="command-palette-status" role="status">{status}</div>}
-      </div>}
+      </div></div>}
     </div>
   </Modal>;
 }

@@ -16,8 +16,11 @@ export interface CreateMockYogaOptions {
   schema: GraphQLSchema;
   /** The context for a request, given a way to read its headers */
   context: (headers: { header(name: string): string | null | undefined }) => MockContext;
-  /** Called for every operation, before it runs (logging, counting, saving the store after a mutation…) */
-  onOperation?: (operation: MockOperation) => void;
+  /**
+   * Called for every operation, before it runs (logging, counting, saving the store after a mutation…). One executed
+   * waits for any promise it returns
+   */
+  onOperation?: (operation: MockOperation) => void | Promise<void>;
 }
 
 /**
@@ -36,10 +39,10 @@ export function createMockYoga({ schema, context, onOperation }: CreateMockYogaO
     plugins: [
       {
         onExecute({ args }: { args: { document: DocumentNode; operationName?: string | null; variableValues?: unknown } }) {
-          onOperation?.({ document: args.document, operationName: args.operationName, variables: args.variableValues, kind: "execute" });
+          return onOperation?.({ document: args.document, operationName: args.operationName, variables: args.variableValues, kind: "execute" });
         },
         onSubscribe({ args }: { args: { document: DocumentNode; operationName?: string | null } }) {
-          onOperation?.({ document: args.document, operationName: args.operationName, kind: "subscribe" });
+          void onOperation?.({ document: args.document, operationName: args.operationName, kind: "subscribe" });
         },
       },
     ],

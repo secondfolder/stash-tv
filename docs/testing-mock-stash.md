@@ -74,6 +74,8 @@ Fixture scenes have no captions; set `captions` on a scene record to give it som
 
 ⚠️ **To assert on which requests were made, use the mock server's request log.** `server.getRequestCounts()` counts operations by name, and `server.getRequests()` lists each one in order with its variables (e.g. to check which scene a `FindScene` was for). `resetRequestCounts()` clears both. Note vitest hides `console.log` output from passing tests (`silent: 'passed-only'`), so debug logging only shows up when a test fails.
 
+**To test what's shown while Stash is slow, hold an operation.** `server.holdOperation(name)` leaves every operation of that name unanswered until the function it returns is called, which is surer than a delay.
+
 ⚠️ **`DEBUG_MOCK_REQUESTS=1` logs every GraphQL operation mock-stash executes** (operation name + variables) — the fastest way to see what the app actually sends when debugging integration/e2e tests.
 
 ## Known gaps & deferred improvements

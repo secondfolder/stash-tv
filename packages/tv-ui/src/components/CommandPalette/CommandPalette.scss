@@ -105,17 +105,29 @@ $palette-bg: #30404d;
     }
   }
 
-  // Hanging from the bottom of the bar with no gap, a little narrower than it
+  // Hanging from the bottom of the bar with no gap, a little narrower than it. Its height follows its content's, set
+  // (with how long the change takes) by `useAnimatedHeight()`
   .command-palette-panel {
+    margin: 0 0.75rem;
+    background-color: $palette-bg;
+    border-radius: 0 0 0.25rem 0.25rem;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    // `clip` where it's supported, as `hidden` still lets keeping the highlighted result in view scroll the panel itself
+    overflow: hidden;
+    overflow: clip;
+    transition: height 0s linear;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  .command-palette-panel-content {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    margin: 0 0.75rem;
     padding: 0.5rem 0.75rem;
-    background-color: $palette-bg;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 0 0 0.25rem 0.25rem;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   }
 
   .command-palette-status {
@@ -141,13 +153,36 @@ $palette-bg: #30404d;
     }
   }
 
-  .command-palette-group-heading {
-    color: var(--text-muted);
-    font-size: 0.75em;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    padding: 0.75em 0.8em 0.25em;
-    text-transform: uppercase;
+  .command-palette-ranked-items {
+    position: relative;
+
+    // Room for the spinner before there are any results. It's 2rem, but its corners reach further out as it turns (to
+    // 2.83rem), and with no room for them the list gets a scroll bar
+    &.loading {
+      min-height: 3rem;
+    }
+  }
+
+  // Over the results while more are to come. It fades in at once, so results never change before it's seen
+  .command-palette-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    background-color: rgba($palette-bg, 0.55);
+    animation: command-palette-loading-in 0.15s ease;
+    container-type: size;
+
+    // In the middle of the results in view, however far they're scrolled
+    .spinner-border {
+      position: sticky;
+      top: calc(50% - 1rem);
+      margin: 2rem 0;
+      // Less if there's no room for it, as before there are any results
+      margin: clamp(0px, 50cqh - 1rem, 2rem) 0;
+    }
   }
 
   .command-palette-item {
@@ -242,5 +277,11 @@ $palette-bg: #30404d;
     background-color: transparent;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+
+@keyframes command-palette-loading-in {
+  from {
+    opacity: 0;
   }
 }

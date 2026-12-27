@@ -61,23 +61,14 @@ interface MarkerFilter {
   scene_filter?: SceneFilter | null;
 }
 
-function sceneSearchText(store: MockStore, scene: SceneRecord): string {
-  const tags = scene.tag_ids.map((id) => store.tags.get(id)?.name).filter(Boolean);
-  const performers = scene.performer_ids
-    .map((id) => store.performers.get(id)?.name)
-    .filter(Boolean);
-  const studio = scene.studio_id ? store.studios.get(scene.studio_id)?.name ?? "" : "";
+/** What Stash's scene search (`q`) looks in. Not performers, tags or the studio */
+function sceneSearchTexts(store: MockStore, scene: SceneRecord): string[] {
   return [
     scene.title ?? "",
-    scene.code ?? "",
     scene.details ?? "",
-    studio,
-    ...tags,
-    ...performers,
-    ...scene.files.map((f) => f.path),
-  ]
-    .join("\n")
-    .toLowerCase();
+    ...scene.files.flatMap((file) => [file.path, ...file.fingerprints.map((fingerprint) => fingerprint.value)]),
+    ...[...store.markers.values()].filter((marker) => marker.scene_id === scene.id).map((marker) => marker.title),
+  ];
 }
 
 function matchesCriterion(
@@ -217,10 +208,7 @@ export function filterScenes(
     scenes = scenes.filter((s) => wanted.has(s.id));
   }
 
-  const q = args.filter?.q?.trim().toLowerCase();
-  if (q) {
-    scenes = scenes.filter((s) => sceneSearchText(store, s).includes(q));
-  }
+  scenes = scenes.filter((s) => matchesSearch(args.filter?.q, sceneSearchTexts(store, s)));
 
   scenes = scenes.filter((s) => sceneMatchesFilter(store, s, args.scene_filter));
   return sortScenes(scenes, args.filter?.sort, args.filter?.direction);
@@ -342,14 +330,12 @@ export function filterMarkers(
     markers = markers.filter((m) => wanted.has(m.id));
   }
 
-  const q = args.filter?.q?.trim().toLowerCase();
-  if (q) {
-    markers = markers.filter((m) => {
-      const scene = store.scenes.get(m.scene_id);
-      const sceneTitle = scene?.title ?? "";
-      return [m.title, sceneTitle].join("\n").toLowerCase().includes(q);
-    });
-  }
+  // What Stash's marker search looks in: of its tags, only the primary one
+  markers = markers.filter((m) => matchesSearch(args.filter?.q, [
+    m.title,
+    store.scenes.get(m.scene_id)?.title ?? "",
+    store.tags.get(m.primary_tag_id)?.name ?? "",
+  ]));
 
   const markerFilter = args.scene_marker_filter;
   if (markerFilter) {

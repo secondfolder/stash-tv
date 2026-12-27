@@ -89,7 +89,7 @@ export function inRandomOrder(filter: TemporaryFilter): TemporaryFilter {
 
 /**
  * A filter showing the scenes or markers matching text, as Stash's own search field does (its `q`: for scenes, their
- * title, details, file paths and markers' titles; for markers, their title, their scene's title and their tags). Named
+ * title, details, file paths and markers' titles; for markers, their title, their scene's title and their primary tag). Named
  * after the text, in quotes.
  *
  * @see docs/channels.md § "Searching"

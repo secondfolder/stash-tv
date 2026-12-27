@@ -1,7 +1,6 @@
-import React, { ReactNode, useEffect, useState } from "react";
-import { Spinner } from "react-bootstrap";
+import React, { ReactNode, useEffect, useRef, useState } from "react";
 import cx from "classnames";
-import { Building, Funnel, GeoAltFill, HeartFill, Search, TagFill, XLg } from "react-bootstrap-icons";
+import { Building, Film, Funnel, GeoAltFill, HeartFill, Search, TagFill, XLg } from "react-bootstrap-icons";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import TextUtils from "stash-ui/dist/src/utils/text";
 import TvChannelOutlineIcon from "../../assets/tv-channel-outline.svg?react";
@@ -10,7 +9,6 @@ import { useGlobalState } from "../../store/globalState";
 import { useTvConfig } from "../../store/tvConfig";
 import {
   setActiveChannel,
-  showTemporaryFilter,
   showTemporarySource,
   useMediaItemFilters,
 } from "../../hooks/useMediaItemFilters";
@@ -23,20 +21,28 @@ import {
   getFiltersNotChannels,
   getSourceTargetKey,
   type ChannelConfig,
+  type ChannelSource,
   type TemporaryFilter,
 } from "../channels/channel-config";
 import { findChannel } from "../channels/channel-lists";
 import { inRandomOrder, makeEntityFilter, makeSearchFilter } from "../channels/temporary-filter";
 import { useSearchResults } from "./useSearchResults";
-import type { SearchPerformer, SearchStudio, SearchTag } from "./search-queries";
+import { findTypedWords, rankMatches, type RankedFields } from "./rank-matches";
 import { useShallow } from "zustand/react/shallow";
 import "./SearchPalette.scss";
 
+/** How many results are listed under the two searches for the text, the best matches */
+const MAX_RESULTS = 15;
+
+/** How many of them can be scenes, as there are so many more scenes than anything else */
+const MAX_SCENES = 5;
+
 /**
  * The search palette: typing into it suggests a search for the text itself (for scenes or markers), and the channels,
- * filters that aren't channels yet, performers, tags and studios it matches. Picking one shows it in the feed, in a
- * temporary channel (the one already showing it, or a new one, in random order for a performer, tag or studio), except
- * a channel, which the feed switches to. Enter picks the first, searching scenes for the text. Opened by the search action button, or the `search` shortcut (`/`).
+ * filters that aren't channels yet, performers, tags, studios and scenes it matches, in one list with the best matches
+ * first. Picking one shows it in the feed, in a temporary channel (the one already showing it, or a new one, in random
+ * order for a performer, tag or studio), except a channel, which the feed switches to. Enter picks the first, searching
+ * scenes for the text. Opened by the search action button, or the `search` shortcut (`/`).
  *
  * @see docs/search.md
  */
@@ -61,8 +67,8 @@ export function SearchPalette() {
   };
 
   const results = useSearchResults(query);
-  const items = useSearchItems(query, results, close);
-  const nothingFound = !results.loading && !!query.trim() && items.every((item) => item.group === undefined);
+  const { searches, matches } = useSearchItems(query, results, close);
+  const nothingFound = !results.loading && !!query.trim() && !matches.length;
 
   return <CommandPalette
     show={searchOpen}
@@ -74,32 +80,30 @@ export function SearchPalette() {
     onQueryChange={setQuery}
     inputPrefix={<Search aria-hidden />}
     actions={query ? [{ label: "Clear", icon: <XLg aria-hidden />, onClick: () => setQuery(""), focusInput: true }] : []}
-    items={items}
+    pinnedItems={searches}
+    items={matches}
+    loading={results.loading}
     status={
       results.errors.length ? <span className="text-danger">Couldn't search: {results.errors[0].message}</span>
-      : results.loading ? <span className="search-palette-loading text-muted"><Spinner animation="border" size="sm" /> Searching…</span>
-      : nothingFound ? <span className="text-muted">No channels, filters, performers, tags or studios match.</span>
+      : nothingFound ? <span className="text-muted text-center">
+        {results.noMarkers
+          ? "No channels, filters, performers, tags, studios, scenes or markers match."
+          : "No channels, filters, performers, tags, studios or scenes match."}
+      </span>
       : null
     }
   />;
 }
 
-/** What's typed, in bold where it is in the text (the first time, ignoring case) */
+/** A text with each word typed that's in it in bold */
 function withMatch(text: string, query: string): ReactNode {
-  const index = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1;
-  if (index === -1) return text;
-  return <>
-    {text.slice(0, index)}
-    <strong className="search-match">{text.slice(index, index + query.length)}</strong>
-    {text.slice(index + query.length)}
-  </>;
-}
-
-/** An alias matching what's typed, to show why an entity whose name doesn't is suggested */
-function matchingAlias(name: string, aliases: string[], query: string) {
-  const lowerQuery = query.toLowerCase();
-  if (name.toLowerCase().includes(lowerQuery)) return undefined;
-  return aliases.find((alias) => alias.toLowerCase().includes(lowerQuery));
+  const parts: ReactNode[] = [];
+  let end = 0;
+  for (const range of findTypedWords(text, query)) {
+    parts.push(text.slice(end, range.start), <strong key={range.start} className="search-match">{text.slice(range.start, range.end)}</strong>);
+    end = range.end;
+  }
+  return <>{parts}{text.slice(end)}</>;
 }
 
 /** Stash gives an entity without an image of its own a placeholder, marked `default=true` */
@@ -107,7 +111,7 @@ const hasOwnImage = (imagePath: string | null | undefined): imagePath is string 
   !!imagePath && !imagePath.includes("default=true");
 
 function count(number: number, noun: string) {
-  return `${number} ${noun}${number === 1 ? "" : "s"}`;
+  return `${number.toLocaleString("en")} ${noun}${number === 1 ? "" : "s"}`;
 }
 
 /** A suggestion's label: its name, with a line of details under it */
@@ -118,172 +122,272 @@ function SuggestionLabel({ name, details }: { name: ReactNode; details?: ReactNo
   </span>;
 }
 
-const joinDetails = (...details: (string | null | undefined | false)[]) => details.filter(Boolean).join(" · ");
+/** A suggestion's details: what kind of thing it is first, as nothing else says so, then what's known of it */
+function details(kind: string, ...more: ReactNode[]) {
+  return [kind, ...more].filter(Boolean).map((detail, index) => <React.Fragment key={index}>{index > 0 && " · "}{detail}</React.Fragment>);
+}
+
+/** Something found, with what it's ranked by and how it's listed once it is */
+type Suggestion = {
+  fields: RankedFields;
+  /** Its rows: a tag also has one for its markers, right under it */
+  toItems: (match: { alias?: string; matchesName: boolean }) => CommandPaletteItem[];
+};
 
 /**
- * The palette's results for what's typed: searching for the text itself first, then what it matches, grouped by kind
+ * The palette's results for what's typed: searching for the text itself (`searches`), and what it matches, the best
+ * matches first (`matches`)
  */
 function useSearchItems(
-  query: string,
-  { performers, tags, studios, searched }: ReturnType<typeof useSearchResults>,
+  typed: string,
+  { suggestionsFor, performers, tags, studios, scenes, sceneCount, markerCount, noScenes, noMarkers, loading }: ReturnType<typeof useSearchResults>,
   close: () => void,
-): CommandPaletteItem[] {
-  const text = query.trim();
+): { searches: CommandPaletteItem[]; matches: CommandPaletteItem[] } {
+  const text = typed.trim();
+  const isCurrent = suggestionsFor === text;
+  // What the suggestions are matched to. As typed if it's for that, as a space after the last word affects the ranking
+  const query = isCurrent ? typed : suggestionsFor;
   const channels = useTvConfig((state) => state.channels);
   const temporaryChannels = useGlobalState((state) => state.temporaryChannels);
   const { activeChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
   const setFeedback = useFeedback(state => state.setFeedback);
 
-  if (!text) return [];
+  // Whether the last search to finish found nothing at all
+  const foundNothing = useRef(false);
+
+  if (!text) {
+    foundNothing.current = false;
+    return { searches: [], matches: [] };
+  }
 
   const channelLabel = (channel: ChannelConfig) => {
     const { prefix, name } = getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading);
     return prefix + name;
   };
 
-  const showFilter = (filter: TemporaryFilter) => {
-    const shown = findChannel(showTemporaryFilter(filter));
+  const showSource = (source: ChannelSource) => {
+    const shown = findChannel(showTemporarySource(source));
     close();
     if (shown) setFeedback(channelLabel(shown), { displayDuration: 3000 });
   };
+  const showFilter = (filter: TemporaryFilter) => showSource({ type: "temporary-filter", filter });
 
-  const searchItems: CommandPaletteItem[] = [
-    {
-      id: "search-scenes",
-      icon: <SuggestionIcon><Search /></SuggestionIcon>,
-      label: <SuggestionLabel name={<>Scenes matching “<strong className="search-match">{text}</strong>”</>} />,
-      onSelect: () => showFilter(makeSearchFilter(GQL.FilterMode.Scenes, text)),
-    },
-    {
-      id: "search-markers",
-      icon: <SuggestionIcon><GeoAltFill /></SuggestionIcon>,
-      label: <SuggestionLabel name={<>Markers matching “<strong className="search-match">{text}</strong>”</>} />,
-      onSelect: () => showFilter(makeSearchFilter(GQL.FilterMode.SceneMarkers, text)),
-    },
-  ];
-
-  // What isn't a channel yet, bar what temporary channels are showing: those are suggested as the channels they are, as
-  // the channel settings list them
-  const temporaryTargetKeys = new Set(temporaryChannels.map((channel) => getSourceTargetKey(channel.sources[0])));
-  const filtersNotChannels = getFiltersNotChannels(channels, availableSavedFilters)
-    .filter(({ target }) => !temporaryTargetKeys.has(getSourceTargetKey(target)));
+  // Every word typed, as Stash matches the rest
+  const matchesText = (label: string) => suggestionsFor.toLowerCase().split(/\s+/).every((word) => label.toLowerCase().includes(word));
+  const alsoNamed = (alias: string | undefined) => alias && <>Also “{withMatch(alias, query)}”</>;
 
   // The saved channels, then the temporary ones, as the channel settings list them
-  const channelItems = [
+  const channelSuggestions = [
     ...channels.map((channel) => ({ channel, temporary: false })),
     ...temporaryChannels.map((channel) => ({ channel, temporary: true })),
   ]
     .map(({ channel, temporary }) => ({ channel, temporary, label: channelLabel(channel) }))
-    .filter(({ label }) => label.toLowerCase().includes(text.toLowerCase()))
-    .map(({ channel, temporary, label }): CommandPaletteItem => {
+    .filter(({ label }) => matchesText(label))
+    .map(({ channel, temporary, label }): Suggestion => {
       const source = channel.sources[0];
-      // Not saved (as the channel settings' "Temporary Channels" say), whatever it shows
-      const kind = temporary ? "Temporary" : source?.type === "stash-saved-filter" ? "Saved filter" : undefined;
       const sortedRandomly = !!source && getChannelSourceInfo(source, availableSavedFilters, availableSavedFiltersLoading).sortedRandomly;
       return {
-        id: `channel-${channel.id}`,
-        group: "Channels",
-        icon: <SuggestionIcon><TvChannelOutlineIcon /></SuggestionIcon>,
-        label: <SuggestionLabel name={withMatch(label, text)} details={joinDetails(kind, sortedRandomly && "Random order")} />,
-        description: channel.id === activeChannel?.id ? "Showing" : undefined,
-        onSelect: () => {
-          setActiveChannel(channel.id);
-          close();
-          setFeedback(label, { displayDuration: 3000 });
-        },
+        fields: { kind: "channel", name: getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading).name },
+        toItems: () => [{
+          id: `channel-${channel.id}`,
+          icon: <SuggestionIcon><TvChannelOutlineIcon /></SuggestionIcon>,
+          // One not saved says so (as the channel settings' "Temporary Channels" do)
+          label: <SuggestionLabel
+            name={withMatch(label, query)}
+            details={details(temporary ? "Temporary channel" : "Channel", sortedRandomly && "Random order")}
+          />,
+          description: channel.id === activeChannel?.id ? "Showing" : undefined,
+          onSelect: () => {
+            setActiveChannel(channel.id);
+            close();
+            setFeedback(label, { displayDuration: 3000 });
+          },
+        }],
       };
     });
 
-  // Below the channels, as they're what the user chose to keep
-  const otherFilterItems = filtersNotChannels
-    .map(({ target }) => ({ target, label: channelLabel(channelForTarget(target)) }))
-    .filter(({ label }) => label.toLowerCase().includes(text.toLowerCase()))
-    .map(({ target, label }): CommandPaletteItem => {
-      return {
+  // What isn't a channel yet, bar what temporary channels are showing: those are suggested as the channels they are, as
+  // the channel settings list them
+  const temporaryTargetKeys = new Set(temporaryChannels.map((channel) => getSourceTargetKey(channel.sources[0])));
+  const filterSuggestions = getFiltersNotChannels(channels, availableSavedFilters)
+    .filter(({ target }) => !temporaryTargetKeys.has(getSourceTargetKey(target)))
+    .map(({ target }) => ({ target, channel: channelForTarget(target) }))
+    .map(({ target, channel }) => ({ target, channel, label: channelLabel(channel) }))
+    .filter(({ label }) => matchesText(label))
+    .map(({ target, channel, label }): Suggestion => ({
+      fields: { kind: "filter", name: getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading).name },
+      toItems: () => [{
         id: `other-filter-${getSourceTargetKey(target)}`,
-        group: "Other filters",
         icon: <SuggestionIcon><Funnel /></SuggestionIcon>,
         label: <SuggestionLabel
-          name={withMatch(label, text)}
-          details={target.type === "stash-saved-filter" ? "Saved filter" : undefined}
+          name={withMatch(label, query)}
+          details={details(target.type === "stash-saved-filter" ? "Saved filter" : "Filter")}
         />,
         // In a temporary channel, as watching it for now from the "Add channel" dialog does
-        onSelect: () => {
-          showTemporarySource(target);
-          close();
-          setFeedback(label, { displayDuration: 3000 });
-        },
-      };
-    });
+        onSelect: () => showSource(target),
+      }],
+    }));
 
-  const performerItems = performers.map((performer): CommandPaletteItem => ({
-    id: `performer-${performer.id}`,
-    group: "Performers",
-    // Without an image of their own, Stash's placeholder (a silhouette), as Stash shows it
-    icon: <Thumbnail kind="performer" imagePath={performer.image_path} keepPlaceholder />,
-    label: <SuggestionLabel
-      name={<>
-        {withMatch(performer.name, searched)}
-        {performer.disambiguation && <span className="text-muted"> ({performer.disambiguation})</span>}
-        {performer.favorite && <HeartFill className="search-favorite" role="img" aria-label="Favourite" />}
-      </>}
-      details={performerDetails(performer, searched)}
-    />,
-    description: count(performer.scene_count, "scene"),
-    onSelect: () => showFilter(inRandomOrder(makeEntityFilter("performer", performer))),
+  const performerSuggestions = performers.map((performer): Suggestion => ({
+    fields: {
+      kind: "performer",
+      name: performer.name,
+      aliases: performer.alias_list,
+      sceneCount: performer.scene_count,
+      favorite: performer.favorite,
+    },
+    toItems: ({ alias }) => {
+      const age = performer.birthdate ? TextUtils.age(performer.birthdate, performer.death_date ?? undefined) : undefined;
+      return [{
+        id: `performer-${performer.id}`,
+        // Without an image of their own, Stash's placeholder (a silhouette), as Stash shows it
+        icon: <Thumbnail kind="performer" imagePath={performer.image_path} keepPlaceholder />,
+        label: <SuggestionLabel
+          name={<>
+            {withMatch(performer.name, query)}
+            {performer.disambiguation && <span className="text-muted"> ({performer.disambiguation})</span>}
+            {performer.favorite && <HeartFill className="search-favorite" role="img" aria-label="Favourite" />}
+          </>}
+          details={details("Performer", ...(alias ? [alsoNamed(alias)] : [performer.country, age !== undefined && String(age)]))}
+        />,
+        description: count(performer.scene_count, "scene"),
+        onSelect: () => showFilter(inRandomOrder(makeEntityFilter("performer", performer))),
+      }];
+    },
   }));
 
-  const tagItem = (tag: SearchTag, markers: boolean): CommandPaletteItem => ({
-    id: `${markers ? "tag-markers" : "tag"}-${tag.id}`,
-    group: markers ? "Markers by tag" : "Tags",
-    icon: <Thumbnail kind="tag" imagePath={tag.image_path} fallback={<TagFill />} />,
-    label: <SuggestionLabel
-      name={<span className="tag-item badge badge-secondary">{withMatch(tag.name, searched)}</span>}
-      details={tagDetails(tag, searched)}
-    />,
-    description: markers ? count(tag.scene_marker_count, "marker") : count(tag.scene_count, "scene"),
-    onSelect: () => showFilter(inRandomOrder(
-      makeEntityFilter("tag", tag, markers ? GQL.FilterMode.SceneMarkers : GQL.FilterMode.Scenes),
-    )),
+  const tagSuggestions = tags.map((tag): Suggestion => ({
+    fields: { kind: "tag", name: tag.name, aliases: tag.aliases, sceneCount: tag.scene_count, favorite: tag.favorite },
+    toItems: ({ alias }) => {
+      const badge = <span className="tag-item badge badge-secondary">{withMatch(tag.name, query)}</span>;
+      const showTag = (mode: GQL.FilterMode.Scenes | GQL.FilterMode.SceneMarkers) =>
+        showFilter(inRandomOrder(makeEntityFilter("tag", tag, mode)));
+      const items: CommandPaletteItem[] = [{
+        id: `tag-${tag.id}`,
+        icon: <Thumbnail kind="tag" imagePath={tag.image_path} fallback={<TagFill />} />,
+        label: <SuggestionLabel
+          name={badge}
+          details={details("Tag", alias ? alsoNamed(alias) : tag.parents[0] && `In ${tag.parents[0].name}`)}
+        />,
+        description: count(tag.scene_count, "scene"),
+        onSelect: () => showTag(GQL.FilterMode.Scenes),
+      }];
+      if (tag.scene_marker_count > 0) items.push({
+        id: `tag-markers-${tag.id}`,
+        icon: <span className="search-thumbnail icon markers" aria-hidden><GeoAltFill /></span>,
+        label: <SuggestionLabel name={<>Markers tagged {badge}</>} />,
+        description: count(tag.scene_marker_count, "marker"),
+        onSelect: () => showTag(GQL.FilterMode.SceneMarkers),
+      });
+      return items;
+    },
+  }));
+
+  const studioSuggestions = studios.map((studio): Suggestion => ({
+    fields: {
+      kind: "studio",
+      name: studio.name,
+      aliases: studio.aliases,
+      sceneCount: studio.scene_count,
+      favorite: studio.favorite,
+    },
+    toItems: ({ alias }) => [{
+      id: `studio-${studio.id}`,
+      icon: <Thumbnail kind="studio" imagePath={studio.image_path} fallback={<Building />} />,
+      label: <SuggestionLabel
+        name={withMatch(studio.name, query)}
+        details={details("Studio", alias ? alsoNamed(alias) : studio.parent_studio?.name)}
+      />,
+      description: count(studio.scene_count, "scene"),
+      onSelect: () => showFilter(inRandomOrder(makeEntityFilter("studio", studio))),
+    }],
+  }));
+
+  const sceneSuggestions = scenes.map((scene): Suggestion => {
+    const file = scene.files[0];
+    const name = scene.title || file?.basename || `Scene ${scene.id}`;
+    return {
+      fields: { kind: "scene", name, isFileName: !scene.title },
+      toItems: ({ matchesName }) => [{
+        id: `scene-${scene.id}`,
+        icon: <Thumbnail kind="scene" imagePath={scene.paths.screenshot} fallback={<Film />} />,
+        label: <SuggestionLabel
+          name={withMatch(name, query)}
+          details={details(
+            "Scene",
+            // Until every query's answered it could just be left from what was typed before
+            !matchesName && !(isCurrent && loading) && "Matches its details",
+            scene.studio?.name,
+            scene.date,
+          )}
+        />,
+        description: file?.duration ? TextUtils.secondsToTimestamp(file.duration) : undefined,
+        onSelect: () => showSource({ type: "item-list", entityType: "scene", name, ids: [scene.id] }),
+      }],
+    };
   });
 
-  const studioItems = studios.map((studio): CommandPaletteItem => ({
-    id: `studio-${studio.id}`,
-    group: "Studios",
-    icon: <Thumbnail kind="studio" imagePath={studio.image_path} fallback={<Building />} />,
-    label: <SuggestionLabel name={withMatch(studio.name, searched)} details={studioDetails(studio, searched)} />,
-    description: count(studio.scene_count, "scene"),
-    onSelect: () => showFilter(inRandomOrder(makeEntityFilter("studio", studio))),
-  }));
+  const ranked = rankMatches(query, [
+    ...channelSuggestions,
+    ...filterSuggestions,
+    ...performerSuggestions,
+    ...tagSuggestions,
+    ...studioSuggestions,
+    ...sceneSuggestions,
+  ], (suggestion) => suggestion.fields);
 
-  return [
-    ...searchItems,
-    ...channelItems,
-    ...otherFilterItems,
-    ...performerItems,
-    ...tags.map((tag) => tagItem(tag, false)),
-    ...tags.filter((tag) => tag.scene_marker_count > 0).map((tag) => tagItem(tag, true)),
-    ...studioItems,
-  ];
+  let scenesListed = 0;
+  const matches = ranked
+    .filter(({ item }) => item.fields.kind !== "scene" || ++scenesListed <= MAX_SCENES)
+    .slice(0, MAX_RESULTS)
+    .flatMap(({ item, alias, matchesName }) => item.toItems({ alias, matchesName }))
+    // Again, as a tag can have two
+    .slice(0, MAX_RESULTS);
+
+  const nothingYet = noScenes && noMarkers && !matches.length;
+  if (!loading) foundNothing.current = nothingYet;
+
+  return {
+    // With nothing to suggest either, the palette says that nothing matches in place of a row that can't be picked. It
+    // stays away while more is typed until there's something, but one that was there doesn't go until it's known
+    searches: foundNothing.current && nothingYet ? [] : makeTextSearches(text, { sceneCount, markerCount, noScenes, noMarkers }, (mode) => showFilter(makeSearchFilter(mode, text))),
+    matches,
+  };
 }
 
-function performerDetails(performer: SearchPerformer, query: string) {
-  const alias = matchingAlias(performer.name, performer.alias_list, query);
-  if (alias) return <>Also “{withMatch(alias, query)}”</>;
-  const age = performer.birthdate ? TextUtils.age(performer.birthdate, performer.death_date ?? undefined) : undefined;
-  return joinDetails(performer.country, age !== undefined && String(age));
-}
-
-function tagDetails(tag: SearchTag, query: string) {
-  const alias = matchingAlias(tag.name, tag.aliases, query);
-  if (alias) return <>Also “{withMatch(alias, query)}”</>;
-  return tag.parents[0] ? `In ${tag.parents[0].name}` : undefined;
-}
-
-function studioDetails(studio: SearchStudio, query: string) {
-  const alias = matchingAlias(studio.name, studio.aliases, query);
-  if (alias) return <>Also “{withMatch(alias, query)}”</>;
-  return studio.parent_studio?.name;
+/**
+ * Searching for the text itself: for scenes, then for markers. Once it's known that none match, it says so instead, and
+ * goes on doing so as more is typed until it's known that some do
+ */
+function makeTextSearches(
+  text: string,
+  { sceneCount, markerCount, noScenes, noMarkers }: Pick<
+    ReturnType<typeof useSearchResults>,
+    "sceneCount" | "markerCount" | "noScenes" | "noMarkers"
+  >,
+  search: (mode: GQL.FilterMode.Scenes | GQL.FilterMode.SceneMarkers) => void,
+): CommandPaletteItem[] {
+  const quotedText = <>“<strong className="search-match">{text}</strong>”</>;
+  const searchScenes: CommandPaletteItem = {
+    id: "search-scenes",
+    icon: <SuggestionIcon><Search /></SuggestionIcon>,
+    label: <SuggestionLabel name={<>{noScenes ? "No scenes match" : "Scenes matching"} {quotedText}</>} />,
+    description: sceneCount ? count(sceneCount, "scene") : undefined,
+    disabled: noScenes,
+    onSelect: () => search(GQL.FilterMode.Scenes),
+  };
+  // One row for both, rather than two that can't be picked
+  if (noScenes && noMarkers) {
+    return [{ ...searchScenes, label: <SuggestionLabel name={<>No scenes or markers match {quotedText}</>} /> }];
+  }
+  return [searchScenes, {
+    id: "search-markers",
+    icon: <SuggestionIcon><GeoAltFill /></SuggestionIcon>,
+    label: <SuggestionLabel name={<>{noMarkers ? "No markers match" : "Markers matching"} {quotedText}</>} />,
+    description: markerCount ? count(markerCount, "marker") : undefined,
+    disabled: noMarkers,
+    onSelect: () => search(GQL.FilterMode.SceneMarkers),
+  }];
 }
 
 /** A suggestion's icon, in a box the size of a thumbnail so suggestions' names line up */
@@ -292,11 +396,11 @@ function SuggestionIcon({ children }: { children: ReactNode }) {
 }
 
 /**
- * An entity's image, shaped for its kind (a performer's is portrait, a studio's a logo). Without one of its own, the
+ * An entity's image, shaped for its kind (a performer's is portrait, a scene's landscape, a studio's a logo). Without one of its own, the
  * fallback (e.g. an icon), unless `keepPlaceholder`, which shows the placeholder Stash gives it
  */
 function Thumbnail({ kind, imagePath, fallback, keepPlaceholder = false }: {
-  kind: "performer" | "tag" | "studio";
+  kind: "performer" | "tag" | "studio" | "scene";
   imagePath?: string | null;
   fallback?: ReactNode;
   keepPlaceholder?: boolean;

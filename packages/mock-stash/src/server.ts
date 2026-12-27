@@ -31,6 +31,8 @@ export interface MockStashServer {
   getRequests(): readonly { operationName: string; variables: Record<string, unknown> }[];
   /** Clear the request counts and log (e.g. to observe only post-trigger traffic). */
   resetRequestCounts(): void;
+  /** Leave an operation unanswered, as a slow Stash would, until the function returned is called. */
+  holdOperation(operationName: string): () => void;
   /** Emit a scanComplete event to all subscribers (as a finished scan would). */
   triggerScanComplete(): void;
   stop(): Promise<void>;
@@ -89,6 +91,9 @@ export async function startMockStash(
   const requestCounts: Record<string, number> = {};
   const requests: { operationName: string; variables: Record<string, unknown> }[] = [];
 
+  /** What each operation held waits for before it's answered */
+  const holds = new Map<string, Promise<void>>();
+
   const schema = getStashSchema(stashVersion);
 
   const yoga = createMockYoga({
@@ -106,6 +111,7 @@ export async function startMockStash(
       if (process.env.DEBUG_MOCK_REQUESTS) {
         console.log(`[mock-stash] ${name}`, JSON.stringify(variables));
       }
+      return holds.get(name);
     },
   });
 
@@ -164,6 +170,16 @@ export async function startMockStash(
     resetRequestCounts: () => {
       for (const key of Object.keys(requestCounts)) delete requestCounts[key];
       requests.length = 0;
+    },
+    holdOperation: (operationName) => {
+      let release = () => {};
+      holds.set(operationName, new Promise((resolve) => {
+        release = resolve;
+      }));
+      return () => {
+        holds.delete(operationName);
+        release();
+      };
     },
     triggerScanComplete: () => store.scanComplete.emit(),
     stop: async () => {

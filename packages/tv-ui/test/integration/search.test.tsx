@@ -1,6 +1,6 @@
 /**
  * The search palette, opened by the search action button or `/`: typing suggests searching for the text, and the
- * channels, filters that aren't channels yet, performers, tags and studios it matches. Picking one shows it in a
+ * channels, filters that aren't channels yet, performers, tags, studios and scenes it matches, the best matches first. Picking one shows it in a
  * temporary channel, the one already showing it or a new one (in random order for a performer, tag or studio), except a
  * channel, which the feed switches to.
  *
@@ -9,14 +9,15 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { setupIntegrationTest, bootApp } from "./helpers/harness";
 import { bootWithTvConfig, click, feedDoesNotShow, feedShows, temporaryChannels, tvConfig } from "./helpers/feed";
 import { showTemporaryEntityFilter, temporaryChannelFilter } from "./helpers/entity-popovers";
-import { openSearch, searchField, suggestion, suggestionsIn, typeSearch } from "./helpers/search";
+import { openSearch, rows, searchField, suggestion, suggestionsOf, tagMarkersSuggestion, typeSearch } from "./helpers/search";
 import type { ChannelConfig } from "../../src/components/channels/channel-config";
 import { allScenesChannel } from "../helpers/all-media";
+import { SEARCH_DEBOUNCE_MS } from "../../src/components/SearchPalette/useSearchResults";
 
 const integration = setupIntegrationTest();
 
@@ -78,9 +79,9 @@ describe("Search", () => {
     await openSearch(app);
 
     const listbox = await typeSearch("carol");
-    expect(suggestionsIn(listbox, "Performers")).toEqual([expect.stringContaining("Carol Chase")]);
-    expect(suggestion(listbox, "Performers", "Carol Chase")).toHaveTextContent("2 scenes");
-    click(suggestion(listbox, "Performers", "Carol Chase"));
+    expect(suggestionsOf(listbox, "Performer")).toEqual([expect.stringContaining("Carol Chase")]);
+    expect(suggestion(listbox, "Performer", "Carol Chase")).toHaveTextContent("2 scenes");
+    click(suggestion(listbox, "Performer", "Carol Chase"));
 
     // Carol Chase is in "Cascade Calm" and "Foothill Flight" only
     await feedShows(app, "Cascade Calm");
@@ -99,23 +100,23 @@ describe("Search", () => {
       await waitFor(searchField);
     };
 
-    for (const [text, heading, name] of [
-      ["carol", "Performers", "Carol Chase"],
-      ["gamma", "Tags", "Gamma"],
-      ["gamma", "Markers by tag", "Gamma"],
-      ["prism", "Studios", "Prism Pictures"],
+    for (const { text, find, name } of [
+      { text: "carol", find: (listbox: HTMLElement) => suggestion(listbox, "Performer", "Carol Chase"), name: "Carol Chase" },
+      { text: "gamma", find: (listbox: HTMLElement) => suggestion(listbox, "Tag", "Gamma"), name: "Gamma" },
+      { text: "gamma", find: (listbox: HTMLElement) => tagMarkersSuggestion(listbox, "Gamma"), name: "Gamma" },
+      { text: "prism", find: (listbox: HTMLElement) => suggestion(listbox, "Studio", "Prism Pictures"), name: "Prism Pictures" },
     ]) {
       await openSearchWithShortcut();
-      click(suggestion(await typeSearch(text), heading, name));
+      click(find(await typeSearch(text)));
       await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe(name));
       // In random order, so it's a mix of their scenes rather than the same ones first every time
       expect((await temporaryChannelFilter())?.find_filter?.sort).toBe("random");
 
       // A search for the text in between, so the wait above sees the next pick's filter
       await openSearchWithShortcut();
-      await typeSearch(text);
+      await typeSearch("details");
       await userEvent.keyboard("{Enter}");
-      await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe(`“${text}”`));
+      await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe("“details”"));
       expect((await temporaryChannelFilter())?.find_filter?.sort).toBeUndefined();
     }
 
@@ -130,13 +131,13 @@ describe("Search", () => {
     const app = await bootApp(FIRST_SCENE);
 
     await openSearch(app);
-    click(suggestion(await typeSearch("carol"), "Performers", "Carol Chase"));
+    click(suggestion(await typeSearch("carol"), "Performer", "Carol Chase"));
     await waitFor(() => expect(seedsSent()).toHaveLength(1));
 
     // From the shortcut, as the feed may still be reloading, with no slide's search button to click
     await userEvent.keyboard("/");
     await waitFor(searchField);
-    click(suggestion(await typeSearch("carol"), "Performers", "Carol Chase"));
+    click(suggestion(await typeSearch("carol"), "Performer", "Carol Chase"));
 
     await waitFor(() => expect(new Set(seedsSent()).size).toBe(2));
 
@@ -148,13 +149,16 @@ describe("Search", () => {
     await openSearch(app);
 
     let listbox = await typeSearch("delta");
-    expect(suggestionsIn(listbox, "Tags")).toEqual([expect.stringContaining("Delta")]);
+    expect(suggestionsOf(listbox, "Tag")).toEqual([expect.stringContaining("Delta")]);
     // No marker has "Delta"
-    expect(within(listbox).queryByRole("group", { name: "Markers by tag" })).not.toBeInTheDocument();
+    expect(within(listbox).queryByRole("option", { name: /^Markers tagged/ })).not.toBeInTheDocument();
 
     await userEvent.clear(searchField());
     listbox = await typeSearch("gamma");
-    click(suggestion(listbox, "Markers by tag", "Gamma"));
+    // Right under the tag
+    const names = rows(listbox);
+    expect(names[names.indexOf(suggestion(listbox, "Tag", "Gamma").textContent ?? "") + 1]).toMatch(/^Markers tagged Gamma/);
+    click(tagMarkersSuggestion(listbox, "Gamma"));
 
     // The markers with "Gamma": "Finale" (one of its tags) and "Highlight" (its primary tag)
     await feedShows(app, "Highlight");
@@ -168,7 +172,7 @@ describe("Search", () => {
     await openSearch(app);
 
     const listbox = await typeSearch("prism");
-    click(suggestion(listbox, "Studios", "Prism Pictures"));
+    click(suggestion(listbox, "Studio", "Prism Pictures"));
 
     await feedShows(app, "Aurora Ascending");
     await feedDoesNotShow(app, FIRST_SCENE);
@@ -188,7 +192,7 @@ describe("Search", () => {
     await openSearch(app);
 
     const listbox = await typeSearch("alpha");
-    click(suggestion(listbox, "Channels", "Scenes: Alpha Scenes"));
+    click(suggestion(listbox, "Channel", "Scenes: Alpha Scenes"));
 
     // "Alpha Scenes" doesn't have "Blueprint Boulevard"
     await feedDoesNotShow(app, "Blueprint Boulevard");
@@ -198,7 +202,7 @@ describe("Search", () => {
     await app.unmount();
   });
 
-  it("suggests filters that aren't channels below the channels, one picked becoming a temporary channel", async () => {
+  it("suggests filters that aren't channels, one picked becoming a temporary channel", async () => {
     const alphaChannel: ChannelConfig = { id: "alpha", sources: [{ type: "stash-saved-filter", savedFilterId: "2" }] };
     const app = await bootWithTvConfig((config) => {
       config.set("channels", [alphaChannel]);
@@ -207,14 +211,10 @@ describe("Search", () => {
     await openSearch(app);
 
     const listbox = await typeSearch("scenes");
-    await waitFor(() => expect(suggestionsIn(listbox, "Other filters")).toEqual([expect.stringContaining("Scenes: All Scenes")]));
-    expect(suggestionsIn(listbox, "Channels")).toEqual([expect.stringContaining("Scenes: Alpha Scenes")]);
-    // Below the channels
-    const groups = within(listbox).getAllByRole("group");
-    const channelsIndex = groups.indexOf(within(listbox).getByRole("group", { name: "Channels" }));
-    expect(groups.indexOf(within(listbox).getByRole("group", { name: "Other filters" }))).toBeGreaterThan(channelsIndex);
+    await waitFor(() => expect(suggestionsOf(listbox, "Saved filter")).toEqual([expect.stringContaining("Scenes: All Scenes")]));
+    expect(suggestionsOf(listbox, "Channel")).toEqual([expect.stringContaining("Scenes: Alpha Scenes")]);
 
-    click(suggestion(listbox, "Other filters", "Scenes: All Scenes"));
+    click(suggestion(listbox, "Saved filter", "Scenes: All Scenes"));
 
     // Fixture filter "1", every scene
     await feedShows(app, FIRST_SCENE);
@@ -227,13 +227,10 @@ describe("Search", () => {
     // Suggested as the temporary channel it is now, as the channel settings list it, not as another filter as well
     await openSearch(app);
     const nextListbox = await typeSearch("scenes");
-    await waitFor(() => expect(suggestionsIn(nextListbox, "Channels")).toEqual([
-      expect.stringContaining("Scenes: Alpha Scenes"),
-      expect.stringContaining("Scenes: All Scenes"),
-    ]));
-    expect(suggestion(nextListbox, "Channels", "Scenes: All Scenes")).toHaveTextContent("Temporary");
-    expect(suggestion(nextListbox, "Channels", "Scenes: All Scenes")).toHaveTextContent("Showing");
-    expect(within(nextListbox).queryByRole("group", { name: "Other filters" })).not.toBeInTheDocument();
+    await waitFor(() => expect(suggestionsOf(nextListbox, "Temporary channel")).toEqual([expect.stringContaining("Scenes: All Scenes")]));
+    expect(suggestion(nextListbox, "Temporary channel", "Scenes: All Scenes")).toHaveTextContent("Showing");
+    expect(suggestionsOf(nextListbox, "Channel")).toEqual([expect.stringContaining("Scenes: Alpha Scenes")]);
+    expect(suggestionsOf(nextListbox, "Saved filter")).toEqual([]);
 
     await app.unmount();
   });
@@ -256,17 +253,186 @@ describe("Search", () => {
     await app.unmount();
   });
 
-  it("says when nothing but the text itself can be searched for", async () => {
+  it("suggests scenes, showing just the one picked", async () => {
     const app = await bootApp(FIRST_SCENE);
     await openSearch(app);
 
-    const listbox = await typeSearch("zzqx");
+    const listbox = await typeSearch("foothill");
+    click(suggestion(listbox, "Scene", "Foothill Flight"));
 
-    expect(within(listbox).getAllByRole("option").map((option) => option.textContent)).toEqual([
-      "Scenes matching “zzqx”",
-      "Markers matching “zzqx”",
+    await feedShows(app, "Foothill Flight");
+    await feedDoesNotShow(app, FIRST_SCENE);
+    expect((await temporaryChannels()).map((channel) => channel.sources[0])).toEqual([
+      expect.objectContaining({ type: "item-list", entityType: "scene", name: "Foothill Flight" }),
     ]);
-    expect(screen.getByText("No channels, filters, performers, tags or studios match.")).toBeInTheDocument();
+
+    await app.unmount();
+  });
+
+  it("lists at most five scenes, those matching by more than their name last, saying so", async () => {
+    const app = await bootApp(FIRST_SCENE);
+    await openSearch(app);
+
+    // Every scene's details are "Details for …"
+    const all = suggestionsOf(await typeSearch("details"), "Scene");
+    expect(all).toHaveLength(5);
+    expect(all.every((text) => text.includes("Matches its details"))).toBe(true);
+
+    await userEvent.clear(searchField());
+    const named = suggestionsOf(await typeSearch("cascade"), "Scene");
+    expect(named).toEqual([expect.stringContaining("Cascade Calm")]);
+    expect(named[0]).not.toContain("Matches its details");
+
+    await app.unmount();
+  });
+
+  it("ranks every kind together, the best match first", async () => {
+    const app = await bootApp(FIRST_SCENE);
+    await openSearch(app);
+
+    // Only the tag's name is "Alpha". The saved filters and channels have it among other words
+    const [, , first] = rows(await typeSearch("alpha"));
+    expect(first).toMatch(/^AlphaTag/);
+
+    await app.unmount();
+  });
+
+  it("says how many scenes and markers match the text", async () => {
+    const app = await bootApp(FIRST_SCENE);
+    await openSearch(app);
+
+    // The scene called "Cascade Calm", and its two markers
+    const listbox = await typeSearch("cascade");
+
+    await waitFor(() => expect(rows(listbox).slice(0, 2)).toEqual([
+      "Scenes matching “cascade”1 scene",
+      "Markers matching “cascade”2 markers",
+    ]));
+
+    await app.unmount();
+  });
+
+  it("doesn't let a search with no matches be picked, Enter picking the next one that can be", async () => {
+    const app = await bootApp(FIRST_SCENE);
+    await openSearch(app);
+
+    // Stash's scene search doesn't look at performers' names
+    const listbox = await typeSearch("carol");
+    await waitFor(() => expect(rows(listbox)[0]).toBe("No scenes or markers match “carol”"));
+    expect(within(listbox).getAllByRole("option")[0]).toHaveAttribute("aria-disabled", "true");
+
+    await userEvent.keyboard("{Enter}");
+    await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe("Carol Chase"));
+
+    await app.unmount();
+  });
+
+  it("keeps a search with no matches greyed out as more is typed, until it's known whether that has any", async () => {
+    const app = await bootApp(FIRST_SCENE);
+    await openSearch(app);
+    // Matches a performer, but no scenes or markers
+    const listbox = await typeSearch("carol");
+    await waitFor(() => expect(rows(listbox)[0]).toBe("No scenes or markers match “carol”"));
+    const releases = ["SearchScenesForTv", "SearchMarkerCountForTv"].map((name) => integration.server.holdOperation(name));
+
+    act(() => (searchField() as HTMLInputElement).select());
+    await userEvent.keyboard("cascade");
+    expect(rows(listbox)[0]).toBe("No scenes or markers match “cascade”");
+    await new Promise((resolve) => setTimeout(resolve, SEARCH_DEBOUNCE_MS + 100));
+    const [first] = within(listbox).getAllByRole("option");
+    expect(first).toHaveTextContent("No scenes or markers match “cascade”");
+    expect(first).toHaveAttribute("aria-disabled", "true");
+
+    releases.forEach((release) => release());
+    await waitFor(() => expect(rows(listbox)[0]).toBe("Scenes matching “cascade”1 scene"));
+    expect(within(listbox).getAllByRole("option")[0]).not.toHaveAttribute("aria-disabled");
+
+    await app.unmount();
+  });
+
+  it("shows what's arrived while a slower search is still going, which the keyboard can pick but a click can't", async () => {
+    const app = await bootApp(FIRST_SCENE);
+    await openSearch(app);
+    const release = integration.server.holdOperation("SearchScenesForTv");
+
+    act(() => searchField().focus());
+    await userEvent.keyboard("carol");
+    const listbox = screen.getByRole("listbox", { name: "Search" });
+    await waitFor(() => expect(suggestionsOf(listbox, "Performer")).toHaveLength(1));
+    expect(listbox).toHaveAttribute("aria-busy", "true");
+
+    click(suggestion(listbox, "Performer", "Carol Chase"));
+    expect(searchField()).toBeInTheDocument();
+    expect(await temporaryChannels()).toEqual([]);
+
+    // Up from the first row goes to the last: the only suggestion
+    await userEvent.keyboard("{ArrowUp}{Enter}");
+    await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe("Carol Chase"));
+
+    release();
+    await app.unmount();
+  });
+
+  it("leaves the list as it was, covered, when more is typed until something's found for it", async () => {
+    const app = await bootApp(FIRST_SCENE);
+    await openSearch(app);
+    const listbox = await typeSearch("ca");
+    // Bar the searches for the text itself, which are for what's typed at once
+    const suggestions = () => rows(listbox).filter((row) => !/^(Scenes matching|Markers matching|No .* match) /.test(row));
+    const before = suggestions();
+    expect(before.length).toBeGreaterThan(1);
+    const operations = ["SearchPerformersForTv", "SearchTagsForTv", "SearchStudiosForTv", "SearchScenesForTv"];
+    const releases = operations.map((operation) => integration.server.holdOperation(operation));
+
+    // Ranked for this, what's listed would be the other way round: Cascade Calm ahead of Carol Chase
+    await userEvent.keyboard("scade");
+    expect(listbox).toHaveAttribute("aria-busy", "true");
+    expect(suggestions()).toEqual(before);
+    // Still so once typing's paused and it's being searched for
+    await new Promise((resolve) => setTimeout(resolve, SEARCH_DEBOUNCE_MS + 100));
+    expect(listbox).toHaveAttribute("aria-busy", "true");
+    expect(suggestions()).toEqual(before);
+
+    releases.forEach((release) => release());
+    await waitFor(() => expect(listbox).toHaveAttribute("aria-busy", "false"));
+    expect(suggestions()).not.toEqual(before);
+    expect(suggestions()[0]).toContain("Cascade Calm");
+
+    await app.unmount();
+  });
+
+  it("doesn't show what an earlier search found once it's been cleared", async () => {
+    const app = await bootApp(FIRST_SCENE);
+    await openSearch(app);
+    await typeSearch("carol");
+    await userEvent.clear(searchField());
+    const release = integration.server.holdOperation("SearchPerformersForTv");
+
+    await userEvent.keyboard("zzqx");
+    const listbox = screen.getByRole("listbox", { name: "Search" });
+    expect(suggestionsOf(listbox, "Performer")).toEqual([]);
+    await new Promise((resolve) => setTimeout(resolve, SEARCH_DEBOUNCE_MS + 100));
+    expect(suggestionsOf(listbox, "Performer")).toEqual([]);
+
+    release();
+    await app.unmount();
+  });
+
+  it("says when nothing matches", async () => {
+    const app = await bootApp(FIRST_SCENE);
+    await openSearch(app);
+
+    act(() => searchField().focus());
+    await userEvent.keyboard("zzqx");
+
+    // In place of any rows
+    expect(await screen.findByText("No channels, filters, performers, tags, studios, scenes or markers match.")).toBeInTheDocument();
+    expect(screen.queryAllByRole("option")).toEqual([]);
+
+    // Nor do any come back while more is searched for
+    await userEvent.keyboard("x");
+    expect(screen.getByText("Searching…")).toBeInTheDocument();
+    expect(screen.queryAllByRole("option")).toEqual([]);
 
     await app.unmount();
   });

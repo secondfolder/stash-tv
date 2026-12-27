@@ -1710,6 +1710,11 @@
   dependencies:
     debug "^4.1.1"
 
+"@leeoniya/ufuzzy@^1.0.19":
+  version "1.0.19"
+  resolved "https://registry.yarnpkg.com/@leeoniya/ufuzzy/-/ufuzzy-1.0.19.tgz#1d64b6cad17491756b6d7dc6568e7b2376958777"
+  integrity sha512-0pikDeYt0IHEUPza5RTCDXc/17S1pTrYnReEMp8Aa6k1ovzw5QdZLwicW8TjljwEZRb6oYag0xmALohrcq/yOQ==
+
 "@logtape/logtape@^2.0.2":
   version "2.0.2"
   resolved "https://registry.npmjs.org/@logtape/logtape/-/logtape-2.0.2.tgz"

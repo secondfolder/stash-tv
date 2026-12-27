@@ -2,8 +2,12 @@ import { parse } from "graphql";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import type { ConformanceCase, OperationCase, Step } from "./case";
 import {
+  markerCountVariables,
+  sceneSearchVariables,
   searchVariables,
+  SearchMarkerCountForTvDocument,
   SearchPerformersForTvDocument,
+  SearchScenesForTvDocument,
   SearchStudiosForTvDocument,
   SearchTagsForTvDocument,
 } from "../../../tv-ui/src/components/SearchPalette/search-queries";
@@ -231,6 +235,42 @@ export const CASES: ConformanceCase[] = [
     name: "findStudios, as the search suggests them",
     document: SearchStudiosForTvDocument,
     variables: () => searchVariables("pris"),
+  },
+  {
+    group: "queries",
+    name: "findScenes, as the search suggests them",
+    document: SearchScenesForTvDocument,
+    variables: () => sceneSearchVariables("e"),
+  },
+  {
+    group: "queries",
+    name: "findScenes, searching for words in different places (one a marker's title), in any order",
+    document: SearchScenesForTvDocument,
+    variables: () => sceneSearchVariables("intro aurora"),
+  },
+  {
+    group: "queries",
+    name: "findScenes, searching for a studio, which Stash doesn't look in",
+    document: SearchScenesForTvDocument,
+    variables: () => sceneSearchVariables("prism"),
+  },
+  {
+    group: "queries",
+    name: "findSceneMarkers, counting those matching a search",
+    document: SearchMarkerCountForTvDocument,
+    variables: () => markerCountVariables("peak"),
+  },
+  {
+    group: "queries",
+    name: "findSceneMarkers, counting those with a primary tag matching a search",
+    document: SearchMarkerCountForTvDocument,
+    variables: () => markerCountVariables("alpha"),
+  },
+  {
+    group: "queries",
+    name: "findSceneMarkers, counting those with a tag that isn't their primary one matching a search",
+    document: SearchMarkerCountForTvDocument,
+    variables: () => markerCountVariables("gamma"),
   },
   {
     group: "queries",

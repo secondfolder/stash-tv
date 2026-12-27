@@ -26,15 +26,34 @@ export async function typeSearch(text: string) {
   return screen.getByRole("listbox", { name: "Search" });
 }
 
-/** The suggestions under a heading (e.g. "Performers"), by their text */
-export function suggestionsIn(listbox: HTMLElement, heading: string) {
-  return within(within(listbox).getByRole("group", { name: heading })).getAllByRole("option").map((option) => option.textContent);
+/** What each kind of suggestion says it is, on the line under its name */
+export type SuggestionKind = "Channel" | "Temporary channel" | "Saved filter" | "Performer" | "Tag" | "Studio" | "Scene";
+
+/** Every row's text, in order: the two searches for the text itself, then the suggestions */
+export function rows(listbox: HTMLElement) {
+  return within(listbox).getAllByRole("option").map((option) => option.textContent ?? "");
 }
 
-/** The suggestion under a heading whose text includes the given text */
-export function suggestion(listbox: HTMLElement, heading: string, text: string) {
-  const option = within(within(listbox).getByRole("group", { name: heading })).getAllByRole("option")
-    .find((option) => option.textContent?.includes(text));
-  if (!option) throw new Error(`No "${heading}" suggestion with "${text}"`);
+/** The suggestions of a kind, by their text */
+export function suggestionsOf(listbox: HTMLElement, kind: SuggestionKind) {
+  return findSuggestions(listbox, kind).map((option) => option.textContent ?? "");
+}
+
+function findSuggestions(listbox: HTMLElement, kind: SuggestionKind) {
+  return within(listbox).queryAllByRole("option").filter((option) => {
+    const details = option.querySelector(".search-suggestion-details")?.textContent;
+    return details === kind || details?.startsWith(`${kind} · `);
+  });
+}
+
+/** The suggestion of a kind whose text includes the given text */
+export function suggestion(listbox: HTMLElement, kind: SuggestionKind, text: string) {
+  const option = findSuggestions(listbox, kind).find((option) => option.textContent?.includes(text));
+  if (!option) throw new Error(`No "${kind}" suggestion with "${text}"`);
   return option;
+}
+
+/** The row for a tag's markers */
+export function tagMarkersSuggestion(listbox: HTMLElement, tagName: string) {
+  return within(listbox).getByRole("option", { name: new RegExp(`^Markers tagged ${tagName}`) });
 }

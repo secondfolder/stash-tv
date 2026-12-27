@@ -90,22 +90,30 @@ describe("CommandPalette", () => {
     expect(onPick).toHaveBeenCalledWith("Search for ap");
   });
 
-  it("lists results under their groups' headings", () => {
-    const item = (name: string, group?: string) => ({ id: name, label: name, group, onSelect: () => {} });
-    render(<CommandPalette
-      show
-      onClose={() => {}}
-      label="Food"
-      placeholder="Search food"
-      items={[item("Anything"), item("Apple", "Fruit"), item("Banana", "Fruit"), item("Carrot", "Vegetables")]}
-    />);
+  it("ignores clicks on results that may still move, but not the pinned ones or the keyboard", async () => {
+    const onPick = vi.fn();
+    const pinnedItems = [{ id: "All", label: "All", onSelect: () => onPick("All") }];
+    render(<Search onPick={onPick} pinnedItems={pinnedItems} loading />);
+    expect(screen.getByRole("status")).toHaveTextContent("Searching…");
 
-    const optionsIn = (group: string) =>
-      within(screen.getByRole("group", { name: group })).getAllByRole("option").map((option) => option.textContent);
-    expect(optionsIn("Fruit")).toEqual(["Apple", "Banana"]);
-    expect(optionsIn("Vegetables")).toEqual(["Carrot"]);
-    // Every result is still one of the list's, in order, moved through with the arrow keys
-    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Anything", "Apple", "Banana", "Carrot"]);
+    await userEvent.click(screen.getByRole("option", { name: "Banana" }));
+    expect(onPick).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("option", { name: "All" }));
+    expect(onPick).toHaveBeenLastCalledWith("All");
+
+    screen.getByPlaceholderText("Search fruit").focus();
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    expect(onPick).toHaveBeenLastCalledWith("Apple");
+  });
+
+  it("skips a disabled result, starting from the first that can be picked", async () => {
+    const onPick = vi.fn();
+    render(<Search onPick={onPick} pinnedItems={[{ id: "All", label: "All", disabled: true, onSelect: () => onPick("All") }]} />);
+
+    await userEvent.type(screen.getByPlaceholderText("Search fruit"), "{Enter}");
+
+    expect(onPick).toHaveBeenCalledExactlyOnceWith("Apple");
   });
 
   it("picks a result clicked", async () => {

@@ -9,6 +9,13 @@
     min-height: 44px;
   }
 
+  // As tall as with only the room for the spinner (and its own padding and border), so when nothing's found the panel
+  // stays the same size as more is typed, the spinner taking the place of the text saying so
+  .command-palette-panel-content {
+    justify-content: center;
+    min-height: calc(3rem + 1rem + 1px);
+  }
+
   .search-suggestion {
     display: flex;
     flex-direction: column;
@@ -78,6 +85,19 @@
       height: 2.75rem;
     }
 
+    // As wide as a studio's
+    &.scene {
+      width: 3rem;
+      height: 1.75rem;
+    }
+
+    // Round and blue, so a tag's markers don't look like the tag above them
+    &.markers {
+      border-radius: 50%;
+      background-color: #137cbd;
+      color: #fff;
+    }
+
     // Studios' images are logos, usually dark on a transparent background, so they're shown whole on a light tile
     &.studio:not(.icon) {
       width: 3rem;
@@ -91,7 +111,8 @@
     }
 
     &.tag.icon,
-    &.studio.icon {
+    &.studio.icon,
+    &.scene.icon {
       background-color: rgba(255, 255, 255, 0.08);
     }
   }
@@ -99,11 +120,5 @@
   // The studio's tile is wider, so the others' column is as wide, keeping names lined up
   .command-palette-item-icon {
     width: 3rem;
-  }
-
-  .search-palette-loading {
-    display: flex;
-    align-items: center;
-    gap: 0.5em;
   }
 }
