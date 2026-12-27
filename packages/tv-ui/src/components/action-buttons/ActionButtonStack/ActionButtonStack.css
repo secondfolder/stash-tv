@@ -342,10 +342,6 @@ overflow-x to visible. So we hide it instead to avoid horizontal scrollbars appe
     /* Counteract the link variant's default padding so rows stay compact, as in the zoom panel */
     padding: 0.1em 0.4em;
   }
-
-  .no-markers {
-    padding: 0.1em 0.4em;
-  }
 }
 
 .action-button-zoom {

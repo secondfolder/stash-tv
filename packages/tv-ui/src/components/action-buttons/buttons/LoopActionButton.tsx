@@ -86,7 +86,6 @@ function LoopOptions({ customLoop, close }: { customLoop: CustomLoop, close: () 
           <GeoAltFill /> {markerLabel(marker)}
         </Button>
       ))}
-      {!markers.length && <div className="no-markers text-muted">No markers at this point</div>}
       <Button {...option(customLoop.type === "manual", customLoop.loopManually)}>
         <PinAngleFill /> Manual loop
       </Button>

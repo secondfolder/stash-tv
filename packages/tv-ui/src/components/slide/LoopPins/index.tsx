@@ -8,12 +8,12 @@ import { rotateMovement } from "../../../helpers/viewport-rotation";
 import { useTvConfig } from "../../../store/tvConfig";
 import "./LoopPins.scss";
 
-/** The shortest loop the pins can be dragged to, in seconds */
+/** How close the pins can get, in seconds */
 export const MIN_LOOP_SECONDS = 1;
 
 /**
  * Two pins on the progress bar for where a manual loop starts and ends, dragged to change it. The loop only changes
- * once a pin's let go of. Rendered in Video.js's progress control.
+ * once a pin's let go of. One dragged into the other pushes it along. Rendered in Video.js's progress control.
  *
  * @see docs/video-player.md § "Looping part of a video"
  */
@@ -23,19 +23,32 @@ export function LoopPins({ range, duration, onChange }: {
   onChange: (range: LoopRange) => void,
 }) {
   const [draft, setDraft] = useState<LoopRange | null>(null);
+  // Read by a drag's next move, which can come before the last has rendered
+  const draftRef = useRef<LoopRange | null>(null);
+  const updateDraft = (newDraft: LoopRange | null) => {
+    draftRef.current = newDraft;
+    setDraft(newDraft);
+  };
   const shown = draft ?? range;
-  const minLength = Math.min(MIN_LOOP_SECONDS, range.end - range.start);
+  const minLength = Math.min(MIN_LOOP_SECONDS, duration);
 
   const pinProps = (edge: keyof LoopRange) => ({
     edge,
     time: shown[edge],
     duration,
-    min: edge === "start" ? 0 : range.start + minLength,
-    max: edge === "start" ? range.end - minLength : duration,
-    onDrag: (time: number) => setDraft({ ...range, [edge]: time }),
-    onDragEnd: (time: number | null) => {
-      setDraft(null);
-      if (time !== null) onChange({ ...range, [edge]: time });
+    // Anywhere on the bar, leaving room for the other pin
+    min: edge === "start" ? 0 : minLength,
+    max: edge === "start" ? duration - minLength : duration,
+    onDrag: (time: number) => {
+      const { start, end } = draftRef.current ?? range;
+      updateDraft(edge === "start"
+        ? { start: time, end: Math.max(end, time + minLength) }
+        : { start: Math.min(start, time - minLength), end: time });
+    },
+    onDragEnd: (cancelled: boolean) => {
+      const dragged = draftRef.current;
+      updateDraft(null);
+      if (dragged && !cancelled) onChange(dragged);
     },
   });
 
@@ -57,8 +70,7 @@ function LoopPin(props: {
   min: number,
   max: number,
   onDrag: (time: number) => void,
-  /** Given where it was let go, or null if the drag was cancelled or didn't move it */
-  onDragEnd: (time: number | null) => void,
+  onDragEnd: (cancelled: boolean) => void,
 }) {
   const { edge, time, duration, min, max } = props;
   const pinRef = useRef<HTMLDivElement>(null);
@@ -71,12 +83,12 @@ function LoopPin(props: {
     const pin = pinRef.current;
     const bar = pin?.parentElement;
     if (!pin || !bar) return;
-    let drag: { pointerId: number, x: number, y: number, from: number, time: number | null } | null = null;
+    let drag: { pointerId: number, x: number, y: number, from: number, moved: boolean } | null = null;
 
     const onPointerDown = (event: PointerEvent) => {
       event.stopPropagation();
       if (drag || event.button !== 0) return;
-      drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, from: latest.current.time, time: null };
+      drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, from: latest.current.time, moved: false };
       pin.setPointerCapture(event.pointerId);
       setDragging(true);
     };
@@ -87,16 +99,15 @@ function LoopPin(props: {
         useTvConfig.getState().viewportRotation,
         { x: event.clientX - drag.x, y: event.clientY - drag.y },
       );
-      if (drag.time === null && moved.x === 0) return;
-      drag.time = clamp(min, drag.from + (moved.x / bar.offsetWidth) * duration, max);
-      onDrag(drag.time);
+      if (!drag.moved && moved.x === 0) return;
+      drag.moved = true;
+      onDrag(clamp(min, drag.from + (moved.x / bar.offsetWidth) * duration, max));
     };
     const endDrag = (event: PointerEvent) => {
       if (drag?.pointerId !== event.pointerId) return;
-      const { time } = drag;
       drag = null;
       setDragging(false);
-      latest.current.onDragEnd(event.type === "pointerup" ? time : null);
+      latest.current.onDragEnd(event.type !== "pointerup");
     };
     const stop = (event: Event) => event.stopPropagation();
 

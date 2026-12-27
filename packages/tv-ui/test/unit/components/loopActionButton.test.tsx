@@ -61,12 +61,12 @@ describe("LoopActionButton", () => {
     expect(useTvConfig.getState().looping).toBe(false)
   })
 
-  it("says so when no markers are playing, still offering a manual loop", async () => {
+  it("offers just a manual loop when no markers are playing", async () => {
     const { loopManually } = renderButton()
     await holdActionButton(screen.getByRole("button", { name: "Loop scene" }))
     const panel = within(sidePanel())
 
-    expect(panel.getByText("No markers at this point")).toBeInTheDocument()
+    expect(sidePanel()).toHaveTextContent(/^\s*Manual loop\s*$/)
     await userEvent.click(panel.getByRole("button", { name: "Manual loop" }))
 
     expect(loopManually).toHaveBeenCalled()
