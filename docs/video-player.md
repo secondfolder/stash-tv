@@ -205,6 +205,19 @@ Tests: `test/e2e/marker-clips.test.ts`, and `test/e2e/gesture-controls-markers.t
 
 ---
 
+## Keeping the progress bar up to date
+
+⚠️ **Video.js can leave the progress bar somewhere the video isn't after a seek while it's paused.** Its seek bar drops updates in two ways, relying on another to follow, which only happens while the video plays:
+
+- `update` is throttled by ignoring any call within 30ms of the last, so the update for a seek that finishes quickly is lost.
+- An update made while the last one is still waiting for its animation frame isn't drawn, but the bar's position is recorded as if it had been, so later updates to the same place do nothing either.
+
+Pulling up the timeline frames showed it: ending the scrub and going back to where the video was are two updates in quick succession, and the knob was often left partway along the scrub. The `seekBarRedraw` plugin (`ScenePlayer/video.js/seek-bar-redraw-plugin.ts`) has the seek bar draw the latest update rather than the first, and updates it, unthrottled, each time a seek finishes.
+
+Tests: `test/unit/components/seekBarRedrawPlugin.test.ts`, and `test/e2e/timeline-frames.test.ts` for the timeline frames.
+
+---
+
 ## Hiding the frames shown while loading
 
 ⚠️ **Firefox always shows a video's first frame once it has loaded, before seeking to where it's meant to start**, and Safari has been seen doing the same with a plain `<video src="…#t=45">`, however the start is set: on the `<video>` element before it loads (as `ScenePlayer` does), once it has its metadata, or with a `#t=` media fragment in its URL. It fires `loadeddata` with frame 0 showing, then seeks, so a marker or a scene with a start position showed the start of its scene for a moment (around 0.4s). Chrome shows the frame at the start first, and so did Playwright's WebKit, despite what Safari did. No way of setting the time avoids it, including Video.js middleware on `currentTime`.

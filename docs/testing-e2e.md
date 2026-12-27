@@ -92,6 +92,8 @@ killing the whole process group. ⚠️ The dev server's proxy settings come fro
 
 ⚠️ **Dropdown e2e tests need realistic data and timing.** The mock has only 5 tags, so a tag menu is much shorter than on a real library, and Stash's tag selects load their options asynchronously, so a menu opened straight away is just "Loading...". Bugs that depend on menu size, like react-select scrolling the page to reveal a menu, only show up with enough options and once they've loaded: create extra tags with `createTags` (and `destroyTags` them afterwards), and wait for the field's `.react-select__loading-indicator` to go before clicking (see the very-short-window test in `create-marker-button.test.ts`).
 
+⚠️ **Pause the video in a test that doesn't need it playing.** The mock's videos are only about 10s long, and one that ends moves the feed on to the next slide, taking whatever was open on the current one with it. A busy machine can take that long over a few holds and taps: a hold list test failed as its list had gone with its slide.
+
 ⚠️ **E2E tests leave scenes' play positions in mock-stash.** The app saves a scene's resume time as it plays, and each worker's mock-stash state outlives each test, so a later test's video starts where an earlier one left it. That broke looping tests, as a looping video's loop starts there, and info panel tests, whose video ended and moved the feed on to another scene. `setTvConfig` sets `startPosition: 'beginning'` unless told otherwise; set it too if you load the feed without it.
 
 ⚠️ **The jump menu hides the side that isn't pointed at**, so an option's position can't be looked up once a drag's under way. `openJumpMenu()` notes where they all are as it opens.
