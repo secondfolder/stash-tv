@@ -1,6 +1,6 @@
 import React, { ReactNode, useEffect, useRef, useState } from "react";
 import cx from "classnames";
-import { Building, Film, Funnel, GeoAltFill, HeartFill, Search, TagFill, XLg } from "react-bootstrap-icons";
+import { Building, Film, Funnel, GeoAltFill, HeartFill, PersonFill, Search, TagFill, XLg } from "react-bootstrap-icons";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import TextUtils from "stash-ui/dist/src/utils/text";
 import TvChannelOutlineIcon from "../../assets/tv-channel-outline.svg?react";
@@ -25,9 +25,10 @@ import {
   type TemporaryFilter,
 } from "../channels/channel-config";
 import { findChannel } from "../channels/channel-lists";
-import { inRandomOrder, makeEntityFilter, makeSearchFilter } from "../channels/temporary-filter";
+import { getFilterEntityType, inRandomOrder, makeEntityFilter, makeSearchFilter } from "../channels/temporary-filter";
 import { useSearchResults } from "./useSearchResults";
 import { findTypedWords, rankMatches, type RankedFields } from "./rank-matches";
+import { addRecentSearch, getRecentSearchKey, type RecentSearch } from "./search-history";
 import { useShallow } from "zustand/react/shallow";
 import "./SearchPalette.scss";
 
@@ -42,7 +43,7 @@ const MAX_SCENES = 5;
  * filters that aren't channels yet, performers, tags, studios and scenes it matches, in one list with the best matches
  * first. Picking one shows it in the feed, in a temporary channel (the one already showing it, or a new one, in random
  * order for a performer, tag or studio), except a channel, which the feed switches to. Enter picks the first, searching
- * scenes for the text. Opened by the search action button, or the `search` shortcut (`/`).
+ * scenes for the text. Until something's typed it lists the last things picked, to pick again. Opened by the search action button, or the `search` shortcut (`/`).
  *
  * @see docs/search.md
  */
@@ -68,6 +69,9 @@ export function SearchPalette() {
 
   const results = useSearchResults(query);
   const { searches, matches } = useSearchItems(query, results, close);
+  const recentSearches = useRecentSearchItems(close);
+  // Not as it closes, which empties it
+  const showRecent = searchOpen && !query.trim();
   const nothingFound = !results.loading && !!query.trim() && !matches.length;
 
   return <CommandPalette
@@ -81,7 +85,13 @@ export function SearchPalette() {
     inputPrefix={<Search aria-hidden />}
     actions={query ? [{ label: "Clear", icon: <XLg aria-hidden />, onClick: () => setQuery(""), focusInput: true }] : []}
     pinnedItems={searches}
-    items={matches}
+    items={showRecent ? recentSearches : matches}
+    itemsHeading={showRecent ? "Recent searches" : undefined}
+    itemsHeadingAction={{
+      label: "Clear",
+      onClick: () => useTvConfig.getState().setToDefault("recentSearches"),
+      focusInput: true,
+    }}
     loading={results.loading}
     status={
       results.errors.length ? <span className="text-danger">Couldn't search: {results.errors[0].message}</span>
@@ -134,6 +144,81 @@ type Suggestion = {
   toItems: (match: { alias?: string; matchesName: boolean }) => CommandPaletteItem[];
 };
 
+/** How channels are labelled in the palette, as they're listed elsewhere */
+function useChannelLabel() {
+  const { availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
+  return (channel: ChannelConfig) => {
+    const { prefix, name } = getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading);
+    return prefix + name;
+  };
+}
+
+/**
+ * Picking something: shows it in the feed (a saved channel, or anything else in a temporary one), remembers it as a
+ * recent search, closes the palette and says what's shown
+ */
+function usePick(close: () => void) {
+  const setFeedback = useFeedback(state => state.setFeedback);
+  const channelLabel = useChannelLabel();
+  return (search: RecentSearch) => {
+    if ("channelId" in search) setActiveChannel(search.channelId);
+    const shown = findChannel("channelId" in search ? search.channelId : showTemporarySource(search.source));
+    useTvConfig.getState().set("recentSearches", (searches) => addRecentSearch(searches, search));
+    close();
+    if (shown) setFeedback(channelLabel(shown), { displayDuration: 3000 });
+  };
+}
+
+/** The last things picked, the latest first, bar channels and Stash filters that are gone */
+function useRecentSearchItems(close: () => void): CommandPaletteItem[] {
+  const recentSearches = useTvConfig((state) => state.recentSearches);
+  const channels = useTvConfig((state) => state.channels);
+  const { availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
+  const channelLabel = useChannelLabel();
+  const pick = usePick(close);
+
+  return recentSearches.flatMap((search) => {
+    const channel = "channelId" in search
+      ? channels.find(({ id }) => id === search.channelId)
+      : channelForTarget(search.source);
+    const source = channel?.sources[0];
+    if (!source || getChannelSourceInfo(source, availableSavedFilters, availableSavedFiltersLoading).missing) return [];
+    const { kind, icon } = "channelId" in search
+      ? { kind: "Channel", icon: <TvChannelOutlineIcon /> }
+      : describeSource(source);
+    return [{
+      id: `recent-${getRecentSearchKey(search)}`,
+      icon: <SuggestionIcon>{icon}</SuggestionIcon>,
+      label: <SuggestionLabel name={channelLabel(channel)} details={kind} />,
+      onSelect: () => pick(search),
+    }];
+  });
+}
+
+const entityKinds = {
+  performer: { kind: "Performer", icon: <PersonFill /> },
+  tag: { kind: "Tag", icon: <TagFill /> },
+  studio: { kind: "Studio", icon: <Building /> },
+};
+
+/** What kind of thing a source not from a saved channel is, worded as the suggestions are */
+function describeSource(source: ChannelSource): { kind: string; icon: ReactNode } {
+  if (source.type === "stash-saved-filter") return { kind: "Saved filter", icon: <Funnel /> };
+  if (source.type === "item-list") {
+    return source.entityType === "scene" && source.ids.length === 1
+      ? { kind: "Scene", icon: <Film /> }
+      : { kind: "List", icon: <Film /> };
+  }
+  if (source.type === "temporary-filter") {
+    const entityType = getFilterEntityType(source.filter);
+    if (entityType) return entityKinds[entityType];
+    if (source.filter.find_filter?.q && !Object.keys(source.filter.object_filter ?? {}).length) {
+      return { kind: "Search", icon: <Search /> };
+    }
+  }
+  return { kind: "Filter", icon: <Funnel /> };
+}
+
 /**
  * The palette's results for what's typed: searching for the text itself (`searches`), and what it matches, the best
  * matches first (`matches`)
@@ -150,7 +235,8 @@ function useSearchItems(
   const channels = useTvConfig((state) => state.channels);
   const temporaryChannels = useGlobalState((state) => state.temporaryChannels);
   const { activeChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
-  const setFeedback = useFeedback(state => state.setFeedback);
+  const channelLabel = useChannelLabel();
+  const pick = usePick(close);
 
   // Whether the last search to finish found nothing at all
   const foundNothing = useRef(false);
@@ -160,16 +246,7 @@ function useSearchItems(
     return { searches: [], matches: [] };
   }
 
-  const channelLabel = (channel: ChannelConfig) => {
-    const { prefix, name } = getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading);
-    return prefix + name;
-  };
-
-  const showSource = (source: ChannelSource) => {
-    const shown = findChannel(showTemporarySource(source));
-    close();
-    if (shown) setFeedback(channelLabel(shown), { displayDuration: 3000 });
-  };
+  const showSource = (source: ChannelSource) => pick({ source });
   const showFilter = (filter: TemporaryFilter) => showSource({ type: "temporary-filter", filter });
 
   // Every word typed, as Stash matches the rest
@@ -197,11 +274,8 @@ function useSearchItems(
             details={details(temporary ? "Temporary channel" : "Channel", sortedRandomly && "Random order")}
           />,
           description: channel.id === activeChannel?.id ? "Showing" : undefined,
-          onSelect: () => {
-            setActiveChannel(channel.id);
-            close();
-            setFeedback(label, { displayDuration: 3000 });
-          },
+          // A temporary channel won't be there next time, so it's remembered as what it shows
+          onSelect: () => temporary && source ? showSource(source) : pick({ channelId: channel.id }),
         }],
       };
     });

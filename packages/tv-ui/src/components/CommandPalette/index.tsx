@@ -58,6 +58,10 @@ export type CommandPaletteProps = {
    * first is highlighted to begin with, and again whenever what's typed changes
    */
   items?: CommandPaletteItem[];
+  /** Shown above the results while there are any, saying what they are. It stays put as they scroll */
+  itemsHeading?: ReactNode;
+  /** A button at the end of `itemsHeading`, e.g. to clear what's listed */
+  itemsHeadingAction?: CommandPaletteAction;
   /** Results that stay put above `items` whatever's found, so they're never covered by `loading` */
   pinnedItems?: CommandPaletteItem[];
   /**
@@ -169,6 +173,8 @@ export function CommandPalette({
   inputPrefix,
   inputSuffix,
   items,
+  itemsHeading,
+  itemsHeadingAction,
   pinnedItems = [],
   loading = false,
   emptyText,
@@ -252,6 +258,24 @@ export function CommandPalette({
     </li>;
   };
 
+  const renderAction = (action: CommandPaletteAction) => (
+    <Button
+      key={action.label}
+      className={cx("command-palette-action", { "icon-only": action.icon })}
+      size="sm"
+      variant={action.variant ?? "secondary"}
+      disabled={action.disabled}
+      aria-label={action.icon ? action.label : undefined}
+      title={action.icon ? action.label : undefined}
+      onClick={() => {
+        action.onClick();
+        if (action.focusInput) inputRef.current?.focus();
+      }}
+    >
+      {action.icon ?? action.label}
+    </Button>
+  );
+
   const inputProps = {
     ref: inputRef,
     className: "command-palette-input-field",
@@ -305,25 +329,13 @@ export function CommandPalette({
             onChange={(event) => onQueryChange?.(event.target.value)}
           />}
         {!isEmpty(inputSuffix) && <span className="command-palette-input-suffix">{inputSuffix}</span>}
-        {actions?.map((action) => (
-          <Button
-            key={action.label}
-            className={cx("command-palette-action", { "icon-only": action.icon })}
-            size="sm"
-            variant={action.variant ?? "secondary"}
-            disabled={action.disabled}
-            aria-label={action.icon ? action.label : undefined}
-            title={action.icon ? action.label : undefined}
-            onClick={() => {
-              action.onClick();
-              if (action.focusInput) inputRef.current?.focus();
-            }}
-          >
-            {action.icon ?? action.label}
-          </Button>
-        ))}
+        {actions?.map(renderAction)}
       </div>
       {showPanel && <div ref={panelRef} className="command-palette-panel"><div ref={panelContentRef} className="command-palette-panel-content">
+        {!isEmpty(itemsHeading) && !!items?.length && <div className="command-palette-heading">
+          <span className="text-muted">{itemsHeading}</span>
+          {itemsHeadingAction && renderAction(itemsHeadingAction)}
+        </div>}
         {items && (hasResults
           ? <ul className="command-palette-items" role="listbox" id={`${id}-listbox`} aria-label={label} aria-busy={loading}>
             {pinnedItems.map((item) => renderItem(item))}

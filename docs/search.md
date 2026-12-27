@@ -10,8 +10,20 @@ The search palette: a `CommandPalette` (see [keyboard shortcuts](keyboard-shortc
 
 - The `search` action button (`SearchActionButton`, in the default stack above `change-channel`) and the `search` shortcut (`/` by default, as many sites use) both set `globalState.searchOpen`. `FeedPage` renders the one `SearchPalette`, so it's the same palette whichever slide it was opened from.
 - The shortcut's listener is in `SearchPalette`. It `preventDefault`s the key, so `/` isn't typed into the field once it has focus, and Firefox's quick find doesn't open.
-- Closing it (Escape, a click outside, or picking something) empties it, so it's empty the next time it's opened.
+- Closing it (Escape, a click outside, or picking something) empties it, so the next time it's opened it's empty, listing the [recent searches](#recent-searches).
 - While it's open no shortcut fires, from its field or its buttons (`isTypingTarget()` counts anywhere in a command palette, see [keyboard shortcuts](keyboard-shortcuts.md) § "Matching").
+
+## Recent searches
+
+Until something's typed, the palette lists the last 10 things picked in it (`MAX_RECENT_SEARCHES`), the latest first, under a "Recent searches" heading. Picking one shows it again. They go as soon as something's typed, and come back if it's cleared.
+
+- **What's remembered is what was picked, not what was typed:** after typing `car` and picking Carol Chase, it's Carol Chase that's listed. A search for the text itself is remembered as that search. Nothing's remembered if the palette's closed without picking anything.
+- **Kept in tvConfig's `recentSearches`**, so in Stash, and the same on every device. As with every setting, a device reads it only as Stash TV loads and saves the whole config with each change, so with it open on two devices at once, the last to save anything replaces the other's recent searches ([state & config](state-and-config.md) § "Hybrid Storage").
+- **A saved channel is remembered by its id**, so it's listed under its current name and shows what it does now. Everything else is remembered as its source (`ChannelSource`): temporary channels, being gone once Stash TV closes, are too. A channel that's been removed or a Stash filter that's been deleted isn't listed.
+- Each is labelled as its channel is ("Scenes: Carol Chase"), with what kind of thing it is under it, worked out from its source (`describeSource()`). They have icons rather than images, as listing them asks Stash for nothing.
+- Picking the same thing again moves it to the top rather than listing it twice (`addRecentSearch()`, by `getSourceTargetKey()`).
+- **Clear**, beside the heading, forgets them all, on every device, leaving the palette open to type in.
+- The latest is highlighted, so opening the palette and pressing Enter repeats the last search.
 
 ## Suggestions
 

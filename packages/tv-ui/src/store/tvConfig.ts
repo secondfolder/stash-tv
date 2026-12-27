@@ -8,6 +8,7 @@ import { ActionButtonStackConfig } from '../components/action-buttons/ActionButt
 import { ChannelConfig, StartupChannel } from '../components/channels/channel-config';
 import { generateConfigId } from '../helpers/config-ids';
 import { END_POSITION_OPTIONS, START_POSITION_OPTIONS, TV_CONFIG_STORAGE_KEY, TV_CONFIG_VERSION } from '../constants';
+import type { RecentSearch } from '../components/SearchPalette/search-history';
 import { defaultSceneInfoLayout } from '../components/slide/SceneInfo/default-layout';
 import type { SceneInfoFieldOptionsConfig, SceneInfoLayout } from '../components/slide/SceneInfo/scene-info-config';
 import type { ShortcutBindingOverrides } from '../helpers/keyboard-shortcuts/definitions';
@@ -64,6 +65,8 @@ type TvConfig = {
   /** Which channel the feed shows when Stash TV loads */
   startupChannel: StartupChannel;
   lastViewedChannelId?: string;
+  /** What was last picked in the search, the latest first (see docs/search.md § "Recent searches") */
+  recentSearches: RecentSearch[];
   /** The keyboard shortcuts the user has changed from their defaults (see docs/keyboard-shortcuts.md) */
   keyboardShortcuts: ShortcutBindingOverrides;
   /** What a gamepad's controls do: a preset's mapping, or the user's own (see docs/gamepad.md) */
@@ -162,6 +165,7 @@ const defaults = {
     {id: "all-scenes", sources: [{type: "all", entityType: "scene"}]},
   ],
   startupChannel: 'last-viewed',
+  recentSearches: [],
   keyboardShortcuts: {},
   gamepadMapping: { preset: "standard", custom: null },
   gamepadUsed: false,

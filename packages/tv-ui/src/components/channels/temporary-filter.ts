@@ -48,6 +48,13 @@ function getCriterion(filter: TemporaryFilter, entityType: FilterEntityType): Sa
   return isListCriterion(criterion) ? criterion : undefined
 }
 
+/** The kind of entity the filter filters by, if that's all it does (as `makeEntityFilter()`'s do) */
+export function getFilterEntityType(filter: TemporaryFilter): FilterEntityType | undefined {
+  const criteria = Object.keys(filter.object_filter ?? {})
+  if (criteria.length !== 1 || filter.find_filter?.q) return undefined
+  return (Object.keys(entityCriteria) as FilterEntityType[]).find(type => entityCriteria[type].criterion === criteria[0])
+}
+
 /** A filter's name: what it filters by, e.g. "Alpha & Beta" */
 function getFilterName(objectFilter: SavedObjectFilter) {
   return Object.values(objectFilter)
