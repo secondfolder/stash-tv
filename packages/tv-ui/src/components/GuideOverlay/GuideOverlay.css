@@ -26,6 +26,15 @@ scale and offset but not the turn: it's the way up the app is.
 
   button { pointer-events: auto; }
 
+  /* In and out along with the app shrinking and growing back (useViewportRotate.css) */
+  animation: guide-fade-in var(--page-transition-duration) ease-in-out;
+  transition: opacity var(--page-transition-duration) ease-in-out;
+  @media (prefers-reduced-motion: reduce) { animation: none; transition: none; }
+  &.closing {
+    opacity: 0;
+    button { pointer-events: none; }
+  }
+
   /* Where the app is, in its own coordinates. Edged, as the app's background can be the same black as the screen's */
   .frame {
     position: absolute;
@@ -222,4 +231,8 @@ scale and offset but not the turn: it's the way up the app is.
       i { width: 6px; height: 6px; border-radius: 3px; background: #5c7080; &.on { background: #48aff0; width: 16px; } }
     }
   }
+}
+
+@keyframes guide-fade-in {
+  from { opacity: 0; }
 }

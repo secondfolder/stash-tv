@@ -32,6 +32,7 @@ const App = () => {
     loggersToHide: state.loggersToHide,
   })))
   const tvConfigLoaded = useGlobalState(state => state.tvConfigLoaded)
+  const guideClosing = useGlobalState(state => state.guideClosing)
   useEffect(() => {
     setupLogging({logLevel, logCategoriesToShow: loggersToShow, logCategoriesToHide: loggersToHide});
   }, [logLevel, loggersToShow, loggersToHide]);
@@ -48,7 +49,7 @@ const App = () => {
     }
   };
 
-  useViewportRotate(viewportRotation, useGuideFrame(viewportRotation, tvConfigLoaded && !!showGuideOverlay));
+  useViewportRotate(viewportRotation, useGuideFrame(viewportRotation, tvConfigLoaded && !!showGuideOverlay, guideClosing));
   useBrowserZoomResetOnViewportChange();
 
   const language = stashConfig.data?.configuration?.interface?.language ?? undefined;

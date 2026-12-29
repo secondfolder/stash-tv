@@ -9,6 +9,7 @@ import { useTvConfig } from "../../store/tvConfig";
 import { useShortcutBindings } from "../../hooks/useKeyboardShortcuts";
 import { formatKeySequence } from "../../helpers/keyboard-shortcuts/key-sequences";
 import type { ShortcutActionId } from "../../helpers/shortcut-actions/actions";
+import { PAGE_FRAME_TRANSITION_MS } from "../../hooks/useViewportRotate";
 import { showsOneNote, useGuideFrame, usePageSize } from "./guide-frame";
 import { GUIDE_SCREENS, type GuideNote, type GuideScreenId } from "./guide-screens";
 import { isCovered, scrollToTarget } from "./guide-targets";
@@ -33,6 +34,27 @@ function useCloseOnEscape(onClose: () => void) {
     return () => window.removeEventListener("keydown", onKeyDown, { capture: true });
   }, []);
 }
+
+/**
+ * Closes the guide by its opening in reverse: the app grows back as the guide fades, and only then is it gone
+ * (`onClosed`). Until then everything goes on as while it's open, so nothing in the app changes part way through.
+ */
+function useClosing(onClosed: () => void) {
+  const closing = useGlobalState(state => state.guideClosing);
+  const onClosedRef = useRef(onClosed);
+  onClosedRef.current = onClosed;
+  useEffect(() => {
+    if (!closing) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // A little over, as the transition starts a frame or two after this
+    const timeout = setTimeout(() => onClosedRef.current(), reducedMotion ? 0 : PAGE_FRAME_TRANSITION_MS + 30);
+    return () => clearTimeout(timeout);
+  }, [closing]);
+  useEffect(() => () => useGlobalState.getState().set("guideClosing", false), []);
+  return { closing, close: () => useGlobalState.getState().set("guideClosing", true) };
+}
+
+const NO_NOTES: readonly GuideNote[] = [];
 
 /** The guide's screen for what the app's showing, if it's one with a screen of its own */
 function useAppScreen(): GuideScreenId | null {
@@ -88,7 +110,8 @@ const SCREENS_OF_APP: readonly GuideScreenId[] = ["channels", "overview", "setti
  * @see docs/guide.md
  */
 const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
-  useCloseOnEscape(onClose);
+  const { closing, close } = useClosing(onClose);
+  useCloseOnEscape(close);
   const viewportRotation = useTvConfig(state => state.viewportRotation);
   const page = usePageSize(viewportRotation);
   const oneNote = showsOneNote(page);
@@ -141,7 +164,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     if (to) goTo(to.screenIndex, to.stepIndex, to.note);
   };
 
-  const demonstrations = useDemonstrations({ notes, autoplay: !followed, fingerRef, page });
+  const demonstrations = useDemonstrations({ notes: closing ? NO_NOTES : notes, autoplay: !followed, fingerRef, page });
   // Only moves the guide: the app's already there
   useFollowApp({
     notes: allNotes.map(({ note }) => note),
@@ -177,7 +200,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   // Beside <body>, which is clipped to the app's frame and scrolls
   return createPortal(
-    <dialog className={cx("GuideOverlay", oneNote ? "one-at-a-time" : "beside")} data-testid="GuideOverlay" data-step={step.id} open ref={layerRef} aria-label="Guide">
+    <dialog className={cx("GuideOverlay", oneNote ? "one-at-a-time" : "beside", { closing })} data-testid="GuideOverlay" data-step={step.id} open ref={layerRef} aria-label="Guide">
       <div className="frame">
         {showsTapAreas && <div className="tap-areas" aria-hidden>
           <span>Skip<br />back</span><span>Play or<br />pause</span><span>Skip<br />ahead</span>
@@ -197,7 +220,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           </div>}
         </GuideTabs>
       </nav>
-      <Button variant="link" className="close-guide" aria-label="Close the guide" onClick={onClose}><X /></Button>
+      <Button variant="link" className="close-guide" aria-label="Close the guide" onClick={close}><X /></Button>
 
       <svg className="marks" aria-hidden>
         {placed.map(({ line }, i) => line && <path key={i} className="halo" d={line} />)}

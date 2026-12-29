@@ -12,6 +12,7 @@ The guide (`src/components/GuideOverlay/`) shows how the app's used around the a
 
 - `<body>` is clipped to its box and is what scrolls. The guide is a `<dialog>` beside it, in `<html>`, with the scale undone (`GuideOverlay.css`), so it fills the screen but is the way up the page is.
 - `pageToGuide()` turns a place on the page into one on the guide's layer. An element with the `frame` class is in the app's own coordinates instead.
+- **Opening and closing** are the same animation, one the other in reverse (`PAGE_FRAME_TRANSITION_MS`): the app shrinks or grows back as the guide fades. Closing sets `globalState.guideClosing`, and `showGuideOverlay` is only turned off once it's finished, so the app isn't laid out again part way through. The video starts playing as the closing begins, or its play button would flash up.
 - ⚠️ **What a transformed `<html>` breaks:** Popper positions by `<html>`'s `scrollWidth`, which counts the untransformed size (panels opened off the screen until it was given the page's), and focusing something near the edge scrolls the window itself, which `useViewportRotate()` undoes.
 - ⚠️ `minimum-scale=1` in the viewport meta tag (`src/index.html` and the website's demo) stops Chrome on Android zooming out to fit the guide's layer, which made `innerWidth` wider than the screen.
 

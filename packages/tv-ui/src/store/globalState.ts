@@ -81,6 +81,8 @@ type GlobalState = {
    * `useUiVisible().shown`
    */
   uiIdleMediaItemId: string | null;
+  /** Whether the guide's closing: the app's growing back, with the guide (`tvConfig.showGuideOverlay`) open until it has */
+  guideClosing: boolean;
   /**
    * The slide (by its media item) whose timeline is being moved through by seeking or jumping, or was a moment ago, and
    * whether it's still seeking: set by `useTimelineUse`, a new object each time it's used, or null. It keeps the UI from
@@ -124,6 +126,7 @@ const defaults = {
   ratingSystem: RatingSystemType.Stars,
   currentMediaItemId: null,
   uiIdleMediaItemId: null,
+  guideClosing: false,
   timelineUse: null,
   thumbnailPanel: null,
   volumeBeforeMute: 1,

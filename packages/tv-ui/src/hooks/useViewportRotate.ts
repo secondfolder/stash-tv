@@ -25,6 +25,9 @@ function useEffectKeen(effect: () => void | (() => void), deps: React.Dependency
  */
 export type PageFrame = { scale: number; x: number; y: number };
 
+/** How long the page takes to move to a new frame */
+export const PAGE_FRAME_TRANSITION_MS = 200;
+
 const getScreenRect = Element.prototype.getBoundingClientRect;
 
 /** The page's box on the screen, and how much it's scaled by. Measured, so it's right part way through a transition */
@@ -64,6 +67,8 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
   style.setProperty("--page-scale", String(frame?.scale ?? 1));
   style.setProperty("--page-offset-x", `${frame?.x ?? 0}px`);
   style.setProperty("--page-offset-y", `${frame?.y ?? 0}px`);
+  style.setProperty("--page-radius", frame && frame.scale < 1 ? "20px" : "0px");
+  style.setProperty("--page-transition-duration", `${PAGE_FRAME_TRANSITION_MS}ms`);
 
   useEffect(() => {
     /*

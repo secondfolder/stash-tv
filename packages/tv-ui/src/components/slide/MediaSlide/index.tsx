@@ -225,7 +225,9 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   }, [loadingDeferred, props.currentlyScrolling]);
 
   // Currently hardcoded but could be made configurable later
-  const autoplay = globalAutoPlay && isCurrentVideo && !showGuideOverlay;
+  // It plays as soon as the guide starts closing: only once it's gone, the paused video's play button would flash up first
+  const guideClosing = useGlobalState(state => state.guideClosing);
+  const autoplay = globalAutoPlay && isCurrentVideo && (!showGuideOverlay || guideClosing);
 
   function handleVideojsPlayerCreated(player: VideoJsPlayer) {
     videojsPlayerRef.current = player;

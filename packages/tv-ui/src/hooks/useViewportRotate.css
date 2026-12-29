@@ -15,6 +15,12 @@
   initial-value: 0px;
 }
 
+@property --page-radius {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 html {
   --x-unit-small: 1svw;
   --y-unit-small: 1svh;
@@ -74,12 +80,15 @@ html {
 
   &.viewport-scaled {
     background-color: #10161a;
-    transition: --page-scale 0.35s ease, --page-offset-x 0.35s ease, --page-offset-y 0.35s ease;
+    /* Eased the same at both ends, so shrinking and growing back are each other in reverse */
+    transition: var(--page-transition-duration) ease-in-out;
+    transition-property: --page-scale, --page-offset-x, --page-offset-y, --page-radius;
+    @media (prefers-reduced-motion: reduce) { transition: none; }
 
     /* Nothing in the app shows outside its frame (e.g. the closed settings drawer, off the page's edge). clip-path, as
     it clips position: fixed descendants without becoming what they're positioned by, which would scroll them. */
     body {
-      clip-path: inset(0 round 20px);
+      clip-path: inset(0 round var(--page-radius));
     }
   }
 

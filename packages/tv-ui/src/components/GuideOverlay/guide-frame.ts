@@ -28,12 +28,16 @@ export function usePageSize(rotation: Rotation): PageSize {
   return useMemo(() => tall ? { width: short, height: long } : { width: long, height: short }, [tall, short, long]);
 }
 
-/** Where the app's shown while the guide's open, or null while it isn't */
-export function useGuideFrame(rotation: Rotation, open: boolean): PageFrame | null {
+/** The whole screen, as without a frame, which the app grows back to as the guide closes */
+const FULL_SCREEN: PageFrame = { scale: 1, x: 0, y: 0 };
+
+/** Where the app's shown while the guide's open (or `closing`), or null while it isn't */
+export function useGuideFrame(rotation: Rotation, open: boolean, closing = false): PageFrame | null {
   const page = usePageSize(rotation);
   const { top: insetTop, bottom: insetBottom } = useSafeInsets();
   return useMemo(() => {
     if (!open) return null;
+    if (closing) return FULL_SCREEN;
     const { width, height } = page;
     if (showsOneNote(page)) {
       // Right under the navigation, leaving the rest for the note
@@ -42,7 +46,7 @@ export function useGuideFrame(rotation: Rotation, open: boolean): PageFrame | nu
     }
     const scale = Math.min(0.72, (height - NAVIGATION_HEIGHT - 16) / height, (width - 2 * SIDE_WIDTH) / width);
     return { scale, x: 0, y: NAVIGATION_HEIGHT / 2 - 4 };
-  }, [open, page, insetTop, insetBottom]);
+  }, [open, closing, page, insetTop, insetBottom]);
 }
 
 /** Where a point on the page (as getBoundingClientRect() gives it) is on the guide's layer, which fills the screen */

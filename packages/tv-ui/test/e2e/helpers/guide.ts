@@ -1,8 +1,8 @@
 import { type Locator, type Page } from '@playwright/test';
 import { expect } from './test';
 import { currentSlide } from './feed';
-import { bootFeed } from './gestures';
-import { type setTvConfig } from './stash';
+import { videoState } from './gestures';
+import { setTvConfig } from './stash';
 
 /** Helpers for tests of the guide. @see docs/guide.md */
 
@@ -14,8 +14,11 @@ export const guideButton = (page: Page, name: string) => guide(page).getByRole('
 
 /** Load the feed with the guide open, as on the first visit, and the video paused at its start */
 export async function bootGuide(page: Page, request: Parameters<typeof setTvConfig>[0], config: Record<string, unknown> = {}) {
-  await bootFeed(page, request, { showGuideOverlay: true, autoPlay: false, ...config });
+  // (Even with autoplay on, nothing plays until the guide's closed, so there's no playback to wait for)
+  await setTvConfig(request, { showGuideOverlay: true, autoPlay: false, ...config });
+  await page.goto('/');
   await expect(guide(page)).toBeVisible();
+  await expect.poll(() => videoState(currentSlide(page)).then(video => video.readyState)).toBeGreaterThanOrEqual(1);
 }
 
 /** Go to a page of the guide by its tab, or with the tabs collapsed, from the menu */

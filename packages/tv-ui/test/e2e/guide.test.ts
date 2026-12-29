@@ -1,7 +1,7 @@
 import { type Page } from '@playwright/test';
 import { openSettingsSection } from './helpers/settings';
 import { test, expect } from './helpers/test';
-import { bootFeed, expectCurrentSlide } from './helpers/gestures';
+import { bootFeed, expectCurrentSlide, videoState } from './helpers/gestures';
 import { box, currentIndex, currentSlide } from './helpers/feed';
 import { bootGuide, expectOutlined, goToGuidePage, goToNote, guide, guideButton, layoutBox, shownNote } from './helpers/guide';
 import { setTvConfig } from './helpers/stash';
@@ -87,6 +87,50 @@ for (const [shape, size] of Object.entries({ upright: PHONE, wide: { width: 1280
     });
   }
 }
+
+/** Records the app's scale each frame until it's stopped changing, once `action` has been done */
+async function scalesDuring(page: Page, action: () => Promise<void>) {
+  await page.evaluate(() => {
+    const scales: number[] = [];
+    Object.assign(window, { scales });
+    const end = performance.now() + 1500;
+    requestAnimationFrame(function sample() {
+      scales.push(Number(getComputedStyle(document.documentElement).getPropertyValue('--page-scale')));
+      if (performance.now() < end) requestAnimationFrame(sample);
+      else Object.assign(window, { sampled: true });
+    });
+  });
+  await action();
+  await page.waitForFunction(() => 'sampled' in window);
+  return page.evaluate(() => (window as unknown as { scales: number[] }).scales);
+}
+
+test('closes by growing the app back', async ({ page, request }) => {
+  await bootGuide(page, request);
+  await page.waitForTimeout(500);
+  const scales = await scalesDuring(page, () => page.keyboard.press('Escape'));
+  expect(scales[0]).toBeLessThan(0.76);
+  expect(scales[scales.length - 1]).toBe(1);
+  expect(scales).toEqual([...scales].sort((a, b) => a - b));
+  // Not all at once
+  expect(scales.some(scale => scale > scales[0] + 0.02 && scale < 0.98)).toBe(true);
+  await expect(guide(page)).toHaveCount(0);
+});
+
+test('plays the video as it closes, without its play button showing first', async ({ page, request }) => {
+  await bootGuide(page, request, { autoPlay: true });
+  await page.evaluate(() => {
+    requestAnimationFrame(function check() {
+      const button = document.querySelector('[data-current-video="true"] .vjs-big-play-button');
+      if (button?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) Object.assign(window, { playButtonSeen: true });
+      requestAnimationFrame(check);
+    });
+  });
+  await guideButton(page, 'Close the guide').click();
+  await expect(guide(page)).toHaveCount(0);
+  await expect.poll(async () => (await videoState(currentSlide(page))).paused).toBe(false);
+  expect(await page.evaluate(() => 'playButtonSeen' in window)).toBe(false);
+});
 
 // @see docs/guide.md § "Layouts"
 test.describe('one note at a time, on an upright phone', () => {
