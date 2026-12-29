@@ -243,7 +243,9 @@ const FeedOverview: React.FC = () => {
 
   // Where the handle's level with the current slide's action buttons, its hit area stops short of them, so they
   // can still be pressed all the way to their edge. What it shows isn't cut off: the tab slid out on hover goes over them
-  const buttonsBeside = useActionButtonsBeside(edge, !open && uiShown && !dragging, [currentPosition, leftHandedUi]);
+  // Jumped to, a slide isn't there to measure until its item's loaded, which currentMediaItemId changes with
+  const currentMediaItemId = useGlobalState(state => state.currentMediaItemId);
+  const buttonsBeside = useActionButtonsBeside(edge, !open && uiShown && !dragging, [currentPosition, currentMediaItemId, leftHandedUi]);
   const handleClipPath = (() => {
     if (!buttonsBeside || open || dragging) return undefined;
     const hitTop = track.top + handleTop - HANDLE_HIT_MARGIN;
