@@ -36,3 +36,13 @@ export async function importPlugin(configuration: {
 
   return mock;
 }
+
+/**
+ * Run the plugin's script again in the page `importPlugin` set up, as Stash does when it re-fetches its plugins in a page
+ * that's already running (it resets its Apollo store after a scan finishes): a fresh copy of main.tsx, on the same window
+ * and PluginApi.
+ */
+export async function rerunPlugin() {
+  vi.resetModules();
+  await import("../../main");
+}
