@@ -97,4 +97,21 @@ describe("Feed overview", () => {
 
     await app.unmount();
   });
+
+  /** @see docs/thumbnail-panels.md § "Keyboard and gamepad" */
+  it("picks the last and first thumbnails with End and Home, without moving the feed", async () => {
+    const app = await bootApp();
+    await userEvent.keyboard("vv");
+    const panel = await app.rendered.findByTestId("ThumbnailPanel");
+    const first = await within(panel).findByRole("button", { name: "Grotto Glow" });
+
+    await userEvent.keyboard("{End}");
+    await waitFor(() => expect(panel.querySelector(".selected")).not.toBeNull());
+    expect(first).not.toHaveClass("selected");
+    await userEvent.keyboard("{Home}");
+    await waitFor(() => expect(first).toHaveClass("selected"));
+    expect(sceneIdOf(currentSlide(app))).toBe("scene-7");
+
+    await app.unmount();
+  });
 });

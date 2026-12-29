@@ -33,6 +33,8 @@ export const KEYBOARD_DEFAULTS = {
   "skim-list": [isMac ? "Alt" : "Ctrl"],
   "next": ["ArrowDown"],
   "previous": ["ArrowUp"],
+  "first": ["Home"],
+  "last": ["End"],
   "toggle-looping": ["l"],
   "toggle-mute": ["m"],
   "rate": ["r"],

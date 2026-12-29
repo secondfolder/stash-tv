@@ -75,6 +75,20 @@ describe("A feed with gaps", () => {
     await app.unmount();
   });
 
+  /** @see docs/keyboard-shortcuts.md § "Where shortcuts live" */
+  it("goes to the last item with End, loaded or not, and back to the first with Home", async () => {
+    const { app } = await bootWithPagesOf(2);
+
+    await userEvent.keyboard("{End}");
+    await waitFor(() => expect(sceneIdOf(currentSlide(app))).toBe(serverFeedOrder()[7]));
+    expect(currentSlide(app).dataset.index).toBe("7");
+
+    await userEvent.keyboard("{Home}");
+    await waitFor(() => expect(sceneIdOf(currentSlide(app))).toBe(serverFeedOrder()[0]));
+
+    await app.unmount();
+  });
+
   it("moves its window along when the feed goes past it", async () => {
     const { app } = await bootWithPagesOf(2);
 

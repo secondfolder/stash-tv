@@ -1,6 +1,6 @@
 import { test, expect } from './helpers/test';
 import { setTvConfig } from './helpers/stash';
-import { box, currentSlide } from './helpers/feed';
+import { currentIndex, box, currentSlide } from './helpers/feed';
 import { stoppedMoving } from './helpers/layout';
 import { expandSectionPicker, openSettingsSection, sectionItem, sectionPickerToggle } from './helpers/settings';
 
@@ -73,6 +73,14 @@ test('a section opened from the keyboard: Enter expands the list, arrows move th
   // Moving through the list only moves focus: it's Enter that chooses
   await expect(sectionItem(page, 'Media Player')).toBeFocused();
   await expect(sectionPickerToggle(page)).toContainText('Channels');
+  // End and Home move through it too, and none of them move the feed behind it
+  await page.keyboard.press('End');
+  await expect(sectionItem(page, 'Media Player')).not.toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(sectionItem(page, 'Channels')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(sectionItem(page, 'Media Player')).toBeFocused();
+  expect(await currentIndex(page)).toBe(0);
   await page.keyboard.press('Enter');
   await expect(sectionPickerToggle(page)).toContainText('Media Player');
   await expect(sectionPickerToggle(page)).toBeFocused();

@@ -109,6 +109,8 @@ const HELP_ENTRIES: HelpEntry[] = [
     actions: ["next", "previous"],
     rows: ({ keys }) => [[`${keys("next")} or ${keys("previous")}`, "Go to next/previous media"]],
   },
+  single("Playback", "first", "Go to the first media in the feed"),
+  single("Playback", "last", "Go to the last media in the feed"),
   single("Playback", "toggle-looping", "Toggle looping the scene"),
   single("Playback", "toggle-mute", "Mute/unmute"),
 

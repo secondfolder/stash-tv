@@ -342,7 +342,8 @@ const FeedOverview: React.FC = () => {
   });
 
   // The keyboard (or a gamepad): the feed-overview action shows a column, then the grid, then closes it. While it's
-  // open, the next/previous actions move the selection a row, the seek actions a thumbnail, and play-pause plays it.
+  // open, the next/previous actions move the selection a row, the seek actions a thumbnail, first/last to
+  // either end, and play-pause plays it.
   // The handlers usually taking those stand aside while it's open (VideoScroller, useShortcutSeeking).
   // @see docs/thumbnail-panels.md § "Keyboard and gamepad"
   const [selected, setSelected] = useState<number>();
@@ -356,7 +357,7 @@ const FeedOverview: React.FC = () => {
       return;
     }
     if (panelColumns === 0) return;
-    const action = trigger.match(["next", "previous", "seek-backwards", "seek-forwards", "play-pause"]);
+    const action = trigger.match(["next", "previous", "first", "last", "seek-backwards", "seek-forwards", "play-pause"]);
     if (!action) return;
     trigger.handled();
     const from = selected ?? currentShownIndex;
@@ -365,8 +366,15 @@ const FeedOverview: React.FC = () => {
       playTile(from);
       return;
     }
-    const step = { "next": layout.perLine, "previous": -layout.perLine, "seek-forwards": 1, "seek-backwards": -1 }[action];
-    const to = clamp(0, from + step, shown.length - 1);
+    const target = {
+      "next": from + layout.perLine,
+      "previous": from - layout.perLine,
+      "seek-forwards": from + 1,
+      "seek-backwards": from - 1,
+      "first": 0,
+      "last": shown.length - 1,
+    }[action];
+    const to = clamp(0, target, shown.length - 1);
     setSelected(to);
     if (!visibleRange || to < visibleRange[0] || to > visibleRange[1]) panelRef.current?.scrollToIndex(to);
   }, { capture: true }), []);

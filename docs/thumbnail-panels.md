@@ -115,7 +115,7 @@ Dragging something between set places, the feed overview's columns and its handl
 
 The `feed-overview` shortcut action (`v` by default, and mappable to a gamepad control like any other) shows a column, then the grid, then closes it. While it's open:
 
-- `next`/`previous` (↓/↑) move the selection a row (one thumbnail in a single column), and `seek-forwards`/`seek-backwards` (→/←) one thumbnail. The selection starts at what's playing, is outlined white, and is scrolled into view.
+- `next`/`previous` (↓/↑) move the selection a row (one thumbnail in a single column), and `seek-forwards`/`seek-backwards` (→/←) one thumbnail. `first`/`last` (Home/End) move it to either end of the channel. The selection starts at what's playing, is outlined white, and is scrolled into view.
 - `play-pause` (Space) plays the selection and closes the panel.
 - The handlers that usually take those actions stand aside (see [keyboard shortcuts](keyboard-shortcuts.md) § "Where shortcuts live"), so the feed doesn't move and the video doesn't seek or pause underneath.
 

@@ -357,12 +357,17 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   // Capturing keys so we can stop them propagating to the video player, which treats arrow keys as seek commands
   useEffect(() => onShortcut("press", (trigger) => {
     // While a seek key's held, ↑ and ↓ are chords with it (← + ↑), changing the seek speed instead
-    const action = trigger.match(["next", "previous"]);
+    const action = trigger.match(["next", "previous", "first", "last"]);
     logger.debug(`VideoScroller shortcut; source=${trigger.source} action=${action}`);
     if (!action) return;
     // The feed overview's thumbnails take them while they're showing (see FeedOverview)
     if (useGlobalState.getState().thumbnailPanel?.kind === "feed") return;
-    // ...and the jump, skim and speed lists do (see useShortcutSeeking)
+    if (action === "first" || action === "last") {
+      changeItemHandlerRef.current(action === "first" ? 0 : positionsRef.current.length - 1, { behavior: "instant" });
+      trigger.preventDefault();
+      return;
+    }
+    // ...and the jump, skim and speed lists take next and previous (see useShortcutSeeking)
     if (useJumpMenuState.getState().list) return;
     changeItemHandlerRef.current(prevIndex => prevIndex + (action === "next" ? 1 : -1), { behavior: "instant" });
     trigger.preventDefault();

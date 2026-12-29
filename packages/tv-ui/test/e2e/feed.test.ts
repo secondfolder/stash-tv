@@ -2,6 +2,7 @@ import { test, expect } from './helpers/test';
 import {
   bootFeed,
   changeSlideWithKeyboard,
+  expectCurrentSlide,
   videoState,
 } from './helpers/gestures';
 import { setTvConfig } from './helpers/stash';
@@ -51,6 +52,21 @@ test.describe('Feed', () => {
       await page.waitForTimeout(1000);
       expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, readyState: 4 });
     }
+  });
+
+  // @see docs/keyboard-shortcuts.md § "Where shortcuts live"
+  test('End goes to the last item and plays it, and Home back to the first', async ({ page, request }) => {
+    await bootFeed(page, request);
+
+    await page.keyboard.press('End');
+    await expectCurrentSlide(page, 7);
+    // There's nothing after it
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(300);
+    await expectCurrentSlide(page, 7);
+
+    await page.keyboard.press('Home');
+    await expectCurrentSlide(page, 0);
   });
 
   // @see docs/media-loading.md § "Resizing"

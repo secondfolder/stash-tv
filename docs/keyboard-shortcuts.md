@@ -85,7 +85,7 @@ Rules:
 - **Viewport rotation:** with the page turned, arrow keys are matched as the arrow they point along on the turned page (`rotateArrowKey()`), at every step of a sequence: turned 90° anticlockwise, → is ↓, ← is ↑, ↑ is →, ↓ is ←, and the other way turned clockwise; upside down each is its opposite. Bindings are always stored for the unturned page; the settings record a key pressed on a turned one the same way (see [state & config](state-and-config.md) § "Viewport rotation").
 - **Clashes:** `findClashingBindings()` (`definitions.ts`) compares what's typed step by step, with the rating's digits as slots (see [Rating shortcuts](#rating-shortcuts)) and `heldWith` bindings in each of their chords. Two bindings clash if they're **the same**, or one **starts** the other.
 - **Not while recording:** nothing matches while a key is being recorded in the settings (`globalState.recordingShortcut`).
-- **Not while typing:** nothing matches for events from text inputs, textareas, selects, contenteditable elements, sliders, or anywhere in a command palette (`isTypingTarget()`), so typing in a form never triggers a shortcut or carries on a sequence. A palette counts as a whole, as Tab moves between its field and its buttons: with the search's Clear button focused, `d` must not delete the scene behind it.
+- **Not while typing:** nothing matches for events from text inputs, textareas, selects, contenteditable elements, sliders, anywhere in a command palette, or in a `TitlePicker`'s list (`isTypingTarget()`), so typing in a form never triggers a shortcut or carries on a sequence. A palette counts as a whole, as Tab moves between its field and its buttons: with the search's Clear button focused, `d` must not delete the scene behind it. A `TitlePicker`'s arrow keys, Home and End move between its items, and mustn't move the feed too.
 - **Rating system:** the tracker needs Stash's rating system outside React, so `useSyncRatingSystem()` (called by `FeedPage`) copies it from Stash's configuration (`ui.ratingSystemOptions.type`, stars by default) into `globalState.ratingSystem`. The settings and help read it from there too.
 
 ## Where shortcuts live
@@ -100,7 +100,7 @@ Listeners don't listen for keys themselves. `onShortcut(phase, handler, { captur
 
 So every shortcut works from a gamepad with no code of its own. The listeners:
 
-- **Next/previous and the CRT toggle**: `VideoScroller`.
+- **Next/previous, first/last (Home and End) and the CRT toggle**: `VideoScroller`. The last is the end of the whole channel, loaded or not.
 - **Per-slide shortcuts** (delete, tag edit, info, mute, looping, subtitles, fullscreen, picture-in-picture, viewport rotation): `MediaSlide`, registered only while `isCurrentVideo` is true. An action → handler map.
 - **Seeking and play/pause** (seek backwards/forwards, speed up/slow down while seeking, play/pause): `useShortcutSeeking()` (`src/hooks/`), called by `MediaSlide`, likewise only while `isCurrentVideo`.
   - Its listeners use the capture phase, so Video.js never sees the arrow keys.
@@ -113,9 +113,9 @@ So every shortcut works from a gamepad with no code of its own. The listeners:
 - **Help**: `useShortcutListKey()` (`src/hooks/`), called by `FeedPage`, `?` by default, mirroring Stash's `?` (which opens Stash's manual).
   - It sets `globalState.keyboardShortcutsOpen`, which also backs the Settings → "Show Keyboard Shortcuts" button, so the modal is rendered by `FeedPage` rather than inside `SettingsPanel`.
 - **Rating**: `useRatingShortcuts()` (`src/hooks/rating/`). See [Rating shortcuts](#rating-shortcuts).
-- **The feed's thumbnails**: `FeedOverview`, `v` by default (see [thumbnail panels](thumbnail-panels.md) § "Keyboard and gamepad"). While they're showing it takes next/previous, the seek keys and play/pause, to move between them.
+- **The feed's thumbnails**: `FeedOverview`, `v` by default (see [thumbnail panels](thumbnail-panels.md) § "Keyboard and gamepad"). While they're showing it takes next/previous, first/last, the seek keys and play/pause, to move between them.
 
-⚠️ **Taking a key from another listener:** `handled()` stops the event propagating, but another listener on `window` in the same phase (as most are) still runs, and for a gamepad it does nothing at all. So a listener that should stand aside checks for itself: `VideoScroller`'s next/previous and `useShortcutSeeking()`'s presses and analog seeking return early while the feed's thumbnails are showing (`globalState.thumbnailPanel`), and `VideoScroller`'s while a jump, skim or speed list is open too. `useShortcutSeeking()`'s releases still run, so a seek held as they open still ends.
+⚠️ **Taking a key from another listener:** `handled()` stops the event propagating, but another listener on `window` in the same phase (as most are) still runs, and for a gamepad it does nothing at all. So a listener that should stand aside checks for itself: `VideoScroller`'s next/previous and first/last and `useShortcutSeeking()`'s presses and analog seeking return early while the feed's thumbnails are showing (`globalState.thumbnailPanel`), and `VideoScroller`'s next/previous while a jump, skim or speed list is open too. `useShortcutSeeking()`'s releases still run, so a seek held as they open still ends.
 
 ⚠️ **Video.js's own hotkeys** (Stash's `handleHotkeys`: arrows, Space, m, f, l, digits…) still apply while the player itself has focus. Our seeking listener captures the keys it's bound to before Video.js sees them, so those never reach it. But a key the user has unbound can.
 

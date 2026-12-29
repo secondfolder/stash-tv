@@ -67,6 +67,8 @@ export const SHORTCUT_ACTIONS = {
   },
   "next": { group: "Playback", title: "Go to next media", shortTitle: "Next" },
   "previous": { group: "Playback", title: "Go to previous media", shortTitle: "Previous" },
+  "first": { group: "Playback", title: "Go to first media", shortTitle: "First" },
+  "last": { group: "Playback", title: "Go to last media", shortTitle: "Last" },
   "toggle-looping": { group: "Playback", title: "Toggle looping", shortTitle: "Loop" },
   "toggle-mute": { group: "Playback", title: "Mute/unmute", shortTitle: "Mute" },
   "rate": { group: "Scene/Marker Actions", title: "Rate", shortTitle: "Rate" },
