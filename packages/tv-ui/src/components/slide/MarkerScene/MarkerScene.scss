@@ -5,6 +5,9 @@
     display: none;
   }
   .center-controls.with-scene {
+    // Over the progress bar's touch area, which reaches down to it
+    position: relative;
+    z-index: 2;
     flex: 1 1 0;
     justify-content: center;
     min-width: 0;

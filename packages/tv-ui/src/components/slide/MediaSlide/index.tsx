@@ -44,6 +44,7 @@ import { useGamepadStatus } from "../../../hooks/useGamepadStatus";
 import { useSeeking } from "../../../hooks/useSeeking";
 import { useJumps } from "../../../hooks/useJumps";
 import { useTimelineUse } from "../../../hooks/useTimelineUse";
+import { useProgressBarTouch } from "../../../hooks/useProgressBarTouch";
 import { useJumpMenu } from "../../../hooks/useJumpMenu";
 import { useHoldList } from "../../../hooks/useHoldList";
 import { useOfferGestureDemo } from "../../../store/gestureDemos";
@@ -456,6 +457,11 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   }, [feedGridOpen]);
 
   const timelineUse = useTimelineUse({ mediaItemId: props.mediaItem.id, isCurrentVideo });
+  useProgressBarTouch({
+    player: playerReady ? videojsPlayerRef.current : null,
+    isCurrentVideo,
+    onTouchingChange: timelineUse.setSeeking,
+  });
   const seeking = useSeeking({
     isCurrentVideo,
     videoRef,

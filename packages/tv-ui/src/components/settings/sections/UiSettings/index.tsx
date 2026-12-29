@@ -44,7 +44,7 @@ export function UiSettings() {
         options={uiAutoHideDelayOptions}
       />
       <Form.Text className="text-muted">
-        When using a mouse, fade out the UI after this long without any interaction.
+        Fade out the UI after this long without any interaction. Moving the mouse, or a touch anywhere, brings it back.
       </Form.Text>
     </Form.Group>
     <ActionButtonSettings />

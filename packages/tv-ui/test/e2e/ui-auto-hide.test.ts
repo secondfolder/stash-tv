@@ -1,12 +1,14 @@
-import { type Page } from '@playwright/test';
+import { type Locator, type Page } from '@playwright/test';
 import { setTvConfig } from './helpers/stash';
-import { bootFeed, expectCurrentSlide, pauseCurrentVideo, seekCurrentVideo } from './helpers/gestures';
+import { bootFeed, expectCurrentSlide, pauseCurrentVideo, seekCurrentVideo, touchPointer, videoState } from './helpers/gestures';
 import { box, currentIndex, currentSlide, slideAt } from './helpers/feed';
+import { sectionPickerToggle } from './helpers/settings';
 import { expect, test } from './helpers/test';
 
 /**
- * E2E: the UI fades out, taking the cursor with it, once a mouse user has been idle, and comes back when the mouse
- * moves. Whether it's actually hidden and what the cursor is are down to CSS, which jsdom tests don't load.
+ * E2E: the UI fades out, taking the cursor with it, once the user has been idle, and comes back when the mouse moves or
+ * the screen's touched. Whether it's actually hidden, what the cursor is and what a touch lands on are down to CSS, which
+ * jsdom tests don't load.
  *
  * @see docs/state-and-config.md § "UI visibility & auto-hide"
  */
@@ -17,15 +19,20 @@ const HIDDEN_TIMEOUT = DELAY_SECONDS * 1000 + 3000;
 
 test.afterEach(async ({ request }) => setTvConfig(request, null));
 
-const settingsButton = (page: Page) => currentSlide(page).getByRole('button', { name: 'Settings' });
+/** The element that fades, rather than the button in it */
+const settingsButton = (page: Page) => currentSlide(page).locator('.ActionButton.settings');
+
+/** Auto-hidden UI is transparent, but still there to catch a press (see the docs) */
+const expectFadedOut = (locator: Locator) => expect(locator).toHaveCSS('opacity', '0', { timeout: HIDDEN_TIMEOUT });
+const expectShown = (locator: Locator) => expect(locator).toHaveCSS('opacity', '1');
 
 /** The cursor shown over the middle of the current slide's video */
 const cursorOverVideo = (page: Page) => currentSlide(page).locator('video').first().evaluate(
   (video) => getComputedStyle(video).cursor,
 );
 
-/** How long the settings button's fade (its opacity transition) takes, in seconds. Found by its class, as it's hidden */
-const fadeDuration = (page: Page) => currentSlide(page).locator('.ActionButton.settings').evaluate((button) => {
+/** How long the settings button's fade (its opacity transition) takes, in seconds */
+const fadeDuration = (page: Page) => settingsButton(page).evaluate((button) => {
   const { transitionProperty, transitionDuration } = getComputedStyle(button);
   const durations = transitionDuration.split(', ');
   return parseFloat(durations[transitionProperty.split(', ').indexOf('opacity')] ?? durations[0]);
@@ -40,22 +47,22 @@ test('the UI and cursor fade out once the mouse is idle, and come back when it m
   await bootFeed(page, request, { uiAutoHideDelay: DELAY_SECONDS });
 
   await moveMouseOverVideo(page);
-  await expect(settingsButton(page)).toBeVisible();
+  await expectShown(settingsButton(page));
 
-  await expect(settingsButton(page)).toBeHidden({ timeout: HIDDEN_TIMEOUT });
+  await expectFadedOut(settingsButton(page));
   expect(await cursorOverVideo(page)).toBe('none');
   // The button to hide the UI is only dimmed, so it can still be found
   await expect(currentSlide(page).getByRole('button', { name: 'Hide UI' })).toBeVisible();
 
   await moveMouseOverVideo(page, 10);
-  await expect(settingsButton(page)).toBeVisible();
+  await expectShown(settingsButton(page));
   expect(await cursorOverVideo(page)).not.toBe('none');
 });
 
 test("the next slide's UI starts shown rather than fading in, then hides once the mouse is idle", async ({ page, request }) => {
   await bootFeed(page, request, { uiAutoHideDelay: DELAY_SECONDS });
   await moveMouseOverVideo(page);
-  await expect(settingsButton(page)).toBeHidden({ timeout: HIDDEN_TIMEOUT });
+  await expectFadedOut(settingsButton(page));
   const index = await currentIndex(page);
   const nextSlide = slideAt(page, index + 1);
   // Record the next slide's settings button's opacity on every frame from when the slide becomes current
@@ -78,14 +85,14 @@ test("the next slide's UI starts shown rather than fading in, then hides once th
   const opacities = await page.evaluate(() => (window as unknown as { nextSlideOpacities: number[] }).nextSlideOpacities);
   expect(opacities.length).toBeGreaterThan(0);
   expect(opacities.every((opacity) => opacity === 1)).toBe(true);
-  await expect(nextSlide.getByRole('button', { name: 'Settings' })).toBeHidden({ timeout: HIDDEN_TIMEOUT });
+  await expectFadedOut(nextSlide.locator('.ActionButton.settings'));
 });
 
 test('the UI fades out more slowly when the mouse goes idle than when the user hides it', async ({ page, request }) => {
   await bootFeed(page, request, { uiAutoHideDelay: DELAY_SECONDS });
 
   await moveMouseOverVideo(page);
-  await expect(settingsButton(page)).toBeHidden({ timeout: HIDDEN_TIMEOUT });
+  await expectFadedOut(settingsButton(page));
   const idleFade = await fadeDuration(page);
 
   await moveMouseOverVideo(page, 10);
@@ -130,7 +137,7 @@ test('the UI stays while the mouse rests over a control', async ({ page, request
   await settingsButton(page).hover();
   await page.waitForTimeout(DELAY_SECONDS * 1000 + 1000);
 
-  await expect(settingsButton(page)).toBeVisible();
+  await expectShown(settingsButton(page));
 });
 
 test('the UI stays while the video is paused', async ({ page, request }) => {
@@ -140,5 +147,95 @@ test('the UI stays while the video is paused', async ({ page, request }) => {
   await moveMouseOverVideo(page);
   await page.waitForTimeout(DELAY_SECONDS * 1000 + 1000);
 
-  await expect(settingsButton(page)).toBeVisible();
+  await expectShown(settingsButton(page));
+});
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 400, height: 700 } });
+
+  const controlBar = (page: Page) => currentSlide(page).locator('.vjs-control-bar');
+  const paused = async (page: Page) => (await videoState(currentSlide(page))).paused;
+  const time = async (page: Page) => (await videoState(currentSlide(page))).currentTime;
+  const middleOf = async (locator: Locator) => {
+    const { x, y, width, height } = await box(locator);
+    return { x: x + width / 2, y: y + height / 2 };
+  };
+
+  /** Hide the UI by touching the screen, then leaving it: a nudge too short to go to another slide */
+  async function nudge(page: Page) {
+    const pointer = touchPointer(page);
+    const { x, y } = await middleOf(currentSlide(page).locator('video').first());
+    await pointer.down({ x, y });
+    await pointer.moveTo({ x, y: y - 40 }, { steps: 4 });
+    // Stopped before it's lifted, or it'd be a flick to the next slide
+    await page.waitForTimeout(200);
+    await pointer.up();
+  }
+
+  test('the UI and progress bar fade out, and a nudge brings them back without pausing', async ({ page, request }) => {
+    await bootFeed(page, request, { uiAutoHideDelay: DELAY_SECONDS });
+    const index = await currentIndex(page);
+
+    await nudge(page);
+    await expectFadedOut(settingsButton(page));
+    await expectFadedOut(controlBar(page));
+
+    await nudge(page);
+    await expectShown(settingsButton(page));
+    await expectShown(controlBar(page));
+    expect(await paused(page)).toBe(false);
+    expect(await currentIndex(page)).toBe(index);
+  });
+
+  test('a tap where a hidden button is only brings the UI back', async ({ page, request }) => {
+    await bootFeed(page, request, { uiAutoHideDelay: DELAY_SECONDS });
+    await nudge(page);
+    await expectFadedOut(settingsButton(page));
+    const { x, y } = await middleOf(settingsButton(page));
+
+    await page.touchscreen.tap(x, y);
+    await expectShown(settingsButton(page));
+    await page.waitForTimeout(400);
+    expect(await paused(page)).toBe(false);
+    await expect(sectionPickerToggle(page)).not.toBeInViewport();
+
+    // Shown, it works as usual
+    await page.touchscreen.tap(x, y);
+    await expect(sectionPickerToggle(page)).toBeInViewport();
+  });
+
+  test('on the hidden progress bar, a tap only brings the UI back, but a drag scrubs', async ({ page, request }) => {
+    await bootFeed(page, request, { uiAutoHideDelay: DELAY_SECONDS });
+    const pointer = touchPointer(page);
+    const bar = await box(currentSlide(page).locator('.vjs-progress-holder'));
+    const at = (fraction: number) => ({ x: bar.x + bar.width * fraction, y: bar.y + bar.height / 2 });
+    await nudge(page);
+    await expectFadedOut(controlBar(page));
+
+    const before = await time(page);
+    await pointer.down(at(0.9));
+    await pointer.up();
+    await expectShown(controlBar(page));
+    // Well short of 0.9 of the 12s video
+    expect(await time(page)).toBeLessThan(before + 3);
+    expect(await paused(page)).toBe(false);
+
+    await expectFadedOut(controlBar(page));
+    await pointer.down(at(0.5));
+    await pointer.moveTo(at(0.8), { steps: 6 });
+    await expectShown(controlBar(page));
+    await expect.poll(() => time(page)).toBeCloseTo(0.8 * 12, 0);
+    await pointer.up();
+  });
+
+  test('with auto-hide off, the progress bar stays bright and touchable', async ({ page, request }) => {
+    await bootFeed(page, request, { uiAutoHideDelay: -1 });
+    await nudge(page);
+    // Video.js's own timeout, which would hide the bar and let touches through it
+    await expect(currentSlide(page).locator('.video-js')).toHaveClass(/vjs-user-inactive/, { timeout: 10_000 });
+    await page.waitForTimeout(1200);
+
+    await expect(controlBar(page)).toHaveCSS('opacity', '1');
+    await expect(controlBar(page)).toHaveCSS('pointer-events', 'auto');
+  });
 });

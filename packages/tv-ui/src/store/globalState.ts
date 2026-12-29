@@ -76,13 +76,18 @@ type GlobalState = {
   /** The media item of the feed's current slide, set by `VideoScroller` */
   currentMediaItemId: string | null;
   /**
-   * The media item whose slide's UI is faded out because a mouse user went idle while it was current (see
+   * The media item whose slide's UI is faded out because the user went idle while it was current (see
    * `useUiAutoHide`), or null. Separate from tvConfig's `uiVisible`, the user's own choice: what's shown is
    * `useUiVisible().shown`
    */
   uiIdleMediaItemId: string | null;
   /** Whether the guide's closing: the app's growing back, with the guide (`tvConfig.showGuideOverlay`) open until it has */
   guideClosing: boolean;
+  /**
+   * Whether the last press (perhaps still under way) brought back an auto-hidden UI, so it does nothing to the control
+   * it's on: set by `useUiAutoHide`
+   */
+  pressWokeUi: boolean;
   /**
    * The slide (by its media item) whose timeline is being moved through by seeking or jumping, or was a moment ago, and
    * whether it's still seeking: set by `useTimelineUse`, a new object each time it's used, or null. It keeps the UI from
@@ -127,6 +132,7 @@ const defaults = {
   currentMediaItemId: null,
   uiIdleMediaItemId: null,
   guideClosing: false,
+  pressWokeUi: false,
   timelineUse: null,
   thumbnailPanel: null,
   volumeBeforeMute: 1,

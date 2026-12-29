@@ -115,14 +115,15 @@
         }
       }
       // Shown while the progress bar's hovered over or scrubbed, or the video's moved through some other way (see
-      // useTimelineUse)
-      .MediaSlide:not(.timeline-in-use) &:not(:hover):not(.vjs-scrubbing *) {
-        .vjs-marker-range:not(:hover) {
+      // useTimelineUse). A finger leaves it, or a marker, hovered over on iOS, which doesn't count (see
+      // useProgressBarTouch). :where() keeps the specificity the same
+      .MediaSlide:not(.timeline-in-use) &:is(:not(:hover), :where(.using-touch *)):not(.vjs-scrubbing *) {
+        .vjs-marker-range:is(:not(:hover), :where(.using-touch *)) {
           bottom: 50%;
           margin-bottom: 0;
           opacity: 0;
         }
-        .vjs-marker:not(:hover) {
+        .vjs-marker:is(:not(:hover), :where(.using-touch *)) {
           margin-bottom: 0;
           opacity: 0;
         }

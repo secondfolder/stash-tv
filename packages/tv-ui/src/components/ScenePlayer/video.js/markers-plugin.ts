@@ -1,5 +1,6 @@
 import videojs, { type VideoJsPlayer } from "video.js";
 import StashMarkersPlugin, { type IMarker } from "stash-ui/dist/src/components/ScenePlayer/markers";
+import { PROGRESS_BAR_TAP_EVENT } from "../../../hooks/useProgressBarTouch";
 
 /** The narrowest a range is drawn, in px, so a short marker in a long scene can still be seen and pressed */
 const MIN_RANGE_WIDTH = 8;
@@ -21,6 +22,8 @@ class MarkersPlugin extends StashMarkersPlugin {
   private drawnRanges = new Map<IMarker, IMarker>();
   /** How long a marker lasts that's as long as the narrowest range, in seconds, when they were last drawn */
   private minRangeLength = 0;
+  /** Where the markers that play from their start when pressed do start, in seconds, by the element pressed */
+  private startWhenTapped = new WeakMap<Element, number>();
 
   constructor(player: VideoJsPlayer) {
     super(player);
@@ -28,6 +31,11 @@ class MarkersPlugin extends StashMarkersPlugin {
     playerElm.style.setProperty("--marker-layer-height", `${this.layerHeight}px`);
     // For markers without a layer of their own (dots)
     playerElm.style.setProperty("--marker-layer", "0");
+
+    player.on(PROGRESS_BAR_TAP_EVENT, ({ pressed }: { pressed?: EventTarget | null }) => {
+      const start = pressed instanceof Element ? this.startWhenTapped.get(pressed) : undefined;
+      if (start !== undefined) this.playFrom(start);
+    });
 
     player.ready(() => {
       const progressControl = playerElm.querySelector(".vjs-progress-control");
@@ -122,10 +130,13 @@ class MarkersPlugin extends StashMarkersPlugin {
   /**
    * Pressing a marker moves the video to where on the progress bar it was pressed, which can be outside a marker that's
    * drawn wider than it lasts. So go to its start instead. Not on `click` (as Stash does for dots), which it never gets:
-   * the progress bar captures the pointer to scrub.
+   * the progress bar captures the pointer to scrub. A finger's press only counts if it's a tap, once the bar says it is.
    */
   private playFromStartWhenPressed(element: HTMLElement | undefined, marker: IMarker) {
-    element?.addEventListener("pointerdown", (down) => {
+    if (!element) return;
+    this.startWhenTapped.set(element, marker.seconds);
+    element.addEventListener("pointerdown", (down) => {
+      if (down.pointerType === "touch") return;
       const listening = new AbortController();
       const options = { capture: true, signal: listening.signal };
       window.addEventListener("pointercancel", () => listening.abort(), options);
@@ -133,10 +144,14 @@ class MarkersPlugin extends StashMarkersPlugin {
         listening.abort();
         if (this.player.isDisposed()) return;
         if (Math.hypot(up.clientX - down.clientX, up.clientY - down.clientY) > MAX_PRESS_MOVEMENT) return;
-        // Browsers can round a time down, which would be before the marker
-        this.player.currentTime(Math.ceil(marker.seconds * 1000) / 1000);
+        this.playFrom(marker.seconds);
       }, options);
     });
+  }
+
+  private playFrom(seconds: number) {
+    // Browsers can round a time down, which would be before the marker
+    this.player.currentTime(Math.ceil(seconds * 1000) / 1000);
   }
 
   /**

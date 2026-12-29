@@ -44,13 +44,18 @@ video-js.video-js {
     cursor: initial;
   }
 
-  /* Stop control bar from hiding after timeout */
+  /* Stop control bar from hiding after Video.js's own timeout: it hides with the rest of the UI (see useUiAutoHide) */
   .vjs-control-bar.d-none {
     display: flex !important;
   }
 
-  &.vjs-has-started.vjs-user-inactive.vjs-playing .vjs-control-bar {
-    opacity: 0.5;
+  .MediaSlide:not(.hide-controls) &.vjs-has-started.vjs-user-inactive.vjs-playing .vjs-control-bar {
+    opacity: 1;
+  }
+
+  /* ...and stop it letting presses through to the video meanwhile */
+  .MediaSlide.current-video &.vjs-has-started.vjs-user-inactive.vjs-playing .vjs-control-bar {
+    pointer-events: auto;
   }
 }
 

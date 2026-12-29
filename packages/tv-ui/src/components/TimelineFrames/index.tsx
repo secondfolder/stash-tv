@@ -402,6 +402,8 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
         seekBar.handleMouseUp?.();
       }
       progress?.removeListenersAddedOnMousedownAndTouchstart?.();
+      // A finger that went straight up hadn't started a scrub, which would have paused it (see useProgressBarTouch)
+      player.pause();
       player.currentTime(time);
       player.addClass("timeline-frames-pulling");
     };
