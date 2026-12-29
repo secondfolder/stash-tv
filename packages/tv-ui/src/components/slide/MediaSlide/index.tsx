@@ -72,6 +72,7 @@ import { useAnimateVideoZoom, useCycleVideoZoom, useVideoZoom } from "../../../h
 import { isSideways, type Rotation } from "../../../helpers/viewport-rotation";
 import { toggleMute } from "../../../helpers/volume";
 import { useSyncPlayerWithPreferredStream } from "../../../hooks/useSyncPlayerWithPreferredStream";
+import { useFollowChromecast } from "../../../hooks/useFollowChromecast";
 import { useFollowPictureInPicture } from "../../../hooks/usePictureInPicture";
 import { isPictureInPictureSupported, togglePictureInPicture } from "../../../helpers/picture-in-picture";
 import {
@@ -199,7 +200,9 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     null,
     []
   );
-  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const videoRef = useRef<HTMLElement | null>(null);
+  // Set so that a render follows videoRef changing, for the gestures on it to move to its new element
+  const [, setTechElement] = useState<Element | undefined>();
 
   // Part of the video, looped instead of all of it (see docs/video-player.md § "Looping part of a video")
   const customLoop = useCustomLoop({
@@ -259,6 +262,8 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
       // trying to seek
       event.stopPropagation();
     });
+
+    player.on("loadstart", () => setTechElement(player.tech(true)?.el()));
 
     updatePlayableClass()
     player.one('loadedmetadata', () => {
@@ -352,6 +357,25 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     return () => { videojsPlayerRef.current?.off('ended', handleEnded) };
   }, [effectiveLooping, playingMarkerScene])
 
+  const initialTimestamp = useMemo(() => {
+    if (props.mediaItem.entityType === "marker" || startPosition === 'beginning') {
+      return 0
+    } else if (startPosition === 'random') {
+      return getRandomPointInScene(scene)
+    }
+    return props.mediaItem.entity.resume_time ?? undefined;
+  }, [props.mediaItem.entityType === "marker" || startPosition, getMediaItemDuration()]);
+
+  /* ------------------------------- Chromecast ------------------------------- */
+
+  useFollowChromecast({
+    playerRef: videojsPlayerRef,
+    isCurrentVideo,
+    playerReady,
+    autoplay,
+    defaultStart: (playedClip?.start ?? 0) + (initialTimestamp ?? 0),
+  });
+
   /* ------------------------------- Play/pause ------------------------------- */
 
   const isFirstMount = useFirstMountState()
@@ -377,15 +401,6 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
       };
     }
   }, [isCurrentVideo, autoplay]);
-
-  const initialTimestamp = useMemo(() => {
-    if (props.mediaItem.entityType === "marker" || startPosition === 'beginning') {
-      return 0
-    } else if (startPosition === 'random') {
-      return getRandomPointInScene(scene)
-    }
-    return props.mediaItem.entity.resume_time ?? undefined;
-  }, [props.mediaItem.entityType === "marker" || startPosition, getMediaItemDuration()]);
 
   const endTimestamp = useMemo(() => {
     if (props.mediaItem.entityType === "marker" || (props.mediaItem.entityType === "scene" && scenePreviewOnly)) return undefined;
@@ -641,7 +656,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   /* -------------------------------- Subtitles ------------------------------- */
   // Update the subtitles track via the ref object
   useEffect(() => {
-    if (videoRef.current && videoRef.current.textTracks.length)
+    if (videoRef.current instanceof HTMLVideoElement && videoRef.current.textTracks.length)
       videoRef.current.textTracks[0].mode = showSubtitles
         ? "showing"
         : "disabled";

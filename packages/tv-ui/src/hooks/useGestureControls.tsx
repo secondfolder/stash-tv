@@ -39,7 +39,7 @@ type Press = {
  */
 export function useGestureControls(options: {
   isCurrentVideo: boolean,
-  videoRef: React.RefObject<HTMLVideoElement | null>,
+  videoRef: React.RefObject<HTMLElement | null>,
   playerRef: React.RefObject<VideoJsPlayer | null>,
   jumps: Jumps,
   /** The menu a hold opens */
@@ -215,10 +215,10 @@ export function useGestureControls(options: {
       if (press.held || sideways) event.preventDefault();
     };
     const targets = [videoRef.current, iosTargetRef.current, backdropRef.current]
-      .filter((element): element is HTMLVideoElement | HTMLDivElement => element !== null);
+      .filter((element): element is HTMLElement => element !== null);
     targets.forEach((element: HTMLElement) => element.addEventListener("touchmove", handleTouchMove, { passive: false }));
     return () => targets.forEach((element: HTMLElement) => element.removeEventListener("touchmove", handleTouchMove));
-  }, [isCurrentVideo]);
+  }, [isCurrentVideo, videoRef.current]);
 
   // Scrolling the feed (e.g. a touch swipe) during a press means it wasn't a tap, and closes a menu left open
   useEffect(() => {

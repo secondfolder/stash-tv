@@ -4,6 +4,7 @@ import React, { ForwardedRef, forwardRef, useCallback, useEffect, useMemo, useRe
 import { default as cx } from "classnames";
 import videojs, { VideoJsPlayerOptions, type VideoJsPlayer } from "video.js";
 import { allowPluginRemoval } from "./video.js/allow-plugin-removal";
+import { completeChromecastTech } from "./video.js/chromecast-tech";
 import { addVideoJsHook } from "./video.js/global-additions";
 import { moveStreamToFront } from "./video.js/source-selector-access";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
@@ -91,6 +92,9 @@ addVideoJsHook('scene-player', 'beforesetup', function(videoEl, options) {
             doubleClick: false
         },
         inactivityTimeout: 5000,
+        // Stash's has the Chromecast first, which every player would then load its video on while one's connected. Only
+        // the current slide's gets to (see useFollowChromecast)
+        techOrder: ["html5"],
         // The browser's native hover PiP icon (independent of video.js's own control bar, which
         // already excludes pictureInPictureToggle) interferes with Stash TV's own menu overlay and
         // has no use for this plugin.
@@ -121,11 +125,15 @@ addVideoJsHook('scene-player', 'beforesetup', function(videoEl, options) {
             // Its control bar button toggles Stash's own autoplay setting (saving it to Stash's config), but Stash TV
             // has its own, which it passes as the autoplay prop
             autostartButton: undefined,
+            // Stash TV has a cast action button instead of theirs in the control bar. It still uses the plugins to cast
+            airPlay: { addButtonToControlBar: false },
+            chromecast: { addButtonToControlBar: false },
         },
     }
 });
 
 allowPluginRemoval();
+completeChromecastTech();
 
 ScenePlayerOriginal.displayName = "ScenePlayerOriginal";
 
@@ -154,7 +162,8 @@ export type ScenePlayerProps = Omit<React.ComponentProps<typeof ScenePlayerOrigi
     scrubberThumbnail?: boolean;
     /** Whether the scene's markers show on the progress bar. Can change without the player reloading */
     markers?: boolean;
-    refVideo?: ForwardedRef<HTMLVideoElement>
+    /** What shows the video: a `<video>`, except while it's playing on a Chromecast */
+    refVideo?: ForwardedRef<HTMLElement>
     onPlay?: HTMLVideoElement["onplay"],
     onPause?: HTMLVideoElement["onpause"],
     // Redefine to make optional
@@ -265,7 +274,7 @@ const ScenePlayer = forwardRef<
       }
     }, [videoJsEventsToLog, videoJsEventsToLogAttached]);
 
-    const [videoElm, setVideoElm] = useState<HTMLVideoElement | null>(null);
+    const [videoElm, setVideoElm] = useState<HTMLElement | null>(null);
     const [videojsPlayer, setVideojsPlayer] = useState<VideoJsPlayer | null>(null);
 
     // While a scene wouldn't normally contain a stream for the preview video if the provided for whatever reason then
@@ -375,6 +384,11 @@ const ScenePlayer = forwardRef<
       }
 
       setVideoElm(videoElm);
+      // Moving on or off a Chromecast replaces it
+      player.on("loadstart", () => {
+        const techElm = player.tech(true)?.el();
+        if (techElm instanceof HTMLElement) setVideoElm(techElm);
+      });
     })
 
     /* Very annoyingly the wrapped ScenePlayer component will autoplay even if the autoplay prop is set to false, when
@@ -515,14 +529,14 @@ const ScenePlayer = forwardRef<
         }
     }, [videoElm, onPause]);
 
-    // Attach the onTimeUpdate event handler to the video element
+    // Attach the onTimeUpdate event handler to the player, as there's no video element while it plays on a Chromecast
     useEffect(() => {
-        if (!videoElm || !onTimeUpdate) return;
-        videoElm.addEventListener('timeupdate', onTimeUpdate);
+        if (!videojsPlayer || !onTimeUpdate) return;
+        videojsPlayer.on('timeupdate', onTimeUpdate);
         return () => {
-            videoElm.removeEventListener('timeupdate', onTimeUpdate);
+            if (!videojsPlayer.isDisposed()) videojsPlayer.off('timeupdate', onTimeUpdate);
         }
-    }, [videoElm, onTimeUpdate]);
+    }, [videojsPlayer, onTimeUpdate]);
 
     const defaultMarkerLength = useDefaultMarkerLength();
     const scene = useMemo(() => {

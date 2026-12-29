@@ -44,6 +44,8 @@ All of these live in `ScenePlayer/index.tsx` unless noted. Understand them befor
 | Assumes various plugins exist; removing them errors | `allow-plugin-removal.ts` adds stub implementations (e.g. `vrMenu`) |
 | Its `autostartButton` plugin adds a control bar button toggling Stash's own autoplay setting, saving it to Stash's config, and autoplays when it's on | Removed in the `beforesetup` hook, its stub always off. Stash TV's own autoplay setting decides, passed as the `autoplay` prop for the current slide; `App.tsx` forces Stash's `autostartVideo` off and `MediaSlide` plays/pauses as slides become current (Stash's autoplay only acts once, when a scene loads) |
 | Its `mediaSession` plugin takes over the browser's global media session handlers (play/pause/next/previous) when each player is ready, so every rendered slide's player would claim them | Removed in the `beforesetup` hook (stubbed, as ScenePlayer still calls `setMetadata`); we register our own only while in PiP (see "Picture-in-picture") |
+| Its `techOrder` has every player load its video on a connected Chromecast | Set to `["html5"]` in the `beforesetup` hook, the Chromecast only being added for the current slide's (see "Chromecast following the feed") |
+| Its `airPlay` and `chromecast` plugins add buttons to the control bar | Given `addButtonToControlBar: false` in the `beforesetup` hook; the `cast` action button replaces them (see "Casting") |
 | Video.js merges `beforesetup` options, so plugin keys can't be deleted | `allow-plugin-removal.ts` replaces the `plugins` object with a string (unmergeable) in one hook, then rebuilds it (minus removed plugins) in a second hook |
 | Playback rate cache not set correctly before ready | Manually set `player.cache_.lastPlaybackRate` after `defaultPlaybackRate()` |
 | Taps don't produce click events on mobile (video.js#8950) | Listen for Video.js `tap` events and dispatch equivalent `MouseEvent('click')` |
@@ -372,6 +374,34 @@ The `picture-in-picture` action button (and the `p` shortcut) puts the current s
 - ⚠️ **The new video must have metadata:** browsers refuse PiP for a video at `readyState` `HAVE_NOTHING` (`InvalidStateError`), which is common for a slide that has only just become current. The hand-off waits for `loadedmetadata`; until then the PiP window keeps showing the previous video. For the same reason, a slide that stops being current while its video is in PiP defers `cancelLoading()` (which clears the video's `src` and would close PiP) until that video leaves PiP.
 - **Media Session:** while a video is in PiP, the current slide registers `nexttrack` / `previoustrack` handlers (calling `goToItem`), which Chromium shows as buttons in the PiP window. They're only registered while in PiP so OS media keys don't drive the feed otherwise. Stash's ScenePlayer `mediaSession` plugin, which would register handlers for every player, is removed for this reason. The handlers are global; hand-over between slides relies on both slides' `isCurrentVideo` changing in the same commit (see [keyboard shortcuts](keyboard-shortcuts.md) § "Rating shortcuts" for the same pattern).
 - **Hidden page:** PiP is usually watched with the tab in the background, where a smooth scroll may never finish. `VideoScroller.scrollToIndex` therefore always scrolls instantly while `document.hidden`. Otherwise auto-advance would move `currentIndex` but not the virtualizer's rendered window, and slides beyond the overscan buffer would never mount.
+
+---
+
+## Casting
+
+The `cast` action button plays the current slide's video on another device, with AirPlay or a Chromecast. It replaces the buttons Stash's player adds to the control bar. `useCastMethods()` (`src/hooks/`) gives the ways there are to cast.
+
+- **Support:** the button hides itself unless there's a way to cast, so it goes by each one's own signs:
+  - **AirPlay:** the browser has `WebKitPlaybackTargetAvailabilityEvent` (Safari, and every browser on iOS), and hasn't said there are no devices. It needs no Stash setting, though Stash's own button does. ⚠️ Safari only looks for devices for a video with a `webkitplaybacktargetavailabilitychanged` listener on the video element itself, and Video.js replaces that element when it changes tech, so the hook listens to the new one on `loadstart`.
+  - **Chromecast:** the plugin has found devices. It needs Google's Cast API, which only works in Chromium browsers. `App.tsx` loads it, unless Stash's "Enable Chromecast" interface setting has been turned off (never having set it counts as on, as in Stash's ScenePlayer). ⚠️ ScenePlayer is told the setting's off, as it would load the API again for every slide, each time replacing the one the Chromecast is connected with. The config it's given is memoised in `App.tsx`, as it redraws a scene's markers (which vanish for a frame) whenever the config's `ui` is a new object.
+- **Choosing:** with one way to cast, pressing the button opens the browser's device picker. With both, it opens a side panel to choose between them. The pickers also stop casting, so the button does the same while casting, with its icon filled in.
+- **User gesture:** the pickers have to be opened straight from a click handler, so the button calls `openPicker()` synchronously.
+- What's known about devices is shared by every slide (`useCastDevices`), so a new slide's button shows straight away. Whether AirPlay is in use is each video's own.
+- ⚠️ Whether AirPlay carries on from one slide's video to the next is up to Safari.
+
+### Chromecast following the feed
+
+A connected Chromecast plays the current slide's video, moving on with the feed. There's one Chromecast session for the page, controlled by whichever player's video is on it (`src/helpers/chromecast.ts`), and `useFollowChromecast()` (called by every `MediaSlide`) says whose that is.
+
+- **Only the current slide's player can use it.** Stash's ScenePlayer puts the Chromecast first in every player's `techOrder`, and its plugin then plays any video that loads while it's connected there, including a slide's loaded ahead. So players start with `["html5"]`, and `takeChromecast()` adds the Chromecast to the current one's.
+- ⚠️ **The old player lets go before the new one takes over, and before it's paused.** Both control the same TV, so pausing a player still on it pauses the next one's video. `useFollowChromecast()` therefore has to be called before the effect that pauses a slide's video, and `takeChromecast()` makes whoever has it let go first, as effects run in slide order, whichever way the feed moves.
+- ⚠️ **Not with `player.src()`:** Video.js only changes what's playing a video a moment after it. `reloadTech()` does it straight away with the player's private `src_()`. It also clears `changingSrc_`, which Video.js otherwise leaves on for long enough that a `play()` straight after could never happen. The plugin's own reloading on connecting and disconnecting (`_reloadTech`) is replaced for the same reasons.
+- **Where it starts:** where the video had got to, or its start position. It's given to the Chromecast as a time in the whole scene, so a marker plays its clip.
+- **The TV isn't stopped in between:** the last video plays on until the next one has loaded.
+- The plugin disconnects 10s after a video ends. Moving on from it calls that off, and a looping video is played again, as the Chromecast doesn't loop.
+- ⚠️ **There's no `<video>` element while it's on a Chromecast**, and coming back makes a new one. `ScenePlayer`'s `refVideo` is then the plugin's element, so taps and holds on it still work. Listen to the player rather than the `<video>` for anything that should work while casting.
+- `completeChromecastTech()` adds the methods Video.js calls that the plugin's tech lacks. Without them, changing `preload` or `loop` while casting threw, taking the feed down.
+- ⚠️ The tests use a stand-in for Google's Cast API, so they don't cover how a real Chromecast behaves.
 
 ---
 

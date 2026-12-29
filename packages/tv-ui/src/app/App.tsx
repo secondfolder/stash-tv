@@ -1,8 +1,9 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 import FeedPage from "../pages/Feed";
 import { useTvConfig } from "../store/tvConfig";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import {ConfigurationProvider} from "stash-ui/dist/src/hooks/Config";
+import useScript from "stash-ui/dist/src/hooks/useScript";
 import { ToastProvider } from "stash-ui/dist/src/hooks/Toast";
 import { ErrorMessage } from "stash-ui/dist/src/components/Shared/ErrorMessage";
 import { LoadingIndicator } from "stash-ui/wrappers/components/shared/LoadingIndicator";
@@ -23,6 +24,8 @@ import { useShallow } from "zustand/react/shallow";
 
 await setupLogging()
 
+const CAST_API_URL = "https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1";
+
 const App = () => {
   const { viewportRotation, showGuideOverlay, logLevel, loggersToShow, loggersToHide } = useTvConfig(useShallow(state => ({
     viewportRotation: state.viewportRotation,
@@ -40,14 +43,23 @@ const App = () => {
   const stashConfig = GQL.useConfigurationQuery();
 
   const loadedStashConfig = stashConfig.data?.configuration;
-  const modifiedStashConfig = loadedStashConfig && {
+  // Kept the same between renders, as Stash's ScenePlayer redraws a scene's markers whenever `ui` is a new object
+  const modifiedStashConfig = useMemo(() => loadedStashConfig && {
     ...loadedStashConfig,
     interface: {
       ...loadedStashConfig.interface,
       // Stash TV has it's own autoplay setting so we don't want to have that overridden by Stash settings
       autostartVideo: false,
-    }
-  };
+    },
+    ui: {
+      ...loadedStashConfig.ui,
+      // Every slide's ScenePlayer would load the Cast API again, replacing the one a Chromecast is connected with, so
+      // it's loaded once below instead
+      enableChromecast: false,
+    },
+  }, [loadedStashConfig]);
+  // Unless it's been turned off, as Stash does
+  useScript(CAST_API_URL, !!loadedStashConfig && loadedStashConfig.ui?.enableChromecast !== false);
 
   useViewportRotate(viewportRotation, useGuideFrame(viewportRotation, tvConfigLoaded && !!showGuideOverlay, guideClosing));
   useBrowserZoomResetOnViewportChange();

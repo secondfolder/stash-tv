@@ -5,6 +5,7 @@ import { MediaItem } from "../../../hooks/useMediaItems";
 import { VideoJsPlayer } from "video.js";
 import * as yup from "yup";
 import { useFormik } from "formik";
+import { buttonDefinition as castButtonDefinition } from "./CastActionButton";
 import { buttonDefinition as changeChannelButtonDefinition } from "./ChangeChannelActionButton";
 import { buttonDefinition as createMarkerButtonDefinition } from "./CreateMarkerActionButton";
 import { buttonDefinition as deleteMediaItemButtonDefinition } from "./DeleteMediaItemActionButton";
@@ -86,6 +87,7 @@ export const allButtonDefinition = [
   startPositionButtonDefinition,
   endPositionButtonDefinition,
   pictureInPictureButtonDefinition,
+  castButtonDefinition,
   searchButtonDefinition,
   timelineFramesButtonDefinition,
 ] as const

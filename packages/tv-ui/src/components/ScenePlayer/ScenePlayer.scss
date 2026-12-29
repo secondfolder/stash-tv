@@ -11,6 +11,12 @@
     }
   }
 
+  /* Shown while the video plays on a Chromecast. Presses on it are gestures, as on the video, which go by where on the
+  element they are, so it has to be the same element wherever that is */
+  .vjs-tech-chromecast * {
+    pointer-events: none;
+  }
+
   &.hide-controls {
     .VideoPlayer {
       .vjs-control-bar > :not(.vjs-progress-control) {
