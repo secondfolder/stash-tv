@@ -78,6 +78,8 @@ class HideStaleFramesPlugin extends videojs.getPlugin("plugin") {
 
     player.on("loadstart", () => {
       const videoElm = getVideoElm();
+      // Moved to a Chromecast before it was shown
+      if (!videoElm && hidden) show();
       // Without the callback we couldn't tell when to show it again
       if (!videoElm || !("requestVideoFrameCallback" in videoElm)) return;
       hidden = true;

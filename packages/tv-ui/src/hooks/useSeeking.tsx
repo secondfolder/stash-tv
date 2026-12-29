@@ -43,7 +43,7 @@ export type Seeking = ReturnType<typeof useSeeking>;
  */
 export function useSeeking(options: {
   isCurrentVideo: boolean,
-  videoRef: React.RefObject<HTMLVideoElement | null>,
+  videoRef: React.RefObject<HTMLElement | null>,
   playerRef: React.RefObject<VideoJsPlayer | null>,
   looping: boolean,
   initialTimestamp: number | undefined,
@@ -73,6 +73,12 @@ export function useSeeking(options: {
     // kept from Video.js: otherwise Video.js would show its big play button whenever a hold pauses the video
     function setPaused(paused: boolean) {
       const video = videoRef.current;
+      if (video && !(video instanceof HTMLVideoElement)) {
+        // On a Chromecast, only Video.js can
+        if (paused) playerRef.current?.pause();
+        else void playerRef.current?.play();
+        return;
+      }
       if (!video || video.paused === paused) return;
       if (paused) video.pause();
       else video.play().catch((error) => logger().debug(`Video didn't play: ${error}`));
