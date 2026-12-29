@@ -102,16 +102,23 @@ class PauseLoadingPlugin extends videojs.getPlugin("plugin") {
         }
         // Once it's playing again, and showing where it left off rather than a frame from while it reloaded (see the
         // hideStaleFrames plugin), so the player's black background doesn't show between the two
-        player.one("playing", () => {
-          if (player.videoHidden?.()) player.one("videoshown", () => hideFramePoster?.())
-          else hideFramePoster?.()
-        })
+        player.one("playing", showVideoAgain)
         // Wait till opacity transition is complete
         await new Promise(resolve => setTimeout(resolve, fadeToPosterTime * 1000))
       } else {
         logger.warn(`Failed to set video frame as poster`)
       }
     }
+
+    function showVideoAgain() {
+      if (!hideFramePoster) return
+      if (player.videoHidden?.()) player.one("videoshown", () => hideFramePoster?.())
+      else hideFramePoster()
+    }
+    // Moved while it's paused, it shows somewhere else than its frame poster does
+    player.on("seeked", () => {
+      if (!_loadingCanceled && player.paused()) showVideoAgain()
+    })
 
     player.cancelLoading = function() {
       if (_loadingCanceled) return

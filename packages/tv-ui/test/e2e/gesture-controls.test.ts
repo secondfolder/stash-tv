@@ -231,6 +231,19 @@ test.describe('Gestures', () => {
       expect((await videoState(currentSlide(page))).paused).toBe(false);
     });
 
+    for (const area of ['left', 'right'] as const) {
+      test(`tapping the ${area} of a paused video skips without playing it`, async ({ page }) => {
+        await pauseCurrentVideo(page);
+        await seekCurrentVideo(page, 6);
+
+        await tap(pointer, await areaPoint(page, area));
+
+        await expect.poll(async () => Math.abs((await videoState(currentSlide(page))).currentTime - 6)).toBeGreaterThan(2);
+        expect(await timeMovedOver(page, 300)).toBe(0);
+        expect((await videoState(currentSlide(page))).paused).toBe(true);
+      });
+    }
+
     test('skimming a paused video plays it, and pauses it again when released', async ({ page }) => {
       await pauseCurrentVideo(page);
 

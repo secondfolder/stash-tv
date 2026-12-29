@@ -6,12 +6,13 @@ import {
   expectFeedback,
   expectFeedbackGone,
   feedbackShownDuring,
+  pauseCurrentVideo,
   seekCurrentVideo,
   timeMovedOver,
   videoState,
 } from './helpers/gestures';
 import { expect, test } from './helpers/test';
-import { currentIndex, currentSlide } from './helpers/feed';
+import { currentIndex, currentSlide, slideAt } from './helpers/feed';
 
 /**
  * E2E: the arrow keys (or the keys the user gives seeking) skip and seek through the current video the way gestures on
@@ -57,6 +58,27 @@ test.describe('The jump list', () => {
 
     await page.keyboard.up('Shift');
     await expect(jumpList(page)).toHaveCount(0);
+  });
+
+  test("jumping doesn't play a paused video, but skimming does until → is let go of", async ({ page }) => {
+    await pauseCurrentVideo(page);
+    await seekCurrentVideo(page, 2);
+    await page.keyboard.down('Shift');
+    await page.keyboard.press('ArrowRight');
+    await expectFeedback(page, '+5s', null);
+    expect(await timeMovedOver(page, 300)).toBe(0);
+    expect(await videoState(currentSlide(page))).toMatchObject({ paused: true, currentTime: 7 });
+
+    await seekCurrentVideo(page, 2);
+    await page.keyboard.down(skimKey);
+    await page.keyboard.down('ArrowRight');
+    await expectFeedback(page, '1.5x', 'play');
+    expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1.5 });
+
+    await page.keyboard.up('ArrowRight');
+    await expect.poll(() => videoState(currentSlide(page))).toMatchObject({ paused: true, playbackRate: 1 });
+    await page.keyboard.up(skimKey);
+    await page.keyboard.up('Shift');
   });
 
   test('↑ and ↓ choose from it rather than changing slide, and a frame jump pauses the video', async ({ page }) => {
@@ -283,6 +305,19 @@ test.describe('Seeking with the keyboard', () => {
     expect((await videoState(currentSlide(page))).currentTime).toBeLessThan(6);
   });
 
+  for (const key of ['ArrowLeft', 'ArrowRight']) {
+    test(`tapping ${key} on a paused video skips without playing it`, async ({ page }) => {
+      await pauseCurrentVideo(page);
+      await seekCurrentVideo(page, 6);
+
+      await page.keyboard.press(key);
+
+      await expect.poll(async () => Math.abs((await videoState(currentSlide(page))).currentTime - 6)).toBeGreaterThan(2);
+      expect(await timeMovedOver(page, 300)).toBe(0);
+      expect((await videoState(currentSlide(page))).paused).toBe(true);
+    });
+  }
+
   test('Space pauses and plays the video', async ({ page }) => {
     await page.keyboard.press(' ');
     await expect.poll(async () => (await videoState(currentSlide(page))).paused).toBe(true);
@@ -469,5 +504,40 @@ test.describe('Seeking with keys the user has given it', () => {
     await page.keyboard.up('k');
     await expectFeedbackGone(page);
     expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
+  });
+});
+
+test.describe('With autoplay off', () => {
+  test.beforeEach(({ page, request }) => bootFeed(page, request, { autoPlay: false }));
+
+  /** Skip forwards, and expect the video to show where it went rather than its poster, still paused */
+  async function expectSkipShown(page: Page) {
+    const slide = currentSlide(page);
+    const before = (await videoState(slide)).currentTime;
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await videoState(slide)).currentTime - before).toBeGreaterThan(2);
+    await expect(slide.locator('.vjs-poster')).toBeHidden();
+    await expect(slide.locator('video').first()).toHaveCSS('opacity', '1');
+    expect((await videoState(slide)).paused).toBe(true);
+  }
+
+  test("skipping through a video that hasn't been played shows where it went", async ({ page }) => {
+    await expect(currentSlide(page).locator('.vjs-poster')).toBeVisible();
+    await expectSkipShown(page);
+  });
+
+  test('skipping through a video gone back to shows where it went', async ({ page }) => {
+    const video = slideAt(page, 0).locator('video').first();
+    await page.keyboard.press(' ');
+    await expect.poll(async () => (await videoState(currentSlide(page))).currentTime).toBeGreaterThan(0.2);
+    await page.keyboard.press(' ');
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => currentIndex(page)).toBe(1);
+    // Unloaded, with its last frame as its poster
+    await expect(video).toHaveJSProperty('readyState', 0);
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(() => currentIndex(page)).toBe(0);
+
+    await expectSkipShown(page);
   });
 });

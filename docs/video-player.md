@@ -104,6 +104,9 @@ The hold list, the jump menu and the keyboard's lists offer the same jumps and r
 
 **However far a jump goes**, `useJumps()` treats it as a tap's skip: past the end moves on to the next slide, or loops, and before the start goes to the previous one if it's there already.
 
+**A jump or a skip never plays a paused video**, whatever it's made with: it stays paused, showing where it went. Skimming does play it, but only until it's let go of.
+- ⚠️ Video.js keeps a poster over a video until it's first played, so with autoplay off a jump in one that hasn't been would look like it did nothing. `useJumps()` marks it as started (`hasStarted(true)`) once it's `seeked`, which hides the poster.
+
 ### The hold list
 
 What holding the video opens, unless **Settings → Developer Options → Menu When Holding the Video** (tvConfig's `holdMenu`) says to open the pie (§ "The jump menu"). A list needs each option only once, as which side the pointer's on, or the skip button chosen, says which way to go; the pie has every option twice. `useHoldList()` works it, `HoldList` (`src/components/HoldList/`) draws it from `useJumpMenuState`'s `holdList`, letting presses through to the video, and `hold-list-geometry.ts` has its shape, used for both.
@@ -306,7 +309,7 @@ Tests: `test/unit/components/hideStaleFramesPlugin.test.ts`, and `test/e2e/marke
 
 ## Unloading videos that aren't current
 
-When a slide stops being current, `MediaSlide` calls `player.cancelLoading()` (`ScenePlayer/video.js/pause-loading-plugin.ts`) so the rendered slides around it stop downloading. It pauses the video, shows its current frame as the poster, then clears the video's `src`. Playing or seeking it through Video.js loads it again (the plugin's middleware calls `enableLoading()`). The frame stays as the poster until the video is playing and shown again (`videoshown`, see [Hiding the frames shown while loading](#hiding-the-frames-shown-while-loading)), so neither Firefox's first frame nor the black background shows in between.
+When a slide stops being current, `MediaSlide` calls `player.cancelLoading()` (`ScenePlayer/video.js/pause-loading-plugin.ts`) so the rendered slides around it stop downloading. It pauses the video, shows its current frame as the poster, then clears the video's `src`. Playing or seeking it through Video.js loads it again (the plugin's middleware calls `enableLoading()`). The frame stays as the poster until the video is playing and shown again (`videoshown`, see [Hiding the frames shown while loading](#hiding-the-frames-shown-while-loading)), so neither Firefox's first frame nor the black background shows in between. If it's moved while still paused (a [jump](#jumps-and-skim-rates)), the poster goes once it's there.
 
 - ⚠️ **The source is unloaded a moment after `cancelLoading()`**, once the frame is showing as the poster. Enabling loading in the meantime calls the unload off, and hides the frame poster straight away, as the video still shows the same place. It used not to do either: going back to a slide straight after leaving it unloaded the video while it was current, stopping it, and later the poster (still fading in, and a few frames behind) showed over the playing video for a moment.
 - ⚠️ Calling the `<video>` element's own `play()` bypasses the middleware, so it doesn't load an unloaded video ("The element has no supported sources").

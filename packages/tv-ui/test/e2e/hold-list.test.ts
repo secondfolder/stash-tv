@@ -193,6 +193,23 @@ for (const kind of ['mouse', 'touch'] as const) {
       });
     }
 
+    test("a jump doesn't play a paused video, but a speed does until let go of", async ({ page }) => {
+      await pauseAt(page, 3);
+      await openList(page, pointer);
+      await pointer.moveTo(toSide(await optionPoint(page, '1.5x'), 50));
+      await expectSkimming(page, '1.5x');
+      expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1.5 });
+      await pointer.up();
+      await expect.poll(() => videoState(currentSlide(page))).toMatchObject({ paused: true, playbackRate: 1 });
+
+      await pauseAt(page, 3);
+      await openJumps(page, pointer);
+      await tap(pointer, await optionPoint(page, '5s'));
+      await expect.poll(() => currentTime(page)).toBeCloseTo(8, 1);
+      expect(await timeMovedOver(page, 300)).toBe(0);
+      expect((await videoState(currentSlide(page))).paused).toBe(true);
+    });
+
     test('tapping the other skip button turns the jumps round, moving nothing', async ({ page }) => {
       await pauseAt(page, 6);
       await openList(page, pointer);

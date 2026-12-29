@@ -88,6 +88,15 @@ export function useJumps(options: {
       return Math.abs(marker.seconds - currentTime());
     }
 
+    /**
+     * Have a paused video show where it's jumped to once it's there. Until a video's first played its poster covers it,
+     * and Video.js would leave it there, as if the jump did nothing.
+     */
+    function showFrameJumpedTo() {
+      const jumped = player();
+      jumped?.one("seeked", () => jumped.hasStarted(true));
+    }
+
     /** Move to a time, or if that's outside the video (or its loop), wherever going that far goes instead */
     function moveTo(time: number, direction: JumpDirection, { pause = false } = {}) {
       const { looping, initialTimestamp, endTimestamp, isFirst, goToPrevious, onJump, logger } = latest.current;
@@ -119,10 +128,11 @@ export function useJumps(options: {
         }
         newTime = 0;
       }
+      // Otherwise it's left as it was: a paused video stays paused where it jumped to
+      if (pause) player()?.pause();
+      if (player()?.paused()) showFrameJumpedTo();
       player()?.currentTime(newTime);
       onJump(newTime);
-      if (pause) player()?.pause();
-      else player()?.play();
     }
 
     const ready = () => typeof player()?.duration() === "number" && duration() > 0;
