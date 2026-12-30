@@ -406,6 +406,9 @@ test.describe('on a small phone', () => {
     await goToGuidePage(page, 'Channels');
     await expect(shownNote(page)).toHaveText('What’s a channel?');
     await expectFits();
+    await goToGuidePage(page, 'Overview');
+    await expect(guide(page).locator('.one-note .note')).toContainText('(or press v). Or slide the bar up or down to scroll through the videos. Press Home to go to the first video and End for the last.');
+    await expectFits();
     await goToGuidePage(page, 'Seek video');
     await goToGuideStep(page, 'Desktop quick seek');
     for (const title of ['Hold for jumps', 'Hold for speeds', 'Keep it open']) {

@@ -86,6 +86,15 @@ const CHANNEL_KEYS = <WithKeys actions={["next-channel", "previous-channel"]} ot
   and <ShortcutKey action="previous-channel" /> to view the previous
 </WithKeys>;
 
+const OPENING_OVERVIEW = <>
+  the bar inwards to open the feed overview<WithKeys actions={["feed-overview"]} otherwise={null}>
+    {" "}(or press <ShortcutKey action="feed-overview" />)
+  </WithKeys>. Or slide the bar up or down to scroll through the videos.
+  <WithKeys actions={["first", "last"]} otherwise={null}>
+    {" "}Press <ShortcutKey action="first" /> to go to the first video and <ShortcutKey action="last" /> for the last.
+  </WithKeys>
+</>;
+
 /** The frames' tab, with the panel at one of its levels of rows, or all the way out */
 const FRAMES_TAB = ".timeline-frames-tab:not(.inside)";
 const FULL_FRAMES_TAB = ".timeline-frames-tab.inside";
@@ -439,7 +448,7 @@ export const GUIDE_SCREENS: GuideScreen[] = [
     steps: [{
       id: "overview",
       title: "Overview",
-      layout: { notes: "buttons-side" },
+      layout: { notes: "buttons-side", longNotes: true },
       notes: [
         {
           // Not once it's pulled out at all, when the handle's its scroll bar
@@ -448,11 +457,8 @@ export const GUIDE_SCREENS: GuideScreen[] = [
           open: openScreen({}),
           demonstration: pullOutOverview,
           title: "It starts at the edge",
-          touch: <>Pull the bar on the screen’s edge inwards. Slide it up or down to jump.</>,
-          desktop: <>Drag the bar on the screen’s edge inwards. Slide it up or down to jump.</>,
-          shortcuts: [
-            { actions: ["feed-overview"], does: "open" }, { actions: ["first"], does: "first video" }, { actions: ["last"], does: "last" },
-          ],
+          touch: <>Pull {OPENING_OVERVIEW}</>,
+          desktop: <>Drag {OPENING_OVERVIEW}</>,
         },
         {
           target: [`${OPEN_OVERVIEW} .channel-picker`],
