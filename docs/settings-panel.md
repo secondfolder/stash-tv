@@ -2,7 +2,7 @@
 
 The settings, in a drawer from the side of the screen, showing one section at a time. The open section's title, at the top, expands a list of every section over the settings to choose another.
 
-**Read this when:** adding or moving a setting, adding a section, or touching `src/components/settings/` (the drawer, its section picker, a section, or the shared controls the settings are built from).
+**Read this when:** adding or moving a setting, adding a section, or touching `src/features/settings/` (the drawer, its section picker, a section, or the shared controls the settings are built from).
 
 ---
 
@@ -69,19 +69,16 @@ Some of the Media Player section's settings apply only to scenes (scene preview 
 ## Where things go
 
 ```
-src/components/settings/
+src/features/settings/
 ├── SettingsPanel/           the drawer, its section picker and sections put together
 ├── SettingsSectionPicker/   the open section's title, and the list of sections it expands
 ├── SideDrawer/              the drawer
-├── sections/                one folder per section, and SETTINGS_SECTIONS
-├── ChannelList/, ActionButtonSettings/, …   the bigger parts of a section, with their modals
-├── ChannelFilterEditor/     a channel's filter editor, shown in place of the sections
-├── ItemListEditor/          a list of scenes or markers' editor, shown in place of the sections in the same way
-└── Select/, Switch/, ChoiceButtons/, InfoButton/, ConfigList/, ConfigItemModal/, IconSelect/, …   controls the settings are built from
+└── sections/                SETTINGS_SECTIONS, and the sections no feature owns
 ```
 
-- A section's own settings are written in its component, as `Form.Group`s, which the panel spaces out in a column. A part big enough to need a component of its own (a list with modals, like `ChannelList` or `ActionButtonSettings`) goes in a folder of its own beside the sections, with its modal.
-- The shared controls are used outside the settings too (action buttons' options, the scene info panel's field options), so they stay at the top of `settings/` rather than in a section.
+- **A feature's own section is in its folder**, with its modals: `features/channels/ChannelSettings/`, `features/action-buttons/ActionButtonSettings/`, `features/playback/MediaPlayerSettings/`, and the keyboard's and gamepad's in `features/input/`. So are the editors shown in place of the sections (`ChannelFilterEditor/` and `ItemListEditor/`, in `features/channels/`).
+- **The controls settings are built from** (`Select/`, `Switch/`, `ChoiceButtons/`, `InfoButton/`, `ConfigList/`, `ConfigItemModal/`…) are in `shared/components/`, as they're used outside the settings too.
+- A section's own settings are written in its component, as `Form.Group`s, which the panel spaces out in a column. A part big enough to need a component of its own (a list with modals, like `ChannelList` or `ActionButtonSettings`) goes in a folder of its own beside it, with its modal.
 - ⚠️ `.SettingsPanel .inline .text-muted` grows muted text along a row (`flex: 1 1 100px`), for a setting's description beside its control. Muted text in a column inside an `.inline` (as `ConfigListItem`'s title is) grows to 100px tall: the list editor's rows were, until they undid it.
 - `KeyboardShortcutsList` (the shortcut list) is a page of the guide, not in the panel (see [guide](guide.md) § "Shortcuts page").
 

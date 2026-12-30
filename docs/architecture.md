@@ -9,7 +9,7 @@ How the code is laid out, what may import what, and how the app is put together.
 ## Packages
 
 - **`packages/tv-ui`**: the app (React, TypeScript, Vite, Zustand).
-- **`packages/tv-plugin`**: packages the app as a Stash plugin, and adds what opens it to Stash's own pages.
+- **`packages/tv-plugin`**: packages the app as a Stash plugin, and adds what opens it to Stash's own pages ([plugin](plugin.md)).
 - **`packages/stash-ui`**: Stash's frontend, for the app to reuse: a copy of the Stash repo (`stash/`), our `patches/` to it, the build of it (`dist/`), and `wrappers/` around its components ([stash-ui package](stash-ui-package.md)).
 - **`packages/mock-stash`**: the mock Stash server the tests and the website's demo use ([mock-stash tests](testing-mock-stash.md)).
 - **`packages/website`**: the site at stashtv.lewd.toys, and its Cloudflare Worker ([website](website.md)).
@@ -64,8 +64,7 @@ App                          Stash's config and ours loaded, errors and toasts
     ├── FeedOverview         the handle on the screen's edge, and its thumbnails
     ├── SettingsPanel        a SideDrawer showing one section, a channel's filter or a list
     ├── SearchPalette
-    ├── KeyboardShortcutsInfo
-    └── GuideOverlay
+    └── GuideOverlay         the app scaled down with notes around it, and the list of shortcuts
 ```
 
 What a slide needs of its player it gets with `usePlayer()`, and in an event handler with `useGetPlayer()` ([video player](video-player.md)).

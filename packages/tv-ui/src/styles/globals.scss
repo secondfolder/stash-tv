@@ -44,7 +44,7 @@ html:has(dialog[open]:not(.GuideOverlay)) {
   }
 }
 
-/* Bootstrap's smaller text would be under our 14px minimum (see AGENTS.md § "File Structure Best Practices"), as the root
+/* Bootstrap's smaller text would be under our 14px minimum (see AGENTS.md § "Conventions"), as the root
 font size is 14px */
 small,
 .small,

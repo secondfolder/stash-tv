@@ -80,7 +80,7 @@ Changing a preset changes what someone's gamepad does under their thumbs, so it'
 Browsers don't send events for gamepad input, so gamepads are polled. `useGamepad()` (`src/shared/hooks/`, called once by `App`):
 
 - reads every gamepad once a frame (`requestAnimationFrame`), but only while one's connected
-- keeps `gamepadState` (`src/store/`) up to date: whether one's connected, its layout, and the controls held down (which the settings light up)
+- keeps `gamepadState` (`src/features/input/`) up to date: whether one's connected, its layout, and the controls held down (which the settings light up)
 - remembers in tvConfig's `gamepadUsed` that one's been connected (see [Changing a preset](#changing-a-preset))
 - reads the mapping from the store every frame, so a change in the settings applies at once
 
