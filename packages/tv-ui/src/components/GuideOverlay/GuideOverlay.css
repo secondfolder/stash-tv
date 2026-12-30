@@ -90,7 +90,8 @@ scale and offset but not the turn: it's the way up the app is.
       padding: 0 0.3em;
       span { text-wrap: balance; }
       svg { font-size: calc(var(--region-icon-size) / var(--page-scale)); filter: drop-shadow(0 0 0.12em #000); }
-      kbd { font-size: 0.8em; text-shadow: none; box-shadow: 0 0 0.4em #000; }
+      /* Its shadow's a filter, as its outline is a box-shadow */
+      kbd { --key-px: calc(1px / var(--page-scale)); font-size: 0.8em; text-shadow: none; filter: drop-shadow(0 0 0.2em #000); }
     }
     /* Clear of the action buttons */
     .tap-area:nth-child(3) { padding-right: 60px; }

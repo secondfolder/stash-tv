@@ -1,4 +1,4 @@
-import { type Page } from '@playwright/test';
+import { type Locator, type Page } from '@playwright/test';
 import { openSettingsSection } from './helpers/settings';
 import { test, expect } from './helpers/test';
 import { bootFeed, expectCurrentSlide, pauseCurrentVideo, videoState } from './helpers/gestures';
@@ -192,6 +192,23 @@ test.describe('one note at a time, on an upright phone', () => {
     await page.setViewportSize({ width: 560, height: 900 });
     await expect(guide(page).locator('.screen-tab', { hasText: 'Overview' })).toBeVisible();
   });
+});
+
+test('shows the keys over the video as it does those in the notes', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await bootGuide(page, request);
+  await settledAppBox(page);
+  const scale = await page.evaluate(() => Number(getComputedStyle(document.documentElement).getPropertyValue('--page-scale')));
+  // How thick the outline is, and how round the corners are, on the screen
+  const look = (key: Locator, scale: number) => key.first().evaluate((element, scale) => {
+    const { boxShadow, borderRadius, fontWeight } = getComputedStyle(element);
+    const outline = /^(rgba?\(.*?\)) 0px 0px 0px ([\d.]+)px inset$/.exec(boxShadow);
+    const onScreen = (length: string | undefined) => Math.round(Number.parseFloat(length ?? '') * scale * 10) / 10;
+    return { colour: outline?.[1], outline: onScreen(outline?.[2]), radius: onScreen(borderRadius), fontWeight };
+  }, scale);
+  const inNotes = await look(guide(page).locator('.note.shown .Key'), 1);
+  expect(inNotes.outline).toBe(1);
+  expect(await look(guide(page).locator('.tap-area .Key'), scale)).toEqual(inNotes);
 });
 
 test('shows a page’s notes on both sides of a wide screen’s app', async ({ page, request }) => {
