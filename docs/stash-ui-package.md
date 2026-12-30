@@ -19,8 +19,9 @@ Any change too specific to Stash TV does **not** belong here — put it in the S
 
 - `stash/` — a copy of the Stash repository (excluded from root tsconfig)
 - `wrappers/` — re-export wrappers for selected Stash components
-- `patches/` — patches applied to Stash code (e.g. `scene-player-utils.ts` for tracking the active video player — see `docs/video-player.md`; `stash-tv.patch` also fixes `useRatingKeybinds`' overlapping sequence timeouts, though Stash TV no longer uses that hook, matching rating shortcuts like its other shortcuts — see `docs/keyboard-shortcuts.md` § "Rating shortcuts" — adds `MenuShouldScrollIntoViewContext` to Stash's shared selects (`Shared/FilterSelect.tsx`, `Shared/Select.tsx`) — see `docs/action-buttons.md` — and moves `IStringListProps` in `utils/form.tsx` to module scope, as our build emits declarations and `formikUtils`' return type can't name an interface declared inside it)
-- ⚠️ `patches/scene-player-utils.ts` replaces Stash's `ScenePlayer/util.ts` wholesale during the build, so it must keep every export upstream's has (e.g. `getPlayer`, `getAbLoopPlugin`). A new Stash version that adds one fails the build with `has no exported member`; copy it across.
+- `patches/` — changes made to Stash's own code, for what a wrapper can't do:
+  - `stash-tv.patch` adds our GraphQL operations (`stash-tv.graphql`), adds `MenuShouldScrollIntoViewContext` to Stash's shared selects (`Shared/FilterSelect.tsx`, `Shared/Select.tsx`; see [action buttons](action-buttons.md)), and moves `IStringListProps` in `utils/form.tsx` to module scope, as our build emits declarations and `formikUtils`' return type can't name an interface declared inside it.
+  - `scene-player-utils.ts` replaces Stash's `ScenePlayer/util.ts`, so Stash's components can be told which slide's player is the current one (see [video player](video-player.md) § "Current-Player Tracking"). ⚠️ It replaces the whole file during the build, so it must keep every export upstream's has (e.g. `getPlayer`, `getAbLoopPlugin`). A new Stash version that adds one fails the build with `has no exported member`; copy it across.
 - `compile-ts.sh` makes the private members of Stash's `ScenePlayer/markers.ts` protected while it compiles, so tv-ui can subclass the plugin (see [video player](video-player.md) § "Markers on the progress bar"). It replaces the keyword rather than using a patch, which would conflict whenever Stash changed the code around any of them. The build fails if it finds none to replace.
 - Our GraphQL operations (`stash-tv.graphql`) must have names Stash doesn't use, or codegen fails with "Not all operations have an unique name". Suffix them `ForTv` (Stash added its own `FindFullScenes`, so ours is `FindFullScenesForTv`).
 - To change a patched Stash file: edit it under `stash/`, `git add` it inside `stash/` (`update-patch.sh` diffs only staged changes), run `yarn --cwd packages/stash-ui update:patch`, unstage it, then `yarn --cwd packages/stash-ui build`
@@ -48,21 +49,22 @@ Root `yarn dev` runs `ensure-ready.sh`, which reruns `setup.sh` and/or `build.sh
 
 ## Import Rules
 
+Use the wrapper for a Stash component that has one, and add one for a component that needs changing or its styles loading. Anything else can come from `stash-ui/dist/src/...`: the generated GraphQL types (`core/generated-graphql`), hooks and utilities, and components used just as they are, like Stash's `ErrorBoundary`.
+
 ```ts
-// ✅ CORRECT — import Stash components via their wrapper
-import ScenePlayerOriginal from "stash-ui/wrappers/components/ScenePlayer";
+// ✅ Has a wrapper, which loads its styles
 import { TagSelect } from "stash-ui/wrappers/components/TagSelect";
 
-// ❌ WRONG — importing a component directly from the Stash dist build
-import ScenePlayerOriginal from "stash-ui/dist/src/components/ScenePlayer/ScenePlayer";
+// ❌ Goes round the wrapper
+import { TagSelect } from "stash-ui/dist/src/components/Tags/TagSelect";
 ```
 
-(Exception: generated GraphQL types and non-component hooks/utilities are imported from `stash-ui/dist/src/...` — e.g. `stash-ui/dist/src/core/generated-graphql` — as there is nothing to wrap.)
+stash-ui never imports from tv-ui: what a wrapper needs from there belongs in a component of tv-ui's around the wrapper, like `RatingControl`.
 
 ## Wrapper Customisations
 
 - Components with react-router `Link`s in them (Stash's selects and cards, e.g. `TagSelect`, `TagCard`) are rendered in `wrappers/helpers/WithBrowserRouter`, as a `Link` needs a router. Where those links go once clicked is up to tv-ui (e.g. entity popovers open them in Stash, see [entity popovers](entity-popovers.md) § "Cards").
-- `wrappers/components/shared/RatingSystem` — with stars, shows "Clear" where the rating's shown while the current rating's star is hovered (Stash shows nothing there then: ⚠️ older Stash versions leave out their `.star-rating-number`, newer ones render it empty, so the CSS goes by `:empty` rather than whether it's there), shows nothing beside the stars without a rating they show (none, or one too small for a star at their precision, e.g. given out of 10 then shown as stars; it goes by `convertToRatingFormat`, as the stars do), not even the rating a hovered star would give, and `valueSide` puts the rating (and "Clear") before or after the stars. The space either side of each star grows faster than the stars as they get bigger (0.1em at 1rem, 0.2em at 1.5rem: `0.4em - 0.3rem`). With the decimal system it renders our `RatingNumber` wrapper.
+- `wrappers/components/shared/RatingSystem` — with stars, shows "Clear" where the rating's shown while the current rating's star is hovered (Stash shows nothing there then: ⚠️ older Stash versions leave out their `.star-rating-number`, newer ones render it empty, so the CSS goes by `:empty` rather than whether it's there), shows nothing beside the stars without a rating they show (none, or one too small for a star at their precision, e.g. given out of 10 then shown as stars; it goes by `convertToRatingFormat`, as the stars do), not even the rating a hovered star would give, and `valueSide` puts the rating (and "Clear") before or after the stars. The space either side of each star grows faster than the stars as they get bigger (0.1em at 1rem, 0.2em at 1.5rem: `0.4em - 0.3rem`). With the decimal system it's Stash's own number box: tv-ui shows its `RatingControl` instead, whose `RatingSlider` puts a slider beside the box.
 
 ## Criterion editors
 
@@ -70,9 +72,9 @@ import ScenePlayerOriginal from "stash-ui/dist/src/components/ScenePlayer/SceneP
 
 ## Integrating a Stash Component
 
-1. Check if a wrapper already exists in `packages/stash-ui/wrappers/components/`
+1. Check if a wrapper already exists in `packages/stash-ui/wrappers/components/`, and whether one's needed (see above)
 2. If not, create a wrapper that re-exports the component + imports its styles (see `wrappers/components/ScenePlayer.tsx` for the pattern)
-3. Import from the wrapper in tv-ui code — never from dist
+3. Import from the wrapper in tv-ui code, not from `dist/`
 4. Document any customizations or adjustments made
 
 ## Where Changes to a Stash Component Go

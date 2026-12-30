@@ -51,11 +51,7 @@ A slide's player is in the slide's state, so anything on a slide can get it with
 
 ## Current-Player Tracking
 
-Stash's components assume a single active player at a time. `packages/stash-ui/patches/scene-player-utils.ts` watches for `.current-video` class changes on slides inside `.VideoScroller` and keeps a module-level `VIDEO_PLAYER_ID` pointing at the focused player; Stash components read that ID. `getPlayerPosition()` (same file) returns the current player's playback time. ⚠️ It starts watching the page as it's imported, so a copy evaluated again (a hot reload, or each boot in the integration tests) first stops the previous copy's watchers. Otherwise each copy watched the page for good, keeping that copy of the app in memory (~30MB per test boot).
-
-⚠️ **If adding new video players or changing the slide/scroller DOM structure, ensure that patch still tracks them** (it keys off `.VideoScroller` > children with `.current-video` containing a `video-js` element).
-
-It notices a slide becoming current both by its class changing and by a slide being added already current: a slide's page arriving after a jump replaces its placeholder with a slide that's current from the start, with no class change to notice.
+Stash's components assume there's one player on the page, finding it by a fixed id. `packages/stash-ui/patches/scene-player-utils.ts` replaces the file they find it with (Stash's `ScenePlayer/util.ts`) by one that's told which player is current: `MediaSlide` calls its `setCurrentPlayer()` with its player while it's the current slide. So `getPlayer()` and `getPlayerPosition()` there, and the Stash components using them (e.g. the marker form, which starts a new marker at the current time), act on the current slide's video.
 
 `usePlayerManager.ts` maps newly created Video.js players back to component instances by traversing up the DOM from the player's video element — there's no direct API for this.
 

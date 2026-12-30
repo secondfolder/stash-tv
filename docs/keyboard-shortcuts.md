@@ -224,5 +224,5 @@ How this differs from Stash's own `useRatingKeybinds`, which Stash TV used to us
 
 - Stash's hardcodes its keys and binds them with Mousetrap. Ours go through the tracker like every other shortcut.
 - **A rating's sequence ends once it's complete.** Stash's keeps the digits live for a second after `r`, so a further `5` rates again; ours needs the rating key again.
-- Stash's started a fresh 1s timeout on every `r` without cancelling the previous one, so a second rating started ~0.8–1s after the first was silently dropped. The tracker has only one timeout, restarted on every key. (Our stash-ui patch fixes the same bug in Stash's copy, which is worth upstreaming.)
+- Stash's started a fresh 1s timeout on every `r` without cancelling the previous one, so a second rating started ~0.8–1s after the first was silently dropped. The tracker has only one timeout, restarted on every key. (The bug's still in Stash's copy, and worth fixing upstream.)
 - ⚠️ The tracker's timeout handler must stay named `endSequence`: the integration tests recognise it to hold the window for a next key open (`test/integration/helpers/keyboard-rating.ts`).

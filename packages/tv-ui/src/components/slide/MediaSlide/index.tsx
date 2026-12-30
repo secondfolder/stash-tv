@@ -5,6 +5,7 @@ import ScenePlayer from "../../ScenePlayer";
 import videojs, { type VideoJsPlayer } from "video.js";
 import { getLogger } from "@logtape/logtape";
 import { useShallow } from "zustand/react/shallow";
+import { getPlayer as getStashPlayer, setCurrentPlayer } from "stash-ui/dist/src/components/ScenePlayer/util";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { createPortal } from "react-dom";
 import { useTvConfig } from "../../../config/tvConfig";
@@ -138,6 +139,8 @@ const Slide = (props: SlideProps) => {
     (element: HTMLElement | null) => setMediaItemState("videoElement", element),
     [setMediaItemState],
   );
+
+  useTellStashCurrentPlayer(isCurrentVideo ? player : null);
 
   // Keys ScenePlayer (below) so it remounts only when the streams really change. A plain hash of sceneStreams isn't
   // enough: Stash's save-activity mutation (sent every 10s of playback and on pause) evicts all cached findScenes
@@ -504,4 +507,15 @@ function DebugStats({
       <div className="loadingDeferredDebugBackground" />
     </>
   );
+}
+
+/** Has Stash's components (e.g. its marker form) act on the current slide's player. @see docs/video-player.md § "Current-Player Tracking" */
+function useTellStashCurrentPlayer(player: VideoJsPlayer | null) {
+  useEffect(() => {
+    if (!player) return;
+    setCurrentPlayer(player);
+    return () => {
+      if (getStashPlayer() === player) setCurrentPlayer(null);
+    };
+  }, [player]);
 }

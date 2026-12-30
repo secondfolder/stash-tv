@@ -1,7 +1,7 @@
 import React from "react";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { defaultRatingSystemOptions, RatingSystemType } from "stash-ui/dist/src/utils/rating";
-import { RatingSystem } from "stash-ui/wrappers/components/shared/RatingSystem";
+import { RatingControl } from "../../../RatingControl";
 import { formatRating } from "../../../../helpers/rating";
 import { useSetRating } from "../../../../hooks/rating/useSetRating";
 import { choice, type OptionsOf } from "../field-options";
@@ -24,7 +24,7 @@ function RatingField({ scene, options, preview, rightAligned }: SceneInfoFieldPr
     return (
       <Field field={fieldDefinition}>
         {/* Its rating (or "Clear") on the side away from the fields beside it, so the stars stay put as it changes */}
-        <RatingSystem
+        <RatingControl
           value={scene.rating100}
           onSetRating={setRating}
           clickToRate

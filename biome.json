@@ -67,7 +67,6 @@
     },
     {
       "includes": [
-        "packages/stash-ui/wrappers/components/shared/RatingNumber.tsx",
         "packages/tv-ui/src/components/CommandPalette/index.tsx",
         "packages/tv-ui/src/components/CrtEffect/index.tsx",
         "packages/tv-ui/src/components/DraggableGrid/index.tsx",

@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { RatingNumber } from "stash-ui/wrappers/components/shared/RatingNumber";
+import { RatingSlider } from "../../../src/components/RatingControl/RatingSlider";
 
-/** Typing a rating out of 10 into Stash's decimal rating control, as the rating button's panel shows it */
-describe("RatingNumber", () => {
+/** Typing a rating out of 10 beside the slider used with Stash's decimal rating system */
+describe("RatingSlider", () => {
   it.each([
     ["7.5", 75],
     ["10", 100],
@@ -13,7 +13,7 @@ describe("RatingNumber", () => {
     ["85", 50],
   ])("takes %s typed as %i%%", (typed, rating) => {
     const onSetRating = vi.fn();
-    render(<RatingNumber value={null} onSetRating={onSetRating} />);
+    render(<RatingSlider value={null} onSetRating={onSetRating} />);
     const input = screen.getByPlaceholderText("0.0");
 
     fireEvent.change(input, { target: { value: typed } });

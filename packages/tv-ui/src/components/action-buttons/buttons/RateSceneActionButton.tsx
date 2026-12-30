@@ -9,7 +9,7 @@ import cx from "classnames";
 import { useTvConfig } from "../../../config/tvConfig";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { defaultRatingSystemOptions } from "stash-ui/dist/src/utils/rating";
-import { RatingSystem } from "stash-ui/wrappers/components/shared/RatingSystem";
+import { RatingControl } from "../../RatingControl";
 import { useSetRating } from "../../../hooks/rating/useSetRating";
 import { formatRating } from "../../../helpers/rating";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
@@ -61,7 +61,7 @@ export function RateSceneActionButton({ scene }: { scene: GQL.SceneDataFragment 
           )}
         >
           {/* Its rating on the side away from the action buttons, so the stars stay put as it changes */}
-          <RatingSystem
+          <RatingControl
             value={scene.rating100}
             onSetRating={setRating}
             clickToRate={false}

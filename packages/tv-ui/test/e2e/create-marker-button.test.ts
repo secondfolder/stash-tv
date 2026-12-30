@@ -3,6 +3,7 @@ import { test, expect } from "./helpers/test";
 import { createTags, destroyTags, graphql, setActionButtons } from "./helpers/stash";
 import { expectUsableOnScreen, stoppedMoving } from "./helpers/layout";
 import { currentSlide } from "./helpers/feed";
+import { changeSlideWithKeyboard, pauseCurrentVideo, seekCurrentVideo, waitForPlayback } from "./helpers/gestures";
 
 /**
  * E2E tests: dropdowns inside the create-marker button's side panel open where the user can see and use them.
@@ -245,6 +246,32 @@ test.describe("Create-marker side panel", () => {
         expect(Math.min(Math.abs(gapBelow), Math.abs(gapAbove))).toBeLessThanOrEqual(10);
       }).toPass({ timeout: 2000 });
     });
+  });
+
+  // Stash's marker form asks its own code for the player, which has to be told which slide's that is
+  /** @see docs/video-player.md § "Current-Player Tracking" */
+  test("starts a new marker at the current time of whichever slide's video is current", async ({ page }) => {
+    const startTime = page.locator(".PopoverPanel .form-group", { has: page.locator('label[for="seconds"]') });
+    const openForm = async () => {
+      await currentSlide(page).getByRole("button", { name: "Add/edit scene marker" }).click();
+      await expect(startTime.locator("input")).toBeVisible();
+    };
+    await page.goto("/");
+    await waitForPlayback(page);
+    await pauseCurrentVideo(page);
+    await seekCurrentVideo(page, 5);
+
+    await openForm();
+    await expect(startTime.locator("input")).toHaveValue(/^0?0:05/);
+    await page.mouse.click(5, 5); // Outside it, on its backdrop
+    await expect(page.locator(".PopoverPanel")).toHaveCount(0);
+
+    await changeSlideWithKeyboard(page, "next");
+    await pauseCurrentVideo(page);
+    await seekCurrentVideo(page, 3);
+
+    await openForm();
+    await expect(startTime.locator("input")).toHaveValue(/^0?0:03/);
   });
 
   // Popper only re-positions on scroll and window resize, so the panel must be re-positioned when it changes size

@@ -174,7 +174,7 @@ The project uses a monorepo structure with Yarn workspaces. The three packages b
 
 #### **3. `packages/stash-ui`** (Shared Stash Code)
 
-- **Purpose:** Extracts and wraps Stash's frontend code for reuse in Stash TV. Import Stash components via its `wrappers/` — never directly from `dist/`, never copied into tv-ui. Wrappers vs patches, build scripts, and ask-first areas: [stash-ui package](docs/stash-ui-package.md)
+- **Purpose:** Extracts and wraps Stash's frontend code for reuse in Stash TV. Which Stash components go through its `wrappers/`, wrappers vs patches, build scripts, and ask-first areas: [stash-ui package](docs/stash-ui-package.md)
 - **Structure:** `stash/` (copy of the Stash repo), `wrappers/`, `patches/`, `dist/`, and setup/build shell `scripts/`
 
 ---
@@ -304,7 +304,7 @@ Settings & UI Overlays:
 
 ## Reusability & Code Sharing
 
-- Import Stash components only via `stash-ui/wrappers/` — never from `dist/` (exception: generated GraphQL types & non-component hooks/utilities), never copied into tv-ui. Wrappers vs patches and integration steps: [stash-ui package](docs/stash-ui-package.md)
+- Use the wrapper in `stash-ui/wrappers/` for a Stash component that has one, and add one for a component that needs changing or its styles loading. Anything else (types, hooks, utilities, components used as they are) can come from `stash-ui/dist/`. Never copy Stash's code into tv-ui. Wrappers vs patches and integration steps: [stash-ui package](docs/stash-ui-package.md)
 - When code is needed in multiple places, refactor it into something shareable rather than copying: utilities → `helpers/`, hooks → `hooks/`, UI → `components/`
 
 ---
@@ -444,7 +444,7 @@ Where the perf-critical work lives:
 - Refactor shared code instead of copying
 - Use type-safe patterns (TypeScript, discriminated unions)
 - Keep state mutations through typed setter methods
-- Reuse Stash components via wrappers
+- Reuse Stash's components, through their wrapper where there is one
 - Write conventional commit messages
 - Run `yarn build` locally before pushing to main
 - Update `AGENTS.md` and the `docs/` topic docs when you learn something new, spot an inconsistency, or change something documented
