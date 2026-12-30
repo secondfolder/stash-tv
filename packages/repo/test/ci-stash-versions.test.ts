@@ -16,8 +16,9 @@ const workflow = fs.readFileSync(path.join(repoRoot, ".github/workflows/verify-a
 
 /** Each job's matrix of Stash versions, by job */
 const versionMatrices = new Map(
-  [...workflow.matchAll(/^ {2}([a-z0-9-]+):\n(?:(?! {2}[a-z0-9-]+:\n).*\n)*? {8}version: \[([^\]]*)\]/gm)]
-    .map((match) => [match[1], match[2].split(",").map((version) => version.trim())]),
+  [...workflow.matchAll(/^ {2}([a-z0-9-]+):\n(?:(?! {2}[a-z0-9-]+:\n).*\n)*? {8}version: \[([^\]]*)\]/gm)].map(
+    (match) => [match[1], match[2].split(",").map((version) => version.trim())],
+  ),
 );
 
 describe("CI's jobs for each Stash version", () => {

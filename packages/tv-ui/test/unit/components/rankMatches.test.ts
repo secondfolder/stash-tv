@@ -7,9 +7,19 @@
 import { describe, expect, it } from "vitest";
 import { findTypedWords, rankMatches, type RankedFields } from "../../../src/components/SearchPalette/rank-matches";
 
-const performer = (name: string, sceneCount: number, aliases: string[] = [], favorite = false): RankedFields =>
-  ({ kind: "performer", name, sceneCount, aliases, favorite });
-const tag = (name: string, sceneCount: number, aliases: string[] = []): RankedFields => ({ kind: "tag", name, sceneCount, aliases });
+const performer = (name: string, sceneCount: number, aliases: string[] = [], favorite = false): RankedFields => ({
+  kind: "performer",
+  name,
+  sceneCount,
+  aliases,
+  favorite,
+});
+const tag = (name: string, sceneCount: number, aliases: string[] = []): RankedFields => ({
+  kind: "tag",
+  name,
+  sceneCount,
+  aliases,
+});
 const studio = (name: string, sceneCount: number): RankedFields => ({ kind: "studio", name, sceneCount });
 const scene = (name: string): RankedFields => ({ kind: "scene", name });
 
@@ -56,7 +66,9 @@ const library: RankedFields[] = [
 
 /** The names matching what's typed, the best first */
 function rank(query: string) {
-  return rankMatches(query, library, (fields) => fields).filter(({ matchesName }) => matchesName).map(({ item }) => item.name);
+  return rankMatches(query, library, (fields) => fields)
+    .filter(({ matchesName }) => matchesName)
+    .map(({ item }) => item.name);
 }
 
 describe("rankMatches", () => {
@@ -85,7 +97,12 @@ describe("rankMatches", () => {
   });
 
   it.each([
-    ["blu", "Jules Blu", "Blue Harper", "a whole last name goes ahead of the start of a first name, even a popular favourite's"],
+    [
+      "blu",
+      "Jules Blu",
+      "Blue Harper",
+      "a whole last name goes ahead of the start of a first name, even a popular favourite's",
+    ],
     ["alex", "Alex Reyes", "Alexa Stone", "a whole word goes ahead of a longer one starting with it"],
     ["out", "Outdoor", "Workout", "the start of a word goes ahead of the middle of one"],
     ["out", "Out of Focus", "Outdoor", "a better match goes ahead of something with far more scenes"],
@@ -101,7 +118,8 @@ describe("rankMatches", () => {
 
   it("takes a space after a word to mean it's finished", () => {
     // Its last word is "Blu", while "Bluebell" only starts with it
-    const isTitleFirst = (query: string) => rank(query).indexOf("Beach Day with Jules Blu") < rank(query).indexOf("Bluebell Reyes");
+    const isTitleFirst = (query: string) =>
+      rank(query).indexOf("Beach Day with Jules Blu") < rank(query).indexOf("Bluebell Reyes");
 
     expect(isTitleFirst("blu")).toBe(false);
     expect(isTitleFirst("blu ")).toBe(true);
@@ -132,7 +150,11 @@ describe("rankMatches", () => {
   });
 
   it("keeps what Stash matched by something else, last", () => {
-    const ranked = rankMatches("sunset", [scene("Matched by its details"), scene("Sunset at the Beach")], (fields) => fields);
+    const ranked = rankMatches(
+      "sunset",
+      [scene("Matched by its details"), scene("Sunset at the Beach")],
+      (fields) => fields,
+    );
 
     expect(ranked.map(({ item, matchesName }) => [item.name, matchesName])).toEqual([
       ["Sunset at the Beach", true],
@@ -144,8 +166,10 @@ describe("rankMatches", () => {
 describe("findTypedWords", () => {
   /** The text, with what's found in brackets */
   function mark(text: string, query: string) {
-    return findTypedWords(text, query).reduceRight((marked, { start, end }) =>
-      `${marked.slice(0, start)}[${marked.slice(start, end)}]${marked.slice(end)}`, text);
+    return findTypedWords(text, query).reduceRight(
+      (marked, { start, end }) => `${marked.slice(0, start)}[${marked.slice(start, end)}]${marked.slice(end)}`,
+      text,
+    );
   }
 
   it.each([
@@ -153,7 +177,7 @@ describe("findTypedWords", () => {
     ["The Blueprint of Blu", "blu", "The Blueprint of [Blu]"],
     ["Workout, Outdoors", "out", "Workout, [Out]doors"],
     ["Workout", "out", "Work[out]"],
-    ["Black & White", "\"black\" -white", "[Black] & White"],
+    ["Black & White", '"black" -white', "[Black] & White"],
     ["Beach", "sunset", "Beach"],
   ])("in %j, finds the words of %j, preferring whole words, then the start of one", (text, query, marked) => {
     expect(mark(text, query)).toBe(marked);

@@ -1,15 +1,28 @@
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 // biome-ignore lint/suspicious/noImportCycles: goes once what the feed shows is worked out outside hooks
-import { type SearchableMediaItemFilter, useMediaItemFilters } from './useMediaItemFilters';
+import { type SearchableMediaItemFilter, useMediaItemFilters } from "./useMediaItemFilters";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { type ApolloClient, InMemoryCache, useApolloClient } from "@apollo/client";
 import { create } from "zustand";
-import hashObject from 'object-hash';
+import hashObject from "object-hash";
 import { getLogger } from "@logtape/logtape";
 import { useTvConfig } from "../store/tvConfig";
 import { getFunctionFromString } from "../helpers/getFunctionFromString";
-import { type MediaItem, type MediaItemRef, markerMediaItem, readMediaItem, sceneMediaItem } from "../helpers/mediaItem";
-import { type FeedEntry, type FeedPositions, type PageItem, isLoadedItem, missingPages, placePage } from "../helpers/feed-positions";
+import {
+  type MediaItem,
+  type MediaItemRef,
+  markerMediaItem,
+  readMediaItem,
+  sceneMediaItem,
+} from "../helpers/mediaItem";
+import {
+  type FeedEntry,
+  type FeedPositions,
+  type PageItem,
+  isLoadedItem,
+  missingPages,
+  placePage,
+} from "../helpers/feed-positions";
 import { useTrackPreviewLengths } from "./usePreviewLengths";
 import { fetchByIdsSkippingMissing } from "../helpers/fetch-by-ids";
 import { useShallow } from "zustand/react/shallow";
@@ -19,8 +32,8 @@ export type { FeedEntry, FeedPositions } from "../helpers/feed-positions";
 
 declare global {
   interface Window {
-    mediaItems?: MediaItem[],
-    modifiedMediaItems?: MediaItem[],
+    mediaItems?: MediaItem[];
+    modifiedMediaItems?: MediaItem[];
   }
 }
 
@@ -36,7 +49,7 @@ const logger = getLogger(["stash-tv", "useMediaItems"]);
  * What the feed lists. `key` identifies it by content: each useMediaItems() caller gets its own (equal) filter object,
  * so comparing by identity would have them keep resetting each other's feed.
  */
-type FeedSource = { key: string; filter: SearchableMediaItemFilter; pageSize: number }
+type FeedSource = { key: string; filter: SearchableMediaItemFilter; pageSize: number };
 
 /**
  * An item for the feed to start at, the next time it loads (e.g. the scene Stash was playing from a queue opened in
@@ -45,7 +58,7 @@ type FeedSource = { key: string; filter: SearchableMediaItemFilter; pageSize: nu
  *
  * @see docs/media-loading.md § "Starting at an item"
  */
-export type FeedStart = { itemId: string; withinFirst: number }
+export type FeedStart = { itemId: string; withinFirst: number };
 
 type FeedState = {
   source: FeedSource | undefined;
@@ -69,7 +82,7 @@ type FeedState = {
   // The position VideoScroller has as current, and one it's been asked to jump to (see jumpToPosition())
   currentPosition: number;
   jumpRequest: { position: number } | undefined;
-}
+};
 
 const initialFeedState: FeedState = {
   source: undefined,
@@ -85,60 +98,75 @@ const initialFeedState: FeedState = {
   everLoaded: false,
   currentPosition: 0,
   jumpRequest: undefined,
-}
+};
 
 // Module-level so the components calling useMediaItems() (FeedPage, SettingsPanel, ChannelSettings, VideoScroller) share one feed
-const useFeedStore = create<FeedState>(() => initialFeedState)
+const useFeedStore = create<FeedState>(() => initialFeedState);
 
 // Stash's mutations also garbage-collect the cache after evicting its lists, which would delete entities that only
 // those lists referenced -- i.e. every loaded item past the first page. Retaining them keeps the feed's items cached.
 function retain(client: ApolloClient<object>, cacheId: string) {
-  if (client.cache instanceof InMemoryCache) client.cache.retain(cacheId)
+  if (client.cache instanceof InMemoryCache) client.cache.retain(cacheId);
 }
 function release(client: ApolloClient<object>, cacheId: string) {
-  if (client.cache instanceof InMemoryCache) client.cache.release(cacheId)
+  if (client.cache instanceof InMemoryCache) client.cache.release(cacheId);
 }
 
-function markerIsPlayable(marker: GQL.FindSceneMarkersForTvQuery["findSceneMarkers"]["scene_markers"][number]): boolean {
+function markerIsPlayable(
+  marker: GQL.FindSceneMarkersForTvQuery["findSceneMarkers"]["scene_markers"][number],
+): boolean {
   if (marker.seconds > marker.scene.files[0].duration) {
-    logger.warn(`Marker with ID ${marker.id} has start time (${marker.seconds}s) greater than scene duration (${marker.scene.files[0].duration}s). This marker will be skipped.`, {marker})
-    return false
+    logger.warn(
+      `Marker with ID ${marker.id} has start time (${marker.seconds}s) greater than scene duration (${marker.scene.files[0].duration}s). This marker will be skipped.`,
+      { marker },
+    );
+    return false;
   }
-  return true
+  return true;
 }
 
 function refFor(client: ApolloClient<object>, item: MediaItem): MediaItemRef | undefined {
-  const cacheId = client.cache.identify(item.entity)
-  return cacheId ? { id: item.id, entityType: item.entityType, cacheId } : undefined
+  const cacheId = client.cache.identify(item.entity);
+  return cacheId ? { id: item.id, entityType: item.entityType, cacheId } : undefined;
 }
 
-async function fetchPage(client: ApolloClient<object>, filter: SearchableMediaItemFilter, page: number, perPage: number): Promise<{ items: PageItem[], total: number }> {
+async function fetchPage(
+  client: ApolloClient<object>,
+  filter: SearchableMediaItemFilter,
+  page: number,
+  perPage: number,
+): Promise<{ items: PageItem[]; total: number }> {
   // We manage pagination ourselves and so override whatever the saved filter had
-  const pageFilter = { ...filter.generalFilter, page, per_page: perPage }
+  const pageFilter = { ...filter.generalFilter, page, per_page: perPage };
   const pageItem = (item: MediaItem): PageItem[] => {
-    const ref = refFor(client, item)
-    return ref ? [{ ref }] : []
-  }
+    const ref = refFor(client, item);
+    return ref ? [{ ref }] : [];
+  };
   // Fetched once and never watched: there's no list query for Stash's evictions to trigger refetches of
-  if (filter.ids) return fetchListPage(client, filter, filter.ids, page, perPage, pageItem)
+  if (filter.ids) return fetchListPage(client, filter, filter.ids, page, perPage, pageItem);
   if (filter.entityType === "scene") {
     const { data } = await client.query<GQL.FindFullScenesForTvQuery, GQL.FindFullScenesForTvQueryVariables>({
       query: GQL.FindFullScenesForTvDocument,
       variables: { filter: pageFilter, scene_filter: filter.entityFilter },
       fetchPolicy: "network-only",
-    })
-    return { items: data.findScenes.scenes.flatMap(scene => pageItem(sceneMediaItem(scene))), total: data.findScenes.count }
+    });
+    return {
+      items: data.findScenes.scenes.flatMap((scene) => pageItem(sceneMediaItem(scene))),
+      total: data.findScenes.count,
+    };
   }
   const { data } = await client.query<GQL.FindSceneMarkersForTvQuery, GQL.FindSceneMarkersForTvQueryVariables>({
     query: GQL.FindSceneMarkersForTvDocument,
     variables: { filter: pageFilter, scene_marker_filter: filter.entityFilter },
     fetchPolicy: "network-only",
-  })
+  });
   return {
     // A marker that can't be played still takes up its position in the server's list
-    items: data.findSceneMarkers.scene_markers.flatMap(marker => markerIsPlayable(marker) ? pageItem(markerMediaItem(marker)) : [{ unplayable: true as const }]),
+    items: data.findSceneMarkers.scene_markers.flatMap((marker) =>
+      markerIsPlayable(marker) ? pageItem(markerMediaItem(marker)) : [{ unplayable: true as const }],
+    ),
     total: data.findSceneMarkers.count,
-  }
+  };
 }
 
 /**
@@ -155,47 +183,47 @@ async function fetchListPage(
   page: number,
   perPage: number,
   pageItem: (item: MediaItem) => PageItem[],
-): Promise<{ items: PageItem[], total: number }> {
-  const ids = listIds.slice((page - 1) * perPage, page * perPage)
-  const unplayable = { unplayable: true as const }
+): Promise<{ items: PageItem[]; total: number }> {
+  const ids = listIds.slice((page - 1) * perPage, page * perPage);
+  const unplayable = { unplayable: true as const };
   if (filter.entityType === "scene") {
-    const { found } = await fetchByIdsSkippingMissing(ids, async pageIds => {
+    const { found } = await fetchByIdsSkippingMissing(ids, async (pageIds) => {
       const { data } = await client.query<GQL.FindFullScenesForTvQuery, GQL.FindFullScenesForTvQueryVariables>({
         query: GQL.FindFullScenesForTvDocument,
         variables: { ids: pageIds },
         fetchPolicy: "network-only",
-      })
-      return data.findScenes.scenes
-    })
+      });
+      return data.findScenes.scenes;
+    });
     return {
-      items: ids.flatMap(id => {
-        const scene = found.get(id)
-        return scene ? pageItem(sceneMediaItem(scene)) : [unplayable]
+      items: ids.flatMap((id) => {
+        const scene = found.get(id);
+        return scene ? pageItem(sceneMediaItem(scene)) : [unplayable];
       }),
       total: listIds.length,
-    }
+    };
   }
-  const { found } = await fetchByIdsSkippingMissing(ids, async pageIds => {
+  const { found } = await fetchByIdsSkippingMissing(ids, async (pageIds) => {
     const { data } = await client.query<GQL.FindSceneMarkersForTvQuery, GQL.FindSceneMarkersForTvQueryVariables>({
       query: GQL.FindSceneMarkersForTvDocument,
       variables: { ids: pageIds },
       fetchPolicy: "network-only",
-    })
-    return data.findSceneMarkers.scene_markers
-  })
+    });
+    return data.findSceneMarkers.scene_markers;
+  });
   return {
-    items: ids.flatMap(id => {
-      const marker = found.get(id)
-      return marker && markerIsPlayable(marker) ? pageItem(markerMediaItem(marker)) : [unplayable]
+    items: ids.flatMap((id) => {
+      const marker = found.get(id);
+      return marker && markerIsPlayable(marker) ? pageItem(markerMediaItem(marker)) : [unplayable];
     }),
     total: listIds.length,
-  }
+  };
 }
 
 function resetFeed(client: ApolloClient<object>, source: FeedSource) {
-  for (const entry of useFeedStore.getState().positions) if (isLoadedItem(entry)) release(client, entry.cacheId)
+  for (const entry of useFeedStore.getState().positions) if (isLoadedItem(entry)) release(client, entry.cacheId);
   // The start is kept: it's set before the feed it's for loads
-  useFeedStore.setState(state => ({
+  useFeedStore.setState((state) => ({
     ...initialFeedState,
     pagesInFlight: new Set(),
     failedPages: new Set(),
@@ -204,12 +232,12 @@ function resetFeed(client: ApolloClient<object>, source: FeedSource) {
     start: state.start,
     resumePosition: state.resumePosition,
     everLoaded: state.everLoaded,
-  }))
+  }));
 }
 
 /** Start the feed at the given item the next time it loads (see `FeedStart`) */
 export function startFeedAt(start: FeedStart) {
-  useFeedStore.setState({ start })
+  useFeedStore.setState({ start });
 }
 
 /**
@@ -218,17 +246,17 @@ export function startFeedAt(start: FeedStart) {
  * rather than by item, like a start, as it can be anywhere in the channel.
  */
 export function resumeFeedAt(position: number) {
-  useFeedStore.setState({ resumePosition: position })
+  useFeedStore.setState({ resumePosition: position });
 }
 
 /** The position the feed has as current */
 export function getCurrentFeedPosition() {
-  return useFeedStore.getState().currentPosition
+  return useFeedStore.getState().currentPosition;
 }
 
 /** Forget the feed's start, once it's been moved to */
 function clearFeedStart() {
-  useFeedStore.setState({ start: undefined })
+  useFeedStore.setState({ start: undefined });
 }
 
 /**
@@ -236,27 +264,38 @@ function clearFeedStart() {
  * pages of the source's page size it covers aren't fetched again.
  */
 async function fetchIntoFeed(client: ApolloClient<object>, source: FeedSource, offset: number, perPage: number) {
-  const coveredPages = Array.from({ length: perPage / source.pageSize }, (_, i) => offset / source.pageSize + i + 1)
-  const deletesBefore = useFeedStore.getState().deletes.length
-  useFeedStore.setState(state => ({
+  const coveredPages = Array.from({ length: perPage / source.pageSize }, (_, i) => offset / source.pageSize + i + 1);
+  const deletesBefore = useFeedStore.getState().deletes.length;
+  useFeedStore.setState((state) => ({
     pagesInFlight: new Set([...state.pagesInFlight, ...coveredPages]),
-    failedPages: new Set([...state.failedPages].filter(page => !coveredPages.includes(page))),
-  }))
-  const page = offset / perPage + 1
-  logger.debug("Fetch media page {*}", {page, perPage})
-  const settle = (state: FeedState) => new Set([...state.pagesInFlight].filter(page => !coveredPages.includes(page)))
+    failedPages: new Set([...state.failedPages].filter((page) => !coveredPages.includes(page))),
+  }));
+  const page = offset / perPage + 1;
+  logger.debug("Fetch media page {*}", { page, perPage });
+  const settle = (state: FeedState) => new Set([...state.pagesInFlight].filter((page) => !coveredPages.includes(page)));
   try {
-    const result = await fetchPage(client, source.filter, page, perPage)
-    const state = useFeedStore.getState()
+    const result = await fetchPage(client, source.filter, page, perPage);
+    const state = useFeedStore.getState();
     if (state.source !== source) return; // The filter changed while this was in flight
-    const placed = placePage(state.positions, { offset, items: result.items, total: result.total }, state.deletes.slice(deletesBefore))
-    for (const ref of placed.added) retain(client, ref.cacheId)
+    const placed = placePage(
+      state.positions,
+      { offset, items: result.items, total: result.total },
+      state.deletes.slice(deletesBefore),
+    );
+    for (const ref of placed.added) retain(client, ref.cacheId);
     // A start that isn't where it was expected is dropped, so a later load doesn't jump there unexpectedly
-    const startFound = !state.start || offset !== 0 || placed.positions.some(entry => isLoadedItem(entry) && entry.id === state.start?.itemId)
+    const startFound =
+      !state.start ||
+      offset !== 0 ||
+      placed.positions.some((entry) => isLoadedItem(entry) && entry.id === state.start?.itemId);
     // Its first page in, the total's known: it can go back to where it was (see resumeFeedAt())
-    const resume = offset === 0 && state.resumePosition !== undefined && placed.positions.length > 0
-      ? { jumpRequest: { position: Math.min(state.resumePosition, placed.positions.length - 1) }, resumePosition: undefined }
-      : {}
+    const resume =
+      offset === 0 && state.resumePosition !== undefined && placed.positions.length > 0
+        ? {
+            jumpRequest: { position: Math.min(state.resumePosition, placed.positions.length - 1) },
+            resumePosition: undefined,
+          }
+        : {};
     useFeedStore.setState({
       positions: placed.positions,
       ...(startFound ? {} : { start: undefined }),
@@ -266,26 +305,28 @@ async function fetchIntoFeed(client: ApolloClient<object>, source: FeedSource, o
       loading: false,
       everLoaded: state.everLoaded || placed.positions.length > 0,
       error: undefined,
-    })
+    });
   } catch (error) {
-    const state = useFeedStore.getState()
+    const state = useFeedStore.getState();
     if (state.source !== source) return;
-    logger.error("Failed to fetch media page {*}", {page, error})
+    logger.error("Failed to fetch media page {*}", { page, error });
     useFeedStore.setState({
       pagesInFlight: settle(state),
       failedPages: new Set([...state.failedPages, ...coveredPages]),
       loading: false,
       error: error instanceof Error ? error : new Error(String(error)),
-    })
+    });
   }
 }
 
 /** The feed's first fetch: one page, or for a start every page up to where it's expected */
 function loadFirstPages(client: ApolloClient<object>) {
-  const { source, start } = useFeedStore.getState()
+  const { source, start } = useFeedStore.getState();
   if (!source) return;
-  const perPage = start ? Math.max(1, Math.ceil(start.withinFirst / source.pageSize)) * source.pageSize : source.pageSize
-  return fetchIntoFeed(client, source, 0, perPage)
+  const perPage = start
+    ? Math.max(1, Math.ceil(start.withinFirst / source.pageSize)) * source.pageSize
+    : source.pageSize;
+  return fetchIntoFeed(client, source, 0, perPage);
 }
 
 /**
@@ -293,162 +334,162 @@ function loadFirstPages(client: ApolloClient<object>) {
  * instead: the feed then loads from the top, without gaps (for the media modifier, which needs whole items in order).
  */
 function requestRange(client: ApolloClient<object>, from: number, to: number, inOrder = false) {
-  const { source, positions, total, pagesInFlight } = useFeedStore.getState()
+  const { source, positions, total, pagesInFlight } = useFeedStore.getState();
   if (!source || total === undefined) return; // The first fetch is still in flight
-  const firstMissing = positions.findIndex(entry => entry === undefined)
+  const firstMissing = positions.findIndex((entry) => entry === undefined);
   const pages = inOrder
-    ? (firstMissing >= 0 ? [Math.floor(firstMissing / source.pageSize) + 1] : [])
-    : missingPages(positions, from, to, source.pageSize)
+    ? firstMissing >= 0
+      ? [Math.floor(firstMissing / source.pageSize) + 1]
+      : []
+    : missingPages(positions, from, to, source.pageSize);
   for (const page of pages) {
     if (pagesInFlight.has(page)) continue;
-    void fetchIntoFeed(client, source, (page - 1) * source.pageSize, source.pageSize)
+    void fetchIntoFeed(client, source, (page - 1) * source.pageSize, source.pageSize);
   }
 }
 
 function removeFromFeed(client: ApolloClient<object>, id: string) {
-  const { positions, total, deletes } = useFeedStore.getState()
-  const index = positions.findIndex(entry => isLoadedItem(entry) && entry.id === id)
-  const entry = positions[index]
+  const { positions, total, deletes } = useFeedStore.getState();
+  const index = positions.findIndex((entry) => isLoadedItem(entry) && entry.id === id);
+  const entry = positions[index];
   if (!isLoadedItem(entry)) return;
-  release(client, entry.cacheId)
+  release(client, entry.cacheId);
   useFeedStore.setState({
     positions: positions.filter((_, i) => i !== index),
     total: total === undefined ? undefined : total - 1,
     deletes: [...deletes, index],
-  })
+  });
 }
 
 /** Move the feed to a position, loaded or not (VideoScroller carries it out) */
 export function jumpToPosition(position: number) {
-  useFeedStore.setState({ jumpRequest: { position } })
+  useFeedStore.setState({ jumpRequest: { position } });
 }
 
 /** What the feed's showing, by content: it changes when the channel or its filter does */
 export function useFeedSourceKey() {
-  return useFeedStore(state => state.source?.key)
+  return useFeedStore((state) => state.source?.key);
 }
 
 /** The position the feed has as current, kept up to date by VideoScroller */
 export function useCurrentFeedPosition() {
-  return useFeedStore(state => state.currentPosition)
+  return useFeedStore((state) => state.currentPosition);
 }
 
 /** For VideoScroller: share the current position, and take the jump request it's carrying out */
 export const feedNavigation = {
   setCurrentPosition: (position: number) => useFeedStore.setState({ currentPosition: position }),
-  useJumpRequest: () => useFeedStore(state => state.jumpRequest),
+  useJumpRequest: () => useFeedStore((state) => state.jumpRequest),
   clearJumpRequest: () => useFeedStore.setState({ jumpRequest: undefined }),
-}
+};
 
 /** Whether a fetch of the page holding `position` failed (its placeholder offers to try again) */
 export function useFeedPositionFailed(position: number) {
-  return useFeedStore(state => state.source ? state.failedPages.has(Math.floor(position / state.source.pageSize) + 1) : false)
+  return useFeedStore((state) =>
+    state.source ? state.failedPages.has(Math.floor(position / state.source.pageSize) + 1) : false,
+  );
 }
 
 function readMediaItems(client: ApolloClient<object>, refs: MediaItemRef[]) {
-  return refs.flatMap(ref => readMediaItem(client.cache, ref) ?? [])
+  return refs.flatMap((ref) => readMediaItem(client.cache, ref) ?? []);
 }
 
 export function useMediaItems() {
-  const { lastLoadedCurrentMediaItemFilter } = useMediaItemFilters()
-  const {
-    maxMedia,
-    scenePreviewOnly,
-    markerPreviewOnly,
-    pageSize,
-    showDevOptions,
-    mediaItemsModifierFunction
-  } = useTvConfig(useShallow(state => ({
-    maxMedia: state.maxMedia,
-    scenePreviewOnly: state.scenePreviewOnly,
-    markerPreviewOnly: state.markerPreviewOnly,
-    pageSize: state.pageSize,
-    showDevOptions: state.showDevOptions,
-    mediaItemsModifierFunction: state.mediaItemsModifierFunction,
-  })))
-  const client = useApolloClient()
-  const positions = useFeedStore(state => state.positions)
-  const loading = useFeedStore(state => state.loading)
-  const error = useFeedStore(state => state.error)
-  const start = useFeedStore(state => state.start)
-  const sourceKey = useFeedStore(state => state.source?.key)
-  const everLoaded = useFeedStore(state => state.everLoaded)
+  const { lastLoadedCurrentMediaItemFilter } = useMediaItemFilters();
+  const { maxMedia, scenePreviewOnly, markerPreviewOnly, pageSize, showDevOptions, mediaItemsModifierFunction } =
+    useTvConfig(
+      useShallow((state) => ({
+        maxMedia: state.maxMedia,
+        scenePreviewOnly: state.scenePreviewOnly,
+        markerPreviewOnly: state.markerPreviewOnly,
+        pageSize: state.pageSize,
+        showDevOptions: state.showDevOptions,
+        mediaItemsModifierFunction: state.mediaItemsModifierFunction,
+      })),
+    );
+  const client = useApolloClient();
+  const positions = useFeedStore((state) => state.positions);
+  const loading = useFeedStore((state) => state.loading);
+  const error = useFeedStore((state) => state.error);
+  const start = useFeedStore((state) => state.start);
+  const sourceKey = useFeedStore((state) => state.source?.key);
+  const everLoaded = useFeedStore((state) => state.everLoaded);
 
   // What the feed would be loaded from: when it differs from the feed's source, the feed is reset below
   const filterKey = useMemo(() => {
     if (!lastLoadedCurrentMediaItemFilter) return undefined;
-    const { entityType, generalFilter, entityFilter, ids } = lastLoadedCurrentMediaItemFilter
+    const { entityType, generalFilter, entityFilter, ids } = lastLoadedCurrentMediaItemFilter;
     // Its ids too: two lists differ only in them
-    return hashObject({ entityType, generalFilter, entityFilter, ids: ids ?? null, pageSize })
-  }, [lastLoadedCurrentMediaItemFilter, pageSize])
+    return hashObject({ entityType, generalFilter, entityFilter, ids: ids ?? null, pageSize });
+  }, [lastLoadedCurrentMediaItemFilter, pageSize]);
 
   useEffect(() => {
     if (!lastLoadedCurrentMediaItemFilter || !filterKey) return;
     // Every useMediaItems() instance runs this, but only the first to see a change resets the shared feed
     if (useFeedStore.getState().source?.key === filterKey) return;
-    logger.debug(`Filter changed to "${lastLoadedCurrentMediaItemFilter.savedFilter?.name}", resetting media items`)
-    resetFeed(client, { key: filterKey, filter: lastLoadedCurrentMediaItemFilter, pageSize })
-    loadFirstPages(client)
-  }, [client, lastLoadedCurrentMediaItemFilter, filterKey, pageSize])
+    logger.debug(`Filter changed to "${lastLoadedCurrentMediaItemFilter.savedFilter?.name}", resetting media items`);
+    resetFeed(client, { key: filterKey, filter: lastLoadedCurrentMediaItemFilter, pageSize });
+    loadFirstPages(client);
+  }, [client, lastLoadedCurrentMediaItemFilter, filterKey, pageSize]);
 
   const modifier = useMemo(
-    () => showDevOptions ? getFunctionFromString(mediaItemsModifierFunction) : null,
-    [showDevOptions, mediaItemsModifierFunction]
-  )
-  const hasModifier = typeof modifier === "function"
+    () => (showDevOptions ? getFunctionFromString(mediaItemsModifierFunction) : null),
+    [showDevOptions, mediaItemsModifierFunction],
+  );
+  const hasModifier = typeof modifier === "function";
 
   // The modifier works on whole items in order, so with one the feed loads from the top without gaps: the next page
   // once what's asked for reaches the end of what it shows
-  const shownLengthRef = useRef(0)
+  const shownLengthRef = useRef(0);
   const requestMediaItems = useCallback(
     (from: number, to: number) => {
-      if (!hasModifier) requestRange(client, from, to)
-      else if (to >= shownLengthRef.current) requestRange(client, from, to, true)
+      if (!hasModifier) requestRange(client, from, to);
+      else if (to >= shownLengthRef.current) requestRange(client, from, to, true);
     },
-    [client, hasModifier]
-  )
-  const removeMediaItem = useCallback((id: string) => removeFromFeed(client, id), [client])
+    [client, hasModifier],
+  );
+  const removeMediaItem = useCallback((id: string) => removeFromFeed(client, id), [client]);
 
   const feedPositions = useMemo((): FeedPositions => {
-    let modifiedPositions: FeedPositions = positions
+    let modifiedPositions: FeedPositions = positions;
     if (typeof modifier === "function") {
       // The modifier works on full items, read from the cache as they are now (it doesn't re-run on later updates)
-      const refs = positions.filter(isLoadedItem)
+      const refs = positions.filter(isLoadedItem);
       try {
-        const modifiedItems: unknown = modifier(readMediaItems(client, refs))
+        const modifiedItems: unknown = modifier(readMediaItems(client, refs));
         if (Array.isArray(modifiedItems)) {
-          const refsById = new Map(refs.map(ref => [ref.id, ref]))
-          modifiedPositions = modifiedItems.flatMap(item => refsById.get(item?.id) ?? [])
+          const refsById = new Map(refs.map((ref) => [ref.id, ref]));
+          modifiedPositions = modifiedItems.flatMap((item) => refsById.get(item?.id) ?? []);
         }
-      } catch(error) {
-        logger.error(`Media items modifier function threw an error`, {error})
+      } catch (error) {
+        logger.error(`Media items modifier function threw an error`, { error });
       }
     }
     if (typeof maxMedia === "number") {
-      modifiedPositions = modifiedPositions.slice(0, maxMedia)
+      modifiedPositions = modifiedPositions.slice(0, maxMedia);
     }
-    return modifiedPositions
-  }, [client, positions, modifier, maxMedia])
+    return modifiedPositions;
+  }, [client, positions, modifier, maxMedia]);
 
-  shownLengthRef.current = feedPositions.length
+  shownLengthRef.current = feedPositions.length;
 
   useEffect(() => {
     if (showDevOptions) {
-      window.mediaItems = readMediaItems(client, positions.filter(isLoadedItem))
-      window.modifiedMediaItems = readMediaItems(client, feedPositions.filter(isLoadedItem))
+      window.mediaItems = readMediaItems(client, positions.filter(isLoadedItem));
+      window.modifiedMediaItems = readMediaItems(client, feedPositions.filter(isLoadedItem));
     } else {
-      delete window.mediaItems
-      delete window.modifiedMediaItems
+      delete window.mediaItems;
+      delete window.modifiedMediaItems;
     }
-  }, [client, showDevOptions, positions, feedPositions])
+  }, [client, showDevOptions, positions, feedPositions]);
 
   // Where the feed should move to, once its start is loaded
-  const startIndex = start ? feedPositions.findIndex(entry => isLoadedItem(entry) && entry.id === start.itemId) : -1
+  const startIndex = start ? feedPositions.findIndex((entry) => isLoadedItem(entry) && entry.id === start.itemId) : -1;
 
   useTrackPreviewLengths(
-    (lastLoadedCurrentMediaItemFilter?.entityType === "scene" && scenePreviewOnly)
-    || (lastLoadedCurrentMediaItemFilter?.entityType === "marker" && markerPreviewOnly)
-  )
+    (lastLoadedCurrentMediaItemFilter?.entityType === "scene" && scenePreviewOnly) ||
+      (lastLoadedCurrentMediaItemFilter?.entityType === "marker" && markerPreviewOnly),
+  );
 
   return {
     /** The feed, position for position: loaded items, collapsed positions, and `undefined` for those not loaded yet */
@@ -465,5 +506,5 @@ export function useMediaItems() {
     /** The index of the item the feed should start at, once it's loaded (see `FeedStart`) */
     startIndex: startIndex >= 0 ? startIndex : undefined,
     clearFeedStart,
-  }
+  };
 }

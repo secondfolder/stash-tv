@@ -15,7 +15,7 @@ export type Stage = {
   wait(duration: number): Promise<void>;
   /** Gives what's now shown time to be looked at. With reduced motion it's what's left showing */
   rest(duration: number): Promise<void>;
-  page: { width: number, height: number };
+  page: { width: number; height: number };
   reducedMotion: boolean;
 };
 
@@ -59,13 +59,16 @@ async function holdVideo(stage: Stage, list: HoldListDemo, still: boolean) {
   const { layout } = open;
   return {
     /** To a side of a speed, by its row from where it's held */
-    speed: (row: number, side: -1 | 1) => ({ x: held.x + side * LEAN * layout.scale, y: slide.y + rowY(layout, Math.min(row, layout.rowCount - 1)) }),
+    speed: (row: number, side: -1 | 1) => ({
+      x: held.x + side * LEAN * layout.scale,
+      y: slide.y + rowY(layout, Math.min(row, layout.rowCount - 1)),
+    }),
   };
 }
 
 /** Holds the video for the list of speeds, slides along it and to either side, and lets go */
 export const holdAndSlide: Demonstration = async (stage, { holdList, video }) => {
-  const places = holdList && await holdVideo(stage, holdList, mustStayStill(stage, video));
+  const places = holdList && (await holdVideo(stage, holdList, mustStayStill(stage, video)));
   if (!places) return;
   // Long enough for what's on it at first to be seen: the jump buttons go once it's off 1x
   await stage.wait(1300);
@@ -81,26 +84,28 @@ export const holdAndSlide: Demonstration = async (stage, { holdList, video }) =>
 };
 
 /** Holds the keys for one of the lists, chooses from it, uses what's chosen, and lets go */
-const showJumpList = (kind: "jump" | "skim"): Demonstration => async (stage, { jumpList, video }) => {
-  if (!jumpList) return;
-  const still = mustStayStill(stage, video);
-  // Whichever way there's room
-  const direction = (video?.position() ?? 0) < 0.6 ? "forwards" : "backwards";
-  if (!jumpList.open(kind)) return;
-  await stage.wait(1400);
-  for (let i = 0; i < 2; i++) {
-    // Up, unless there's nothing above: a short video has little to choose from
-    jumpList.choose((useJumpListState.getState().list?.selected ?? 0) > 0 ? -1 : 1);
-    await stage.wait(950);
-  }
-  jumpList.use(direction, { still });
-  // A jump's a tap, and skimming lasts as long as the key's held
-  await stage.rest(kind === "jump" ? 500 : 1500);
-  jumpList.use(null);
-  await stage.wait(900);
-  jumpList.close();
-  await stage.wait(RESULT_SHOWN);
-};
+const showJumpList =
+  (kind: "jump" | "skim"): Demonstration =>
+  async (stage, { jumpList, video }) => {
+    if (!jumpList) return;
+    const still = mustStayStill(stage, video);
+    // Whichever way there's room
+    const direction = (video?.position() ?? 0) < 0.6 ? "forwards" : "backwards";
+    if (!jumpList.open(kind)) return;
+    await stage.wait(1400);
+    for (let i = 0; i < 2; i++) {
+      // Up, unless there's nothing above: a short video has little to choose from
+      jumpList.choose((useJumpListState.getState().list?.selected ?? 0) > 0 ? -1 : 1);
+      await stage.wait(950);
+    }
+    jumpList.use(direction, { still });
+    // A jump's a tap, and skimming lasts as long as the key's held
+    await stage.rest(kind === "jump" ? 500 : 1500);
+    jumpList.use(null);
+    await stage.wait(900);
+    jumpList.close();
+    await stage.wait(RESULT_SHOWN);
+  };
 
 export const holdJumpKey = showJumpList("jump");
 export const holdSkimKeys = showJumpList("skim");
@@ -119,7 +124,7 @@ export const dragToScrub: Demonstration = async (stage, { timeline }) => {
   const from = onProgressBar(start);
   const to = onProgressBar(end);
   if (!from || !to) return;
-  const scrub = ({ x }: Point) => timeline.scrubTo(start + (end - start) * (x - from.x) / (to.x - from.x));
+  const scrub = ({ x }: Point) => timeline.scrubTo(start + ((end - start) * (x - from.x)) / (to.x - from.x));
   await stage.appear(from);
   await stage.press();
   await stage.moveTo(to, 1500, scrub);
@@ -176,7 +181,9 @@ export const pullOutOverview: Demonstration = async (stage, { overview }) => {
   const { distance, inwards } = overview.firstColumn();
   await stage.appear(from);
   await stage.press();
-  await stage.moveTo({ x: from.x + distance * inwards, y: from.y }, 1400, ({ x }) => overview.pull((x - from.x) * inwards));
+  await stage.moveTo({ x: from.x + distance * inwards, y: from.y }, 1400, ({ x }) =>
+    overview.pull((x - from.x) * inwards),
+  );
   await stage.wait(350);
   overview.letGo();
   await stage.lift();

@@ -38,7 +38,12 @@ describe("columnsFor", () => {
 
 /** @see docs/thumbnail-panels.md § "Levels" */
 describe("stopIndexOf", () => {
-  const stops = [{ lines: 0, extent: 0 }, { lines: 1, extent: 100 }, { lines: 2, extent: 200 }, { lines: "grid" as const, extent: 1000 }];
+  const stops = [
+    { lines: 0, extent: 0 },
+    { lines: 1, extent: 100 },
+    { lines: 2, extent: 200 },
+    { lines: "grid" as const, extent: 1000 },
+  ];
 
   it("finds the stop for a number of lines, or the grid", () => {
     expect(stopIndexOf(stops, 0)).toBe(0);
@@ -89,7 +94,8 @@ describe("tilePosition", () => {
     const rowStep = 50 + PANEL_GAP;
     const full = rowsLayout(5, rowsAcross(5, 50), 5, 0.5);
     const two = rowsLayout(2, rowsAcross(5, 50), 5, 0.5);
-    const middle = (layout: typeof full, count: number) => (tilePosition(layout, 0).y + tilePosition(layout, count - 1).y + 50) / 2;
+    const middle = (layout: typeof full, count: number) =>
+      (tilePosition(layout, 0).y + tilePosition(layout, count - 1).y + 50) / 2;
     expect(middle(two, 2)).toBeCloseTo(middle(full, 5));
     expect(tilePosition(two, 1).y - tilePosition(two, 0).y).toBeCloseTo(rowStep);
   });
@@ -125,7 +131,7 @@ describe("handleLength", () => {
   });
 
   it("gets shorter as the channel grows, towards its minimum without reaching it", () => {
-    const lengths = [4, 16, 256, 100_000].map(count => handleLength(600, count));
+    const lengths = [4, 16, 256, 100_000].map((count) => handleLength(600, count));
     expect(lengths).toEqual([...lengths].sort((a, b) => b - a));
     expect(lengths.at(-1)).toBeGreaterThan(HANDLE_MIN_LENGTH);
     expect(lengths.at(-1)).toBeLessThan(HANDLE_MIN_LENGTH + 40);
@@ -203,7 +209,7 @@ describe("acrossFor", () => {
 /** @see docs/thumbnail-panels.md § "Layout" */
 describe("spreadAcross", () => {
   const layout = gridLayout(9, acrossFor(3, 100), 3, 0.5);
-  const lefts = (spread: ReturnType<typeof spreadAcross>) => [0, 1, 2].map(index => tilePosition(spread, index).x);
+  const lefts = (spread: ReturnType<typeof spreadAcross>) => [0, 1, 2].map((index) => tilePosition(spread, index).x);
 
   it("leaves the layout as it is with the room it was made for", () => {
     expect(spreadAcross(layout, layout.across)).toBe(layout);

@@ -20,7 +20,9 @@ function searchOf(filter: TemporaryFilter) {
 describe("getQueryStringFilter", () => {
   it("shows a scene filter built from Stash's own filter query-string params", () => {
     const list = new ListFilterModel(GQL.FilterMode.Scenes);
-    list.configureFromQueryString("?sortby=title&sortdir=desc&q=dawn&c=(\"type\":\"rating100\",\"modifier\":\"GREATER_THAN\",\"value\":(\"value\":60))&p=3");
+    list.configureFromQueryString(
+      '?sortby=title&sortdir=desc&q=dawn&c=("type":"rating100","modifier":"GREATER_THAN","value":("value":60))&p=3',
+    );
     const filter = getQueryStringFilter(new URLSearchParams(list.makeQueryParameters()))?.filter;
 
     expect(filter).toMatchObject({ mode: GQL.FilterMode.Scenes, name: "From URL" });
@@ -46,7 +48,9 @@ describe("getQueryStringFilter", () => {
   });
 
   it("falls back gracefully to an unfiltered, default-sorted filter when a param is malformed", () => {
-    const filter = getQueryStringFilter(new URLSearchParams("?sortby=title&c=not-valid-json&p=not-a-number&z=-5"))?.filter;
+    const filter = getQueryStringFilter(
+      new URLSearchParams("?sortby=title&c=not-valid-json&p=not-a-number&z=-5"),
+    )?.filter;
 
     expect(filter).toBeDefined();
     const { findFilter, sceneFilter } = searchOf(filter!);

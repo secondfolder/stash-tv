@@ -1,4 +1,4 @@
-import React from "react"
+import React from "react";
 import * as yup from "yup";
 import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
@@ -26,13 +26,9 @@ export const buttonDefinition = {
   }),
 } as const satisfies ActionButtonDefinitionInput;
 
-export function SetOrganizedActionButton({
-  mediaItem,
-}: {
-  mediaItem: MediaItem
-}) {
-  if (mediaItem.entityType !== "scene") return null
-  return <SetSceneOrganizedButton scene={mediaItem.entity} />
+export function SetOrganizedActionButton({ mediaItem }: { mediaItem: MediaItem }) {
+  if (mediaItem.entityType !== "scene") return null;
+  return <SetSceneOrganizedButton scene={mediaItem.entity} />;
 }
 
 function SetSceneOrganizedButton({ scene }: { scene: SceneDataFragment }) {
@@ -54,5 +50,5 @@ function SetSceneOrganizedButton({ scene }: { scene: SceneDataFragment }) {
       title={buttonDefinition.title}
       onClick={() => setOrganized(!scene.organized)}
     />
-  )
+  );
 }

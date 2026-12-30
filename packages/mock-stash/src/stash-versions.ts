@@ -27,7 +27,7 @@ export type StashVersionDetails = {
 export const STASH_VERSIONS = Object.keys(stashVersions) as readonly StashVersion[];
 
 export function stashVersionDetails(version: StashVersion): StashVersionDetails {
-  const details: { commit: string, image: string, tag?: string, version?: string } = stashVersions[version];
+  const details: { commit: string; image: string; tag?: string; version?: string } = stashVersions[version];
   const reported = details.version ?? details.tag;
   if (!reported) throw new Error(`stash-versions.json gives ${version} neither a version nor a tag`);
   return { ...details, version: reported };
@@ -36,7 +36,9 @@ export function stashVersionDetails(version: StashVersion): StashVersionDetails 
 /**
  * The versions to test: the releases, and develop unless its commit is one of theirs (then a release's tests cover it)
  */
-export function testedStashVersions(versions: Record<StashVersion, { commit: string }> = stashVersions): StashVersion[] {
+export function testedStashVersions(
+  versions: Record<StashVersion, { commit: string }> = stashVersions,
+): StashVersion[] {
   const releases = STASH_VERSIONS.filter((version) => version !== "develop");
   const developIsARelease = releases.some((release) => versions[release].commit === versions.develop.commit);
   return developIsARelease ? releases : [...STASH_VERSIONS];

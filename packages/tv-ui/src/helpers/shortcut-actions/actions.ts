@@ -8,8 +8,14 @@
  * @see docs/keyboard-shortcuts.md § "The registry"
  */
 
-export const SHORTCUT_GROUPS = ["General", "Media Control", "Channel Navigation", "Scene/Marker Management", "Display"] as const;
-export type ShortcutGroup = typeof SHORTCUT_GROUPS[number];
+export const SHORTCUT_GROUPS = [
+  "General",
+  "Media Control",
+  "Channel Navigation",
+  "Scene/Marker Management",
+  "Display",
+] as const;
+export type ShortcutGroup = (typeof SHORTCUT_GROUPS)[number];
 
 export type ShortcutAction<ActionId extends string = ShortcutActionId> = {
   group: ShortcutGroup;
@@ -45,7 +51,7 @@ export type ShortcutAction<ActionId extends string = ShortcutActionId> = {
 };
 
 export const SHORTCUT_ACTIONS = {
-  "search": { group: "General", title: "Search", shortTitle: "Search" },
+  search: { group: "General", title: "Search", shortTitle: "Search" },
   // Named for what it used to show: users' changes to its keys are saved under its ID
   "show-shortcuts": { group: "General", title: "Show guide", shortTitle: "Guide" },
   "play-pause": { group: "Media Control", title: "Play/pause", shortTitle: "Play/pause" },
@@ -101,17 +107,17 @@ export const SHORTCUT_ACTIONS = {
     heldWith: ["seek-backwards", "seek-forwards"],
     hidden: true,
   },
-  "next": { group: "Channel Navigation", title: "Go to next media in channel", shortTitle: "Next" },
-  "previous": { group: "Channel Navigation", title: "Go to previous media in channel", shortTitle: "Previous" },
-  "first": { group: "Channel Navigation", title: "Go to first media in channel", shortTitle: "First" },
-  "last": { group: "Channel Navigation", title: "Go to last media in channel", shortTitle: "Last" },
+  next: { group: "Channel Navigation", title: "Go to next media in channel", shortTitle: "Next" },
+  previous: { group: "Channel Navigation", title: "Go to previous media in channel", shortTitle: "Previous" },
+  first: { group: "Channel Navigation", title: "Go to first media in channel", shortTitle: "First" },
+  last: { group: "Channel Navigation", title: "Go to last media in channel", shortTitle: "Last" },
   // Once for a column, again for the grid, again to close (see docs/thumbnail-panels.md § "Keyboard and gamepad")
   "feed-overview": { group: "Channel Navigation", title: "Show list of media in channel", shortTitle: "Thumbnails" },
   "next-channel": { group: "Channel Navigation", title: "Go to next channel", shortTitle: "Next channel" },
   "previous-channel": { group: "Channel Navigation", title: "Go to previous channel", shortTitle: "Prev channel" },
-  "rate": { group: "Scene/Marker Management", title: "Rate", shortTitle: "Rate" },
+  rate: { group: "Scene/Marker Management", title: "Rate", shortTitle: "Rate" },
   "unset-rating": { group: "Scene/Marker Management", title: "Unset rating", shortTitle: "Unrate" },
-  "delete": { group: "Scene/Marker Management", title: "Delete scene/marker", shortTitle: "Delete" },
+  delete: { group: "Scene/Marker Management", title: "Delete scene/marker", shortTitle: "Delete" },
   "edit-tags": { group: "Scene/Marker Management", title: "Edit tags", shortTitle: "Tags" },
   "toggle-scene-info": { group: "Scene/Marker Management", title: "Toggle scene info", shortTitle: "Info" },
   "cycle-zoom": { group: "Display", title: "Change zoom level", shortTitle: "Zoom" },

@@ -1,4 +1,4 @@
-import React from "react"
+import React from "react";
 import * as yup from "yup";
 import { Search } from "react-bootstrap-icons";
 import cx from "classnames";
@@ -31,12 +31,14 @@ export const buttonDefinition = {
  * @see docs/search.md
  */
 export function SearchActionButton() {
-  const setGlobalState = useGlobalState(state => state.set);
-  return <ActionButtonBase
-    state="inactive"
-    icon={buttonDefinition.icon}
-    title={buttonDefinition.title}
-    className={cx(buttonDefinition.id, "hide-on-ui-hide")}
-    onClick={() => setGlobalState("searchOpen", true)}
-  />
+  const setGlobalState = useGlobalState((state) => state.set);
+  return (
+    <ActionButtonBase
+      state="inactive"
+      icon={buttonDefinition.icon}
+      title={buttonDefinition.title}
+      className={cx(buttonDefinition.id, "hide-on-ui-hide")}
+      onClick={() => setGlobalState("searchOpen", true)}
+    />
+  );
 }

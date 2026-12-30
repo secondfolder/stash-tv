@@ -48,7 +48,10 @@ describe("the scene info panel's field options", () => {
   });
 
   it("keep the defaults for the options that haven't been set", () => {
-    expect(resolveFieldOptions({ resolution: { label: "text" } }).resolution).toEqual({ label: "text", format: "name" });
+    expect(resolveFieldOptions({ resolution: { label: "text" } }).resolution).toEqual({
+      label: "text",
+      format: "name",
+    });
   });
 
   it("ignore values they can't take, which another version of Stash TV may have saved", () => {
@@ -95,7 +98,9 @@ describe("the scene info panel's spacers", () => {
     const config = { spacer: { size: "small" } };
     expect(resolveFieldOptions(config, big).spacer).toEqual({ size: "big" });
     expect(resolveFieldOptions(config, { field: "spacer", id: "2" }).spacer).toEqual({ size: "medium" });
-    expect(resolveFieldOptions(config, { field: "spacer", id: "3", options: { size: "huge" } }).spacer).toEqual({ size: "medium" });
+    expect(resolveFieldOptions(config, { field: "spacer", id: "3", options: { size: "huge" } }).spacer).toEqual({
+      size: "medium",
+    });
   });
 
   it("are named after their size, apart from the one among the unused fields", () => {
@@ -107,8 +112,9 @@ describe("the scene info panel's spacers", () => {
   it("have their options changed where they are in the layout", () => {
     const spacer = { field: "spacer", id: "1" };
     const resized = { ...spacer, options: { size: "small" } };
-    expect(replaceItem([["title", spacer], { left: [], right: [spacer] }], entryKey, entryKey(spacer), resized))
-      .toEqual([["title", resized], { left: [], right: [resized] }]);
+    expect(
+      replaceItem([["title", spacer], { left: [], right: [spacer] }], entryKey, entryKey(spacer), resized),
+    ).toEqual([["title", resized], { left: [], right: [resized] }]);
   });
 
   it("treat an instance saved broken as an unknown field", () => {

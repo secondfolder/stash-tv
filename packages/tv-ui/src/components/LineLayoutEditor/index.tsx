@@ -181,8 +181,21 @@ function lineHeight(rect: Rect | undefined) {
  * beside) the lines, to drag in. How it works, and why: docs/line-layout-editor.md.
  */
 export function LineLayoutEditor<T>({
-  layout, onChange, getKey, getAvailable, take = item => item, renderItem, renderItemActions, itemLabel, itemProps,
-  toolbar, availableHint, emptyHint, availableBeside = false, className, rootAttributes,
+  layout,
+  onChange,
+  getKey,
+  getAvailable,
+  take = (item) => item,
+  renderItem,
+  renderItemActions,
+  itemLabel,
+  itemProps,
+  toolbar,
+  availableHint,
+  emptyHint,
+  availableBeside = false,
+  className,
+  rootAttributes,
 }: LineLayoutEditorProps<T>) {
   // Scopes the items' layoutIds to this editor. Otherwise moving between editors (e.g. each slide has its own scene info
   // panel) had the new editor's items slide in from where the old one's were, now off screen.
@@ -209,7 +222,7 @@ export function LineLayoutEditor<T>({
   const setDrag = (next: Drag<T> | null) => {
     dragRef.current = next;
     setDragState(next);
-  }
+  };
   // A click that mustn't count as a tap: the one a drag ends with on whatever was pressed (e.g. an item's ×), or one on
   // an item's hidden controls that revealed them
   const ignoreClickRef = useRef(false);
@@ -233,7 +246,9 @@ export function LineLayoutEditor<T>({
   // make room once it's dropped there.
   const ghostTarget = isDragging && drag.target?.type === "same-line" && !drag.insertAt ? drag.target : null;
   const shownLayout: Layout<T | typeof ghostItem> = isDragging
-    ? placeItem<T | typeof ghostItem>(baseLayout, ghostItem, null, ghostTarget ?? { type: "remove" }, { keepEmptyLines: true })
+    ? placeItem<T | typeof ghostItem>(baseLayout, ghostItem, null, ghostTarget ?? { type: "remove" }, {
+        keepEmptyLines: true,
+      })
     : layout;
   // In their usual order, including the dragged item: its ghost shows here, in its place, when it's dragged here
   const available = getAvailable(isDragging ? baseLayout : layout);
@@ -252,7 +267,8 @@ export function LineLayoutEditor<T>({
   const startingLinesTopRef = useRef(0);
   // The line an item's dragged off doesn't get shorter until it's dropped: its leaving (making the line stop wrapping,
   // or an item on it stop wrapping its text) would move every line after it
-  const fromLineHeight = isDragging && drag.from ? lineHeight(startingLinesRef.current[drag.from.line]?.rect) : undefined;
+  const fromLineHeight =
+    isDragging && drag.from ? lineHeight(startingLinesRef.current[drag.from.line]?.rect) : undefined;
   /**
    * Where an element in the lines is laid out on screen: where it's going rather than where it is, while framer-motion
    * slides it there with a transform. Measured mid-slide, items moved under a still pointer, so the target jumped about.
@@ -264,20 +280,20 @@ export function LineLayoutEditor<T>({
     // To the fraction of a pixel: the line an item's dragged off is held at its height, which rounded shrank it a little
     const { width, height } = layoutSize(element);
     return { left, right: left + width, top, bottom: top + height };
-  }
+  };
 
   /** Each line shown, with where it is and where its items (but not the ghost) are */
   const measureLines = (): MeasuredLine[] => {
     const container = linesRef.current;
     if (!container) return [];
     const containerRect = container.getBoundingClientRect();
-    return [...container.querySelectorAll<HTMLElement>(":scope > .layout-line")].map(lineElement => {
+    return [...container.querySelectorAll<HTMLElement>(":scope > .layout-line")].map((lineElement) => {
       const side = (name: "left" | "right") => {
         const box = lineElement.querySelector<HTMLElement>(`:scope > .line-side.${name}`);
         const items = box ? [...box.querySelectorAll<HTMLElement>(":scope > .layout-item:not(.ghost)")] : [];
         return {
           box: box?.childElementCount ? layoutRect(box, containerRect) : null,
-          items: items.map(item => layoutRect(item, containerRect)),
+          items: items.map((item) => layoutRect(item, containerRect)),
         };
       };
       const left = side("left");
@@ -291,13 +307,13 @@ export function LineLayoutEditor<T>({
         rightBox: right.box,
       };
     });
-  }
+  };
 
   const measureGhost = () => {
     const container = linesRef.current;
     const ghost = container?.querySelector<HTMLElement>(".layout-item.ghost");
     return container && ghost ? layoutRect(ghost, container.getBoundingClientRect()) : null;
-  }
+  };
 
   /** Where the ghost line goes for a new line before line `line` (or after the last): halfway between the lines */
   const measureNewLineAt = (line: number) => {
@@ -310,12 +326,16 @@ export function LineLayoutEditor<T>({
     const halfGap = lineElement ? parseFloat(getComputedStyle(lineElement).marginBottom) || 0 : 0;
     const above = lines[line - 1]?.rect;
     const below = lines[line]?.rect;
-    const y = above && below ? (above.bottom + below.top) / 2
-      : above ? above.bottom + halfGap
-      : below ? below.top - halfGap
-      : containerTop + container.clientHeight / 2;
+    const y =
+      above && below
+        ? (above.bottom + below.top) / 2
+        : above
+          ? above.bottom + halfGap
+          : below
+            ? below.top - halfGap
+            : containerTop + container.clientHeight / 2;
     return y - containerTop;
-  }
+  };
 
   /**
    * How tall line `line` would be with the dragged item on side `right` at `sideIndex` among that side's items, or
@@ -325,7 +345,7 @@ export function LineLayoutEditor<T>({
    * dragged item don't change during one.
    */
   const probeHeightsRef = useRef(new Map<string, number>());
-  const probeLineHeight = (line: number, place: { right: boolean, sideIndex: number } | null) => {
+  const probeLineHeight = (line: number, place: { right: boolean; sideIndex: number } | null) => {
     const container = linesRef.current;
     const lineElement = container?.querySelectorAll<HTMLElement>(":scope > .layout-line")[line];
     if (!container || !lineElement) return 0;
@@ -336,8 +356,8 @@ export function LineLayoutEditor<T>({
     copy.removeAttribute("style");
     copy.classList.add("height-probe");
     copy.setAttribute("aria-hidden", "true");
-    copy.querySelectorAll(".layout-item.ghost").forEach(ghost => ghost.remove());
-    copy.querySelectorAll(":scope > .line-side.right:empty").forEach(side => side.remove());
+    copy.querySelectorAll(".layout-item.ghost").forEach((ghost) => ghost.remove());
+    copy.querySelectorAll(":scope > .line-side.right:empty").forEach((side) => side.remove());
     if (place) {
       const sideName = place.right ? "right" : "left";
       let side = copy.querySelector<HTMLElement>(`:scope > .line-side.${sideName}`);
@@ -349,14 +369,17 @@ export function LineLayoutEditor<T>({
       }
       // The dragged item as it would be on a line (see the probe source rendered below)
       const probeItem = editorRef.current?.querySelector(":scope > .probe-source > .layout-item");
-      side.insertBefore(probeItem?.cloneNode(true) ?? document.createElement("div"), side.children[place.sideIndex] ?? null);
+      side.insertBefore(
+        probeItem?.cloneNode(true) ?? document.createElement("div"),
+        side.children[place.sideIndex] ?? null,
+      );
     }
     container.append(copy);
     const height = copy.getBoundingClientRect().height;
     copy.remove();
     probeHeightsRef.current.set(key, height);
     return height;
-  }
+  };
 
   /**
    * If putting the dragged item on line `line` at `index` would change the line's height, where to show the line
@@ -364,17 +387,25 @@ export function LineLayoutEditor<T>({
    * another row, or an item on it wrapping its text) or shorter (e.g. with items on both sides, which share the line in
    * proportion to their items' widths). `measured` is where the line and its other items are.
    */
-  const measureInsertAt = (line: number, { index, right }: { index: number, right: boolean }, measured: MeasuredLine, current: Drag<T>): Drag<T>["insertAt"] => {
+  const measureInsertAt = (
+    line: number,
+    { index, right }: { index: number; right: boolean },
+    measured: MeasuredLine,
+    current: Drag<T>,
+  ): Drag<T>["insertAt"] => {
     const container = linesRef.current;
     if (!container) return null;
     const sideIndex = right ? index - measured.leftCount : index;
     // The line as it is in the layout: with the item if it's the line it's being dragged along
     const from = current.from?.line === line ? current.from : null;
     const fromRight = from ? isRightAligned(layout, from) : false;
-    const asItIs = probeLineHeight(line, from && {
-      right: fromRight,
-      sideIndex: fromRight ? from.index - lineSides(layout[line]).left.length : from.index,
-    });
+    const asItIs = probeLineHeight(
+      line,
+      from && {
+        right: fromRight,
+        sideIndex: fromRight ? from.index - lineSides(layout[line]).left.length : from.index,
+      },
+    );
     const withItem = probeLineHeight(line, { right, sideIndex });
     // Allowing for rounding. The line the item's dragged off can't get shorter while it's dragged (see fromLineHeight),
     // so on that one only its getting taller would move the lines after it.
@@ -389,30 +420,53 @@ export function LineLayoutEditor<T>({
     const beside = next ?? previous ?? measured.rect;
     // The right-aligned items run from right to left
     const left = right
-      ? next ? next.right + gap / 2 : previous ? previous.left - gap / 2 : containerRect.right
-      : next ? next.left - gap / 2 : previous ? previous.right + gap / 2 : containerRect.left;
+      ? next
+        ? next.right + gap / 2
+        : previous
+          ? previous.left - gap / 2
+          : containerRect.right
+      : next
+        ? next.left - gap / 2
+        : previous
+          ? previous.right + gap / 2
+          : containerRect.left;
     return { left: left - containerRect.left, top: beside.top - containerRect.top, height: beside.bottom - beside.top };
-  }
+  };
 
   /** Where the item dragged to `point` would go, given where it would go before (`current.target`) */
-  const measureTarget = (point: { x: number, y: number }, current: Drag<T>): Pick<Drag<T>, "target" | "arrivedOver" | "newLineAt" | "insertAt"> => {
+  const measureTarget = (
+    point: { x: number; y: number },
+    current: Drag<T>,
+  ): Pick<Drag<T>, "target" | "arrivedOver" | "newLineAt" | "insertAt"> => {
     // Above or below the editor (e.g. over the video, above the scene info panel) is nowhere: let go there, it goes back
     const editorRect = editorRef.current?.getBoundingClientRect();
     if (editorRect && (point.y < editorRect.top || point.y > editorRect.bottom)) {
       return { target: null, arrivedOver: null, newLineAt: null, insertAt: null };
     }
     const availableRect = availableRef.current?.getBoundingClientRect();
-    if (availableRect && contains(availableRect, point)) return { target: { type: "remove" }, arrivedOver: null, newLineAt: null, insertAt: null };
+    if (availableRect && contains(availableRect, point))
+      return { target: { type: "remove" }, arrivedOver: null, newLineAt: null, insertAt: null };
     const linesRect = linesRef.current?.getBoundingClientRect();
     const linesMoved = (linesRect?.top ?? 0) - startingLinesTopRef.current;
     const pointAtStart = { x: point.x, y: point.y - linesMoved };
     const centre = linesRect ? (linesRect.left + linesRect.right) / 2 : 0;
-    const lineTarget = preferVacatedLine(getDropTarget(pointAtStart, startingLinesRef.current, centre), baseLayout, current.from);
-    if (lineTarget.type === "new-line") return { target: lineTarget, arrivedOver: null, newLineAt: measureNewLineAt(lineTarget.line), insertAt: null };
+    const lineTarget = preferVacatedLine(
+      getDropTarget(pointAtStart, startingLinesRef.current, centre),
+      baseLayout,
+      current.from,
+    );
+    if (lineTarget.type === "new-line")
+      return { target: lineTarget, arrivedOver: null, newLineAt: measureNewLineAt(lineTarget.line), insertAt: null };
     // Along the line, where its items are now, since they move aside for the ghost
     const { line } = lineTarget;
     const measured = measureLines()[line];
-    if (!measured) return { target: { type: "same-line", line, index: 0, right: false }, arrivedOver: null, newLineAt: null, insertAt: null };
+    if (!measured)
+      return {
+        target: { type: "same-line", line, index: 0, right: false },
+        arrivedOver: null,
+        newLineAt: null,
+        insertAt: null,
+      };
     const place = (index: number, right: boolean, arrivedOver: number | null) => ({
       target: { type: "same-line", line, index, right } as const,
       arrivedOver,
@@ -421,13 +475,16 @@ export function LineLayoutEditor<T>({
     });
     const where = sideAt(point.x, measured.rect, measured.leftBox, measured.rightBox);
     // Beside the space: at the end of the left items, or of the right-aligned ones (which run from right to left)
-    if (where.side === "space") return place(where.right ? measured.items.length : measured.leftCount, where.right, null);
+    if (where.side === "space")
+      return place(where.right ? measured.items.length : measured.leftCount, where.right, null);
     // Each side wraps on its own, so where along it goes by that side's items alone. The right-aligned items run from
     // right to left, so they're mirrored, along with the pointer and the ghost, to work with them like the left ones.
     const right = where.side === "right";
     const offset = right ? measured.leftCount : 0;
     const flip = right ? mirror : (rect: Rect) => rect;
-    const items = (right ? measured.items.slice(measured.leftCount) : measured.items.slice(0, measured.leftCount)).map(flip);
+    const items = (right ? measured.items.slice(measured.leftCount) : measured.items.slice(0, measured.leftCount)).map(
+      flip,
+    );
     const sidePoint = right ? { x: -point.x, y: point.y } : point;
     const ghost = measureGhost();
     const onLine = current.target?.type === "same-line" && current.target.line === line ? current.target : null;
@@ -435,18 +492,32 @@ export function LineLayoutEditor<T>({
       // Nothing moves aside for an insertion line, so it simply goes by which half of an item the pointer's over
       return place(offset + getSlotByMidpoints(sidePoint, items), right, null);
     }
-    const fromSide = (index: number | null) => index === null ? null : index + offset;
+    const fromSide = (index: number | null) => (index === null ? null : index + offset);
     if (onLine && onLine.right === right) {
       const direction = Math.sign(point.x - current.lastX) * (right ? -1 : 1);
-      const arrivedOver = current.arrivedOver !== null && current.arrivedOver >= offset ? current.arrivedOver - offset : null;
-      const { index, ignore } = getSlotNearGhost(sidePoint, direction, items, onLine.index - offset, arrivedOver, ghost && flip(ghost));
+      const arrivedOver =
+        current.arrivedOver !== null && current.arrivedOver >= offset ? current.arrivedOver - offset : null;
+      const { index, ignore } = getSlotNearGhost(
+        sidePoint,
+        direction,
+        items,
+        onLine.index - offset,
+        arrivedOver,
+        ghost && flip(ghost),
+      );
       return place(offset + index, right, fromSide(ignore));
     }
     const { index, over } = getSlotOnArrival(sidePoint, items);
     return place(offset + index, right, fromSide(over));
-  }
+  };
 
-  const startDrag = (event: React.PointerEvent<HTMLElement>, item: T, key: string, pressedKey: string, from: LayoutPosition | null) => {
+  const startDrag = (
+    event: React.PointerEvent<HTMLElement>,
+    item: T,
+    key: string,
+    pressedKey: string,
+    from: LayoutPosition | null,
+  ) => {
     if (event.button !== 0 || dragRef.current) return;
     const itemRect = event.currentTarget.getBoundingClientRect();
     probeHeightsRef.current.clear();
@@ -476,16 +547,21 @@ export function LineLayoutEditor<T>({
       lastX: event.clientX,
       arrivedOver: null,
     });
-  }
+  };
 
   // Pointer events are followed on the window rather than the pressed item, which re-renders elsewhere (as the
   // ghost) once the drag starts. Kept in a ref so the listeners always see the latest layout.
-  const pointerHandlersRef = useRef<{ move: (event: PointerEvent) => void, end: (event: PointerEvent) => void, cancel: () => void }>({ move: () => {}, end: () => {}, cancel: () => {} });
+  const pointerHandlersRef = useRef<{
+    move: (event: PointerEvent) => void;
+    end: (event: PointerEvent) => void;
+    cancel: () => void;
+  }>({ move: () => {}, end: () => {}, cancel: () => {} });
   pointerHandlersRef.current = {
     move: (event) => {
       const current = dragRef.current;
       if (!current || event.pointerId !== current.pointerId) return;
-      if (!current.active && Math.hypot(event.clientX - current.startX, event.clientY - current.startY) < dragThreshold) return;
+      if (!current.active && Math.hypot(event.clientX - current.startX, event.clientY - current.startY) < dragThreshold)
+        return;
       const editorRect = editorRef.current?.getBoundingClientRect();
       const position = {
         left: event.clientX - current.grab.x - (editorRect?.left ?? 0),
@@ -498,7 +574,12 @@ export function LineLayoutEditor<T>({
         startingLinesTopRef.current = linesRef.current?.getBoundingClientRect().top ?? 0;
         // The ghost starts where the item was
         measured = current.from
-          ? { target: { type: "same-line", ...current.from, right: isRightAligned(layout, current.from) }, arrivedOver: null, newLineAt: null, insertAt: null }
+          ? {
+              target: { type: "same-line", ...current.from, right: isRightAligned(layout, current.from) },
+              arrivedOver: null,
+              newLineAt: null,
+              insertAt: null,
+            }
           : measureTarget({ x: event.clientX, y: event.clientY }, current);
       } else {
         measured = measureTarget({ x: event.clientX, y: event.clientY }, current);
@@ -517,7 +598,7 @@ export function LineLayoutEditor<T>({
       // new layout would briefly be shown with the old drag's ghost and target.
       const ignoreClick = () => {
         ignoreClickRef.current = true;
-        setTimeout(() => ignoreClickRef.current = false);
+        setTimeout(() => (ignoreClickRef.current = false));
       };
       if (current.active) {
         ignoreClick();
@@ -527,7 +608,7 @@ export function LineLayoutEditor<T>({
       } else if (!current.hovered && !current.pressedButton) {
         // Tapped with a pointer that wasn't hovering over it (e.g. a touch), so its controls show only once it's tapped
         ignoreClick();
-        setRevealedKey(revealed => revealed === current.pressedKey ? null : current.pressedKey);
+        setRevealedKey((revealed) => (revealed === current.pressedKey ? null : current.pressedKey));
       }
       setDrag(null);
     },
@@ -548,7 +629,10 @@ export function LineLayoutEditor<T>({
     setSettle({
       item: current.item,
       key: moved ? current.key : current.pressedKey,
-      fromScreen: { left: (editorRect?.left ?? 0) + current.position.left, top: (editorRect?.top ?? 0) + current.position.top },
+      fromScreen: {
+        left: (editorRect?.left ?? 0) + current.position.left,
+        top: (editorRect?.top ?? 0) + current.position.top,
+      },
       width: current.grab.width,
     });
   };
@@ -582,23 +666,27 @@ export function LineLayoutEditor<T>({
    * the marker showing they're one line. Measured after every render (and when the editor's resized) as wrapping is down
    * to layout.
    */
-  const [wrappedRows, setWrappedRows] = useState<{ line: number; side: "left" | "right"; top: number; height: number }[]>([]);
+  const [wrappedRows, setWrappedRows] = useState<
+    { line: number; side: "left" | "right"; top: number; height: number }[]
+  >([]);
   const measureWrappedRows = () => {
     const container = linesRef.current;
     if (!container) return;
     const containerRect = container.getBoundingClientRect();
-    const nextRows = measureLines().flatMap(({ items, leftCount }, line) => (["left", "right"] as const).flatMap(side => {
-      // Each side wraps on its own. Its later rows start with an item before (left of, mirrored on the right), or below,
-      // the one before it.
-      const sideItems = side === "left" ? items.slice(0, leftCount) : items.slice(leftCount).map(mirror);
-      const first = sideItems.findIndex((item, index) => index > 0 && startsRow(item, sideItems[index - 1]));
-      if (first === -1) return [];
-      const top = Math.min(...sideItems.slice(first).map(item => item.top));
-      const bottom = Math.max(...sideItems.slice(first).map(item => item.bottom));
-      return [{ line, side, top: top - containerRect.top, height: bottom - top }];
-    }));
-    setWrappedRows(previous => JSON.stringify(previous) === JSON.stringify(nextRows) ? previous : nextRows);
-  }
+    const nextRows = measureLines().flatMap(({ items, leftCount }, line) =>
+      (["left", "right"] as const).flatMap((side) => {
+        // Each side wraps on its own. Its later rows start with an item before (left of, mirrored on the right), or below,
+        // the one before it.
+        const sideItems = side === "left" ? items.slice(0, leftCount) : items.slice(leftCount).map(mirror);
+        const first = sideItems.findIndex((item, index) => index > 0 && startsRow(item, sideItems[index - 1]));
+        if (first === -1) return [];
+        const top = Math.min(...sideItems.slice(first).map((item) => item.top));
+        const bottom = Math.max(...sideItems.slice(first).map((item) => item.bottom));
+        return [{ line, side, top: top - containerRect.top, height: bottom - top }];
+      }),
+    );
+    setWrappedRows((previous) => (JSON.stringify(previous) === JSON.stringify(nextRows) ? previous : nextRows));
+  };
   useLayoutEffect(measureWrappedRows);
 
   // Highlighted, so it's clear which right-aligned items share it with which left ones. Hovering a line does too (CSS).
@@ -634,22 +722,24 @@ export function LineLayoutEditor<T>({
    * and its ghost, the copy following the pointer and the one measured are the same size without them. Hidden while
    * an item's dragged.
    */
-  const itemControls = (item: T, area: "line" | "available", onAddOrRemove: () => void) => <div className="item-controls">
-    <div className="item-control start">
-      <Button
-        className={cx("item-button", area === "line" ? "remove-item" : "add-item")}
-        aria-label={`${area === "line" ? "Remove" : "Add"} ${itemLabel(item)}`}
-        onClick={onTap(onAddOrRemove)}
-      >
-        {area === "line" ? <XLg /> : <PlusLg />}
-      </Button>
+  const itemControls = (item: T, area: "line" | "available", onAddOrRemove: () => void) => (
+    <div className="item-controls">
+      <div className="item-control start">
+        <Button
+          className={cx("item-button", area === "line" ? "remove-item" : "add-item")}
+          aria-label={`${area === "line" ? "Remove" : "Add"} ${itemLabel(item)}`}
+          onClick={onTap(onAddOrRemove)}
+        >
+          {area === "line" ? <XLg /> : <PlusLg />}
+        </Button>
+      </div>
+      <div className="item-control drag-handle" aria-hidden>
+        {/* The same as the settings lists' drag handles */}
+        <FontAwesomeIcon icon={faGripVertical} />
+      </div>
+      <div className="item-control end">{renderItemActions?.(item, { area, onTap })}</div>
     </div>
-    <div className="item-control drag-handle" aria-hidden>
-      {/* The same as the settings lists' drag handles */}
-      <FontAwesomeIcon icon={faGripVertical} />
-    </div>
-    <div className="item-control end">{renderItemActions?.(item, { area, onTap })}</div>
-  </div>;
+  );
 
   /** Classes shared by an item's elements: whether its controls are shown after a tap, and whether it's being settled into */
   const itemStateClasses = (key: string) => ({ revealed: key === revealedKey, settling: key === settle?.key });
@@ -659,186 +749,277 @@ export function LineLayoutEditor<T>({
    * dimmed, so it slides there like any other item. A separate ghost element sharing its layoutId would be cross-faded
    * with it by framer-motion, flickering solid.
    */
-  const lineItem = ({ item, key, line, from, isGhost, rightAligned = false }: {
+  const lineItem = ({
+    item,
+    key,
+    line,
+    from,
+    isGhost,
+    rightAligned = false,
+  }: {
     /** Null for the ghost shown in the available items */
-    item: T, key: string, line: number | null, from: LayoutPosition | null, isGhost: boolean,
+    item: T;
+    key: string;
+    line: number | null;
+    from: LayoutPosition | null;
+    isGhost: boolean;
     /** Whether it's among its line's right-aligned items */
-    rightAligned?: boolean,
+    rightAligned?: boolean;
   }) => {
     const { className: itemClassName, ...dataAttributes } = itemProps?.(item) ?? {};
-    return <Badge
-      as={motion.div}
-      // Items slide into their new places as they move about
-      layout="position"
-      // Lets an item slide between the lines and the available items, as it's re-mounted moving between them
-      layoutId={layoutId(key)}
-      variant="secondary"
-      pill
-      key={key}
-      className={cx("tag-item", "layout-item", itemClassName, { ghost: isGhost, ...itemStateClasses(key) })}
-      {...dataAttributes}
-      data-key={getKey(item)}
-      data-item-key={key}
-      data-line={line ?? undefined}
-      aria-hidden={isGhost || undefined}
-      onPointerDown={from ? (event: React.PointerEvent<HTMLElement>) => startDrag(event, item, key, key, from) : undefined}
-    >
-      {renderItem(item, { area: line === null ? "available" : "line", isGhost, rightAligned })}
-      {/* Pressing its controls and dragging still drags the item */}
-      {!isGhost && from && itemControls(item, "line", () => onChange(placeItem(layout, item, from, { type: "remove" })))}
-    </Badge>;
+    return (
+      <Badge
+        as={motion.div}
+        // Items slide into their new places as they move about
+        layout="position"
+        // Lets an item slide between the lines and the available items, as it's re-mounted moving between them
+        layoutId={layoutId(key)}
+        variant="secondary"
+        pill
+        key={key}
+        className={cx("tag-item", "layout-item", itemClassName, { ghost: isGhost, ...itemStateClasses(key) })}
+        {...dataAttributes}
+        data-key={getKey(item)}
+        data-item-key={key}
+        data-line={line ?? undefined}
+        aria-hidden={isGhost || undefined}
+        onPointerDown={
+          from ? (event: React.PointerEvent<HTMLElement>) => startDrag(event, item, key, key, from) : undefined
+        }
+      >
+        {renderItem(item, { area: line === null ? "available" : "line", isGhost, rightAligned })}
+        {/* Pressing its controls and dragging still drags the item */}
+        {!isGhost &&
+          from &&
+          itemControls(item, "line", () => onChange(placeItem(layout, item, from, { type: "remove" })))}
+      </Badge>
+    );
   };
 
-  return <LayoutGroup id={layoutGroupId}><div
-    className={cx("LineLayoutEditor", className, { dragging: isDragging, "side-by-side": availableBeside })}
-    ref={editorRef}
-    onPointerMove={event => {
-      if (event.buttons === 0) hoveringPointerRef.current = event.pointerId;
-    }}
-    {...rootAttributes}
-  >
-    {/* Slides, like the items, when the editor grows or shrinks */}
-    {toolbar && <motion.div layout="position" className="layout-toolbar">{toolbar}</motion.div>}
-    {/*
+  return (
+    <LayoutGroup id={layoutGroupId}>
+      <div
+        className={cx("LineLayoutEditor", className, { dragging: isDragging, "side-by-side": availableBeside })}
+        ref={editorRef}
+        onPointerMove={(event) => {
+          if (event.buttons === 0) hoveringPointerRef.current = event.pointerId;
+        }}
+        {...rootAttributes}
+      >
+        {/* Slides, like the items, when the editor grows or shrinks */}
+        {toolbar && (
+          <motion.div layout="position" className="layout-toolbar">
+            {toolbar}
+          </motion.div>
+        )}
+        {/*
       Each line has its left items and its right-aligned ones side by side, each in a box wrapping on its own. An item
       moving to another line or side is re-mounted there, and slides there as its layoutId is the same.
     */}
-    <div
-      className="layout-lines"
-      ref={linesRef}
-      style={isDragging && drag.startingHeights ? { minHeight: drag.startingHeights.lines } : undefined}
-    >
-      {(() => {
-        // Items need unique keys, which the layout may not give them (e.g. items this version of the layout's owner
-        // doesn't know, which it keeps as they are)
-        const seen = new Map<string, number>();
-        return shownLayout.map((line, lineIndex) => {
-          const { left, right } = lineSides(line);
-          const item = (entry: T | typeof ghostItem, index: number) => {
-            const rightAligned = index >= left.length;
-            if (entry === ghostItem) {
-              return drag && lineItem({ item: drag.item, key: drag.key, line: lineIndex, from: null, isGhost: true, rightAligned });
-            }
-            // Only its position in the saved layout when nothing is being dragged, the only time it's used
-            const from = { line: lineIndex, index };
-            const key = getKey(entry);
-            const occurrence = seen.get(key) ?? 0;
-            seen.set(key, occurrence + 1);
-            return lineItem({ item: entry, key: occurrence ? `${key}-${occurrence}` : key, line: lineIndex, from, isGhost: false, rightAligned });
-          };
-          // The line an item was dragged off, which keeps its space, left empty
-          const vacated = !left.length && !right.length;
-          // The line the item let go is sliding into, for an item that looks different depending on its line
-          const settleTarget = !!settle && [...left, ...right].some(entry => entry !== ghostItem && getKey(entry) === settle.key);
-          return <div
-            key={lineIndex}
-            className={cx("layout-line", {
-              "vacated-line": vacated, target: lineIndex === targetLine, "settle-target": settleTarget,
-              // The line the item's being dragged off, for an item that looks as it did there while it has nowhere to go
-              "from-line": isDragging && lineIndex === drag.from?.line,
+        <div
+          className="layout-lines"
+          ref={linesRef}
+          style={isDragging && drag.startingHeights ? { minHeight: drag.startingHeights.lines } : undefined}
+        >
+          {(() => {
+            // Items need unique keys, which the layout may not give them (e.g. items this version of the layout's owner
+            // doesn't know, which it keeps as they are)
+            const seen = new Map<string, number>();
+            return shownLayout.map((line, lineIndex) => {
+              const { left, right } = lineSides(line);
+              const item = (entry: T | typeof ghostItem, index: number) => {
+                const rightAligned = index >= left.length;
+                if (entry === ghostItem) {
+                  return (
+                    drag &&
+                    lineItem({
+                      item: drag.item,
+                      key: drag.key,
+                      line: lineIndex,
+                      from: null,
+                      isGhost: true,
+                      rightAligned,
+                    })
+                  );
+                }
+                // Only its position in the saved layout when nothing is being dragged, the only time it's used
+                const from = { line: lineIndex, index };
+                const key = getKey(entry);
+                const occurrence = seen.get(key) ?? 0;
+                seen.set(key, occurrence + 1);
+                return lineItem({
+                  item: entry,
+                  key: occurrence ? `${key}-${occurrence}` : key,
+                  line: lineIndex,
+                  from,
+                  isGhost: false,
+                  rightAligned,
+                });
+              };
+              // The line an item was dragged off, which keeps its space, left empty
+              const vacated = !left.length && !right.length;
+              // The line the item let go is sliding into, for an item that looks different depending on its line
+              const settleTarget =
+                !!settle && [...left, ...right].some((entry) => entry !== ghostItem && getKey(entry) === settle.key);
+              return (
+                <div
+                  key={lineIndex}
+                  className={cx("layout-line", {
+                    "vacated-line": vacated,
+                    target: lineIndex === targetLine,
+                    "settle-target": settleTarget,
+                    // The line the item's being dragged off, for an item that looks as it did there while it has nowhere to go
+                    "from-line": isDragging && lineIndex === drag.from?.line,
+                  })}
+                  data-line={lineIndex}
+                  style={
+                    lineIndex === drag?.from?.line && fromLineHeight !== undefined
+                      ? { minHeight: fromLineHeight }
+                      : undefined
+                  }
+                >
+                  {!vacated && <div className="line-side left">{left.map((entry, index) => item(entry, index))}</div>}
+                  {right.length > 0 && (
+                    <div className="line-side right">
+                      {right.map((entry, index) => item(entry, left.length + index))}
+                    </div>
+                  )}
+                </div>
+              );
+            });
+          })()}
+          {!shownLayout.length && <div className="layout-empty">{emptyHint}</div>}
+          {wrappedRows.map(({ line, side, top, height }) => (
+            // In the indent of the side's later rows, one for all of them. Slides with them, like the items.
+            <motion.div
+              layout="position"
+              key={`${line}-${side}`}
+              className={cx("wrapped-line-marker", side)}
+              style={{ top, height }}
+              aria-hidden
+            >
+              {side === "left" ? <ArrowReturnRight /> : <ArrowReturnLeft />}
+            </motion.div>
+          ))}
+          {isDragging && drag.target?.type === "same-line" && drag.insertAt && (
+            <div className="insertion-line" style={drag.insertAt} aria-hidden />
+          )}
+          {isDragging && drag.target?.type === "new-line" && drag.newLineAt !== null && (
+            <div
+              className={cx("ghost-line", { right: drag.target.right })}
+              style={{ top: drag.newLineAt }}
+              aria-hidden
+            />
+          )}
+        </div>
+        <motion.div
+          layout="position"
+          className={cx("available-items", {
+            "drop-to-remove": isDragging && drag.from && drag.target?.type === "remove",
+          })}
+          style={isDragging && drag.startingHeights ? { minHeight: drag.startingHeights.available } : undefined}
+          ref={availableRef}
+        >
+          <p className="hint">{availableHint}</p>
+          <div className="available-item-list">
+            {available.map((item) => {
+              const key = getKey(item);
+              if (isDragging && key === getKey(drag.item)) {
+                return (
+                  drag.target?.type === "remove" &&
+                  lineItem({ item: drag.item, key: drag.key, line: null, from: null, isGhost: true })
+                );
+              }
+              const { className: itemClassName, ...dataAttributes } = itemProps?.(item) ?? {};
+              return (
+                <Badge
+                  as={motion.div}
+                  layout="position"
+                  layoutId={layoutId(key)}
+                  variant="secondary"
+                  pill
+                  key={key}
+                  className={cx("tag-item", "layout-item", itemClassName, itemStateClasses(key))}
+                  {...dataAttributes}
+                  data-key={key}
+                  data-item-key={key}
+                  onPointerDown={(event: React.PointerEvent<HTMLElement>) => {
+                    // What's dragged is what adding it puts in the layout (e.g. a new instance of it, leaving it here), which
+                    // keeps its key from its ghost to its element once it's dropped
+                    const taken = take(item);
+                    startDrag(event, taken, getKey(taken), key, null);
+                  }}
+                >
+                  {renderItem(item, { area: "available", isGhost: false, rightAligned: false })}
+                  {/* Its + adds it at the bottom */}
+                  {itemControls(item, "available", () =>
+                    onChange(
+                      placeItem(layout, take(item), null, { type: "new-line", line: layout.length, right: false }),
+                    ),
+                  )}
+                </Badge>
+              );
             })}
-            data-line={lineIndex}
-            style={lineIndex === drag?.from?.line && fromLineHeight !== undefined ? { minHeight: fromLineHeight } : undefined}
-          >
-            {!vacated && <div className="line-side left">{left.map((entry, index) => item(entry, index))}</div>}
-            {right.length > 0 && <div className="line-side right">{right.map((entry, index) => item(entry, left.length + index))}</div>}
-          </div>;
-        });
-      })()}
-      {!shownLayout.length && <div className="layout-empty">{emptyHint}</div>}
-      {wrappedRows.map(({ line, side, top, height }) => (
-        // In the indent of the side's later rows, one for all of them. Slides with them, like the items.
-        <motion.div layout="position" key={`${line}-${side}`} className={cx("wrapped-line-marker", side)} style={{ top, height }} aria-hidden>
-          {side === "left" ? <ArrowReturnRight /> : <ArrowReturnLeft />}
+          </div>
         </motion.div>
-      ))}
-      {isDragging && drag.target?.type === "same-line" && drag.insertAt && <div
-        className="insertion-line"
-        style={drag.insertAt}
-        aria-hidden
-      />}
-      {isDragging && drag.target?.type === "new-line" && drag.newLineAt !== null && <div
-        className={cx("ghost-line", { right: drag.target.right })}
-        style={{ top: drag.newLineAt }}
-        aria-hidden
-      />}
-    </div>
-    <motion.div
-      layout="position"
-      className={cx("available-items", {"drop-to-remove": isDragging && drag.from && drag.target?.type === "remove"})}
-      style={isDragging && drag.startingHeights ? { minHeight: drag.startingHeights.available } : undefined}
-      ref={availableRef}
-    >
-      <p className="hint">{availableHint}</p>
-      <div className="available-item-list">
-        {available.map(item => {
-          const key = getKey(item);
-          if (isDragging && key === getKey(drag.item)) {
-            return drag.target?.type === "remove" && lineItem({ item: drag.item, key: drag.key, line: null, from: null, isGhost: true });
-          }
-          const { className: itemClassName, ...dataAttributes } = itemProps?.(item) ?? {};
-          return <Badge
-            as={motion.div}
-            layout="position"
-            layoutId={layoutId(key)}
-            variant="secondary"
-            pill
-            key={key}
-            className={cx("tag-item", "layout-item", itemClassName, itemStateClasses(key))}
-            {...dataAttributes}
-            data-key={key}
-            data-item-key={key}
-            onPointerDown={(event: React.PointerEvent<HTMLElement>) => {
-              // What's dragged is what adding it puts in the layout (e.g. a new instance of it, leaving it here), which
-              // keeps its key from its ghost to its element once it's dropped
-              const taken = take(item);
-              startDrag(event, taken, getKey(taken), key, null);
-            }}
+        {isDragging && (
+          <div
+            className="drag-overlay"
+            // Where it will go (e.g. a new line, alone), for an item that looks different there
+            data-drop={drag.target?.type}
+            style={{ left: drag.position.left, top: drag.position.top, width: drag.grab.width }}
           >
-            {renderItem(item, { area: "available", isGhost: false, rightAligned: false })}
-            {/* Its + adds it at the bottom */}
-            {itemControls(item, "available", () => (
-              onChange(placeItem(layout, take(item), null, { type: "new-line", line: layout.length, right: false }))
-            ))}
-          </Badge>;
-        })}
-      </div>
-    </motion.div>
-    {isDragging && <div
-      className="drag-overlay"
-      // Where it will go (e.g. a new line, alone), for an item that looks different there
-      data-drop={drag.target?.type}
-      style={{ left: drag.position.left, top: drag.position.top, width: drag.grab.width }}
-    >
-      <Badge as="div" variant="secondary" pill className={cx("tag-item", "layout-item", "dragged", itemProps?.(drag.item).className)}>
-        {renderItem(drag.item, { area: "overlay", isGhost: false, rightAligned: false })}
-      </Badge>
-    </div>}
-    {/*
+            <Badge
+              as="div"
+              variant="secondary"
+              pill
+              className={cx("tag-item", "layout-item", "dragged", itemProps?.(drag.item).className)}
+            >
+              {renderItem(drag.item, { area: "overlay", isGhost: false, rightAligned: false })}
+            </Badge>
+          </div>
+        )}
+        {/*
       Let go, the item slides (and straightens) into its place, or back to where it came from if it was let go
       somewhere it can't go, rather than jumping there. Its element there is hidden until it arrives.
     */}
-    {settle?.path && <motion.div
-      className="drag-overlay settling"
-      initial={{ ...settle.path.from, width: settle.width, rotate: -3, scale: 1.05, opacity: 1 }}
-      animate={settle.path.to ? { ...settle.path.to, rotate: 0, scale: 1 } : { opacity: 0, scale: 0.9 }}
-      transition={settleTransition}
-      onAnimationComplete={() => setSettle(null)}
-    >
-      <Badge as="div" variant="secondary" pill className={cx("tag-item", "layout-item", "dragged", itemProps?.(settle.item).className)}>
-        {renderItem(settle.item, { area: "overlay", isGhost: false, rightAligned: false })}
-      </Badge>
-    </motion.div>}
-    {/*
+        {settle?.path && (
+          <motion.div
+            className="drag-overlay settling"
+            initial={{ ...settle.path.from, width: settle.width, rotate: -3, scale: 1.05, opacity: 1 }}
+            animate={settle.path.to ? { ...settle.path.to, rotate: 0, scale: 1 } : { opacity: 0, scale: 0.9 }}
+            transition={settleTransition}
+            onAnimationComplete={() => setSettle(null)}
+          >
+            <Badge
+              as="div"
+              variant="secondary"
+              pill
+              className={cx("tag-item", "layout-item", "dragged", itemProps?.(settle.item).className)}
+            >
+              {renderItem(settle.item, { area: "overlay", isGhost: false, rightAligned: false })}
+            </Badge>
+          </motion.div>
+        )}
+        {/*
       The dragged item as it would be on a line, unseen, for measuring whether a line would change
       height with it on (see probeLineHeight). Rendered as the item's pressed, before the drag's first move measures.
       Laid out (not `display: none`), as the item following the pointer is, so items that measure themselves (e.g.
       capping their contents to a number of rows) do so as they would there.
     */}
-    {drag && <div className="probe-source" aria-hidden style={{ width: drag.from ? drag.grab.width : undefined }}>
-      <Badge as="div" variant="secondary" pill className={cx("tag-item", "layout-item", itemProps?.(drag.item).className)}>
-        {renderItem(drag.item, { area: "probe", isGhost: false, rightAligned: false })}
-      </Badge>
-    </div>}
-  </div></LayoutGroup>
+        {drag && (
+          <div className="probe-source" aria-hidden style={{ width: drag.from ? drag.grab.width : undefined }}>
+            <Badge
+              as="div"
+              variant="secondary"
+              pill
+              className={cx("tag-item", "layout-item", itemProps?.(drag.item).className)}
+            >
+              {renderItem(drag.item, { area: "probe", isGhost: false, rightAligned: false })}
+            </Badge>
+          </div>
+        )}
+      </div>
+    </LayoutGroup>
+  );
 }

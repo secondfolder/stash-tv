@@ -12,11 +12,24 @@
     overscroll-behavior: contain;
   }
   /* In the middle under the tables, rather than them and the gap beside them */
-  .btn { align-self: center; margin-right: var(--list-gap, 0); }
+  .btn {
+    align-self: center;
+    margin-right: var(--list-gap, 0);
+  }
 
-  section:not(:first-child) { margin-top: 32px; }
-  h2 { color: #fff; font-size: 1.5em; font-weight: 700; line-height: 1.2; margin: 0 0 10px; }
-  p { margin: 0 0 10px; }
+  section:not(:first-child) {
+    margin-top: 32px;
+  }
+  h2 {
+    color: #fff;
+    font-size: 1.5em;
+    font-weight: 700;
+    line-height: 1.2;
+    margin: 0 0 10px;
+  }
+  p {
+    margin: 0 0 10px;
+  }
 
   /* A box of its own, apart from the page behind it */
   table {
@@ -29,11 +42,26 @@
     border-spacing: 0;
     overflow: hidden;
   }
-  th, td { padding: 7px 12px; vertical-align: top; }
-  thead th { background: #293742; border-bottom: 1px solid #394b59; font-weight: 600; }
-  tbody tr:nth-child(even) { background: rgb(255 255 255 / 0.025); }
+  th,
+  td {
+    padding: 7px 12px;
+    vertical-align: top;
+  }
+  thead th {
+    background: #293742;
+    border-bottom: 1px solid #394b59;
+    font-weight: 600;
+  }
+  tbody tr:nth-child(even) {
+    background: rgb(255 255 255 / 0.025);
+  }
   /* The keys, as wide as each other whichever group they're in */
-  th:first-child, td:first-child { width: 42%; }
+  th:first-child,
+  td:first-child {
+    width: 42%;
+  }
   /* Lines of keys, which are taller than text, apart from each other */
-  td:first-child { line-height: 1.7; }
+  td:first-child {
+    line-height: 1.7;
+  }
 }

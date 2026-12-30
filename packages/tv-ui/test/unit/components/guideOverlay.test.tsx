@@ -65,7 +65,8 @@ describe("the guide's shortcuts", () => {
 // @see docs/guide.md § "Notes"
 describe("what the guide's notes say", () => {
   const touchPoints = Object.getOwnPropertyDescriptor(navigator, "maxTouchPoints");
-  const setTouchPoints = (count: number) => Object.defineProperty(navigator, "maxTouchPoints", { value: count, configurable: true });
+  const setTouchPoints = (count: number) =>
+    Object.defineProperty(navigator, "maxTouchPoints", { value: count, configurable: true });
   afterEach(() => {
     if (touchPoints) Object.defineProperty(navigator, "maxTouchPoints", touchPoints);
     else Reflect.deleteProperty(navigator, "maxTouchPoints");
@@ -83,7 +84,7 @@ describe("what the guide's notes say", () => {
 
   it("is for a finger with a touch screen, with the user's own shortcuts too", async () => {
     setTouchPoints(5);
-    useTvConfig.getState().set("keyboardShortcuts", { "next": ["j"], "previous": [] });
+    useTvConfig.getState().set("keyboardShortcuts", { next: ["j"], previous: [] });
     renderOnSlide(<GuideOverlay onClose={() => {}} />);
 
     const note = (await inPage.findByText(/^Swipe up/)).closest(".note");

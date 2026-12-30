@@ -6,7 +6,15 @@
 
 /** The types of entity whose ids the real Stash chooses for itself */
 export type EntityType = "Scene" | "VideoFile" | "SceneMarker" | "Tag" | "Performer" | "Studio" | "SavedFilter";
-export const ENTITY_TYPES: readonly EntityType[] = ["Scene", "VideoFile", "SceneMarker", "Tag", "Performer", "Studio", "SavedFilter"];
+export const ENTITY_TYPES: readonly EntityType[] = [
+  "Scene",
+  "VideoFile",
+  "SceneMarker",
+  "Tag",
+  "Performer",
+  "Studio",
+  "SavedFilter",
+];
 
 /** Which real Stash id each mock (fixture) id became, by entity type */
 export class IdMap {
@@ -40,7 +48,11 @@ export class IdMap {
 }
 
 /** Criteria in a saved filter that hold entity ids, as Stash's UI saves them (`{ value: { items: [{ id }] } }`) */
-const SAVED_FILTER_ID_CRITERIA: Record<string, EntityType> = { tags: "Tag", performers: "Performer", studios: "Studio" };
+const SAVED_FILTER_ID_CRITERIA: Record<string, EntityType> = {
+  tags: "Tag",
+  performers: "Performer",
+  studios: "Studio",
+};
 
 /** A saved filter's criteria with each entity id translated (to the real Stash's, or back to the mock's) */
 export function translateFilterIds(
@@ -50,7 +62,9 @@ export function translateFilterIds(
   if (!objectFilter) return objectFilter ?? null;
   const translated = structuredClone(objectFilter);
   for (const [criterion, type] of Object.entries(SAVED_FILTER_ID_CRITERIA)) {
-    const value = (translated[criterion] as { value?: { items?: { id: string }[], excluded?: { id: string }[] } } | undefined)?.value;
+    const value = (
+      translated[criterion] as { value?: { items?: { id: string }[]; excluded?: { id: string }[] } } | undefined
+    )?.value;
     for (const list of [value?.items, value?.excluded]) {
       for (const item of list ?? []) item.id = translate(type, item.id);
     }

@@ -1,7 +1,7 @@
-import { describe, it, expect } from "vitest"
-import React from "react"
-import { render } from "@testing-library/react"
-import ClipTimestamp from "../../../src/components/slide/ClipTimestamp"
+import { describe, it, expect } from "vitest";
+import React from "react";
+import { render } from "@testing-library/react";
+import ClipTimestamp from "../../../src/components/slide/ClipTimestamp";
 // RTL cleanup runs centrally in test/setup.ts
 
 /**
@@ -12,25 +12,25 @@ import ClipTimestamp from "../../../src/components/slide/ClipTimestamp"
 
 describe("ClipTimestamp", () => {
   it("renders as a Video.js control with the marker type class", () => {
-    const { container } = render(<ClipTimestamp type="start" progressPercentage={50} />)
-    const marker = container.querySelector(".ClipTimestamp")
-    expect(marker).toHaveClass("vjs-control", "start-timestamp")
-  })
+    const { container } = render(<ClipTimestamp type="start" progressPercentage={50} />);
+    const marker = container.querySelector(".ClipTimestamp");
+    expect(marker).toHaveClass("vjs-control", "start-timestamp");
+  });
 
   it("positions the marker at the given percentage", () => {
-    const { container } = render(<ClipTimestamp type="end" progressPercentage={33.333} />)
-    expect(container.querySelector(".ClipTimestamp")).toHaveStyle({ left: "33.333%" })
-  })
+    const { container } = render(<ClipTimestamp type="end" progressPercentage={33.333} />);
+    expect(container.querySelector(".ClipTimestamp")).toHaveStyle({ left: "33.333%" });
+  });
 
   it("handles the range boundaries", () => {
     const { container } = render(
       <>
         <ClipTimestamp type="start" progressPercentage={0} />
         <ClipTimestamp type="end" progressPercentage={100} />
-      </>
-    )
-    const markers = container.querySelectorAll(".ClipTimestamp")
-    expect(markers[0]).toHaveStyle({ left: "0%" })
-    expect(markers[1]).toHaveStyle({ left: "100%" })
-  })
-})
+      </>,
+    );
+    const markers = container.querySelectorAll(".ClipTimestamp");
+    expect(markers[0]).toHaveStyle({ left: "0%" });
+    expect(markers[1]).toHaveStyle({ left: "100%" });
+  });
+});

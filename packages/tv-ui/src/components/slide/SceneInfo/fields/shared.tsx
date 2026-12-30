@@ -60,17 +60,31 @@ export const FieldMorphKeyContext = createContext<string | undefined>(undefined)
  * A field's container. `showLabel` shows the field's name before the value, for values that don't explain themselves,
  * and `icon` an icon standing in for it.
  */
-export function Field({ field, showLabel, icon, className, children }: {
-  field: { id: string, label: string }, showLabel?: boolean, icon?: ReactNode, className?: string, children: ReactNode,
+export function Field({
+  field,
+  showLabel,
+  icon,
+  className,
+  children,
+}: {
+  field: { id: string; label: string };
+  showLabel?: boolean;
+  icon?: ReactNode;
+  className?: string;
+  children: ReactNode;
 }) {
   const morphKey = useContext(FieldMorphKeyContext);
-  return <div className={cx("field", `field-${field.id}`, className)} data-morph-key={morphKey}>
-    {showLabel && <span className="field-label">{field.label}</span>}
-    {icon && <span className="field-icon" role="img" aria-label={field.label} title={field.label}>
-      {icon}
-    </span>}
-    {children}
-  </div>
+  return (
+    <div className={cx("field", `field-${field.id}`, className)} data-morph-key={morphKey}>
+      {showLabel && <span className="field-label">{field.label}</span>}
+      {icon && (
+        <span className="field-icon" role="img" aria-label={field.label} title={field.label}>
+          {icon}
+        </span>
+      )}
+      {children}
+    </div>
+  );
 }
 
 /**
@@ -91,6 +105,11 @@ export function joinAsSentence(items: ReactNode[]) {
     if (items.length === 2 && i === 0) suffix = " and ";
     else if (i === items.length - 2) suffix = ", and ";
     else if (i < items.length - 2) suffix = ", ";
-    return <React.Fragment key={i}>{item}{suffix}</React.Fragment>;
+    return (
+      <React.Fragment key={i}>
+        {item}
+        {suffix}
+      </React.Fragment>
+    );
   });
 }

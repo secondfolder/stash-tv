@@ -31,7 +31,9 @@ afterEach(() => {
 
 /** Waits out the delay before a tooltip shows */
 function waitOutDelay() {
-  act(() => { vi.advanceTimersByTime(HOVER_TOOLTIP_DELAY) });
+  act(() => {
+    vi.advanceTimersByTime(HOVER_TOOLTIP_DELAY);
+  });
 }
 
 /**
@@ -113,9 +115,12 @@ describe("Action button tooltips", () => {
 
   it("says a folder's button opens the folder", async () => {
     useTvConfig.getState().set("actionButtonStackConfig", [
-      { id: "a", type: "folder", pinned: false, contents: [
-        { id: "a.1", type: "button", buttonType: "loop", pinned: false },
-      ] },
+      {
+        id: "a",
+        type: "folder",
+        pinned: false,
+        contents: [{ id: "a.1", type: "button", buttonType: "loop", pinned: false }],
+      },
     ]);
     render(
       <MediaItemStateContextProvider>
@@ -124,9 +129,9 @@ describe("Action button tooltips", () => {
           sceneInfoOpen={false}
           setSceneInfoOpen={() => {}}
           playerRef={{ current: null }}
-        player={null}
+          player={null}
         />
-      </MediaItemStateContextProvider>
+      </MediaItemStateContextProvider>,
     );
 
     await user.hover(screen.getByRole("button", { name: "Open folder" }));

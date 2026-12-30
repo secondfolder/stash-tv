@@ -193,12 +193,12 @@ Holding the `jump-list` button shows the jump list, and holding the `skim-list` 
 controls for the previous and next media choose, and those for seeking use the selected row (see [Bindings](#bindings)),
 so this works with any mapping that has them.
 
-| | Standard | Sticks |
-|---|---|---|
-| Jump list (hold) | LB | LT |
-| Skim list (hold as well) | RB | RT |
-| Choose | D-pad ↑ / ↓ | Left stick ↑ / ↓ |
-| Use | D-pad ← / → (or LT / RT) | Left stick ← / → (or LB / RB) |
+|                          | Standard                 | Sticks                        |
+| ------------------------ | ------------------------ | ----------------------------- |
+| Jump list (hold)         | LB                       | LT                            |
+| Skim list (hold as well) | RB                       | RT                            |
+| Choose                   | D-pad ↑ / ↓              | Left stick ↑ / ↓              |
+| Use                      | D-pad ← / → (or LT / RT) | Left stick ← / → (or LB / RB) |
 
 - **Standard: mute moves from LB to RB**, which does the skim list instead while LB's held. RB's looping goes, but
   nothing's lost: Y already does it.

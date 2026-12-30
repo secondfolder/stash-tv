@@ -33,7 +33,7 @@ describe("Config persistence integration", () => {
         expect(stored).toBeDefined();
         expect(String(stored["app-state"])).toContain('"volume":0.75');
       },
-      { timeout: 5000 }
+      { timeout: 5000 },
     );
     await first.unmount();
 
@@ -44,7 +44,7 @@ describe("Config persistence integration", () => {
       () => {
         expect(freshTvConfig.getState().get("volume")).toBe(0.75);
       },
-      { timeout: 5000 }
+      { timeout: 5000 },
     );
 
     await second.unmount();

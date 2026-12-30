@@ -25,7 +25,9 @@ setupChannelSettingsTest();
 function listChannel(list: Partial<ItemListSource> = {}): ChannelConfig {
   return {
     id: "my-list",
-    sources: [{ type: "item-list", entityType: "scene", name: "My list", ids: ["scene-5", "scene-8", "scene-2"], ...list }],
+    sources: [
+      { type: "item-list", entityType: "scene", name: "My list", ids: ["scene-5", "scene-8", "scene-2"], ...list },
+    ],
   };
 }
 
@@ -56,7 +58,9 @@ async function listEditor() {
 
 /** The titles of the list editor's items, in order, as rows or tiles */
 function listedItems(editor: HTMLElement) {
-  return [...editor.querySelectorAll<HTMLElement>(".list-item .item-title, .grid-item .item-title")].map((title) => title.textContent);
+  return [...editor.querySelectorAll<HTMLElement>(".list-item .item-title, .grid-item .item-title")].map(
+    (title) => title.textContent,
+  );
 }
 
 /** The list's ids, as the channel has them */
@@ -66,7 +70,7 @@ async function savedIds(channelId = "my-list") {
 }
 
 describe("Lists of scenes or markers", () => {
-  it("are started from the \"Add channel\" dialog, empty, in a temporary channel, in the list editor", async () => {
+  it('are started from the "Add channel" dialog, empty, in a temporary channel, in the list editor', async () => {
     const app = await bootWithTvConfig((config) => config.set("channels", [alphaChannel]), ALPHA_SCENE);
     await openChannelSettings();
     const dialog = await openAddChannelDialog();
@@ -131,7 +135,9 @@ describe("Lists of scenes or markers", () => {
 
     expect(listedItems(editor)).toEqual(["Ember Evening", "Blueprint Boulevard"]);
     await waitFor(async () => expect(await savedIds()).toEqual(["scene-5", "scene-2"]));
-    await waitFor(async () => expect((await tvConfig()).channels.at(-1)?.sources[0]).toMatchObject({ name: "Evening picks" }));
+    await waitFor(async () =>
+      expect((await tvConfig()).channels.at(-1)?.sources[0]).toMatchObject({ name: "Evening picks" }),
+    );
     // Nothing to save: there's no button saving it, or note saying it's saved
     expect(screen.queryByRole("button", { name: "Save channel" })).toBeNull();
 
@@ -144,14 +150,20 @@ describe("Lists of scenes or markers", () => {
     await waitFor(() => expect(listedItems(editor)).toEqual(["Ember Evening", "Horizon Hush", "Blueprint Boulevard"]));
     expect(screen.getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "List" }).querySelector("[data-icon='list']")).not.toBeNull();
-    expect(screen.getByRole("button", { name: "Grid" }).querySelector("[data-icon='table-cells-large']")).not.toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Grid" }).querySelector("[data-icon='table-cells-large']"),
+    ).not.toBeNull();
 
     click(screen.getByRole("button", { name: "Grid" }));
 
     expect(screen.getByRole("button", { name: "Grid" })).toHaveAttribute("aria-pressed", "true");
     expect(editor.querySelector(".list-item")).toBeNull();
     expect(listedItems(editor)).toEqual(["Ember Evening", "Horizon Hush", "Blueprint Boulevard"]);
-    expect([...editor.querySelectorAll(".grid-item .item-number")].map((number) => number.textContent)).toEqual(["1", "2", "3"]);
+    expect([...editor.querySelectorAll(".grid-item .item-number")].map((number) => number.textContent)).toEqual([
+      "1",
+      "2",
+      "3",
+    ]);
 
     await app.unmount();
   });
@@ -164,7 +176,9 @@ describe("Lists of scenes or markers", () => {
     click(within(editor).getByRole("button", { name: /^Horizon Hush/ }));
 
     await waitFor(() => expect(sceneIdOf(currentSlide(app))).toBe("scene-8"));
-    await waitFor(() => expect(editor.querySelector("[aria-current='true'] .item-title")).toHaveTextContent("Horizon Hush"));
+    await waitFor(() =>
+      expect(editor.querySelector("[aria-current='true'] .item-title")).toHaveTextContent("Horizon Hush"),
+    );
 
     await app.unmount();
   });
@@ -173,11 +187,13 @@ describe("Lists of scenes or markers", () => {
     const app = await bootOnList({ ids: ["scene-5", "scene-gone", "scene-8"] });
     const editor = await editList("My list");
 
-    await waitFor(() => expect(listedItems(editor)).toEqual([
-      "Ember Evening",
-      "Missing scene (scene-gone): no longer in Stash",
-      "Horizon Hush",
-    ]));
+    await waitFor(() =>
+      expect(listedItems(editor)).toEqual([
+        "Ember Evening",
+        "Missing scene (scene-gone): no longer in Stash",
+        "Horizon Hush",
+      ]),
+    );
     // The feed shows the rest
     await feedShows(app, "Horizon Hush");
 
@@ -185,7 +201,10 @@ describe("Lists of scenes or markers", () => {
   });
 
   it("can be of markers", async () => {
-    const app = await bootOnList({ entityType: "marker", name: "Marker picks", ids: ["marker-3", "marker-1"] }, "Highlight");
+    const app = await bootOnList(
+      { entityType: "marker", name: "Marker picks", ids: ["marker-3", "marker-1"] },
+      "Highlight",
+    );
     const editor = await editList("Marker picks");
 
     await waitFor(() => expect(listedItems(editor)).toEqual(["Highlight", "Intro"]));

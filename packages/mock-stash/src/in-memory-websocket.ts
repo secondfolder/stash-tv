@@ -61,7 +61,8 @@ export class InMemoryWebSocket extends EventTarget {
   }
 
   send(data: string) {
-    if (this.readyState !== InMemoryWebSocket.OPEN) throw new DOMException("The socket isn't open", "InvalidStateError");
+    if (this.readyState !== InMemoryWebSocket.OPEN)
+      throw new DOMException("The socket isn't open", "InvalidStateError");
     // Not awaited: see the class's comment
     this.#toServer?.(String(data)).catch((error: unknown) => {
       console.error("[mock-stash] WebSocket message failed", error);

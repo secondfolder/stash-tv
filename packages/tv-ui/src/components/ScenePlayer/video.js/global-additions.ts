@@ -16,7 +16,10 @@ type VideoJsWithAdditions = typeof videojs & { [latestAdditionsKey]?: Map<string
 const latestAdditions = ((videojs as VideoJsWithAdditions)[latestAdditionsKey] ??= new Map());
 
 /** Make `fn` the latest addition under `key`, returning a function that calls the latest one if it's the first */
-function delegateToLatest<Fn extends (this: unknown, ...args: never[]) => unknown>(key: string, fn: Fn): Fn | undefined {
+function delegateToLatest<Fn extends (this: unknown, ...args: never[]) => unknown>(
+  key: string,
+  fn: Fn,
+): Fn | undefined {
   const isFirst = !latestAdditions.has(key);
   latestAdditions.set(key, fn);
   if (!isFirst) return undefined;
@@ -34,7 +37,7 @@ export function addVideoJsHook(key: string, type: "beforeerror", fn: BeforeError
 export function addVideoJsHook(
   key: string,
   type: "setup" | "beforesetup" | "beforeerror",
-  fn: videojs.Hook.Setup | videojs.Hook.BeforeSetup | BeforeErrorHook
+  fn: videojs.Hook.Setup | videojs.Hook.BeforeSetup | BeforeErrorHook,
 ) {
   const delegate = delegateToLatest(`hook:${type}:${key}`, fn);
   // Video.js's hook arguments aren't typed beyond setup and beforesetup, so its general `hooks()` takes no arguments

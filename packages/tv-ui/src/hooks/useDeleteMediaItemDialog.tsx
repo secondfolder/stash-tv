@@ -33,10 +33,13 @@ export function useDeleteMediaItemDialog(mediaItem: MediaItem, onDeleted?: () =>
     return focusDeleteButtonWhenReady();
   }, [isOpen]);
 
-  const handleClose = useCallback((confirmed: boolean) => {
-    setIsOpen(false);
-    if (confirmed) onDeleted?.();
-  }, [onDeleted]);
+  const handleClose = useCallback(
+    (confirmed: boolean) => {
+      setIsOpen(false);
+      if (confirmed) onDeleted?.();
+    },
+    [onDeleted],
+  );
 
   let dialog: JSX.Element | null = null;
   if (isOpen) {

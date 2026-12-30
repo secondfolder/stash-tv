@@ -28,14 +28,18 @@ const integration = setupChannelSettingsTest();
 
 /** The dialog's filters, as their names, "(channel)" after those that are channels already */
 function listedFilters(dialog: HTMLElement) {
-  return [...dialog.querySelectorAll<HTMLElement>(".existing-filter")].map((row) =>
-    row.querySelector(".existing-filter-name")!.textContent + (row.classList.contains("is-channel") ? " (channel)" : ""));
+  return [...dialog.querySelectorAll<HTMLElement>(".existing-filter")].map(
+    (row) =>
+      row.querySelector(".existing-filter-name")!.textContent +
+      (row.classList.contains("is-channel") ? " (channel)" : ""),
+  );
 }
 
 /** A filter's row in the dialog, found by its name */
 function filterRow(dialog: HTMLElement, name: string) {
-  const row = [...dialog.querySelectorAll<HTMLElement>(".existing-filter")]
-    .find((element) => element.querySelector(".existing-filter-name")?.textContent === name);
+  const row = [...dialog.querySelectorAll<HTMLElement>(".existing-filter")].find(
+    (element) => element.querySelector(".existing-filter-name")?.textContent === name,
+  );
   if (!row) throw new Error(`"${name}" isn't listed in the dialog`);
   return row;
 }
@@ -82,7 +86,7 @@ describe("Add channel", () => {
     await app.unmount();
   });
 
-  it("lists our own \"All scenes\" and \"All markers\" while Stash has no filter of the same name", async () => {
+  it('lists our own "All scenes" and "All markers" while Stash has no filter of the same name', async () => {
     // The fixtures' own "All Scenes" and "All Markers" filters hide ours (see the first test)
     const { savedFilters } = integration.server.store;
     const originalFilters = new Map(savedFilters);
@@ -112,13 +116,17 @@ describe("Add channel", () => {
     expect(dialogOpen()).toBe(false);
     // In a temporary channel, not among the saved ones
     expect((await tvConfig()).channels).toEqual([alphaChannel]);
-    expect(await temporaryChannels()).toEqual([{
-      id: expect.any(String),
-      sources: [expect.objectContaining({
-        type: "temporary-filter",
-        filter: expect.objectContaining({ mode: GQL.FilterMode.SceneMarkers }),
-      })],
-    }]);
+    expect(await temporaryChannels()).toEqual([
+      {
+        id: expect.any(String),
+        sources: [
+          expect.objectContaining({
+            type: "temporary-filter",
+            filter: expect.objectContaining({ mode: GQL.FilterMode.SceneMarkers }),
+          }),
+        ],
+      },
+    ]);
 
     click(document.querySelector<HTMLElement>(".ChannelFilterEditorHeader .back-to-channels")!);
     await startNewFilter("Scenes");
@@ -151,8 +159,10 @@ describe("Add channel", () => {
     // Behind the dialog, the page is hidden from screen readers (so from role queries) until it's closed
     click(within(dialog).getByRole("button", { name: "Done" }));
     await waitFor(() => expect(dialogOpen()).toBe(false));
-    expect(within(channelItem("Alpha Scenes")).getByRole("button", { name: /Alpha Scenes/ }))
-      .toHaveAttribute("aria-current", "true");
+    expect(within(channelItem("Alpha Scenes")).getByRole("button", { name: /Alpha Scenes/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
     await feedShows(app, ALPHA_SCENE);
 
     await app.unmount();
@@ -169,8 +179,11 @@ describe("Add channel", () => {
     showMarkers(dialog);
     await waitFor(() => expect(listedFilters(dialog)).toContain("Beta Markers (channel)"));
     // A channel already: removing it is all it offers
-    expect(within(filterRow(dialog, "Beta Markers")).getAllByRole("button").map((button) => button.getAttribute("aria-label")))
-      .toEqual(["Remove Beta Markers as a channel"]);
+    expect(
+      within(filterRow(dialog, "Beta Markers"))
+        .getAllByRole("button")
+        .map((button) => button.getAttribute("aria-label")),
+    ).toEqual(["Remove Beta Markers as a channel"]);
 
     click(within(filterRow(dialog, "Beta Markers")).getByRole("button", { name: "Remove Beta Markers as a channel" }));
 
@@ -182,8 +195,9 @@ describe("Add channel", () => {
     // There must always be a channel to show
     click(within(dialog).getByRole("button", { name: "Scenes" }));
     await waitFor(() => expect(listedFilters(dialog)).toContain("Alpha Scenes (channel)"));
-    expect(within(filterRow(dialog, "Alpha Scenes")).getByRole("button", { name: "Remove Alpha Scenes as a channel" }))
-      .toBeDisabled();
+    expect(
+      within(filterRow(dialog, "Alpha Scenes")).getByRole("button", { name: "Remove Alpha Scenes as a channel" }),
+    ).toBeDisabled();
 
     await app.unmount();
   });
@@ -204,7 +218,9 @@ describe("Add channel", () => {
     await feedShows(app, "Peak");
     expect(dialogOpen()).toBe(false);
     expect((await tvConfig()).channels).toEqual([alphaChannel]);
-    expect(await temporaryChannels()).toEqual([{ id: expect.any(String), sources: [{ type: "stash-saved-filter", savedFilterId: "4" }] }]);
+    expect(await temporaryChannels()).toEqual([
+      { id: expect.any(String), sources: [{ type: "stash-saved-filter", savedFilterId: "4" }] },
+    ]);
     // Listed as a temporary channel, as whatever the feed shows that isn't a channel is (see
     // channel-settings-temporary-channels)
     await waitFor(() => expect(listedTemporaryChannels()).toEqual(["Beta Markers"]));
@@ -233,11 +249,18 @@ describe("Add channel", () => {
 
     const reopened = await openAddChannelDialog();
     showMarkers(reopened);
-    click(within(await waitFor(() => filterRow(reopened, "Beta Markers"))).getByRole("button", { name: "Add Beta Markers as a channel" }));
+    click(
+      within(await waitFor(() => filterRow(reopened, "Beta Markers"))).getByRole("button", {
+        name: "Add Beta Markers as a channel",
+      }),
+    );
 
     await waitFor(() => expect(listedFilters(reopened)).toContain("Beta Markers (channel)"));
     const channels = (await tvConfig()).channels;
-    expect(channels).toEqual([alphaChannel, { id: temporary.id, sources: [{ type: "stash-saved-filter", savedFilterId: "4" }] }]);
+    expect(channels).toEqual([
+      alphaChannel,
+      { id: temporary.id, sources: [{ type: "stash-saved-filter", savedFilterId: "4" }] },
+    ]);
     expect(await temporaryChannels()).toEqual([]);
     expect((await tvConfig()).lastViewedChannelId).toBe(temporary.id);
 

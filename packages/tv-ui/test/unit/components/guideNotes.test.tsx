@@ -25,7 +25,9 @@ describe("pickNotes", () => {
   const pin = { title: "Pin", target: [".pin"], onlyWhileShown: true };
   const notes = [always, speeds, jumps, change, pin];
   const pick = (showing: string[], oneAtATime: boolean) =>
-    pickNotes(notes, selectors => selectors.some(selector => showing.includes(selector)), oneAtATime).map(({ title }) => title);
+    pickNotes(notes, (selectors) => selectors.some((selector) => showing.includes(selector)), oneAtATime).map(
+      ({ title }) => title,
+    );
 
   it("has the first of a slot until another's target shows", () => {
     expect(pick([], true)).toEqual(["Always", "Speeds", "Change"]);

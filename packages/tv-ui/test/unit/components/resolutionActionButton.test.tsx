@@ -1,13 +1,13 @@
-import { describe, it, expect, beforeEach, vi } from "vitest"
-import React from "react"
-import { render, screen, within } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import React from "react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 // RTL cleanup runs centrally in test/setup.ts
-import type { VideoJsPlayer } from "video.js"
-import { ResolutionActionButton } from "../../../src/components/action-buttons/buttons/ResolutionActionButton"
-import { useTvConfig } from "../../../src/store/tvConfig"
-import { resetStores } from "../support/stores"
-import { sidePanel } from "../../helpers/actionButtons"
+import type { VideoJsPlayer } from "video.js";
+import { ResolutionActionButton } from "../../../src/components/action-buttons/buttons/ResolutionActionButton";
+import { useTvConfig } from "../../../src/store/tvConfig";
+import { resetStores } from "../support/stores";
+import { sidePanel } from "../../helpers/actionButtons";
 
 /**
  * Choosing the already-preferred stream on a slide whose player is playing a different one. Changing the preference
@@ -24,13 +24,13 @@ import { sidePanel } from "../../helpers/actionButtons"
  * Clicking a menu item (which is how the app switches streams) records the switch.
  */
 function createPlayer(labels: string[], playing: string) {
-  const switchedTo: string[] = []
+  const switchedTo: string[] = [];
   const items = labels.map((label) => {
-    const el = document.createElement("li")
-    el.addEventListener("click", () => switchedTo.push(label))
-    return { source: { label, src: `https://stash.test/scene/1/${label}` }, el: () => el }
-  })
-  const menu = { items, selectedSource: null, focus: vi.fn() }
+    const el = document.createElement("li");
+    el.addEventListener("click", () => switchedTo.push(label));
+    return { source: { label, src: `https://stash.test/scene/1/${label}` }, el: () => el };
+  });
+  const menu = { items, selectedSource: null, focus: vi.fn() };
   const player = {
     mediaItem: {
       entityType: "scene",
@@ -40,25 +40,25 @@ function createPlayer(labels: string[], playing: string) {
     currentSource: () => items.find((item) => item.source.label === playing)?.source,
     on: vi.fn(),
     off: vi.fn(),
-  }
+  };
   // Only the parts of the player the button uses are stubbed
-  return { switchedTo, playerRef: { current: player as unknown as VideoJsPlayer } }
+  return { switchedTo, playerRef: { current: player as unknown as VideoJsPlayer } };
 }
 
 beforeEach(() => {
-  resetStores()
-})
+  resetStores();
+});
 
 describe("ResolutionActionButton", () => {
   it("switches the player to the preferred stream when it's playing another", async () => {
-    useTvConfig.getState().set("preferredStreamLabel", "HLS")
-    const { switchedTo, playerRef } = createPlayer(["Direct stream", "HLS"], "Direct stream")
-    render(<ResolutionActionButton playerRef={playerRef} />)
-    await userEvent.click(screen.getByRole("button", { name: "Set stream resolution" }))
+    useTvConfig.getState().set("preferredStreamLabel", "HLS");
+    const { switchedTo, playerRef } = createPlayer(["Direct stream", "HLS"], "Direct stream");
+    render(<ResolutionActionButton playerRef={playerRef} />);
+    await userEvent.click(screen.getByRole("button", { name: "Set stream resolution" }));
 
-    await userEvent.click(within(sidePanel()).getByRole("button", { name: "HLS" }))
+    await userEvent.click(within(sidePanel()).getByRole("button", { name: "HLS" }));
 
-    expect(switchedTo).toEqual(["HLS"])
-    expect(useTvConfig.getState().preferredStreamLabel).toBe("HLS")
-  })
-})
+    expect(switchedTo).toEqual(["HLS"]);
+    expect(useTvConfig.getState().preferredStreamLabel).toBe("HLS");
+  });
+});

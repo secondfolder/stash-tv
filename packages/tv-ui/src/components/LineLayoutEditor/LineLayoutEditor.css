@@ -48,7 +48,9 @@ below the lines or beside them */
     margin: 0.4em 0;
     /* Like the items' corners */
     border-radius: 1em;
-    transition: background-color 0.1s ease-out, box-shadow 0.1s ease-out;
+    transition:
+      background-color 0.1s ease-out,
+      box-shadow 0.1s ease-out;
   }
 
   /* The line an item's dragged onto, or that's hovered over, so it's clear which right-aligned items share it with
@@ -163,7 +165,10 @@ below the lines or beside them */
     background: var(--text-muted);
     opacity: 0.7;
     pointer-events: none;
-    transition: top 0.1s ease-out, left 0.1s ease-out, right 0.1s ease-out;
+    transition:
+      top 0.1s ease-out,
+      left 0.1s ease-out,
+      right 0.1s ease-out;
 
     &.right {
       left: 50%;
@@ -311,7 +316,8 @@ below the lines or beside them */
       line-height: 1;
       opacity: 1;
 
-      &:hover, &:focus-visible {
+      &:hover,
+      &:focus-visible {
         background: rgba(255, 255, 255, 0.15);
       }
     }

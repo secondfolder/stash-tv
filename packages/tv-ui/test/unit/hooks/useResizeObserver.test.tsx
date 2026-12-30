@@ -4,17 +4,23 @@ import { render } from "@testing-library/react";
 import { useResizeObserver } from "../../../src/hooks/useResizeObserver";
 
 /** The observers made, each with the elements it's observing, to trigger by hand */
-const observers: { callback: ResizeObserverCallback, targets: Set<Element>, disconnected: boolean }[] = [];
+const observers: { callback: ResizeObserverCallback; targets: Set<Element>; disconnected: boolean }[] = [];
 
 class FakeResizeObserver {
-  private entry: typeof observers[number];
+  private entry: (typeof observers)[number];
   constructor(callback: ResizeObserverCallback) {
     this.entry = { callback, targets: new Set(), disconnected: false };
     observers.push(this.entry);
   }
-  observe(target: Element) { this.entry.targets.add(target); }
-  unobserve(target: Element) { this.entry.targets.delete(target); }
-  disconnect() { this.entry.disconnected = true; }
+  observe(target: Element) {
+    this.entry.targets.add(target);
+  }
+  unobserve(target: Element) {
+    this.entry.targets.delete(target);
+  }
+  disconnect() {
+    this.entry.disconnected = true;
+  }
 }
 
 /** Every element being observed "resizing" */
@@ -24,7 +30,13 @@ function resizeAll() {
   }
 }
 
-function Measured({ enabled = true, onResize }: { enabled?: boolean, onResize: (entries?: ResizeObserverEntry[]) => void }) {
+function Measured({
+  enabled = true,
+  onResize,
+}: {
+  enabled?: boolean;
+  onResize: (entries?: ResizeObserverEntry[]) => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useResizeObserver(() => ref.current, onResize, { enabled });
   return <div ref={ref} />;
@@ -68,7 +80,7 @@ describe("useResizeObserver", () => {
     expect(onResize).toHaveBeenCalledTimes(1);
 
     rerender(<Measured onResize={onResize} enabled={false} />);
-    expect(observers.every(observer => observer.disconnected)).toBe(true);
+    expect(observers.every((observer) => observer.disconnected)).toBe(true);
     resizeAll();
     expect(onResize).toHaveBeenCalledTimes(1);
   });

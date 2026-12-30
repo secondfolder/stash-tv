@@ -105,7 +105,11 @@ export async function startRealStash(version: StashVersion, options: StartRealSt
     stop: async () => {
       await container.stop({ remove: true, timeout: 10_000 });
       for (const dir of tempDirs) {
-        try { rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ }
+        try {
+          rmSync(dir, { recursive: true, force: true });
+        } catch {
+          /* best effort */
+        }
       }
     },
   };
@@ -175,11 +179,9 @@ export async function scanAndWait(stash: Pick<RealStash, "graphqlUrl">) {
 
   const deadline = Date.now() + 240_000;
   while (Date.now() < deadline) {
-    const status = await gql(
-      stash,
-      `query($id: FindJobInput!) { findJob(input: $id) { status } }`,
-      { id: { id: jobId } },
-    );
+    const status = await gql(stash, `query($id: FindJobInput!) { findJob(input: $id) { status } }`, {
+      id: { id: jobId },
+    });
     const jobStatus = (status.findJob as { status: string } | null)?.status;
     if (jobStatus === "FINISHED") return;
     if (jobStatus === "FAILED" || jobStatus === "CANCELLED") {

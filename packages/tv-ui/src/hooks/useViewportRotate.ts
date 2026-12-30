@@ -4,7 +4,14 @@ import { useFirstMountState } from "react-use";
 import cx from "classnames";
 import "./useViewportRotate.css";
 import { propertyRemap } from "../helpers/propertyRemap";
-import { isSideways, rotateMovement, rotatePoint, rotateRect, type Point, type Rotation } from "../helpers/viewport-rotation";
+import {
+  isSideways,
+  rotateMovement,
+  rotatePoint,
+  rotateRect,
+  type Point,
+  type Rotation,
+} from "../helpers/viewport-rotation";
 
 // Exactly like useEffect but the first run happens synchronously on first render
 function useEffectKeen(effect: () => void | (() => void), deps: React.DependencyList) {
@@ -73,11 +80,11 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
 
   useEffect(() => {
     /*
-    * Chrome seems to scroll the window element down a bit when applying the rotation transform,
-    * probably to try and keep the same content visible. This messes up our positioning however
-    * so we manually scroll back to the top when enabling rotation.
-    */
-    if (rotationEnabled) window.scrollTo(0,0);
+     * Chrome seems to scroll the window element down a bit when applying the rotation transform,
+     * probably to try and keep the same content visible. This messes up our positioning however
+     * so we manually scroll back to the top when enabling rotation.
+     */
+    if (rotationEnabled) window.scrollTo(0, 0);
   }, [rotation, scaled]);
 
   // Nor while it's scaled down: focusing something can scroll the window towards what's off the page's side (the closed
@@ -91,23 +98,20 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
     return () => window.removeEventListener("scroll", scrollBack);
   }, [scaled]);
 
-  usePropertyRemap(
-    window,
-    {
-      innerWidth: 'innerHeight',
-      innerHeight: 'innerWidth'
-    }
-  );
+  usePropertyRemap(window, {
+    innerWidth: "innerHeight",
+    innerHeight: "innerWidth",
+  });
 
   usePropertyRemap(
     document.documentElement,
     {
-      clientWidth: 'clientHeight',
-      clientHeight: 'clientWidth',
-      scrollWidth: 'clientHeight',
-      scrollHeight: 'clientWidth',
+      clientWidth: "clientHeight",
+      clientHeight: "clientWidth",
+      scrollWidth: "clientHeight",
+      scrollHeight: "clientWidth",
     },
-    Element.prototype
+    Element.prototype,
   );
 
   // Popper places poppers from <html>'s scroll size once it's positioned, as it is here. That's wider than the page with
@@ -117,7 +121,7 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
     if (!rotationEnabled || sideways) return;
     return propertyRemap(
       document.documentElement,
-      { scrollWidth: 'clientWidth', scrollHeight: 'clientHeight' },
+      { scrollWidth: "clientWidth", scrollHeight: "clientHeight" },
       Element.prototype,
     );
   }, [rotationEnabled, sideways]);
@@ -125,20 +129,20 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
   usePropertyRemap(
     document.body,
     {
-      clientWidth: 'clientHeight',
-      clientHeight: 'clientWidth'
+      clientWidth: "clientHeight",
+      clientHeight: "clientWidth",
     },
-    Element.prototype
+    Element.prototype,
   );
 
   usePropertyRemap(
     window.visualViewport,
     {
-      width: 'height',
-      height: 'width'
+      width: "height",
+      height: "width",
     },
     // (Some browsers have none, nor its class)
-    window.visualViewport ? VisualViewport.prototype : null
+    window.visualViewport ? VisualViewport.prototype : null,
   );
 
   /** Where a point on the screen is on the page */
@@ -153,8 +157,11 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
     if (!rotationEnabled) return;
 
     function remapMouseEventForRotation(event: MouseEvent) {
-      const { x: effectiveClientX, y: effectiveClientY } = toPage({ x: event.clientX, y: event.clientY })
-      const { x: effectiveMovementX, y: effectiveMovementY } = rotateMovement(rotation, { x: event.movementX / measurePage(sideways).scale, y: event.movementY / measurePage(sideways).scale })
+      const { x: effectiveClientX, y: effectiveClientY } = toPage({ x: event.clientX, y: event.clientY });
+      const { x: effectiveMovementX, y: effectiveMovementY } = rotateMovement(rotation, {
+        x: event.movementX / measurePage(sideways).scale,
+        y: event.movementY / measurePage(sideways).scale,
+      });
 
       updateReadOnlyProps(event, {
         clientX: effectiveClientX,
@@ -183,8 +190,8 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
       window.removeEventListener("mousemove", remapMouseEventForRotation, { capture: true });
       window.removeEventListener("mouseup", remapMouseEventForRotation, { capture: true });
       window.removeEventListener("click", remapMouseEventForRotation, { capture: true });
-    }
-  }, [rotation, scaled])
+    };
+  }, [rotation, scaled]);
 
   // Remap touch events
   useEffectKeen(() => {
@@ -192,10 +199,14 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
 
     function remapTouchEventForRotation(event: TouchEvent) {
       function remapTouch(touch: Touch) {
-        const { x: effectiveClientX, y: effectiveClientY } = toPage({ x: touch.clientX, y: touch.clientY })
+        const { x: effectiveClientX, y: effectiveClientY } = toPage({ x: touch.clientX, y: touch.clientY });
         return new Touch({
-          ...('altitudeAngle' in touch && typeof touch.altitudeAngle === 'number' ? { altitudeAngle: touch.altitudeAngle } : {}),
-          ...('azimuthAngle' in touch && typeof touch.azimuthAngle === 'number' ? { azimuthAngle: touch.azimuthAngle } : {}),
+          ...("altitudeAngle" in touch && typeof touch.altitudeAngle === "number"
+            ? { altitudeAngle: touch.altitudeAngle }
+            : {}),
+          ...("azimuthAngle" in touch && typeof touch.azimuthAngle === "number"
+            ? { azimuthAngle: touch.azimuthAngle }
+            : {}),
           clientX: effectiveClientX,
           clientY: effectiveClientY,
           force: touch.force,
@@ -208,17 +219,17 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
           screenX: effectiveClientX,
           screenY: effectiveClientY,
           target: touch.target,
-          ...('touchType' in touch ? { touchType: touch.touchType as TouchType } : {}),
-        })
+          ...("touchType" in touch ? { touchType: touch.touchType as TouchType } : {}),
+        });
       }
 
-      if ('pageX' in event && typeof event.pageX === 'number' && 'pageY' in event && typeof event.pageY === 'number') {
-        const { x: effectivePageX, y: effectivePageY } = toPage({ x: event.pageX, y: event.pageY })
+      if ("pageX" in event && typeof event.pageX === "number" && "pageY" in event && typeof event.pageY === "number") {
+        const { x: effectivePageX, y: effectivePageY } = toPage({ x: event.pageX, y: event.pageY });
 
         updateReadOnlyProps(event, {
           pageX: effectivePageX,
           pageY: effectivePageY,
-        })
+        });
       }
 
       // We don't want to create a new touch event since doing so would loose it's trusted status. But there doesn't
@@ -235,7 +246,7 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
         touches: newTouchEvent.touches,
         changedTouches: newTouchEvent.changedTouches,
         targetTouches: newTouchEvent.targetTouches,
-      })
+      });
     }
 
     window.addEventListener("touchstart", remapTouchEventForRotation, { capture: true });
@@ -245,8 +256,8 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
       window.removeEventListener("touchstart", remapTouchEventForRotation, { capture: true });
       window.removeEventListener("touchmove", remapTouchEventForRotation, { capture: true });
       window.removeEventListener("touchend", remapTouchEventForRotation, { capture: true });
-    }
-  }, [rotation, scaled])
+    };
+  }, [rotation, scaled]);
 
   // Remap getBoundingClientRect()
   useEffectKeen(() => {
@@ -254,7 +265,7 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
 
     const originalGetBoundingClientRectFunc = Element.prototype.getBoundingClientRect;
 
-    Element.prototype.getBoundingClientRect = function(...args) {
+    Element.prototype.getBoundingClientRect = function (...args) {
       // It seems like getBoundingClientRect knows an element has been rotated and so will measure the dimensions of the
       // rotated element. That means for a quarter turn width becomes height and vice versa. The x and y coordinates are
       // now measured from the same viewport edges but to the new closest edges on the element.
@@ -266,23 +277,21 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
 
     return () => {
       Element.prototype.getBoundingClientRect = originalGetBoundingClientRectFunc;
-    }
-  }, [rotation, scaled])
+    };
+  }, [rotation, scaled]);
 
   function usePropertyRemap<ObjectToModify extends object, ParentObject extends ObjectToModify>(
     parentObject: ParentObject | null,
-    propertyMap: Partial<Record<keyof ObjectToModify, keyof ObjectToModify | (() => ObjectToModify[keyof ObjectToModify])>>,
-    objectToModify: ObjectToModify | null = parentObject
+    propertyMap: Partial<
+      Record<keyof ObjectToModify, keyof ObjectToModify | (() => ObjectToModify[keyof ObjectToModify])>
+    >,
+    objectToModify: ObjectToModify | null = parentObject,
   ) {
     useEffectKeen(() => {
       if (!sideways || !parentObject || !objectToModify) return;
 
-      return propertyRemap(
-        parentObject,
-        propertyMap,
-        objectToModify,
-      );
-    }, [sideways])
+      return propertyRemap(parentObject, propertyMap, objectToModify);
+    }, [sideways]);
   }
 
   // Trigger a resize event when the rotation changes to force re-layout. Deliberately run after all the other
@@ -290,7 +299,7 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
   useEffect(() => {
     if (isFirstMount) return;
     window.dispatchEvent(new Event("resize"));
-  }, [rotation, scaled])
+  }, [rotation, scaled]);
 }
 
 /** The scale the page is shown at, or on its way to: 1, but for in the guide */

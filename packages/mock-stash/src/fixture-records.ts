@@ -27,7 +27,9 @@ export const MEDIA_SPECS: readonly MediaSpec[] = [
 ];
 
 export type MediaSpec = (typeof BASE_MEDIA_SPECS)[number] extends infer Spec
-  ? Spec extends { name: string } ? Omit<Spec, "name"> & { name: string, filter?: string } : never
+  ? Spec extends { name: string }
+    ? Omit<Spec, "name"> & { name: string; filter?: string }
+    : never
   : never;
 
 export function mediaFileFor(sceneId: string): MediaSpec {
@@ -133,7 +135,13 @@ export function createDefaultFixtureRecords(mediaFacts: MediaFactsLookup): Fixtu
     scene("scene-3", "Cascade Calm", "2024-04-10", ["tag-gamma"], ["performer-carol"]),
     scene("scene-4", "Drift Duration", "2023-12-25", ["tag-alpha", "tag-beta"], []),
     scene("scene-5", "Ember Evening", "2023-11-05", ["tag-delta"], ["performer-bob"]),
-    scene("scene-6", "Foothill Flight", "2025-01-20", ["tag-alpha", "tag-epsilon"], ["performer-carol", "performer-alice"]),
+    scene(
+      "scene-6",
+      "Foothill Flight",
+      "2025-01-20",
+      ["tag-alpha", "tag-epsilon"],
+      ["performer-carol", "performer-alice"],
+    ),
     scene("scene-7", "Grotto Glow", "2025-02-14", ["tag-beta"], ["performer-bob"]),
     scene("scene-8", "Horizon Hush", "2023-08-30", ["tag-delta", "tag-gamma"], []),
   ];
@@ -207,9 +215,7 @@ export function createDefaultFixtureRecords(mediaFacts: MediaFactsLookup): Fixtu
     },
   ];
 
-  const tags = [
-    "alpha", "beta", "gamma", "delta", "epsilon",
-  ].map((name) => ({
+  const tags = ["alpha", "beta", "gamma", "delta", "epsilon"].map((name) => ({
     id: `tag-${name}`,
     name: name.charAt(0).toUpperCase() + name.slice(1),
     aliases: [],
@@ -220,9 +226,33 @@ export function createDefaultFixtureRecords(mediaFacts: MediaFactsLookup): Fixtu
   }));
 
   const performers = [
-    { id: "performer-alice", name: "Alice Amaze", gender: "FEMALE", birthdate: "1995-04-12", ethnicity: null, country: "US", disambiguation: null },
-    { id: "performer-bob", name: "Bob Bold", gender: "MALE", birthdate: "1990-09-03", ethnicity: null, country: "CA", disambiguation: null },
-    { id: "performer-carol", name: "Carol Chase", gender: "FEMALE", birthdate: "1998-12-25", ethnicity: null, country: "GB", disambiguation: null },
+    {
+      id: "performer-alice",
+      name: "Alice Amaze",
+      gender: "FEMALE",
+      birthdate: "1995-04-12",
+      ethnicity: null,
+      country: "US",
+      disambiguation: null,
+    },
+    {
+      id: "performer-bob",
+      name: "Bob Bold",
+      gender: "MALE",
+      birthdate: "1990-09-03",
+      ethnicity: null,
+      country: "CA",
+      disambiguation: null,
+    },
+    {
+      id: "performer-carol",
+      name: "Carol Chase",
+      gender: "FEMALE",
+      birthdate: "1998-12-25",
+      ethnicity: null,
+      country: "GB",
+      disambiguation: null,
+    },
   ].map((p) => ({ ...p, created_at: CREATED_AT, updated_at: UPDATED_AT }));
 
   const studios = [

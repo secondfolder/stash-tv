@@ -38,7 +38,9 @@ export function withTypenames(document: DocumentNode): DocumentNode {
     SelectionSet: {
       leave(node: SelectionSetNode, _key, parent) {
         if (parent && "kind" in parent && parent.kind === Kind.OPERATION_DEFINITION) return node;
-        const hasTypename = node.selections.some((selection) => selection.kind === Kind.FIELD && selection.name.value === "__typename");
+        const hasTypename = node.selections.some(
+          (selection) => selection.kind === Kind.FIELD && selection.name.value === "__typename",
+        );
         return hasTypename ? node : { ...node, selections: [...node.selections, TYPENAME] };
       },
     },
@@ -83,7 +85,11 @@ export class Session {
     return { document: adapted, variables: adaptVariablesToSchema(variables, adapted, schema) };
   }
 
-  async send(server: Server, original: DocumentNode, originalVariables: Record<string, unknown> = {}): Promise<GraphqlResult> {
+  async send(
+    server: Server,
+    original: DocumentNode,
+    originalVariables: Record<string, unknown> = {},
+  ): Promise<GraphqlResult> {
     const { document, variables } = this.adapt(original, originalVariables);
     const response = await fetch(server.httpUrl, {
       method: "POST",
@@ -105,7 +111,13 @@ export class Session {
     const subscribed = new Promise<void>((resolve) => setTimeout(resolve, 500));
     const unsubscribe = client.subscribe(
       { query: print(withTypenames(this.adapt(document).document)) },
-      { next: (event) => { events.push(event as GraphqlResult); }, error: (error) => events.push({ errors: [{ message: String(error) }] }), complete: () => {} },
+      {
+        next: (event) => {
+          events.push(event as GraphqlResult);
+        },
+        error: (error) => events.push({ errors: [{ message: String(error) }] }),
+        complete: () => {},
+      },
     );
     await subscribed;
     await trigger();
@@ -129,7 +141,9 @@ export class Session {
         normalised[key] = this.mockId(server, type, field);
       } else if (key === "object_filter" && type === "SavedFilter" && field && typeof field === "object") {
         // A saved filter's criteria name entities by id in its JSON
-        normalised[key] = translateFilterIds(field as Record<string, unknown>, (entityType, id) => this.mockId(server, entityType, id));
+        normalised[key] = translateFilterIds(field as Record<string, unknown>, (entityType, id) =>
+          this.mockId(server, entityType, id),
+        );
       } else {
         normalised[key] = this.normalise(server, field);
       }
@@ -148,10 +162,13 @@ export class Session {
     // A cache-busting timestamp, e.g. on an image
     url.searchParams.delete("t");
     // Only a whole path segment: a sprite's or thumbnails' name starts with the file's hash, not an id
-    const path = url.pathname.replace(/\/(scene_marker|scene|tag|performer|studio)\/([^/_?]+)(?=\/|$)/g, (match, kind: string, id: string) => {
-      const type = URL_ENTITY_PATHS[kind];
-      return type ? `/${kind}/${this.mockId(server, type, id)}` : match;
-    });
+    const path = url.pathname.replace(
+      /\/(scene_marker|scene|tag|performer|studio)\/([^/_?]+)(?=\/|$)/g,
+      (match, kind: string, id: string) => {
+        const type = URL_ENTITY_PATHS[kind];
+        return type ? `/${kind}/${this.mockId(server, type, id)}` : match;
+      },
+    );
     const query = url.searchParams.toString();
     return `<stash>${path}${query ? `?${query}` : ""}`;
   }
@@ -159,10 +176,20 @@ export class Session {
   /** Runs a case on both servers and compares what they give back */
   async run(testCase: ConformanceCase) {
     if (testCase.kind === "subscription") {
-      const [mockEvents, realEvents] = await Promise.all([this.mock, this.real].map((server) =>
-        this.subscribeDuring(server, testCase.document, () => this.runSteps(server, testCase.trigger), testCase.waitMs ?? 2_000)));
+      const [mockEvents, realEvents] = await Promise.all(
+        [this.mock, this.real].map((server) =>
+          this.subscribeDuring(
+            server,
+            testCase.document,
+            () => this.runSteps(server, testCase.trigger),
+            testCase.waitMs ?? 2_000,
+          ),
+        ),
+      );
       const project = testCase.project ?? ((events: unknown) => events);
-      expect(project(this.normalise(this.mock, mockEvents)), testCase.name).toEqual(project(this.normalise(this.real, realEvents)));
+      expect(project(this.normalise(this.mock, mockEvents)), testCase.name).toEqual(
+        project(this.normalise(this.real, realEvents)),
+      );
       return;
     }
 
@@ -187,10 +214,9 @@ export class Session {
       }
     }
     const project = testCase.project ?? ((data: unknown) => data);
-    expect(
-      project(this.normalise(this.mock, mockResult.data ?? null)),
-      testCase.name,
-    ).toEqual(project(this.normalise(this.real, realResult.data ?? null)));
+    expect(project(this.normalise(this.mock, mockResult.data ?? null)), testCase.name).toEqual(
+      project(this.normalise(this.real, realResult.data ?? null)),
+    );
     await this.runSteps(this.mock, testCase.after);
     await this.runSteps(this.real, testCase.after);
   }
@@ -199,7 +225,8 @@ export class Session {
   private async runSteps(server: Server, steps: ConformanceCase["after"]) {
     for (const step of steps ?? []) {
       const result = await this.send(server, step.document, step.variables?.(this.idsFor(server)));
-      if (result.errors?.length) throw new Error(`${server.side}: ${result.errors.map((error) => error.message).join("; ")}`);
+      if (result.errors?.length)
+        throw new Error(`${server.side}: ${result.errors.map((error) => error.message).join("; ")}`);
     }
   }
 }

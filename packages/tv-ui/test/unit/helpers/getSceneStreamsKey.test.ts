@@ -16,8 +16,9 @@ const signedStream = (expires: number, signature: string, path = "/scene/1/strea
 
 describe("getSceneStreamsKey", () => {
   it("is unchanged when only the signing params change", () => {
-    expect(getSceneStreamsKey([signedStream(1787770095, "1f14d7")]))
-      .toBe(getSceneStreamsKey([signedStream(1787770098, "f474be")]));
+    expect(getSceneStreamsKey([signedStream(1787770095, "1f14d7")])).toBe(
+      getSceneStreamsKey([signedStream(1787770098, "f474be")]),
+    );
   });
 
   it("matches unsigned URLs for the same streams", () => {
@@ -27,13 +28,15 @@ describe("getSceneStreamsKey", () => {
   });
 
   it("changes when a stream's path changes", () => {
-    expect(getSceneStreamsKey([signedStream(1, "a", "/scene/1/stream")]))
-      .not.toBe(getSceneStreamsKey([signedStream(1, "a", "/scene/1/preview")]));
+    expect(getSceneStreamsKey([signedStream(1, "a", "/scene/1/stream")])).not.toBe(
+      getSceneStreamsKey([signedStream(1, "a", "/scene/1/preview")]),
+    );
   });
 
   it("changes when a non-signing query param changes", () => {
-    expect(getSceneStreamsKey([signedStream(1, "a", "/scene/1/stream.mp4", "&resolution=STANDARD")]))
-      .not.toBe(getSceneStreamsKey([signedStream(1, "a", "/scene/1/stream.mp4", "&resolution=FULL_HD")]));
+    expect(getSceneStreamsKey([signedStream(1, "a", "/scene/1/stream.mp4", "&resolution=STANDARD")])).not.toBe(
+      getSceneStreamsKey([signedStream(1, "a", "/scene/1/stream.mp4", "&resolution=FULL_HD")]),
+    );
   });
 
   it("changes when a stream's label or mime type changes", () => {

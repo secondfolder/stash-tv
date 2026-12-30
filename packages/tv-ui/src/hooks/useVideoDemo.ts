@@ -12,16 +12,16 @@ import type { VideoDemo } from "../store/gestureDemos";
  * @see docs/guide.md § "Demonstrations"
  */
 export function useVideoDemo(options: {
-  playerRef: React.RefObject<VideoJsPlayer | null>,
+  playerRef: React.RefObject<VideoJsPlayer | null>;
   /** The part of the video that's played, if not all of it */
-  start: number | undefined,
-  end: number | undefined,
-}): VideoDemo & { isRunning: () => boolean, stayWithin: (edge: "start" | "end") => void } {
+  start: number | undefined;
+  end: number | undefined;
+}): VideoDemo & { isRunning: () => boolean; stayWithin: (edge: "start" | "end") => void } {
   const { configuration } = useConfigurationContext();
   const latest = useLatest({ ...options, tracksActivity: configuration?.ui.trackActivity ?? true });
 
   return useMemo(() => {
-    let before: { time: number, playing: boolean } | null = null;
+    let before: { time: number; playing: boolean } | null = null;
 
     const getPlayer = () => {
       const player = latest.current.playerRef.current;

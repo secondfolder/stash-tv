@@ -104,7 +104,9 @@
     background: none;
     color: var(--text-color);
     text-align: left;
-    transition: color var(--transition-duration) ease, opacity var(--transition-duration) ease;
+    transition:
+      color var(--transition-duration) ease,
+      opacity var(--transition-duration) ease;
 
     // A faint version of the chosen item's blue. Only where there's really a pointer hovering, or a tapped item would
     // stay half blue on a touch screen.

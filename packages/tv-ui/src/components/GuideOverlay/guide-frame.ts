@@ -8,12 +8,12 @@ import type { SafeInsets } from "../../hooks/useSafeInsets";
 import { type GuideLayout, useGlobalState } from "../../store/globalState";
 import { useTvConfig } from "../../store/tvConfig";
 
-type PageSize = { width: number, height: number };
+type PageSize = { width: number; height: number };
 
 /** Room above the app for the guide's navigation */
 export const NAVIGATION_HEIGHT = 56;
 /** How high a note is where they're shown one at a time below the app: more in a step with a long one */
-const oneNoteHeight = ({ longNotes }: GuideLayout) => longNotes ? 168 : 132;
+const oneNoteHeight = ({ longNotes }: GuideLayout) => (longNotes ? 168 : 132);
 /** Between that and the app */
 const ONE_NOTE_GAP = 12;
 /** Room for the row above the app, if the page has one */
@@ -42,13 +42,15 @@ const ONE_NOTE_BELOW = { width: 920, height: 500 };
 const ONE_NOTE_SIDE = { min: 250, max: 340, perPageWidth: 0.32, height: 320 };
 
 /** Whether notes are shown one at a time, rather than all of them around the app: on a phone, or an upright tablet */
-export const showsOneNote = ({ width, height }: PageSize) => width < ONE_NOTE_BELOW.width || height < ONE_NOTE_BELOW.height;
+export const showsOneNote = ({ width, height }: PageSize) =>
+  width < ONE_NOTE_BELOW.width || height < ONE_NOTE_BELOW.height;
 
 /** Whether one note at a time goes to the right of the app, rather than below it: on a phone held sideways */
 export const isNoteAtSide = (page: PageSize) => showsOneNote(page) && page.height < page.width;
 
 /** The size of the notes' text, by the size of the screen */
-export const guideTextSize = ({ width, height }: PageSize) => clamp(TEXT_SIZE.min, (width + height) * TEXT_SIZE.perPageSize, TEXT_SIZE.max);
+export const guideTextSize = ({ width, height }: PageSize) =>
+  clamp(TEXT_SIZE.min, (width + height) * TEXT_SIZE.perPageSize, TEXT_SIZE.max);
 
 /** How much bigger than its smallest the text is, and what's sized to fit it */
 const textScale = (page: PageSize) => guideTextSize(page) / TEXT_SIZE.min;
@@ -60,7 +62,7 @@ export function usePageSize(rotation: Rotation): PageSize {
   const portraitScreen = window.matchMedia("(orientation: portrait)").matches;
   const tall = portraitScreen !== isSideways(rotation);
   const [short, long] = [Math.min(width, height), Math.max(width, height)];
-  return useMemo(() => tall ? { width: short, height: long } : { width: long, height: short }, [tall, short, long]);
+  return useMemo(() => (tall ? { width: short, height: long } : { width: long, height: short }), [tall, short, long]);
 }
 
 /** The whole screen, as without a frame, which the app grows back to as the guide closes */
@@ -76,21 +78,27 @@ const spaceUnderNavigation = ({ height }: PageSize, insets: SafeInsets) => {
 export function guideFrame(page: PageSize, layout: GuideLayout, insets: SafeInsets, leftHanded: boolean): PageFrame {
   const { width, height } = page;
   /** The offset, from the middle, that puts the app's top at `top` */
-  const offsetForTop = (top: number, scale: number) => top - height * (1 - scale) / 2;
+  const offsetForTop = (top: number, scale: number) => top - (height * (1 - scale)) / 2;
   const underNavigation = insets.top + NAVIGATION_HEIGHT;
   if (layout.notes === "list" && !showsOneNote(page)) {
     // Out of the list's way, but big enough to see what a shortcut does
     const edge = EDGE_GAP + (leftHanded ? insets.right : insets.left);
     const scale = Math.min(0.45, (height - underNavigation - insets.bottom - EDGE_GAP) / height);
-    const offset = width * (1 - scale) / 2 - edge;
+    const offset = (width * (1 - scale)) / 2 - edge;
     return { scale, x: leftHanded ? offset : -offset, y: NAVIGATION_HEIGHT / 2 - 4 };
   }
   if (isNoteAtSide(page)) {
     const { top, height: room } = spaceUnderNavigation(page, insets);
     const edge = insets.left + EDGE_GAP;
-    const noteRoom = clamp(ONE_NOTE_SIDE.min, width * ONE_NOTE_SIDE.perPageWidth, ONE_NOTE_SIDE.max) + insets.right + EDGE_GAP;
+    const noteRoom =
+      clamp(ONE_NOTE_SIDE.min, width * ONE_NOTE_SIDE.perPageWidth, ONE_NOTE_SIDE.max) + insets.right + EDGE_GAP;
     const scale = Math.min(0.75, room / height, (width - edge - noteRoom) / width);
-    return { scale, x: edge - width * (1 - scale) / 2, y: top + room / 2 - height / 2, hidden: layout.notes === "list" };
+    return {
+      scale,
+      x: edge - (width * (1 - scale)) / 2,
+      y: top + room / 2 - height / 2,
+      hidden: layout.notes === "list",
+    };
   }
   if (showsOneNote(page)) {
     // Right under the navigation, leaving the rest for the note, and the steps' buttons
@@ -103,7 +111,11 @@ export function guideFrame(page: PageSize, layout: GuideLayout, insets: SafeInse
   const text = textScale(page);
   const top = underNavigation + (layout.row ? ROW_HEIGHT * text : 0);
   if (layout.notes === "below") {
-    const scale = Math.min(0.75, (height - top - insets.bottom - BELOW_HEIGHT * text) / height, (width - 2 * EDGE_GAP) / width);
+    const scale = Math.min(
+      0.75,
+      (height - top - insets.bottom - BELOW_HEIGHT * text) / height,
+      (width - 2 * EDGE_GAP) / width,
+    );
     return { scale, x: 0, y: offsetForTop(top, scale) };
   }
   const heightScale = (height - top - insets.bottom - EDGE_GAP) / height;
@@ -113,7 +125,7 @@ export function guideFrame(page: PageSize, layout: GuideLayout, insets: SafeInse
     // Against the other edge of the screen
     const edge = EDGE_GAP + (leftHanded ? insets.right : insets.left);
     const scale = Math.min(0.75, heightScale, (width - edge - ONE_SIDE_WIDTH * text) / width);
-    const offset = width * (1 - scale) / 2 - edge;
+    const offset = (width * (1 - scale)) / 2 - edge;
     return { scale, x: leftHanded ? offset : -offset, y: centred(scale) };
   }
   const scale = Math.min(0.72, heightScale, (width - 2 * SIDE_WIDTH * text) / width);
@@ -124,8 +136,8 @@ export function guideFrame(page: PageSize, layout: GuideLayout, insets: SafeInse
 export function useGuideFrame(rotation: Rotation, open: boolean, closing = false): PageFrame | null {
   const page = usePageSize(rotation);
   const insets = useSafeInsets();
-  const layout = useGlobalState(state => state.guideLayout);
-  const leftHanded = useTvConfig(state => !!state.leftHandedUi);
+  const layout = useGlobalState((state) => state.guideLayout);
+  const leftHanded = useTvConfig((state) => !!state.leftHandedUi);
   return useMemo(() => {
     if (!open) return null;
     return closing ? FULL_SCREEN : guideFrame(page, layout, insets, leftHanded);
@@ -136,12 +148,22 @@ export function useGuideFrame(rotation: Rotation, open: boolean, closing = false
  * Where the space for the note is, with one at a time, in the middle of which it goes: under the app and any steps'
  * buttons, or to the right of the app, with those buttons in it, level with the app and as high if that's enough
  */
-export function oneNoteBox(page: PageSize, frame: PageFrame, { row }: GuideLayout, insets: SafeInsets): React.CSSProperties {
+export function oneNoteBox(
+  page: PageSize,
+  frame: PageFrame,
+  { row }: GuideLayout,
+  insets: SafeInsets,
+): React.CSSProperties {
   const corner = pageToGuide(frame, { x: page.width, y: page.height }, page);
   if (isNoteAtSide(page)) {
     const space = spaceUnderNavigation(page, insets);
     const height = Math.min(space.height, Math.max(page.height * frame.scale, ONE_NOTE_SIDE.height));
-    return { top: space.top + (space.height - height) / 2, height, left: corner.x + EDGE_GAP, right: insets.right + EDGE_GAP / 2 };
+    return {
+      top: space.top + (space.height - height) / 2,
+      height,
+      left: corner.x + EDGE_GAP,
+      right: insets.right + EDGE_GAP / 2,
+    };
   }
   return { top: corner.y + (row === "steps" ? STEP_BUTTONS_HEIGHT : 0), bottom: insets.bottom + 8, left: 4, right: 4 };
 }
@@ -150,7 +172,12 @@ export function oneNoteBox(page: PageSize, frame: PageFrame, { row }: GuideLayou
  * Where a list goes that's shown in place of notes: beside the app, or in its place on a phone. It goes right up
  * to the screen's edge, for its scroll bar to be there, with `--list-gap` for it to leave inside, before the bar.
  */
-export function listBox(page: PageSize, frame: PageFrame, insets: SafeInsets, leftHanded: boolean): React.CSSProperties & { "--list-gap": string } {
+export function listBox(
+  page: PageSize,
+  frame: PageFrame,
+  insets: SafeInsets,
+  leftHanded: boolean,
+): React.CSSProperties & { "--list-gap": string } {
   const bottom = insets.bottom + EDGE_GAP;
   const left = insets.left + EDGE_GAP;
   const atEdge = { right: 0, "--list-gap": `${insets.right + EDGE_GAP}px` };
@@ -158,10 +185,13 @@ export function listBox(page: PageSize, frame: PageFrame, insets: SafeInsets, le
   if (showsOneNote(page)) return { top, bottom, left, ...atEdge };
   return leftHanded
     ? {
-      // Up to near the app instead
-      top, bottom, left, right: page.width - pageToGuide(frame, { x: 0, y: 0 }, page).x + NOTES_GAP - EDGE_GAP,
-      "--list-gap": `${EDGE_GAP}px`,
-    }
+        // Up to near the app instead
+        top,
+        bottom,
+        left,
+        right: page.width - pageToGuide(frame, { x: 0, y: 0 }, page).x + NOTES_GAP - EDGE_GAP,
+        "--list-gap": `${EDGE_GAP}px`,
+      }
     : { top, bottom, ...atEdge, left: pageToGuide(frame, { x: page.width, y: 0 }, page).x + NOTES_GAP };
 }
 
@@ -169,7 +199,7 @@ export function listBox(page: PageSize, frame: PageFrame, insets: SafeInsets, le
 export function noteWidth(page: PageSize, frame: PageFrame, { notes }: GuideLayout, count: number): number {
   const max = MAX_NOTE_WIDTH * textScale(page);
   if (notes === "below") return Math.min(max, (page.width - 2 * EDGE_GAP - (count - 1) * COLUMN_GAP) / count);
-  const beside = page.width * (1 - frame.scale) / 2 + Math.abs(frame.x) - NOTES_GAP - EDGE_GAP;
+  const beside = (page.width * (1 - frame.scale)) / 2 + Math.abs(frame.x) - NOTES_GAP - EDGE_GAP;
   return Math.min(notes === "both-sides" ? NOTE_WIDTH * 1.25 * textScale(page) : max, beside);
 }
 
@@ -179,7 +209,9 @@ export function noteWidth(page: PageSize, frame: PageFrame, { notes }: GuideLayo
  */
 export function currentFrame(frame: PageFrame): PageFrame {
   const style = getComputedStyle(document.documentElement);
-  const [scale, x, y] = ["--page-scale", "--page-offset-x", "--page-offset-y"].map(name => parseFloat(style.getPropertyValue(name)));
+  const [scale, x, y] = ["--page-scale", "--page-offset-x", "--page-offset-y"].map((name) =>
+    parseFloat(style.getPropertyValue(name)),
+  );
   return scale && !Number.isNaN(x + y) ? { scale, x, y } : frame;
 }
 

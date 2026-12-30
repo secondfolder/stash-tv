@@ -8,15 +8,15 @@ A popover showing a Stash entity's card (a tag's, performer's or studio's), its 
 
 ## Structure
 
-| Path | Purpose |
-|---|---|
-| `EntityPopover/` | The popover itself, for any entity: opening and closing, placement, the card, and its buttons (`EntityPopoverAction`) |
-| `entity-actions.tsx` | `EntityActions`: the buttons every entity's popover has (see "Actions") |
+| Path                    | Purpose                                                                                                                                |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `EntityPopover/`        | The popover itself, for any entity: opening and closing, placement, the card, and its buttons (`EntityPopoverAction`)                  |
+| `entity-actions.tsx`    | `EntityActions`: the buttons every entity's popover has (see "Actions")                                                                |
 | `EntityPopoverCard.tsx` | A card once it's fetched: a loading indicator until then, or the error (smaller than Stash's `ErrorMessage`, which is made for a page) |
-| `TagPopover/` | A tag's popover: `TagPopoverCard` (our version of Stash's `TagPopover.tsx`) and `TagPopover` |
-| `PerformerPopover/` | A performer's popover, with Stash's `PerformerCard` (their age given at the scene's date, as on Stash's scene page) |
-| `StudioPopover/` | A studio's popover, with Stash's `StudioCard`. The studio field gives one to each studio in its chain of parent studios |
-| `helpers.ts` | `hasDefaultImage()` (see "Cards") |
+| `TagPopover/`           | A tag's popover: `TagPopoverCard` (our version of Stash's `TagPopover.tsx`) and `TagPopover`                                           |
+| `PerformerPopover/`     | A performer's popover, with Stash's `PerformerCard` (their age given at the scene's date, as on Stash's scene page)                    |
+| `StudioPopover/`        | A studio's popover, with Stash's `StudioCard`. The studio field gives one to each studio in its chain of parent studios                |
+| `helpers.ts`            | `hasDefaultImage()` (see "Cards")                                                                                                      |
 
 `EntityPopover` takes a `label` (its accessible name, e.g. the tag's name), a `card`, the `actions` (`EntityPopoverAction`s, or a component rendering them), and a render function for what opens it. That function is given props to spread onto that element (`EntityPopoverTriggerProps`: its ref, click and hover handlers, and `aria-expanded`). In the info panel the element is a link to the entity in Stash, so a modified click (ctrl/cmd/shift, or a middle click) still opens Stash in a new tab, as it always has. A plain click opens the popover instead.
 

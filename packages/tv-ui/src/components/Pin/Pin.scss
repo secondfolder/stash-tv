@@ -78,7 +78,8 @@
     }
   }
 
-  &.pointing-left, &.pointing-right {
+  &.pointing-left,
+  &.pointing-right {
     width: var(--pin-length);
     height: var(--pin-width);
     transform: translateY(-50%);

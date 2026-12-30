@@ -1,4 +1,4 @@
-import React from "react"
+import React from "react";
 import * as yup from "yup";
 import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
@@ -28,7 +28,7 @@ export const buttonDefinition = {
   },
   configSchema: sharedActionButtonSchema.shape({
     buttonType: yup.string().oneOf([id]).required(),
-  })
+  }),
 } as const satisfies ActionButtonDefinitionInput;
 
 /**
@@ -39,32 +39,37 @@ export const buttonDefinition = {
  */
 export function CastActionButton({ playerRef }: { playerRef: React.RefObject<VideoJsPlayer | null> }) {
   const methods = useCastMethods(playerRef.current);
-  if (methods.length === 0) return null
+  if (methods.length === 0) return null;
 
-  return <ActionButtonBase
-    state={methods.some((method) => method.active) ? "active" : "inactive"}
-    icon={buttonDefinition.icon}
-    title={buttonDefinition.title}
-    className={cx(buttonDefinition.id, "hide-on-ui-hide")}
-    sidePanelClassName="action-button-cast"
-    // Called synchronously so the click still counts as the user gesture the pickers require
-    onClick={methods.length === 1 ? methods[0].openPicker : undefined}
-    sidePanel={methods.length > 1 && (({ close }) => (
-      <div className="cast-methods">
-        {methods.map(({ id, name, active, openPicker }) => (
-          <Button
-            key={id}
-            variant={active ? "primary" : "link"}
-            className="cast-method"
-            onClick={() => {
-              openPicker()
-              close()
-            }}
-          >
-            {name}
-          </Button>
-        ))}
-      </div>
-    ))}
-  />
+  return (
+    <ActionButtonBase
+      state={methods.some((method) => method.active) ? "active" : "inactive"}
+      icon={buttonDefinition.icon}
+      title={buttonDefinition.title}
+      className={cx(buttonDefinition.id, "hide-on-ui-hide")}
+      sidePanelClassName="action-button-cast"
+      // Called synchronously so the click still counts as the user gesture the pickers require
+      onClick={methods.length === 1 ? methods[0].openPicker : undefined}
+      sidePanel={
+        methods.length > 1 &&
+        (({ close }) => (
+          <div className="cast-methods">
+            {methods.map(({ id, name, active, openPicker }) => (
+              <Button
+                key={id}
+                variant={active ? "primary" : "link"}
+                className="cast-method"
+                onClick={() => {
+                  openPicker();
+                  close();
+                }}
+              >
+                {name}
+              </Button>
+            ))}
+          </div>
+        ))
+      }
+    />
+  );
 }

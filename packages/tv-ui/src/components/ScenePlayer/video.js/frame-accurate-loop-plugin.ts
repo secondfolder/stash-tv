@@ -21,7 +21,7 @@ class FrameAccurateLoopPlugin extends videojs.getPlugin("plugin") {
   constructor(player: VideoJsPlayer) {
     super(player);
 
-    let watched: { videoElm: HTMLVideoElement, callbackId: number } | undefined;
+    let watched: { videoElm: HTMLVideoElement; callbackId: number } | undefined;
 
     const stop = () => {
       watched?.videoElm.cancelVideoFrameCallback(watched.callbackId);

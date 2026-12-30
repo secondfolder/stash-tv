@@ -15,7 +15,7 @@ import { MediaItemStateContextProvider } from "../../../src/store/mediaItemState
  * @see docs/state-and-config.md § "The `tvConfigLoaded` Guard"
  */
 export const freshStashConfiguration = buildConfiguration(
-  createStore(createDefaultFixtures())
+  createStore(createDefaultFixtures()),
 ) as unknown as GQL.ConfigDataFragment;
 
 /** Provide Stash's configuration (by default a fresh install's) as the app does once it has loaded */

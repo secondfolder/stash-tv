@@ -44,7 +44,7 @@ The feed currently holds one contiguous run of refs from the top. It becomes a l
 - **Feed start** (`startFeedAt`) is unchanged: its first fetch gets the first `withinFirst` items, placed at positions 0 and on.
 - **Media modifier (dev option):** a modifier works on a list of whole items, which gaps don't fit. While one is set, the feed loads in order as now, and the overview's grid covers only what's loaded.
 - **`maxMedia`** truncates the positions.
-- **API:** `useMediaItems()` returns `positions` (the list above, with the modifier and `maxMedia` applied), `requestRange(from, to)`, `removeMediaItem`, and `startIndex`/`clearFeedStart` as now. `mediaItems` and `loadMoreMediaItems` go. `FeedPage` and `SettingsTab` move to a `useFeedStatus()` that selects only the length and the loading and error flags, so the grid's fetching doesn't re-render them. *(Deviation, 2026-11-29, Claude: not done. They read `positions` from `useMediaItems()` like before. Neither renders anything costly, and `VideoScroller`, which does, is memoised with no props, so a page arriving re-renders it only through its own subscription.)*
+- **API:** `useMediaItems()` returns `positions` (the list above, with the modifier and `maxMedia` applied), `requestRange(from, to)`, `removeMediaItem`, and `startIndex`/`clearFeedStart` as now. `mediaItems` and `loadMoreMediaItems` go. `FeedPage` and `SettingsTab` move to a `useFeedStatus()` that selects only the length and the loading and error flags, so the grid's fetching doesn't re-render them. _(Deviation, 2026-11-29, Claude: not done. They read `positions` from `useMediaItems()` like before. Neither renders anything costly, and `VideoScroller`, which does, is memoised with no props, so a page arriving re-renders it only through its own subscription.)_
 - **Current position and jumps** live in the feed store too: `VideoScroller` writes `currentPosition`, and `jumpTo(position)` sets a jump request that `VideoScroller` carries out.
 - Retaining and releasing refs is unchanged.
 
@@ -80,7 +80,7 @@ The page's scroll bar is hidden (`scrollbar-width: none` and `::-webkit-scrollba
 ### 5. Feed overview (`src/components/FeedOverview/`)
 
 - Rendered once by `FeedPage`, `position: fixed`. It's in the rotated root when forced landscape is on, as the other overlays are.
-- **The handle and edge strip:** *(Deviation, 2026-11-29, Claude: they take pointer capture as soon as they're pressed, not after the direction lock. A quick drag left the 24px handle before it was decided, so its moves went to the video.)* The handle has `touch-action: none`. The edge strip is 12px wide, inside the safe-area inset. It stops short of the control bar so it doesn't cover the progress bar's end. It has `touch-action: pan-y`, so vertical swipes on it still scroll the feed natively and only horizontal drags reach it. A direction lock after 5px decides between pull and jump (handle) or pull and nothing (edge strip). They're hidden with the UI (`useUiVisible().shown`), but the edge strip keeps working while the UI is hidden.
+- **The handle and edge strip:** _(Deviation, 2026-11-29, Claude: they take pointer capture as soon as they're pressed, not after the direction lock. A quick drag left the 24px handle before it was decided, so its moves went to the video.)_ The handle has `touch-action: none`. The edge strip is 12px wide, inside the safe-area inset. It stops short of the control bar so it doesn't cover the progress bar's end. It has `touch-action: pan-y`, so vertical swipes on it still scroll the feed natively and only horizontal drags reach it. A direction lock after 5px decides between pull and jump (handle) or pull and nothing (edge strip). They're hidden with the UI (`useUiVisible().shown`), but the edge strip keeps working while the UI is hidden.
   - With forced landscape, the edge strip is left out and only the handle pulls, as it isn't certain that `pan-y` follows the rotated root's axis.
   - The handle's hit area is 24px wide, not the prototype's 44px, so it covers less of the action buttons (40px wide, about 13px from the edge). Where the handle is level with a button it still covers that button's outer 11px.
   - On Android, a swipe in from an edge with gesture navigation is the system's Back, which a page can't override.
@@ -94,12 +94,12 @@ The page's scroll bar is hidden (`scrollbar-width: none` and `::-webkit-scrollba
 
 ### 6. Timeline frames (`src/components/TimelineFrames/`)
 
-- Rendered by `MediaSlide` for the current slide, inside the slide, above the control bar. *(Deviation, 2026-11-29, Claude: rendered by every slide, doing nothing unless it's current. The panel is portaled into the slide element, not the player's, so it's over the action buttons, which otherwise sat over the grid.)* It's left out for preview-only items and for scenes with no sprite.
+- Rendered by `MediaSlide` for the current slide, inside the slide, above the control bar. _(Deviation, 2026-11-29, Claude: rendered by every slide, doing nothing unless it's current. The panel is portaled into the slide element, not the player's, so it's over the action buttons, which otherwise sat over the grid.)_ It's left out for preview-only items and for scenes with no sprite.
 - **Frames:** `parseThumbnailsVtt(text, vttUrl)` (pure, unit tested) gives `{ start, end, image, x, y, w, h }` for each cue. The VTT is fetched once per scene. For a scene the browser usually has it cached from the bar's preview, but markers have no bar preview. Stash gives `paths.vtt` even when no sprite was generated, so a failed or empty fetch is what means there are no frames: dragging up then does nothing. Each tile shows its part of the sprite as a scaled `background-image`.
 - **Markers:** frames are in scene time. For a marker item, the frames within its clip are shown, and times are mapped to the player's clip time (minus the clip's start).
 - **The gesture:**
   - A `pointerdown` on the progress control records the time before the scrub and whether the video was playing. Video.js's seek bar keeps handling the horizontal scrub.
-  - The progress control then takes pointer capture, and listens for `pointermove` itself. *(Deviation, 2026-11-29, Claude: a press is tracked even before the frames have loaded. Ignoring it left a scrub straight after a slide became current unable to raise them.)* `MediaSlide` stops `pointermove` from leaving the progress control, so a window listener would never hear it. Upward movement past 12px becomes the panel's height.
+  - The progress control then takes pointer capture, and listens for `pointermove` itself. _(Deviation, 2026-11-29, Claude: a press is tracked even before the frames have loaded. Ignoring it left a scrub straight after a slide became current unable to raise them.)_ `MediaSlide` stops `pointermove` from leaving the progress control, so a window listener would never hear it. Upward movement past 12px becomes the panel's height.
   - On `pointerup`, which comes before Video.js's compatibility `mouseup`, it snaps. If it ends open, the seek bar's `videoWasPlaying` is cleared, so Video.js doesn't play the video on mouseup. The video stays paused, with no play-then-pause.
   - The progress control already has `touch-action: none` (Video.js's CSS).
   - The bar's own thumbnail preview hides once the strip shows.
@@ -117,7 +117,7 @@ The page's scroll bar is hidden (`scrollbar-width: none` and `::-webkit-scrollba
   - the panel shell: header, slider and close, rendered with given sizes
   - `useUiAutoHide`'s new blocker
 - **Unit, also:**
-  - the timeline frames' tiles: times, marker edges and dimmed frames, from parsed frames and props *(Deviation, 2026-11-29, Claude: not done. The tiles only render once the gesture opens the panel, which needs pointer capture jsdom doesn't have. The gesture, going back and picking are covered by E2E tests instead, and the VTT parsing by unit tests.)*
+  - the timeline frames' tiles: times, marker edges and dimmed frames, from parsed frames and props _(Deviation, 2026-11-29, Claude: not done. The tiles only render once the gesture opens the panel, which needs pointer capture jsdom doesn't have. The gesture, going back and picking are covered by E2E tests instead, and the VTT parsing by unit tests.)_
 - **Integration (mock-stash):**
   - a jump past what's loaded fetches that page and makes it current
   - scrolling back from there loads the gap
@@ -125,7 +125,7 @@ The page's scroll bar is hidden (`scrollbar-width: none` and `::-webkit-scrollba
   - an unplayable marker is stepped over
   - the overview grid's tiles show loaded items and tapping one moves the feed. jsdom gives the virtualizer no size, so it gets an `initialRect`
   - the shortcut cycles the levels, and the video doesn't seek or pause under it
-  - timeline frames load the scene's VTT from mock-stash *(Deviation, 2026-11-29, Claude: covered by the E2E tests, which load it from mock-stash, rather than an integration test.)*
+  - timeline frames load the scene's VTT from mock-stash _(Deviation, 2026-11-29, Claude: covered by the E2E tests, which load it from mock-stash, rather than an integration test.)_
 - **E2E (Playwright, real layout):**
   - the handle's position and its jump
   - pulling to the strip and then the grid
@@ -151,7 +151,7 @@ Commit after each step, with the docs and tests for that step in the same commit
 
 1. the plan itself, and the feed with gaps and the window (refactor), including stepping over collapsed positions and moving `FeedPage` and `SettingsTab` over
 2. hiding the scroll bar, the handle and its jump
-3. the panel shell and the feed overview's strip and grid *(Deviation, 2026-11-29, Claude: 2 and 3 were one commit. The handle's pull needs the panel, and a handle that could only jump was a step no one would use.)*
+3. the panel shell and the feed overview's strip and grid _(Deviation, 2026-11-29, Claude: 2 and 3 were one commit. The handle's pull needs the panel, and a handle that could only jump was a step no one would use.)_
 4. holding a thumbnail for its preview
 5. timeline frames
 6. the keyboard and gamepad action

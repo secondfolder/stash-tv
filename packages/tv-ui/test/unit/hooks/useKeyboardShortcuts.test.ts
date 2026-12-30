@@ -157,7 +157,14 @@ describe("matching shortcuts", () => {
     });
 
     it("matches the skim list's key on its own only while a list's kept open, whatever its key is", () => {
-      const list = { mediaItemId: "scene:1", kind: "jump", jumps: [], selected: 0, heldDirection: null, leftOpen: false } as const;
+      const list = {
+        mediaItemId: "scene:1",
+        kind: "jump",
+        jumps: [],
+        selected: 0,
+        heldDirection: null,
+        leftOpen: false,
+      } as const;
       useJumpListState.setState({ list: { ...list, keptOpen: true } });
       expect(press("Control", [...listActions], { ctrlKey: true })).toBe("skim-list");
       expect(press("Shift", [...listActions], { shiftKey: true, ctrlKey: true })).toBe("jump-list");
@@ -177,7 +184,15 @@ describe("matching shortcuts", () => {
       expect(pressLeft()).toBeNull();
 
       useJumpListState.setState({
-        list: { mediaItemId: "scene:1", kind: "jump", jumps: [], selected: 0, heldDirection: null, leftOpen: false, keptOpen: false },
+        list: {
+          mediaItemId: "scene:1",
+          kind: "jump",
+          jumps: [],
+          selected: 0,
+          heldDirection: null,
+          leftOpen: false,
+          keptOpen: false,
+        },
       });
       expect(pressLeft()).toBe("seek-backwards");
       // Nothing else is
@@ -187,7 +202,14 @@ describe("matching shortcuts", () => {
 
     it("chooses from a list with its own keys, or the previous and next keys that aren't one of those", () => {
       const choices = ["previous", "next", "list-increase", "list-decrease"] as const;
-      const list = { mediaItemId: "scene:1", kind: "jump", jumps: [], selected: 0, heldDirection: null, leftOpen: false } as const;
+      const list = {
+        mediaItemId: "scene:1",
+        kind: "jump",
+        jumps: [],
+        selected: 0,
+        heldDirection: null,
+        leftOpen: false,
+      } as const;
       useJumpListState.setState({ list: { ...list, keptOpen: false } });
       expect(press("ArrowUp", [...choices], { shiftKey: true })).toBe("list-increase");
       expect(press("ArrowDown", [...choices], { shiftKey: true })).toBe("list-decrease");
@@ -216,7 +238,9 @@ describe("matching shortcuts", () => {
   it("matches nothing pressed in a command palette, even on one of its buttons rather than its field", () => {
     const pressOn = (element: HTMLElement) => {
       let match: ShortcutActionId | null = null;
-      element.addEventListener("keydown", (event) => { match = matchShortcut(event, ["toggle-mute"]); });
+      element.addEventListener("keydown", (event) => {
+        match = matchShortcut(event, ["toggle-mute"]);
+      });
       element.dispatchEvent(new KeyboardEvent("keydown", { key: "m", bubbles: true }));
       return match;
     };
@@ -257,7 +281,7 @@ describe("matching the rating shortcut", () => {
   });
 
   it("follows the rating key the user has given it, which may be a sequence", () => {
-    useTvConfig.getState().set("keyboardShortcuts", { "rate": ["g r"] });
+    useTvConfig.getState().set("keyboardShortcuts", { rate: ["g r"] });
 
     expect(rate(["g", "r", "5"])).toEqual({ action: "rate", digits: ["5"] });
   });

@@ -43,7 +43,7 @@ function setStepOutput(name: string, value: string) {
   }
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

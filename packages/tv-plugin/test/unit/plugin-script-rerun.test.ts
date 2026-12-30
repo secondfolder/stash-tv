@@ -103,7 +103,7 @@ function fakePage() {
       disconnect() {
         observers.delete(this.callback);
       }
-    }
+    },
   );
 
   return { controls, stashsOwnButton };
@@ -115,7 +115,9 @@ describe("The scene page's queue button", () => {
   });
 
   async function renderQueueButton(mock: Awaited<ReturnType<typeof importPlugin>>) {
-    const page = mock.patchFor("ScenePage").implementation({ id: "1" }, undefined, () => "original") as MockReactElement;
+    const page = mock
+      .patchFor("ScenePage")
+      .implementation({ id: "1" }, undefined, () => "original") as MockReactElement;
     const [, button] = page.props.children as MockReactElement[];
     const QueueTvButton = button.type as () => unknown;
     mock.react.resetRenderState();

@@ -19,7 +19,7 @@ export function markersPlayingAt(
   time: number,
   defaultMarkerLength: number,
 ) {
-  return scene.scene_markers.filter((marker) =>
-    marker.seconds <= time && markerEndTime(marker, scene.files[0].duration, defaultMarkerLength) > time
+  return scene.scene_markers.filter(
+    (marker) => marker.seconds <= time && markerEndTime(marker, scene.files[0].duration, defaultMarkerLength) > time,
   );
 }

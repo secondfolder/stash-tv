@@ -26,11 +26,7 @@ export function mirror(rect: Rect): Rect {
  * above or below them all, it goes on a new line there, right-aligned if the pointer's right of `centre` (the middle of
  * the lines).
  */
-export function getDropTarget(
-  point: Point,
-  lines: { rect: Rect }[],
-  centre: number,
-): LineDropTarget {
+export function getDropTarget(point: Point, lines: { rect: Rect }[], centre: number): LineDropTarget {
   const right = point.x > centre;
   for (const [lineIndex, { rect }] of lines.entries()) {
     // Just a sliver of the line itself, so the gap between lines (room for the ghost line) is most of a new line's
@@ -61,16 +57,16 @@ export function rowAt(y: number, items: Rect[]): number[] {
     else rows[rows.length - 1].push(index);
   });
   const distance = (row: number[]) => {
-    const top = Math.min(...row.map(index => items[index].top));
-    const bottom = Math.max(...row.map(index => items[index].bottom));
+    const top = Math.min(...row.map((index) => items[index].top));
+    const bottom = Math.max(...row.map((index) => items[index].bottom));
     return y < top ? top - y : y > bottom ? y - bottom : 0;
   };
-  return rows.reduce((nearest, row) => distance(row) < distance(nearest) ? row : nearest, rows[0] ?? []);
+  return rows.reduce((nearest, row) => (distance(row) < distance(nearest) ? row : nearest), rows[0] ?? []);
 }
 
 /** Of `row`, the index of the item `x` is over, if any */
 function itemUnder(x: number, items: Rect[], row: number[]): number | undefined {
-  return row.find(index => x >= items[index].left && x <= items[index].right);
+  return row.find((index) => x >= items[index].left && x <= items[index].right);
 }
 
 /**
@@ -83,7 +79,7 @@ export function getSlotOnArrival(point: Point, items: Rect[]): { index: number; 
   const row = rowAt(point.y, items);
   const over = itemUnder(point.x, items, row);
   if (over !== undefined) return { index: over, over };
-  return { index: row[0] + row.filter(index => items[index].right < point.x).length, over: null };
+  return { index: row[0] + row.filter((index) => items[index].right < point.x).length, over: null };
 }
 
 /**
@@ -117,7 +113,7 @@ export function getSlotNearGhost(
   if (!items.length) return { index: 0, ignore: null };
   if (ghost && point.y >= ghost.top && point.y <= ghost.bottom) {
     const overGhost = point.x >= ghost.left && point.x <= ghost.right;
-    const ghostRowHasItems = items.some(item => item.top < ghost.bottom && item.bottom > ghost.top);
+    const ghostRowHasItems = items.some((item) => item.top < ghost.bottom && item.bottom > ghost.top);
     // Off the ignored item, so it's no longer ignored
     if (overGhost || !ghostRowHasItems) return { index: ghostIndex, ignore: null };
   }
@@ -128,12 +124,13 @@ export function getSlotNearGhost(
   if (point.x > items[last].right) return { index: last + 1, ignore: null };
   const over = itemUnder(point.x, items, row);
   if (over === undefined) {
-    if (ignore !== null && row.includes(ignore) && point.x > items[ignore].right) return { index: ignore + 1, ignore: null };
+    if (ignore !== null && row.includes(ignore) && point.x > items[ignore].right)
+      return { index: ignore + 1, ignore: null };
     return { index: ghostIndex, ignore: null };
   }
   if (over === ignore) return { index: ghostIndex, ignore };
-  const rowTop = Math.min(...row.map(index => items[index].top));
-  const rowBottom = Math.max(...row.map(index => items[index].bottom));
+  const rowTop = Math.min(...row.map((index) => items[index].top));
+  const rowBottom = Math.max(...row.map((index) => items[index].bottom));
   const ghostOnRow = !ghost || (ghost.top < rowBottom && ghost.bottom > rowTop);
   if (!ghostOnRow) return { index: over >= ghostIndex ? over + 1 : over, ignore: over };
   if (direction > 0 && over >= ghostIndex) return { index: over + 1, ignore: null };
@@ -158,7 +155,7 @@ export function sideAt(
   if (rightBox && x > rightBox.left) return { side: "right" };
   const spaceLeft = leftBox?.right ?? line.left;
   const spaceRight = rightBox?.left ?? line.right;
-  return { side: "space", right: x >= spaceLeft + (spaceRight - spaceLeft) * 2 / 3 };
+  return { side: "space", right: x >= spaceLeft + ((spaceRight - spaceLeft) * 2) / 3 };
 }
 
 /**
@@ -168,5 +165,5 @@ export function sideAt(
 export function getSlotByMidpoints(point: Point, items: Rect[]): number {
   if (!items.length) return 0;
   const row = rowAt(point.y, items);
-  return row[0] + row.filter(index => (items[index].left + items[index].right) / 2 < point.x).length;
+  return row[0] + row.filter((index) => (items[index].left + items[index].right) / 2 < point.x).length;
 }

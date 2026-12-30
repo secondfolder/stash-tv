@@ -41,7 +41,10 @@ test("offers TV among the nav bar's items in Stash's interface settings", async 
 });
 
 test("shows its settings among Stash's plugin settings, and resets Stash TV's settings", async ({ page, stash }) => {
-  await stashGql(stash, `mutation { configurePlugin(plugin_id: "${PLUGIN_NAMESPACE}", input: { initialSetupComplete: true, volume: 0.3 }) }`);
+  await stashGql(
+    stash,
+    `mutation { configurePlugin(plugin_id: "${PLUGIN_NAMESPACE}", input: { initialSetupComplete: true, volume: 0.3 }) }`,
+  );
 
   await page.goto("/settings?tab=plugins");
   const setting = page.locator(".setting", { hasText: "Reset all Stash TV settings" });
@@ -60,7 +63,7 @@ test("opens a scene list in Stash TV from its menu, with the list's filter", asy
 
   await page.locator("#more-menu").first().click();
   const item = page.locator(".scene-list-operations-dropdown").getByRole("link", { name: "Open in Stash TV" });
-  const href = new URL(await item.getAttribute("href") ?? "", page.url());
+  const href = new URL((await item.getAttribute("href")) ?? "", page.url());
   expect(href.pathname).toBe(APP_PATH);
   expect(Object.fromEntries(href.searchParams)).toMatchObject({ qsort: "title", qsortd: "desc", qfp: "1" });
 
@@ -78,30 +81,42 @@ test("opens just the scenes selected in a scene list", async ({ page, stash }) =
 
   await page.locator("#more-menu").first().click();
   const item = page.locator(".scene-list-operations-dropdown").getByRole("link", { name: "Open in Stash TV" });
-  const href = new URL(await item.getAttribute("href") ?? "", page.url());
+  const href = new URL((await item.getAttribute("href")) ?? "", page.url());
   expect(href.searchParams.getAll("qs")).toEqual([first]);
 });
 
 test("opens a scene's queue in Stash TV from the scene page, starting at that scene", async ({ page, stash }) => {
   const [, second] = await sceneIds(stash);
   await page.goto(`/scenes/${second}?qfp=1&qsort=title&qsortd=asc`);
-  await page.getByRole("tab", { name: "Queue" }).or(page.locator(".nav-link", { hasText: "Queue" })).first().click();
+  await page
+    .getByRole("tab", { name: "Queue" })
+    .or(page.locator(".nav-link", { hasText: "Queue" }))
+    .first()
+    .click();
 
   const popup = page.waitForEvent("popup");
   await page.locator("#queue-viewer").getByRole("button", { name: "Open queue in Stash TV" }).click();
   const url = new URL((await popup).url());
   expect(url.pathname).toBe(APP_PATH);
-  expect(Object.fromEntries(url.searchParams)).toMatchObject({ qsort: "title", qsortd: "asc", qfp: "1", [STASH_QUEUE_SCENE_PARAM]: second });
+  expect(Object.fromEntries(url.searchParams)).toMatchObject({
+    qsort: "title",
+    qsortd: "asc",
+    qfp: "1",
+    [STASH_QUEUE_SCENE_PARAM]: second,
+  });
 });
 
 test("serves the app, which plays a scene from Stash", async ({ page, stash }) => {
   await page.goto(APP_PATH);
   // Its first-run guide, closed as a user would (a click also lets the browser play the video)
   await page.getByRole("button", { name: "Close the guide" }).click();
-  await expect.poll(
-    () => page.evaluate(() => [...document.querySelectorAll("video")].some((video) => video.readyState >= 2)),
-    { timeout: 30_000 },
-  ).toBe(true);
-  const playing = await page.evaluate(() => [...document.querySelectorAll("video")].find((video) => video.readyState >= 2)?.currentSrc);
+  await expect
+    .poll(() => page.evaluate(() => [...document.querySelectorAll("video")].some((video) => video.readyState >= 2)), {
+      timeout: 30_000,
+    })
+    .toBe(true);
+  const playing = await page.evaluate(
+    () => [...document.querySelectorAll("video")].find((video) => video.readyState >= 2)?.currentSrc,
+  );
   expect(new URL(playing ?? "").origin).toBe(new URL(stash.url).origin);
 });

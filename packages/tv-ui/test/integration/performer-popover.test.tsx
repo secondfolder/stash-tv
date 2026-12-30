@@ -9,7 +9,12 @@
 import { describe, expect, it } from "vitest";
 import { within } from "@testing-library/react";
 import { setupIntegrationTest } from "./helpers/harness";
-import { bootWithPanelOpenShowing, openEntityPopover, showTemporaryEntityFilter, temporaryChannelFilter } from "./helpers/entity-popovers";
+import {
+  bootWithPanelOpenShowing,
+  openEntityPopover,
+  showTemporaryEntityFilter,
+  temporaryChannelFilter,
+} from "./helpers/entity-popovers";
 import { feedShows, click, feedDoesNotShow } from "./helpers/feed";
 
 setupIntegrationTest();

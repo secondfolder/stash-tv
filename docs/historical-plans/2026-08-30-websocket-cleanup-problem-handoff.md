@@ -87,6 +87,7 @@ When tests complete:
 ### 5. Parallel Execution Compounds the Issue
 
 With parallel execution (default Vitest behavior):
+
 - Multiple worker processes each create Apollo clients
 - WebSocket clients persist across test files within each worker
 - Cleanup happens concurrently, increasing error count
@@ -101,8 +102,10 @@ With parallel execution (default Vitest behavior):
 **Approach:** Export `wsClient` from `createClient.ts` and call `.dispose()` in integration test cleanup.
 
 **Changes Made:**
+
 1. Modified `stash-ui/dist/src/core/createClient.ts` to export `wsClient`
 2. Added `afterAll` hooks in integration tests:
+
    ```typescript
    afterAll(async () => {
      const { wsClient } = await import("stash-ui/dist/src/core/createClient");
@@ -115,6 +118,7 @@ With parallel execution (default Vitest behavior):
 **Result:** ❌ FAILED - Errors still occurred, increased from 8 to 15
 
 **Why It Failed:**
+
 - WebSocket disposal happened too early or too late
 - Reconnection attempts continued after disposal
 - Multiple clients across parallel workers were not all disposed
@@ -127,7 +131,9 @@ With parallel execution (default Vitest behavior):
 **Approach:** Mock `getApolloClient()` in global setup to return a controlled client that can be cleaned up.
 
 **Changes Made:**
+
 1. Created mock in `test/setup.ts`:
+
    ```typescript
    vi.mock("stash-ui/dist/src/core/StashService", () => ({
      getApolloClient: vi.fn(),
@@ -139,6 +145,7 @@ With parallel execution (default Vitest behavior):
 **Result:** ❌ FAILED - Integration tests broke, couldn't connect to mock stash server
 
 **Why It Failed:**
+
 - Mock prevented integration tests from creating real Apollo clients
 - Vitest mocks from setup files cannot be easily unmocked in individual tests
 - `vi.unmock()` and `vi.doUnmock()` don't work with mocks declared in setup files
@@ -151,6 +158,7 @@ With parallel execution (default Vitest behavior):
 **Approach:** Import real modules before applying mocks in setup to prevent mock application.
 
 **Changes Made:**
+
 ```typescript
 // test/integration/helpers/harness.ts
 import "stash-ui/dist/src/core/StashService"; // Pre-import real module
@@ -159,6 +167,7 @@ import "stash-ui/dist/src/core/StashService"; // Pre-import real module
 **Result:** ❌ FAILED - Mocks still applied to all imports
 
 **Why It Failed:**
+
 - Vitest applies mocks globally when declared in setup files
 - Pre-importing doesn't prevent mock application
 - Mocks are applied to all subsequent imports in the worker process
@@ -170,6 +179,7 @@ import "stash-ui/dist/src/core/StashService"; // Pre-import real module
 **Approach:** Add a global `afterAll` hook in setup to dispose all WebSocket clients.
 
 **Changes Made:**
+
 ```typescript
 // test/setup.ts
 afterAll(async () => {
@@ -183,6 +193,7 @@ afterAll(async () => {
 **Result:** ❌ FAILED - Errors increased from 8 to 15
 
 **Why It Failed:**
+
 - Single global disposal not sufficient for multiple parallel workers
 - WebSocket clients in each worker not all disposed
 - Timing issues between global disposal and individual test cleanup
@@ -195,6 +206,7 @@ afterAll(async () => {
 **Approach:** Reset modules between tests to force Apollo client recreation.
 
 **Changes Made:**
+
 ```typescript
 afterEach(() => {
   vi.resetModules();
@@ -204,6 +216,7 @@ afterEach(() => {
 **Result:** ❌ FAILED - Module-level singletons persist across `vi.resetModules()`
 
 **Why It Failed:**
+
 - `vi.resetModules()` only resets the module cache for subsequent imports
 - Module-level singletons already created remain in memory
 - WebSocket client already created and not recreated by module reset
@@ -216,11 +229,13 @@ afterEach(() => {
 **Approach:** Change WebSocket client to have finite retry or disable retry during tests.
 
 **Changes Made:**
+
 - Attempted to patch `createClient.ts` to use conditional retry based on environment
 
 **Result:** ❌ NOT ATTEMPTED - Would require modifying shared stash-ui code
 
 **Why Not Attempted:**
+
 - stash-ui is shared code extracted from Stash repository
 - Changes would need to be reapplied after stash-ui updates
 - Would affect production behavior unless properly guarded
@@ -233,12 +248,14 @@ afterEach(() => {
 **Approach:** Keep mock stash server running longer during cleanup to allow graceful WebSocket disconnection.
 
 **Changes Made:**
+
 - Tried delaying server shutdown in `afterAll`
 - Tried not stopping server at all
 
 **Result:** ❌ FAILED - Errors still occurred, port conflicts possible
 
 **Why It Failed:**
+
 - Even with delayed shutdown, WebSocket reconnection attempts fail
 - Not stopping server causes port conflicts in parallel execution
 - Doesn't address the root cause of improper cleanup
@@ -251,11 +268,13 @@ afterEach(() => {
 **Approach:** Run integration and unit tests in completely separate Vitest processes.
 
 **Changes Made:**
+
 - Created separate test commands in package.json
 
 **Result:** ⚠️ PARTIAL SUCCESS - Each suite runs clean, but loses benefits of single command
 
 **Why Partial Success:**
+
 - Integration tests alone: no errors
 - Unit tests alone: no errors
 - Both together in one command: 8 errors
@@ -268,6 +287,7 @@ afterEach(() => {
 **Approach:** Configure Vitest to run all tests sequentially in a single worker.
 
 **Changes Made:**
+
 ```typescript
 // vitest.config.ts
 poolOptions: {
@@ -280,12 +300,14 @@ poolOptions: {
 **Result:** ✅ SUCCESS - All 141 tests pass with 0 errors
 
 **Why It Works:**
+
 - All tests run in single worker process
 - Module state doesn't leak between test files
 - Apollo client created once per test file, properly cleaned up
 - WebSocket reconnection doesn't occur during cleanup
 
 **Tradeoff:**
+
 - Tests run sequentially instead of in parallel
 - Total test time increases (~6.5s sequential vs ~3s parallel)
 - Loses benefit of multi-core parallel execution
@@ -326,6 +348,7 @@ This is intentional for production resilience but makes test cleanup difficult.
 ### 4. Cannot Modify stash-ui Patches
 
 Project convention (AGENTS.md):
+
 - "Modifying `packages/stash-ui/patches/` or re-running its extraction/build scripts" requires approval
 - stash-ui is shared code, changes must be reapplied after updates
 
@@ -344,11 +367,13 @@ jsdom cleanup happens at the end of test execution and:
 ### 1. Vitest Pool Customization
 
 Create a custom Vitest pool that:
+
 - Spawns isolated processes for each test file
 - Ensures complete process cleanup
 - Manages WebSocket client lifecycle
 
 **Why Not Attempted:**
+
 - Significant complexity
 - Would require custom Vitest plugin development
 - Over-engineering for this problem
@@ -356,11 +381,13 @@ Create a custom Vitest pool that:
 ### 2. Apollo Client Wrapper
 
 Create a wrapper around Apollo client that:
+
 - Manages WebSocket client lifecycle explicitly
 - Provides a `dispose()` method for tests
 - Auto-cleanup on process exit
 
 **Why Not Attempted:**
+
 - Would require modifying `getApolloClient()` usage throughout codebase
 - Adds complexity for test-only benefit
 - Doesn't solve parallel execution issue
@@ -368,11 +395,13 @@ Create a wrapper around Apollo client that:
 ### 3. WebSocket Server Mock
 
 Create a WebSocket server mock that:
+
 - Intercepts WebSocket connections
 - Provides controlled disconnection
 - Prevents reconnection attempts
 
 **Why Not Attempted:**
+
 - Doesn't solve root cause (Apollo client cleanup)
 - Adds another mock to maintain
 - Doesn't address parallel execution
@@ -380,10 +409,12 @@ Create a WebSocket server mock that:
 ### 4. Environment Variable-Based Conditional Creation
 
 Make Apollo client creation conditional on environment variables:
+
 - Skip WebSocket client creation in tests
 - Use mock WebSocket implementation
 
 **Why Not Attempted:**
+
 - Would require modifying shared stash-ui code
 - Subscription tests would break
 - Adds conditional logic to production code
@@ -395,6 +426,7 @@ Make Apollo client creation conditional on environment variables:
 **Working Solution:** Sequential execution with `singleFork: true`
 
 **Configuration:**
+
 ```typescript
 // packages/tv-ui/vitest.config.ts
 poolOptions: {
@@ -405,11 +437,13 @@ poolOptions: {
 ```
 
 **Results:**
+
 - All 141 tests pass
 - 0 errors during cleanup
 - Test time: ~6.5s
 
 **Documentation:**
+
 - Updated `packages/tv-ui/test/README.md`
 - Explains why `singleFork: true` is used
 - Documents tradeoff of sequential execution
@@ -428,6 +462,7 @@ To enable parallel execution without cleanup errors, one of the following would 
 4. Handle disposal for all parallel workers
 
 **Open Questions:**
+
 - When should disposal happen? (test file `afterAll`? Global `afterAll`? Process exit?)
 - How to ensure all WebSocket clients in all workers are disposed?
 - How to prevent reconnection attempts during teardown?
@@ -439,6 +474,7 @@ To enable parallel execution without cleanup errors, one of the following would 
 3. Ensure proper cleanup between test files in same worker
 
 **Open Questions:**
+
 - How to reset module-level singletons within a worker?
 - Can Vitest provide better isolation for module state?
 - Would `vi.resetModules()` need enhancement?
@@ -450,6 +486,7 @@ To enable parallel execution without cleanup errors, one of the following would 
 3. Keep infinite retry for production
 
 **Open Questions:**
+
 - Where to add this conditional logic? (stash-ui patch? tv-ui wrapper?)
 - How to detect test environment reliably?
 - Would this affect subscription tests?
@@ -461,6 +498,7 @@ To enable parallel execution without cleanup errors, one of the following would 
 3. Ensure WebSocket clients disconnect cleanly
 
 **Open Questions:**
+
 - How to manage server lifecycle in parallel execution?
 - How to avoid port conflicts?
 - When to stop server for each worker?
@@ -470,15 +508,18 @@ To enable parallel execution without cleanup errors, one of the following would 
 ## Files Involved
 
 ### Core Files
+
 - `packages/tv-ui/vitest.config.ts` - Test configuration
 - `packages/tv-ui/test/setup.ts` - Global test setup
 - `packages/tv-ui/test/integration/helpers/harness.ts` - Integration test harness
 
 ### External Dependencies (stash-ui)
+
 - `packages/stash-ui/dist/src/core/StashService.ts` - Apollo client singleton
 - `packages/stash-ui/dist/src/core/createClient.ts` - WebSocket client creation
 
 ### Test Files
+
 - `test/integration/app-boot.test.tsx`
 - `test/integration/media-loading.test.tsx`
 - `test/integration/mutations.test.tsx`
@@ -534,6 +575,7 @@ Error: connect ECONNREFUSED 127.0.0.1:9999
    - Option C: Conditional retry configuration (requires stash-ui patch approval)
 
 **Key Questions to Answer:**
+
 - Is the performance gain from parallel execution worth the complexity?
 - Can we modify stash-ui to provide better test-time control over WebSocket clients?
 - Is there a Vitest feature we're missing that could help?
@@ -577,6 +619,7 @@ export default defineConfig({
 ### Appendix C: Mock Stash Server
 
 The mock stash server uses ephemeral ports to avoid conflicts:
+
 - Different port each run
 - No need to worry about port conflicts in sequential execution
 - Parallel execution could have multiple servers running simultaneously

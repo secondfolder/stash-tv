@@ -5,6 +5,7 @@
 ## Context
 
 Gamepad support today is hardcoded in `packages/tv-ui/src/hooks/useGamepad.ts`:
+
 - The d-pad sends fake arrow-key `KeyboardEvent`s, so it does whatever the arrows are bound to and stops working if the user rebinds them.
 - Select (8) and the touchpad (17) fire custom play/pause events (`src/events.ts`).
 - The sticks do nothing.
@@ -12,12 +13,14 @@ Gamepad support today is hardcoded in `packages/tv-ui/src/hooks/useGamepad.ts`:
 Keyboard shortcuts were just made configurable (commit 3e32ccff). That commit added key sequences, chords via `heldWith`, rating as `r {digits}`, `unset-rating` as an ordinary action, and the command palette recorder.
 
 The user wants:
+
 - A **Gamepad** settings section, shown only while a gamepad is connected.
 - **Presets** to choose from, each with a small diagram: **Standard** and **Sticks**.
 - **Custom** mapping, where every control can be given any action a keyboard shortcut can do.
 - On a stick, **analog seeking**: how far the stick is pushed sets the seek speed, like the seek gesture. It isn't on/off like a key.
 
 Decisions from the user:
+
 - **Rating:** the gamepad "Rate" action opens the rate button's panel on the current slide, since a gamepad can't type the digits.
 - **Gamepad icon:** it keeps its current flash-on-connect and is **not** made clickable. The "click the icon to open settings" requirement is dropped.
 - **Presets:** only Standard and Sticks. In Sticks, the left stick does both next/previous (vertical) and analog seek (horizontal).
@@ -28,10 +31,12 @@ Decisions from the user:
 ### 1. Split the action registry from the keyboard, and add an input-agnostic layer
 
 **New `src/helpers/shortcut-actions/`**, for what's shared by every input device:
+
 - **`actions.ts`:** the action registry, moved out of `keyboard-shortcuts/definitions.ts`.
   - It holds `SHORTCUT_GROUPS`, `ShortcutGroup` and `SHORTCUT_ACTIONS` (`group`, `title`, `heldWith`, plus a new `shortTitle` for diagram callouts, e.g. "Next" or "Rewind").
   - It also holds `ShortcutActionId`, `SHORTCUT_ACTION_IDS` and `getShortcutAction()`.
 - **`input.ts`:** `onShortcut(phase: "press" | "release", handler, { capture? })`, which returns a cleanup function. The handler gets a `ShortcutTrigger`:
+
   ```ts
   type ShortcutTrigger = {
     match<Id extends ShortcutActionId>(ids: readonly Id[]): Id | null;
@@ -41,6 +46,7 @@ Decisions from the user:
     handled(): void;    // keyboard: preventDefault + stopPropagation
   };
   ```
+
   - **Keyboard adapter:** wraps keydown/keyup.
     - Press uses `matchShortcut()` and `shortcutDigits()`. The tracker already resolves each event once, with sequences, chords, typing targets and recording all handled.
     - Release uses `matchShortcutKey()`, plus an `isTypingTarget()` check.
@@ -49,12 +55,14 @@ Decisions from the user:
     - `{ kind: "analog-seek", value }`: a deflection from -1 to 1, where 0 means released.
 
 **`keyboard-shortcuts/` stays keyboard-only:**
+
 - `definitions.ts` keeps `KEYBOARD_DEFAULTS` (`Record<ShortcutActionId, …>`, the `defaults` taken from today's entries), bindings and overrides, patterns, clashes, rating digit slots and formatting.
 - It imports the registry from `shortcut-actions/actions.ts`.
 - Only `definitions.ts` reads `.defaults` today, so the split is internal to it.
 - About 10 importers move to `actions.ts` for ids, groups and titles. No re-export shim is left behind.
 
 **Listeners moved onto `onShortcut`.** Each keeps its logic and only changes its event source:
+
 - `VideoScroller`: next/previous and toggle-crt.
 - `MediaSlide`'s `handlers` map.
 - `useKeyboardSeeking`, renamed to `useShortcutSeeking`. It also handles analog seek (§3).
@@ -65,12 +73,14 @@ Decisions from the user:
   - Gamepad `rate` is ignored here and handled by the rate button (§4).
 
 **Removed:**
+
 - `src/events.ts`, and MediaSlide's `TOGGLE_VIDEO_EVENT`/`PAUSE_VIDEO_EVENT` listener.
 - The fake `KeyboardEvent`s, and the landscape d-pad tables. Mapping controls straight to actions keeps today's net behaviour (d-pad up = previous in both orientations) with no rotation step.
 
 ### 2. Gamepad controls, bindings and presets
 
 **New `src/helpers/gamepad/`:**
+
 - **`controls.ts`:** the controls of the W3C standard mapping.
   - Digital controls:
     - Face buttons: south, east, west, north (buttons 0–3).
@@ -80,6 +90,7 @@ Decisions from the user:
   - Each control has its index, a group, and labels for Xbox (A/B/X/Y, LB…) and PlayStation (✕○□△, L1…). Which set shows depends on `gamepad.id`, with Xbox as the fallback.
 - **`bindings.ts`:**
   - Type:
+
     ```ts
     type GamepadBindings = {
       buttons: Partial<Record<DigitalControlId, ShortcutActionId[]>>;
@@ -123,7 +134,7 @@ Decisions from the user:
   - It dispatches `analog-seek` whenever the value moves by more than about 0.02, and 0 when the stick returns to the deadzone.
 - It reads bindings from `useTvConfig.getState()` each frame, so changes in settings apply immediately.
 - It publishes the controls currently pressed (`pressedControls`, set only on change) and the label set to `gamepadState`. The settings highlight from these.
-- *Deviation (2026-10-09, Claude): the per-frame logic is a pure `readGamepad()` in `src/helpers/gamepad/reader.ts`, so it's tested without a gamepad. Stick directions along an axis bound to seeking are never "down", so the settings don't light them up alongside the axis.*
+- _Deviation (2026-10-09, Claude): the per-frame logic is a pure `readGamepad()` in `src/helpers/gamepad/reader.ts`, so it's tested without a gamepad. Stick directions along an axis bound to seeking are never "down", so the settings don't light them up alongside the axis._
 - **Analog seek**, in `useShortcutSeeking`, mirrors the tap-or-hold rule:
   - Released within `holdDelay`, it is a skip in that direction.
   - Otherwise it calls `seeking.seek(stickSeekSpeed(value, duration))` on each update and `seek(null)` on release.
@@ -134,7 +145,7 @@ Decisions from the user:
 - `RateSceneActionButton` listens, only for the current slide, with `onShortcut("press")` where `source === "gamepad"` and the action is `rate`.
   - It opens its side panel through `PopoverPanel`'s toggle.
   - If the button is in a folder, it opens the folder first via `mediaItemState.openFolderId`.
-- *Deviation (2026-10-09, Claude): `ActionButtonStack` handles it instead. Inside a closed folder only the button's icon-only preview is mounted, and only the stack knows whether the button exists at all. It opens the folder, then sets `mediaItemState.sidePanelRequest` to the button's config id. `ActionButtonBase` knows its id from a new `ActionButtonIdContext` and passes the request to `PopoverPanel` (`openRequested`).*
+- _Deviation (2026-10-09, Claude): `ActionButtonStack` handles it instead. Inside a closed folder only the button's icon-only preview is mounted, and only the stack knows whether the button exists at all. It opens the folder, then sets `mediaItemState.sidePanelRequest` to the button's config id. `ActionButtonBase` knows its id from a new `ActionButtonIdContext` and passes the request to `PopoverPanel` (`openRequested`)._
 - If the rate button isn't in the user's stack, feedback says "Add the Rate scene button to rate with a gamepad" (`useFeedback`).
 
 ### 5. Settings section
@@ -151,7 +162,7 @@ Decisions from the user:
     - Each stick axis has an "Analog seek | Directions" toggle.
     - A row highlights while its control is pressed.
     - "Copy from preset…" and "Reset" buttons.
-    - *Deviation (2026-10-09, Claude): a single "Start again from…" dropdown of the presets does both.*
+    - _Deviation (2026-10-09, Claude): a single "Start again from…" dropdown of the presets does both._
 - **New `src/components/GamepadDiagram/`:**
   - An inline-SVG controller outline (standard layout), drawn in JSX.
   - It takes bindings, an optional set of pressed controls, and a `size` (`"small"` for cards without callouts, `"large"` with callouts).

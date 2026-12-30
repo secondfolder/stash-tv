@@ -11,7 +11,8 @@ scale and offset but not the turn: it's the way up the app is.
   max-height: none;
   margin: 0;
   z-index: 2000;
-  transform: scale(calc(1 / var(--page-scale))) translate(calc(-1 * var(--page-offset-x)), calc(-1 * var(--page-offset-y)));
+  transform: scale(calc(1 / var(--page-scale)))
+    translate(calc(-1 * var(--page-offset-x)), calc(-1 * var(--page-offset-y)));
   /* The app under it can still be used */
   pointer-events: none;
 
@@ -27,21 +28,36 @@ scale and offset but not the turn: it's the way up the app is.
   --highlight: #ffc940;
   --line-halo: rgb(0 0 0 / 0.55);
 
-  button { pointer-events: auto; }
+  button {
+    pointer-events: auto;
+  }
   /*
    * The only text that can be selected while the guide's open (see the end), and only in the block last pressed: Firefox
    * selects everything it can when what's clicked can't be
    */
-  .guide-text { pointer-events: auto; cursor: text; user-select: none; -webkit-user-select: none; }
-  .guide-text[data-selecting] { user-select: text; -webkit-user-select: text; }
+  .guide-text {
+    pointer-events: auto;
+    cursor: text;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .guide-text[data-selecting] {
+    user-select: text;
+    -webkit-user-select: text;
+  }
 
   /* In and out along with the app shrinking and growing back (useViewportRotate.css) */
   animation: guide-fade-in var(--page-transition-duration) ease-in-out;
   transition: opacity var(--page-transition-duration) ease-in-out;
-  @media (prefers-reduced-motion: reduce) { animation: none; transition: none; }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    transition: none;
+  }
   &.closing {
     opacity: 0;
-    button { pointer-events: none; }
+    button {
+      pointer-events: none;
+    }
   }
 
   /* Where the app is, in its own coordinates. Edged, as the app's background can be the same black as the screen's */
@@ -50,9 +66,13 @@ scale and offset but not the turn: it's the way up the app is.
     inset: 0;
     transform: translate(var(--page-offset-x), var(--page-offset-y)) scale(var(--page-scale));
     border-radius: 20px;
-    &.outline { box-shadow: 0 0 0 2px #5c7080; }
+    &.outline {
+      box-shadow: 0 0 0 2px #5c7080;
+    }
   }
-  &.app-hidden .frame { display: none; }
+  &.app-hidden .frame {
+    display: none;
+  }
 
   /* Right above or below the app, moving with it but at its own size */
   .row {
@@ -65,7 +85,10 @@ scale and offset but not the turn: it's the way up the app is.
     transform: translateX(-50%) scale(calc(1 / var(--page-scale)));
     padding-bottom: 10px;
   }
-  .caption { font-weight: 600; padding-bottom: 12px; }
+  .caption {
+    font-weight: 600;
+    padding-bottom: 12px;
+  }
 
   .tap-areas {
     /* The lines go this far above the app, so they don't look like part of it */
@@ -97,11 +120,20 @@ scale and offset but not the turn: it's the way up the app is.
       /* To be legible over any video */
       background: rgb(0 0 0 / 0.6);
       border-radius: 0.5em;
-      span { text-wrap: balance; }
-      svg { font-size: calc(var(--region-icon-size) / var(--page-scale)); }
-      kbd { --key-px: calc(1px / var(--page-scale)); font-size: 0.8em; }
+      span {
+        text-wrap: balance;
+      }
+      svg {
+        font-size: calc(var(--region-icon-size) / var(--page-scale));
+      }
+      kbd {
+        --key-px: calc(1px / var(--page-scale));
+        font-size: 0.8em;
+      }
     }
-    .tap-area:nth-child(3) { padding-right: var(--clear-of-buttons); }
+    .tap-area:nth-child(3) {
+      padding-right: var(--clear-of-buttons);
+    }
 
     .divider {
       position: absolute;
@@ -110,15 +142,24 @@ scale and offset but not the turn: it's the way up the app is.
       width: calc(2px / var(--page-scale));
       left: calc(100% / 3);
       translate: -50%;
-      background: repeating-linear-gradient(#fff 0 calc(7px / var(--page-scale)), transparent 0 calc(13px / var(--page-scale)));
+      background: repeating-linear-gradient(
+        #fff 0 calc(7px / var(--page-scale)),
+        transparent 0 calc(13px / var(--page-scale))
+      );
       filter: drop-shadow(0 0 calc(1.5px / var(--page-scale)) #000);
       mask-image: linear-gradient(#000 calc(100% - 90px / var(--page-scale)), transparent);
-      & + .divider { left: calc(200% / 3); }
+      & + .divider {
+        left: calc(200% / 3);
+      }
     }
   }
   &.left-handed .tap-areas {
-    .tap-area:nth-child(3) { padding-right: 0.3em; }
-    .tap-area:nth-child(1) { padding-left: var(--clear-of-buttons); }
+    .tap-area:nth-child(3) {
+      padding-right: 0.3em;
+    }
+    .tap-area:nth-child(1) {
+      padding-left: var(--clear-of-buttons);
+    }
   }
 
   .swipe {
@@ -133,7 +174,9 @@ scale and offset but not the turn: it's the way up the app is.
     stroke-linejoin: round;
     filter: drop-shadow(0 0 5px #000);
     /* The same blue as the fingertip */
-    circle { fill: rgb(72 175 240 / 0.75); }
+    circle {
+      fill: rgb(72 175 240 / 0.75);
+    }
   }
 
   /* Placed at its middle, by useDemonstrations() */
@@ -147,10 +190,18 @@ scale and offset but not the turn: it's the way up the app is.
     box-shadow: 0 0 6px 1px rgb(0 0 0 / 0.6);
     opacity: 0;
     transform: translate(-50%, -50%) scale(1.5);
-    transition: opacity 0.2s, transform 0.2s ease-out;
-    &.shown { opacity: 1; }
-    &.pressed { transform: translate(-50%, -50%); }
-    @media (prefers-reduced-motion: reduce) { transition: none; }
+    transition:
+      opacity 0.2s,
+      transform 0.2s ease-out;
+    &.shown {
+      opacity: 1;
+    }
+    &.pressed {
+      transform: translate(-50%, -50%);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
 
   nav {
@@ -164,27 +215,54 @@ scale and offset but not the turn: it's the way up the app is.
     gap: 20px;
     z-index: 1;
   }
-  .screens { display: flex; flex: 1; min-width: 0; }
-  .screen-tabs { display: flex; flex: none; }
-  .screens.collapsed .screen-tabs { position: absolute; visibility: hidden; }
-  .steps-row { position: relative; }
-  .steps { display: flex; background: #202b33; border-radius: 6px; padding: 3px; }
-  .screen-tab, .step-tab {
+  .screens {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
+  .screen-tabs {
+    display: flex;
+    flex: none;
+  }
+  .screens.collapsed .screen-tabs {
+    position: absolute;
+    visibility: hidden;
+  }
+  .steps-row {
+    position: relative;
+  }
+  .steps {
+    display: flex;
+    background: #202b33;
+    border-radius: 6px;
+    padding: 3px;
+  }
+  .screen-tab,
+  .step-tab {
     background: none;
     border: 0;
     color: #bfccd6;
     padding: 0 12px;
     height: 44px;
     font-size: 15px;
-    &:hover { color: #fff; }
-    &.active { color: #fff; font-weight: 600; }
+    &:hover {
+      color: #fff;
+    }
+    &.active {
+      color: #fff;
+      font-weight: 600;
+    }
   }
-  .screen-tab.active { box-shadow: inset 0 -3px #48aff0; }
+  .screen-tab.active {
+    box-shadow: inset 0 -3px #48aff0;
+  }
   .step-tab {
     height: 30px;
     font-size: 14px;
     border-radius: 4px;
-    &.active { background: #394b59; }
+    &.active {
+      background: #394b59;
+    }
   }
 
   /* Where the tabs don't fit: over the app, the screen's full width, as the settings' is over its drawer */
@@ -192,9 +270,17 @@ scale and offset but not the turn: it's the way up the app is.
     padding-left: 12px;
     pointer-events: none;
 
-    .title-picker-backdrop { position: fixed; }
-    .title-picker-bar { position: static; }
-    .title-picker-toggle { position: relative; z-index: 4; height: 44px; }
+    .title-picker-backdrop {
+      position: fixed;
+    }
+    .title-picker-bar {
+      position: static;
+    }
+    .title-picker-toggle {
+      position: relative;
+      z-index: 4;
+      height: 44px;
+    }
     .title-picker-list {
       z-index: 3;
       top: calc(-1 * (var(--safe-inset-top) + 6px));
@@ -202,8 +288,12 @@ scale and offset but not the turn: it's the way up the app is.
       right: -56px;
       padding: calc(var(--safe-inset-top) + 50px) 16px 0;
     }
-    &.expanded .title-picker-list { pointer-events: auto; }
-    .title-picker-item { font-size: 1.3rem; }
+    &.expanded .title-picker-list {
+      pointer-events: auto;
+    }
+    .title-picker-item {
+      font-size: 1.3rem;
+    }
   }
 
   .btn-link {
@@ -214,7 +304,9 @@ scale and offset but not the turn: it's the way up the app is.
     display: grid;
     place-items: center;
     font-size: 20px;
-    &:disabled { opacity: 0.3; }
+    &:disabled {
+      opacity: 0.3;
+    }
   }
   .close-guide {
     z-index: 2;
@@ -229,7 +321,9 @@ scale and offset but not the turn: it's the way up the app is.
     pointer-events: auto;
     animation: guide-fade-in 0.2s 0.12s backwards;
     font-size: 0.934em;
-    .KeyboardShortcutsList { height: 100%; }
+    .KeyboardShortcutsList {
+      height: 100%;
+    }
   }
 
   /* The outlines and dots over what the notes are about, and the lines to them */
@@ -243,18 +337,45 @@ scale and offset but not the turn: it's the way up the app is.
     stroke-width: 1.5;
     stroke-linejoin: round;
 
-    .halo { stroke: var(--line-halo); stroke-width: 4.5; }
-    .ring rect { stroke: var(--highlight); stroke-width: 2; &.halo { stroke: var(--line-halo); stroke-width: 5; } }
-    circle { fill: var(--highlight); stroke: #fff; stroke-width: 2; }
-    > g { animation: guide-fade-in 0.2s; }
+    .halo {
+      stroke: var(--line-halo);
+      stroke-width: 4.5;
+    }
+    .ring rect {
+      stroke: var(--highlight);
+      stroke-width: 2;
+      &.halo {
+        stroke: var(--line-halo);
+        stroke-width: 5;
+      }
+    }
+    circle {
+      fill: var(--highlight);
+      stroke: #fff;
+      stroke-width: 2;
+    }
+    > g {
+      animation: guide-fade-in 0.2s;
+    }
   }
 
-  h2 { font-size: 1em; font-weight: 600; margin: 0 0 2px; line-height: 1.3; }
+  h2 {
+    font-size: 1em;
+    font-weight: 600;
+    margin: 0 0 2px;
+    line-height: 1.3;
+  }
   /* 14px at its smallest */
-  p { margin: 0; color: #ced9e0; font-size: 0.934em; }
+  p {
+    margin: 0;
+    color: #ced9e0;
+    font-size: 0.934em;
+  }
   .shortcuts {
     margin-top: 3px;
-    .shortcut:not(:last-child)::after { content: ", "; }
+    .shortcut:not(:last-child)::after {
+      content: ", ";
+    }
   }
   /* What it's about, to the left of its text */
   .note.with-picture {
@@ -264,11 +385,26 @@ scale and offset but not the turn: it's the way up the app is.
     justify-content: center;
     align-content: start;
     text-align: left;
-    .picture { grid-row: 1 / span 3; padding-top: 3px; }
-    > :not(.picture) { grid-column: 2; }
-    .Pin { position: relative; transform: none; opacity: 1; }
+    .picture {
+      grid-row: 1 / span 3;
+      padding-top: 3px;
+    }
+    > :not(.picture) {
+      grid-column: 2;
+    }
+    .Pin {
+      position: relative;
+      transform: none;
+      opacity: 1;
+    }
   }
-  .show { padding: 4px 8px; border: 0; background: none; color: #48aff0; font-size: 14.5px; }
+  .show {
+    padding: 4px 8px;
+    border: 0;
+    background: none;
+    color: #48aff0;
+    font-size: 14.5px;
+  }
 
   &.beside {
     .note {
@@ -276,33 +412,96 @@ scale and offset but not the turn: it's the way up the app is.
       width: var(--note-width);
       visibility: hidden;
       opacity: 0;
-      transition: opacity 0.2s, visibility 0.2s;
-      @media (prefers-reduced-motion: reduce) { transition: none; }
+      transition:
+        opacity 0.2s,
+        visibility 0.2s;
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
       /* Once the app's out of the way, if it's moving for them */
-      &.shown { visibility: visible; opacity: 1; transition-delay: 0.12s; }
-      &.on-left { text-align: right; }
+      &.shown {
+        visibility: visible;
+        opacity: 1;
+        transition-delay: 0.12s;
+      }
+      &.on-left {
+        text-align: right;
+      }
     }
-    &.notes-below .note { text-align: center; text-wrap: balance; &.with-picture { text-align: left; } }
-    h2 { transition: color 0.2s; }
-    .demonstrated h2 { color: var(--highlight); }
+    &.notes-below .note {
+      text-align: center;
+      text-wrap: balance;
+      &.with-picture {
+        text-align: left;
+      }
+    }
+    h2 {
+      transition: color 0.2s;
+    }
+    .demonstrated h2 {
+      color: var(--highlight);
+    }
     /* Beside the steps' buttons, which stay in the middle */
-    .steps-row .show { position: absolute; left: 100%; top: 0; bottom: 0; margin-left: 8px; padding-block: 0; white-space: nowrap; }
-    .step-tab { height: 28px; }
+    .steps-row .show {
+      position: absolute;
+      left: 100%;
+      top: 0;
+      bottom: 0;
+      margin-left: 8px;
+      padding-block: 0;
+      white-space: nowrap;
+    }
+    .step-tab {
+      height: 28px;
+    }
   }
 
   &.one-at-a-time {
-    nav { left: 4px; right: 56px; }
+    nav {
+      left: 4px;
+      right: 56px;
+    }
     /* As far apart as elsewhere, or closer where that's what it takes for them to fit */
-    .screen-tab { padding: 0 clamp(6px, (var(--page-width) - 470px) / 12, 12px); font-size: 14px; }
-    .tap-areas { --above: calc(8px / var(--page-scale)); font-size: calc(1.1rem / var(--page-scale)); }
-    .tap-area { padding: 0 0.2em; }
-    .label { padding: 0.5em 0.35em; }
+    .screen-tab {
+      padding: 0 clamp(6px, (var(--page-width) - 470px) / 12, 12px);
+      font-size: 14px;
+    }
+    .tap-areas {
+      --above: calc(8px / var(--page-scale));
+      font-size: calc(1.1rem / var(--page-scale));
+    }
+    .tap-area {
+      padding: 0 0.2em;
+    }
+    .label {
+      padding: 0.5em 0.35em;
+    }
     /* Between the app and the note */
-    .row { bottom: auto; top: 100%; transform-origin: top center; padding: 10px 0 0; max-width: calc(100% - 12px); }
-    .steps-row { display: flex; flex-direction: column; align-items: center; }
+    .row {
+      bottom: auto;
+      top: 100%;
+      transform-origin: top center;
+      padding: 10px 0 0;
+      max-width: calc(100% - 12px);
+    }
+    .steps-row {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
     /* On two lines where they don't all fit on one */
-    .step-tab { height: 40px; padding: 0 10px; line-height: 1.2; text-wrap: balance; }
-    .ring rect { stroke-width: 3; &.halo { stroke-width: 7; } }
+    .step-tab {
+      height: 40px;
+      padding: 0 10px;
+      line-height: 1.2;
+      text-wrap: balance;
+    }
+    .ring rect {
+      stroke-width: 3;
+      &.halo {
+        stroke-width: 7;
+      }
+    }
 
     .one-note {
       position: absolute;
@@ -311,55 +510,122 @@ scale and offset but not the turn: it's the way up the app is.
       display: grid;
       /* The note's in the middle, but always clear of the button to show a gesture again, which comes and goes above it */
       --above: 4px;
-      &.below-steps { --above: 30px; }
+      &.below-steps {
+        --above: 30px;
+      }
       grid-template: minmax(var(--above), 1fr) auto minmax(0, 1fr) 10px / 44px 1fr 44px;
       gap: 0 8px;
       align-items: center;
-      > * { grid-row: 2; }
-      .btn-link { height: 88px; font-size: 24px; }
+      > * {
+        grid-row: 2;
+      }
+      .btn-link {
+        height: 88px;
+        font-size: 24px;
+      }
 
       /* To the right of the app: the steps' buttons, the note, then the arrows with the dots between them */
       &.at-side {
         grid-template: auto minmax(0, 1fr) 44px / 36px minmax(0, 1fr) 36px;
         column-gap: 0;
         /* Room for the button to show a gesture again, for the note not to move as that comes and goes */
-        .steps-row { grid-area: 1 / 1 / auto / -1; min-height: 76px; }
-        .steps { max-width: 100%; }
-        .step-tab { padding: 0 5px; }
-        .note { grid-area: 2 / 1 / auto / -1; }
-        .btn-link, .dots { grid-row: 3; }
-        .btn-link { width: 36px; height: 44px; }
+        .steps-row {
+          grid-area: 1 / 1 / auto / -1;
+          min-height: 76px;
+        }
+        .steps {
+          max-width: 100%;
+        }
+        .step-tab {
+          padding: 0 5px;
+        }
+        .note {
+          grid-area: 2 / 1 / auto / -1;
+        }
+        .btn-link,
+        .dots {
+          grid-row: 3;
+        }
+        .btn-link {
+          width: 36px;
+          height: 44px;
+        }
         /* The most there are still fit on a small phone */
-        .dots { grid-column: 2; gap: 4px; }
+        .dots {
+          grid-column: 2;
+          gap: 4px;
+        }
       }
     }
-    .note { text-align: center; text-wrap: balance; &.with-picture { text-align: left; } }
-    h2 { font-size: 17px; }
-    p { font-size: 14.5px; }
-    .quick-seek-keys { width: fit-content; margin: 0 auto; text-align: left; text-wrap: wrap; p { padding-block: 1px; font-size: 14px; } }
+    .note {
+      text-align: center;
+      text-wrap: balance;
+      &.with-picture {
+        text-align: left;
+      }
+    }
+    h2 {
+      font-size: 17px;
+    }
+    p {
+      font-size: 14.5px;
+    }
+    .quick-seek-keys {
+      width: fit-content;
+      margin: 0 auto;
+      text-align: left;
+      text-wrap: wrap;
+      p {
+        padding-block: 1px;
+        font-size: 14px;
+      }
+    }
     /* As wide as it can be, for its lines to fit on a small phone */
-    .one-note:has(.quick-seek-keys) { grid-template-columns: 36px 1fr 36px; column-gap: 2px; .btn-link { width: 36px; } }
-    .missing { color: #a7b6c2; .show { padding: 4px; } }
+    .one-note:has(.quick-seek-keys) {
+      grid-template-columns: 36px 1fr 36px;
+      column-gap: 2px;
+      .btn-link {
+        width: 36px;
+      }
+    }
+    .missing {
+      color: #a7b6c2;
+      .show {
+        padding: 4px;
+      }
+    }
 
     .dots {
       grid-area: 4 / 1 / auto / -1;
       display: flex;
       justify-content: center;
       gap: 6px;
-      i { width: 6px; height: 6px; border-radius: 3px; background: #5c7080; &.on { background: #48aff0; width: 16px; } }
+      i {
+        width: 6px;
+        height: 6px;
+        border-radius: 3px;
+        background: #5c7080;
+        &.on {
+          background: #48aff0;
+          width: 16px;
+        }
+      }
     }
   }
 }
 
 @keyframes guide-fade-in {
-  from { opacity: 0; }
+  from {
+    opacity: 0;
+  }
 }
 
 /*
  * Presses go through the guide to the page, where they'd start selecting all of it. So none of it can be, the guide
  * included, but for what's marked as its text
  */
-html:has(> .GuideOverlay), html:has(> .GuideOverlay) body {
+html:has(> .GuideOverlay),
+html:has(> .GuideOverlay) body {
   -webkit-user-select: none;
   user-select: none;
 }

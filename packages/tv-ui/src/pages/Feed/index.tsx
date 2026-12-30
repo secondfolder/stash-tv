@@ -25,43 +25,42 @@ interface FeedPageProps {
   className?: string;
 }
 
-const FeedPage: React.FC<FeedPageProps> = memo(({className}) => {
-  const { showDebuggingInfo, showGuideOverlay, set: setTvConfig } = useTvConfig(useShallow(state => ({
-    showDebuggingInfo: state.showDebuggingInfo,
-    showGuideOverlay: state.showGuideOverlay,
-    set: state.set,
-  })));
-  const { showSettings, set: setGlobalState } = useGlobalState(useShallow(state => ({
-    showSettings: state.showSettings,
-    set: state.set,
-  })))
+const FeedPage: React.FC<FeedPageProps> = memo(({ className }) => {
+  const {
+    showDebuggingInfo,
+    showGuideOverlay,
+    set: setTvConfig,
+  } = useTvConfig(
+    useShallow((state) => ({
+      showDebuggingInfo: state.showDebuggingInfo,
+      showGuideOverlay: state.showGuideOverlay,
+      set: state.set,
+    })),
+  );
+  const { showSettings, set: setGlobalState } = useGlobalState(
+    useShallow((state) => ({
+      showSettings: state.showSettings,
+      set: state.set,
+    })),
+  );
   // Here as the feed page is always mounted, so the active channel's filter is always loaded
-  useMediaItemFilterLoading()
-  const {
-    currentMediaItemFilter,
-    mediaItemFiltersLoading,
-    lastLoadedCurrentMediaItemFilter,
-    mediaItemFiltersError
-  } = useMediaItemFilters()
-  const {
-    positions,
-    mediaItemsLoading,
-    mediaItemsNeverLoaded,
-    mediaItemsError,
-    waitingForMediaItemsFilter
-  } = useMediaItems()
+  useMediaItemFilterLoading();
+  const { currentMediaItemFilter, mediaItemFiltersLoading, lastLoadedCurrentMediaItemFilter, mediaItemFiltersError } =
+    useMediaItemFilters();
+  const { positions, mediaItemsLoading, mediaItemsNeverLoaded, mediaItemsError, waitingForMediaItemsFilter } =
+    useMediaItems();
 
-  const loadedButNoScenes = !mediaItemsNeverLoaded && !mediaItemsLoading && positions.length === 0
+  const loadedButNoScenes = !mediaItemsNeverLoaded && !mediaItemsLoading && positions.length === 0;
 
   // Show settings tab if we've finished loading scenes but have no scenes to show
   if (loadedButNoScenes && !showSettings) {
     setGlobalState("showSettings", true);
   }
 
-    useEffect(() => {
-      if (!showGuideOverlay) return;
-      setGlobalState("showSettings", false);
-    }, [showGuideOverlay]);
+  useEffect(() => {
+    if (!showGuideOverlay) return;
+    setGlobalState("showSettings", false);
+  }, [showGuideOverlay]);
 
   /* --------------------------- Keyboard shortcuts --------------------------- */
   useGuideKey();
@@ -81,15 +80,14 @@ const FeedPage: React.FC<FeedPageProps> = memo(({className}) => {
   /* -------------------------------- component ------------------------------- */
 
   const statusInfo = () => {
-    if (mediaItemFiltersLoading || (waitingForMediaItemsFilter && !mediaItemFiltersError)) return <LoadingIndicator message="Loading media filters..." />
-    if (mediaItemsLoading) return <LoadingIndicator message="Loading filters..." />
+    if (mediaItemFiltersLoading || (waitingForMediaItemsFilter && !mediaItemFiltersError))
+      return <LoadingIndicator message="Loading media filters..." />;
+    if (mediaItemsLoading) return <LoadingIndicator message="Loading filters..." />;
     if (mediaItemFiltersError || mediaItemsError) {
-      const error = mediaItemFiltersError || mediaItemsError
-      const message = String(typeof error === "object" && error && 'message' in error ? error.message : error)
+      const error = mediaItemFiltersError || mediaItemsError;
+      const message = String(typeof error === "object" && error && "message" in error ? error.message : error);
       console.error("Error loading media items:", message);
-      return (
-        <ErrorMessage error={message} />
-      );
+      return <ErrorMessage error={message} />;
     }
     const message = currentMediaItemFilter
       ? `No media found for ${currentMediaItemFilter.entityType} filter ${currentMediaItemFilter.savedFilter?.name}.`
@@ -109,45 +107,54 @@ const FeedPage: React.FC<FeedPageProps> = memo(({className}) => {
         count: positions.length,
         error: mediaItemsError,
       },
-    })
+    });
     return <ErrorMessage error={message} />;
-  }
+  };
 
   return (
-  <main data-testid="FeedPage" className={cx("FeedPage", className)}>
-    {positions.length === 0
-      ? <>
-        <div className="status-info">
-          {statusInfo()}
-          {showDebuggingInfo.includes("onscreen-info") && <pre>
-            {JSON.stringify({
-              mediaItemFilters: {
-                loading: mediaItemFiltersLoading,
-                error: mediaItemFiltersError,
-                current: currentMediaItemFilter?.savedFilter?.name || currentMediaItemFilter,
-                lastLoaded: lastLoadedCurrentMediaItemFilter?.savedFilter?.name || lastLoadedCurrentMediaItemFilter,
-              },
-              mediaItems: {
-                waitingForFilters: waitingForMediaItemsFilter,
-                loading: mediaItemsLoading,
-                neverLoaded: mediaItemsNeverLoaded,
-                count: positions.length,
-                error: mediaItemsError,
-              },
-              showSettings,
-            }, null, 2)}
-          </pre>}
-        </div>
-        <SettingsActionButton />
-      </>
-      : <>
-        <VideoScroller />
-        <FeedOverview />
-      </>}
-    <SettingsPanel />
-    {showGuideOverlay && <GuideOverlay onClose={() => setTvConfig("showGuideOverlay", false)} />}
-    <SearchPalette />
-  </main>
+    <main data-testid="FeedPage" className={cx("FeedPage", className)}>
+      {positions.length === 0 ? (
+        <>
+          <div className="status-info">
+            {statusInfo()}
+            {showDebuggingInfo.includes("onscreen-info") && (
+              <pre>
+                {JSON.stringify(
+                  {
+                    mediaItemFilters: {
+                      loading: mediaItemFiltersLoading,
+                      error: mediaItemFiltersError,
+                      current: currentMediaItemFilter?.savedFilter?.name || currentMediaItemFilter,
+                      lastLoaded:
+                        lastLoadedCurrentMediaItemFilter?.savedFilter?.name || lastLoadedCurrentMediaItemFilter,
+                    },
+                    mediaItems: {
+                      waitingForFilters: waitingForMediaItemsFilter,
+                      loading: mediaItemsLoading,
+                      neverLoaded: mediaItemsNeverLoaded,
+                      count: positions.length,
+                      error: mediaItemsError,
+                    },
+                    showSettings,
+                  },
+                  null,
+                  2,
+                )}
+              </pre>
+            )}
+          </div>
+          <SettingsActionButton />
+        </>
+      ) : (
+        <>
+          <VideoScroller />
+          <FeedOverview />
+        </>
+      )}
+      <SettingsPanel />
+      {showGuideOverlay && <GuideOverlay onClose={() => setTvConfig("showGuideOverlay", false)} />}
+      <SearchPalette />
+    </main>
   );
 });
 

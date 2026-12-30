@@ -9,11 +9,7 @@ function touch(scene: SceneRecord, now: string) {
 
 export const mutationResolvers = {
   Mutation: {
-    sceneUpdate: (
-      _src: unknown,
-      args: { input: Record<string, unknown> },
-      ctx: MockContext,
-    ) => {
+    sceneUpdate: (_src: unknown, args: { input: Record<string, unknown> }, ctx: MockContext) => {
       const { id } = args.input as { id: string };
       const scene = ctx.store.scenes.get(String(id));
       if (!scene) throw new Error(`scene not found: ${id}`);
@@ -56,11 +52,7 @@ export const mutationResolvers = {
       return scene.o_history.length;
     },
 
-    sceneAddO: (
-      _src: unknown,
-      args: { id: string; times?: string[] | null },
-      ctx: MockContext,
-    ) => {
+    sceneAddO: (_src: unknown, args: { id: string; times?: string[] | null }, ctx: MockContext) => {
       const scene = ctx.store.scenes.get(args.id);
       if (!scene) throw new Error(`scene not found: ${args.id}`);
       const times = args.times?.length ? args.times : [ctx.store.now()];
@@ -69,11 +61,7 @@ export const mutationResolvers = {
       return { count: scene.o_history.length, history: [...scene.o_history].sort((a, b) => b.localeCompare(a)) };
     },
 
-    sceneDeleteO: (
-      _src: unknown,
-      args: { id: string; times?: string[] | null },
-      ctx: MockContext,
-    ) => {
+    sceneDeleteO: (_src: unknown, args: { id: string; times?: string[] | null }, ctx: MockContext) => {
       const scene = ctx.store.scenes.get(args.id);
       if (!scene) throw new Error(`scene not found: ${args.id}`);
       if (args.times?.length) {
@@ -111,11 +99,7 @@ export const mutationResolvers = {
       return true;
     },
 
-    sceneIncrementPlayCount: (
-      _src: unknown,
-      args: { id: string },
-      ctx: MockContext,
-    ) => {
+    sceneIncrementPlayCount: (_src: unknown, args: { id: string }, ctx: MockContext) => {
       const scene = ctx.store.scenes.get(args.id);
       if (!scene) throw new Error(`scene not found: ${args.id}`);
       scene.play_count = (scene.play_count ?? 0) + 1;
@@ -126,11 +110,7 @@ export const mutationResolvers = {
     },
 
     // As Stash's: adds plays at the times given (or now), which the play count and when it was last played come from
-    sceneAddPlay: (
-      _src: unknown,
-      args: { id: string; times?: string[] | null },
-      ctx: MockContext,
-    ) => {
+    sceneAddPlay: (_src: unknown, args: { id: string; times?: string[] | null }, ctx: MockContext) => {
       const scene = ctx.store.scenes.get(args.id);
       if (!scene) throw new Error(`scene not found: ${args.id}`);
       const times = args.times?.length ? args.times : [ctx.store.now()];
@@ -152,11 +132,7 @@ export const mutationResolvers = {
       return 0;
     },
 
-    sceneMarkerCreate: (
-      _src: unknown,
-      args: { input: Record<string, unknown> },
-      ctx: MockContext,
-    ) => {
+    sceneMarkerCreate: (_src: unknown, args: { input: Record<string, unknown> }, ctx: MockContext) => {
       const input = args.input as {
         title: string;
         seconds: number;
@@ -184,11 +160,7 @@ export const mutationResolvers = {
       return marker;
     },
 
-    sceneMarkerUpdate: (
-      _src: unknown,
-      args: { input: Record<string, unknown> },
-      ctx: MockContext,
-    ) => {
+    sceneMarkerUpdate: (_src: unknown, args: { input: Record<string, unknown> }, ctx: MockContext) => {
       const input = args.input as {
         id: string;
         title?: string | null;
@@ -210,19 +182,11 @@ export const mutationResolvers = {
       return marker;
     },
 
-    sceneMarkerDestroy: (
-      _src: unknown,
-      args: { id: string },
-      ctx: MockContext,
-    ) => {
+    sceneMarkerDestroy: (_src: unknown, args: { id: string }, ctx: MockContext) => {
       return ctx.store.markers.delete(args.id);
     },
 
-    sceneMarkersDestroy: (
-      _src: unknown,
-      args: { ids: string[] },
-      ctx: MockContext,
-    ) => {
+    sceneMarkersDestroy: (_src: unknown, args: { ids: string[] }, ctx: MockContext) => {
       for (const id of args.ids) ctx.store.markers.delete(id);
       return true;
     },
@@ -245,7 +209,16 @@ export const mutationResolvers = {
     // As Stash's: the fields given are set, and a tag's parents and children are each other's
     tagUpdate: (
       _src: unknown,
-      args: { input: { id: string; name?: string | null; aliases?: string[] | null; parent_ids?: string[] | null; child_ids?: string[] | null; favorite?: boolean | null } },
+      args: {
+        input: {
+          id: string;
+          name?: string | null;
+          aliases?: string[] | null;
+          parent_ids?: string[] | null;
+          child_ids?: string[] | null;
+          favorite?: boolean | null;
+        };
+      },
       ctx: MockContext,
     ) => {
       const { input } = args;
@@ -254,7 +227,11 @@ export const mutationResolvers = {
       if (input.name != null) tag.name = input.name;
       if (input.aliases != null) tag.aliases = input.aliases;
       if (input.favorite != null) tag.favorite = input.favorite;
-      const relink = (ids: string[] | null | undefined, own: "parent_ids" | "child_ids", theirs: "parent_ids" | "child_ids") => {
+      const relink = (
+        ids: string[] | null | undefined,
+        own: "parent_ids" | "child_ids",
+        theirs: "parent_ids" | "child_ids",
+      ) => {
         if (ids == null) return;
         for (const other of ctx.store.tags.values()) other[theirs] = other[theirs].filter((id) => id !== tag.id);
         tag[own] = ids.map(String);
@@ -287,20 +264,12 @@ export const mutationResolvers = {
       return true;
     },
 
-    scenesDestroy: (
-      _src: unknown,
-      args: { input: { ids: string[] } },
-      ctx: MockContext,
-    ) => {
+    scenesDestroy: (_src: unknown, args: { input: { ids: string[] } }, ctx: MockContext) => {
       for (const id of args.input.ids) deleteScene(ctx, id);
       return true;
     },
 
-    configurePlugin: (
-      _src: unknown,
-      args: { plugin_id: string; input: Record<string, unknown> },
-      ctx: MockContext,
-    ) => {
+    configurePlugin: (_src: unknown, args: { plugin_id: string; input: Record<string, unknown> }, ctx: MockContext) => {
       ctx.store.pluginConfig[args.plugin_id] = structuredClone(args.input);
       return ctx.store.pluginConfig[args.plugin_id];
     },
@@ -318,21 +287,13 @@ export const mutationResolvers = {
       return ctx.store.uiConfig;
     },
 
-    configureInterface: (
-      _src: unknown,
-      args: { input: Record<string, unknown> },
-      ctx: MockContext,
-    ) => {
+    configureInterface: (_src: unknown, args: { input: Record<string, unknown> }, ctx: MockContext) => {
       // As Stash's: the settings given are changed, and the whole interface config returned
       ctx.store.interfaceConfig = { ...ctx.store.interfaceConfig, ...structuredClone(args.input) };
       return buildConfiguration(ctx.store).interface;
     },
 
-    saveFilter: (
-      _src: unknown,
-      args: { input: Record<string, unknown> },
-      ctx: MockContext,
-    ) => {
+    saveFilter: (_src: unknown, args: { input: Record<string, unknown> }, ctx: MockContext) => {
       const input = args.input as {
         id?: string | null;
         mode: string;
@@ -362,11 +323,7 @@ export const mutationResolvers = {
       return record;
     },
 
-    destroySavedFilter: (
-      _src: unknown,
-      args: { input: { id: string } },
-      ctx: MockContext,
-    ) => {
+    destroySavedFilter: (_src: unknown, args: { input: { id: string } }, ctx: MockContext) => {
       return ctx.store.savedFilters.delete(args.input.id);
     },
 

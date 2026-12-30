@@ -6,20 +6,20 @@ import { Search, XLg } from "react-bootstrap-icons";
 import "./SearchInput.scss";
 
 type Props = Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type" | "size"> & {
-  value: string
-  onChange: (value: string) => void
-}
+  value: string;
+  onChange: (value: string) => void;
+};
 
 /**
  * A box to type a search in: a search icon at its start and, once something's typed, a button clearing it at its end
  * (as Escape does). Other props go to the input.
  */
 export function SearchInput({ value, onChange, className, onKeyDown, ...inputProps }: Props) {
-  const intl = useIntl()
-  const inputRef = useRef<HTMLInputElement>(null)
+  const intl = useIntl();
+  const inputRef = useRef<HTMLInputElement>(null);
   function clear() {
-    onChange("")
-    inputRef.current?.focus()
+    onChange("");
+    inputRef.current?.focus();
   }
   return (
     <div className={cx("SearchInput", className)}>
@@ -30,14 +30,14 @@ export function SearchInput({ value, onChange, className, onKeyDown, ...inputPro
         type="search"
         className="btn-secondary"
         value={value}
-        onChange={event => onChange(event.target.value)}
-        onKeyDown={event => {
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => {
           if (event.key === "Escape" && value) {
             // Only clearing it, not also closing whatever it's in
-            event.stopPropagation()
-            clear()
+            event.stopPropagation();
+            clear();
           }
-          onKeyDown?.(event)
+          onKeyDown?.(event);
         }}
       />
       {value && (
@@ -52,5 +52,5 @@ export function SearchInput({ value, onChange, className, onKeyDown, ...inputPro
         </Button>
       )}
     </div>
-  )
+  );
 }

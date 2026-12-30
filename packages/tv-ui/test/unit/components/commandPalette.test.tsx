@@ -19,17 +19,19 @@ function Search({ onPick, ...props }: Partial<CommandPaletteProps> & { onPick: (
   const items = fruit
     .filter((name) => name.toLowerCase().includes(query.toLowerCase()))
     .map((name) => ({ id: name, label: name, onSelect: () => onPick(name) }));
-  return <CommandPalette
-    show
-    onClose={() => {}}
-    label="Fruit"
-    placeholder="Search fruit"
-    query={query}
-    onQueryChange={setQuery}
-    items={items}
-    emptyText="No fruit"
-    {...props}
-  />;
+  return (
+    <CommandPalette
+      show
+      onClose={() => {}}
+      label="Fruit"
+      placeholder="Search fruit"
+      query={query}
+      onQueryChange={setQuery}
+      items={items}
+      emptyText="No fruit"
+      {...props}
+    />
+  );
 }
 
 describe("CommandPalette", () => {
@@ -69,15 +71,17 @@ describe("CommandPalette", () => {
     /** Results for the text, and once `arrived`, more of them before those already there */
     function LateResults({ arrived }: { arrived: boolean }) {
       const [query, setQuery] = useState("a");
-      return <CommandPalette
-        show
-        onClose={() => {}}
-        label="Fruit"
-        placeholder="Search fruit"
-        query={query}
-        onQueryChange={setQuery}
-        items={[item(`Search for ${query}`), ...(arrived ? [item("Apricot")] : []), item("Apple")]}
-      />;
+      return (
+        <CommandPalette
+          show
+          onClose={() => {}}
+          label="Fruit"
+          placeholder="Search fruit"
+          query={query}
+          onQueryChange={setQuery}
+          items={[item(`Search for ${query}`), ...(arrived ? [item("Apricot")] : []), item("Apple")]}
+        />
+      );
     }
     const { rerender } = render(<LateResults arrived={false} />);
     screen.getByPlaceholderText("Search fruit").focus();
@@ -109,7 +113,12 @@ describe("CommandPalette", () => {
 
   it("skips a disabled result, starting from the first that can be picked", async () => {
     const onPick = vi.fn();
-    render(<Search onPick={onPick} pinnedItems={[{ id: "All", label: "All", disabled: true, onSelect: () => onPick("All") }]} />);
+    render(
+      <Search
+        onPick={onPick}
+        pinnedItems={[{ id: "All", label: "All", disabled: true, onSelect: () => onPick("All") }]}
+      />,
+    );
 
     await userEvent.type(screen.getByPlaceholderText("Search fruit"), "{Enter}");
 
@@ -127,16 +136,18 @@ describe("CommandPalette", () => {
 
   it("gives the caller the keys pressed in a custom input, which shows the placeholder while empty", async () => {
     const keys: string[] = [];
-    render(<CommandPalette
-      show
-      onClose={() => {}}
-      label="Keys"
-      placeholder="Press keys"
-      inputContent={null}
-      onInputKeyDown={(event) => keys.push(event.key)}
-      inputSuffix="{suffix}"
-      status="A note"
-    />);
+    render(
+      <CommandPalette
+        show
+        onClose={() => {}}
+        label="Keys"
+        placeholder="Press keys"
+        inputContent={null}
+        onInputKeyDown={(event) => keys.push(event.key)}
+        inputSuffix="{suffix}"
+        status="A note"
+      />,
+    );
     const input = screen.getByRole("textbox", { name: "Keys" });
     await waitFor(() => expect(input).toHaveFocus());
 
@@ -152,17 +163,23 @@ describe("CommandPalette", () => {
   it("removes a token clicked in a custom input, leaving focus in the input", async () => {
     function Tokens() {
       const [tokens, setTokens] = useState(["a", "b"]);
-      return <CommandPalette
-        show
-        onClose={() => {}}
-        label="Keys"
-        placeholder="Press keys"
-        inputContent={tokens.map((token) => (
-          <CommandPaletteToken key={token} removeLabel={`Remove ${token}`} onRemove={() => setTokens(tokens.filter((other) => other !== token))}>
-            {token}
-          </CommandPaletteToken>
-        ))}
-      />;
+      return (
+        <CommandPalette
+          show
+          onClose={() => {}}
+          label="Keys"
+          placeholder="Press keys"
+          inputContent={tokens.map((token) => (
+            <CommandPaletteToken
+              key={token}
+              removeLabel={`Remove ${token}`}
+              onRemove={() => setTokens(tokens.filter((other) => other !== token))}
+            >
+              {token}
+            </CommandPaletteToken>
+          ))}
+        />
+      );
     }
     render(<Tokens />);
     const input = screen.getByRole("textbox", { name: "Keys" });
@@ -176,15 +193,17 @@ describe("CommandPalette", () => {
   });
 
   it("focuses a custom input when what it shows is clicked", async () => {
-    render(<CommandPalette
-      show
-      onClose={() => {}}
-      label="Keys"
-      placeholder="Press keys"
-      inputContent={null}
-      inputContentBefore={<CommandPaletteToken>Shift</CommandPaletteToken>}
-      actions={[{ label: "Done", onClick: () => {} }]}
-    />);
+    render(
+      <CommandPalette
+        show
+        onClose={() => {}}
+        label="Keys"
+        placeholder="Press keys"
+        inputContent={null}
+        inputContentBefore={<CommandPaletteToken>Shift</CommandPaletteToken>}
+        actions={[{ label: "Done", onClick: () => {} }]}
+      />,
+    );
     const input = screen.getByRole("textbox", { name: "Keys" });
     await waitFor(() => expect(input).toHaveFocus());
 
@@ -197,13 +216,15 @@ describe("CommandPalette", () => {
   });
 
   it("doesn't let a token without onRemove be removed", () => {
-    render(<CommandPalette
-      show
-      onClose={() => {}}
-      label="Keys"
-      placeholder="Press keys"
-      inputContent={<CommandPaletteToken>{"{1-5}"}</CommandPaletteToken>}
-    />);
+    render(
+      <CommandPalette
+        show
+        onClose={() => {}}
+        label="Keys"
+        placeholder="Press keys"
+        inputContent={<CommandPaletteToken>{"{1-5}"}</CommandPaletteToken>}
+      />,
+    );
 
     expect(screen.getByText("{1-5}")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Remove/ })).not.toBeInTheDocument();
@@ -212,13 +233,18 @@ describe("CommandPalette", () => {
   it("calls its buttons' actions, but not a disabled one's", async () => {
     const save = vi.fn();
     const cancel = vi.fn();
-    render(<CommandPalette
-      show
-      onClose={() => {}}
-      label="Keys"
-      placeholder="Press keys"
-      actions={[{ label: "Cancel", onClick: cancel, disabled: true }, { label: "Done", onClick: save }]}
-    />);
+    render(
+      <CommandPalette
+        show
+        onClose={() => {}}
+        label="Keys"
+        placeholder="Press keys"
+        actions={[
+          { label: "Cancel", onClick: cancel, disabled: true },
+          { label: "Done", onClick: save },
+        ]}
+      />,
+    );
 
     await userEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
@@ -229,13 +255,15 @@ describe("CommandPalette", () => {
 
   it("shows a button with an icon as just its icon, named by its label", async () => {
     const clear = vi.fn();
-    render(<CommandPalette
-      show
-      onClose={() => {}}
-      label="Search"
-      placeholder="Search"
-      actions={[{ label: "Clear", icon: <svg data-testid="clear-icon" />, onClick: clear }]}
-    />);
+    render(
+      <CommandPalette
+        show
+        onClose={() => {}}
+        label="Search"
+        placeholder="Search"
+        actions={[{ label: "Clear", icon: <svg data-testid="clear-icon" />, onClick: clear }]}
+      />,
+    );
 
     const button = screen.getByRole("button", { name: "Clear" });
     expect(button).not.toHaveTextContent("Clear");

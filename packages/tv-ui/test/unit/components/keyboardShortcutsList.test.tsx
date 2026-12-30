@@ -32,7 +32,10 @@ const renderWith = (keyboardShortcuts: ShortcutBindingOverrides) => {
 
 const decimalConfiguration = {
   ...freshStashConfiguration,
-  ui: { ...freshStashConfiguration.ui, ratingSystemOptions: { type: RatingSystemType.Decimal, starPrecision: RatingStarPrecision.Full } },
+  ui: {
+    ...freshStashConfiguration.ui,
+    ratingSystemOptions: { type: RatingSystemType.Decimal, starPrecision: RatingStarPrecision.Full },
+  },
 };
 
 /** Each row's keys. Assertions go by these so rewording a description doesn't break them */
@@ -49,7 +52,9 @@ describe("KeyboardShortcutsList", () => {
 
   it("shows only decimal rating shortcuts when Stash uses decimal", () => {
     render(<ShortcutList />, {
-      wrapper: ({ children }) => <WithStashConfiguration configuration={decimalConfiguration}>{children}</WithStashConfiguration>,
+      wrapper: ({ children }) => (
+        <WithStashConfiguration configuration={decimalConfiguration}>{children}</WithStashConfiguration>
+      ),
     });
 
     expect(shownKeys()).toEqual(expect.arrayContaining(["r then 0-9 then 0-9", "r then `"]));
@@ -57,7 +62,7 @@ describe("KeyboardShortcutsList", () => {
   });
 
   it("shows the user's keys", () => {
-    renderWith({ "toggle-mute": ["Shift+m", "g u"], "rate": ["g r"] });
+    renderWith({ "toggle-mute": ["Shift+m", "g u"], rate: ["g r"] });
 
     expect(screen.getByRole("row", { name: /^Shift ?\+ ?m or g then u Mute\/unmute$/ })).toBeInTheDocument();
     expect(shownKeys()).toContain("g then r then 1-5");
@@ -66,7 +71,7 @@ describe("KeyboardShortcutsList", () => {
   it("shows a key the user changes while it's open", async () => {
     renderWith({});
 
-    act(() => useTvConfig.getState().set("keyboardShortcuts", { "rate": ["g"] }));
+    act(() => useTvConfig.getState().set("keyboardShortcuts", { rate: ["g"] }));
 
     expect(shownKeys()).toContain("g then 1-5");
   });

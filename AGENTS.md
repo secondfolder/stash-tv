@@ -24,32 +24,32 @@ When updating, follow the existing style: concise bullet points, clear headings,
 
 Feature-specific documentation lives under `docs/`. Read the one that covers what you are touching — the table below says _when_ to read each:
 
-| Doc                                      | Read it when                                                                                               |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| [Media loading](docs/media-loading.md)   | Touching `useMediaItems`, `useLiveMediaItem`, filters, pagination, preview-only modes, or feed data loading |
-| [Video player](docs/video-player.md)     | Touching playback, player DOM, or workarounds for Stash ScenePlayer/Video.js quirks                       |
-| [stash-ui package](docs/stash-ui-package.md) | Integrating or modifying Stash frontend components, understanding wrappers vs patches                  |
-| [State & config](docs/state-and-config.md) | Touching state, adding a config option, or changing how settings persist (Zustand stores, hybrid storage) |
-| [Channels](docs/channels.md)             | Touching the user's channel list, channel sources, the startup channel, or how the feed picks what to show  |
-| [Search](docs/search.md)                 | Touching the search palette (`src/components/SearchPalette/`), the `search` button or shortcut, its suggestions, or what a search shows |
-| [Action buttons](docs/action-buttons.md) | Adding an action button or touching `src/components/action-buttons/` (schemas, config, folders)           |
-| [Release process](docs/release-process.md) | Writing commits, preparing releases, or understanding versioning/deployment flow                          |
-| [Linting & formatting](docs/linting.md) | `yarn lint` reports something you don't think should change, adding or changing a lint rule, or bringing across a branch from before the code was formatted |
-| [Testing](docs/testing.md)              | Writing or modifying any test, or running the suites: the tiers, where tests and helpers go, the standards every test follows |
-| [Unit & integration tests](docs/testing-unit-integration.md) | Writing tv-ui's unit or integration tests, or touching their set-up (`test/setup.ts`, `vitest.config.ts`, the integration harness, jsdom polyfills) |
-| [E2E tests](docs/testing-e2e.md)        | Writing tv-ui's Playwright E2E tests or changing how they're run                                       |
-| [mock-stash tests](docs/testing-mock-stash.md) | Changing mock-stash, its fixtures, or its tests, including the conformance tests against a real Stash, or the tests of the built plugin in a real Stash |
-| [Thumbnail panels](docs/thumbnail-panels.md) | Touching the feed overview (`src/components/FeedOverview/`: the handle on the screen's edge, its columns and grid), the timeline frames, the shared `ThumbnailPanel`, `ThumbnailPanelHeader`, `ThumbnailPanelTab`, `EdgeTab`, `Pin` and `usePanelPull()`, or the page's (hidden) scroll bar |
-| [Scene info panel](docs/scene-info-panel.md) | Touching the scene info panel (`src/components/slide/SceneInfo/`), its fields, or how users customise it |
-| [Line layout editor](docs/line-layout-editor.md) | Touching `src/components/LineLayoutEditor/` (dragging items onto lines, ghosts, insertion lines, right-aligning) or using it for something new |
-| [Entity popovers](docs/entity-popovers.md) | Touching `src/components/entity-popovers/` (a tag's, performer's or studio's popover in the info panel, and its card and buttons) or adding a popover for another kind of entity |
-| [Guide](docs/guide.md) | Touching the guide (`src/components/GuideOverlay/`), the way it scales the app, or its demonstrations of gestures, or changing or renaming anything its notes describe or point at |
-| [Gamepad](docs/gamepad.md) | Touching gamepad support (`useGamepad()`, `src/helpers/gamepad/`), its presets, or the gamepad settings and diagram |
-| [Keyboard shortcuts](docs/keyboard-shortcuts.md) | Adding, removing or changing a keyboard shortcut, or touching the shortcut settings, help text or key matching |
-| [App updates](docs/app-updates.md)       | Touching the new-version notice, how the app detects that a new version is installed, or anything that affects how browsers cache the app |
-| [Settings panel](docs/settings-panel.md) | Adding or moving a setting, adding a settings section, or touching `src/components/settings/` (the drawer, its section picker, a section, or the shared controls settings are built from) |
-| [Website](docs/website.md)              | Touching `packages/website` (the site at stashtv.lewd.toys and its demo, run on mock-stash in the browser), the demo's library or media, its deploys and previews, or the app's demo mode (`isDemo`) |
-| [Stash compatibility](docs/stash-compatibility.md) | Updating the Stash version stash-ui is built from, touching how the app talks to Stash's API (Apollo links, `getApolloClient`), or something works on one Stash version but not another |
+| Doc                                                          | Read it when                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Media loading](docs/media-loading.md)                       | Touching `useMediaItems`, `useLiveMediaItem`, filters, pagination, preview-only modes, or feed data loading                                                                                                                                                                                 |
+| [Video player](docs/video-player.md)                         | Touching playback, player DOM, or workarounds for Stash ScenePlayer/Video.js quirks                                                                                                                                                                                                         |
+| [stash-ui package](docs/stash-ui-package.md)                 | Integrating or modifying Stash frontend components, understanding wrappers vs patches                                                                                                                                                                                                       |
+| [State & config](docs/state-and-config.md)                   | Touching state, adding a config option, or changing how settings persist (Zustand stores, hybrid storage)                                                                                                                                                                                   |
+| [Channels](docs/channels.md)                                 | Touching the user's channel list, channel sources, the startup channel, or how the feed picks what to show                                                                                                                                                                                  |
+| [Search](docs/search.md)                                     | Touching the search palette (`src/components/SearchPalette/`), the `search` button or shortcut, its suggestions, or what a search shows                                                                                                                                                     |
+| [Action buttons](docs/action-buttons.md)                     | Adding an action button or touching `src/components/action-buttons/` (schemas, config, folders)                                                                                                                                                                                             |
+| [Release process](docs/release-process.md)                   | Writing commits, preparing releases, or understanding versioning/deployment flow                                                                                                                                                                                                            |
+| [Linting & formatting](docs/linting.md)                      | `yarn lint` reports something you don't think should change, adding or changing a lint rule, or bringing across a branch from before the code was formatted                                                                                                                                 |
+| [Testing](docs/testing.md)                                   | Writing or modifying any test, or running the suites: the tiers, where tests and helpers go, the standards every test follows                                                                                                                                                               |
+| [Unit & integration tests](docs/testing-unit-integration.md) | Writing tv-ui's unit or integration tests, or touching their set-up (`test/setup.ts`, `vitest.config.ts`, the integration harness, jsdom polyfills)                                                                                                                                         |
+| [E2E tests](docs/testing-e2e.md)                             | Writing tv-ui's Playwright E2E tests or changing how they're run                                                                                                                                                                                                                            |
+| [mock-stash tests](docs/testing-mock-stash.md)               | Changing mock-stash, its fixtures, or its tests, including the conformance tests against a real Stash, or the tests of the built plugin in a real Stash                                                                                                                                     |
+| [Thumbnail panels](docs/thumbnail-panels.md)                 | Touching the feed overview (`src/components/FeedOverview/`: the handle on the screen's edge, its columns and grid), the timeline frames, the shared `ThumbnailPanel`, `ThumbnailPanelHeader`, `ThumbnailPanelTab`, `EdgeTab`, `Pin` and `usePanelPull()`, or the page's (hidden) scroll bar |
+| [Scene info panel](docs/scene-info-panel.md)                 | Touching the scene info panel (`src/components/slide/SceneInfo/`), its fields, or how users customise it                                                                                                                                                                                    |
+| [Line layout editor](docs/line-layout-editor.md)             | Touching `src/components/LineLayoutEditor/` (dragging items onto lines, ghosts, insertion lines, right-aligning) or using it for something new                                                                                                                                              |
+| [Entity popovers](docs/entity-popovers.md)                   | Touching `src/components/entity-popovers/` (a tag's, performer's or studio's popover in the info panel, and its card and buttons) or adding a popover for another kind of entity                                                                                                            |
+| [Guide](docs/guide.md)                                       | Touching the guide (`src/components/GuideOverlay/`), the way it scales the app, or its demonstrations of gestures, or changing or renaming anything its notes describe or point at                                                                                                          |
+| [Gamepad](docs/gamepad.md)                                   | Touching gamepad support (`useGamepad()`, `src/helpers/gamepad/`), its presets, or the gamepad settings and diagram                                                                                                                                                                         |
+| [Keyboard shortcuts](docs/keyboard-shortcuts.md)             | Adding, removing or changing a keyboard shortcut, or touching the shortcut settings, help text or key matching                                                                                                                                                                              |
+| [App updates](docs/app-updates.md)                           | Touching the new-version notice, how the app detects that a new version is installed, or anything that affects how browsers cache the app                                                                                                                                                   |
+| [Settings panel](docs/settings-panel.md)                     | Adding or moving a setting, adding a settings section, or touching `src/components/settings/` (the drawer, its section picker, a section, or the shared controls settings are built from)                                                                                                   |
+| [Website](docs/website.md)                                   | Touching `packages/website` (the site at stashtv.lewd.toys and its demo, run on mock-stash in the browser), the demo's library or media, its deploys and previews, or the app's demo mode (`isDemo`)                                                                                        |
+| [Stash compatibility](docs/stash-compatibility.md)           | Updating the Stash version stash-ui is built from, touching how the app talks to Stash's API (Apollo links, `getApolloClient`), or something works on one Stash version but not another                                                                                                     |
 
 Adding a new doc means adding its row to this table. A test validates that every doc in `docs/` is listed here and every link points to a real file — a doc without a row is caught rather than going unnoticed.
 
@@ -58,15 +58,17 @@ Adding a new doc means adding its row to this table. A test validates that every
 **DOCS/** files describe **behavior, design decisions, and rationale** — not the process of implementation. They answer "what is this and why does it work this way?" not "how did we build it?".
 
 Examples of appropriate content for `docs/`:
+
 - How pagination works in the media accumulator and why it's designed that way
 - The hybrid storage system for tvConfig and its trade-offs
 - Video.js workarounds and why they're necessary
 - Architectural patterns like wrappers vs patches for stash-ui
 - Component conventions and testing strategies for future developers
 
-**Where new knowledge goes:** if you discover a gotcha, convention, or technique while implementing that will matter to anyone touching that area again (not just while the current task is running), it belongs in the relevant `docs/` topic doc — or in this file if it's repo-wide. It does **not** belong only in a plan under `docs/historical-plans/` (frozen, point-in-time) or in a commit message. Rule of thumb: plans record *what was done and why then*; `docs/` records *how the system works now*. When you add a gotcha to a plan mid-implementation, also check whether it should be promoted to `docs/`.
+**Where new knowledge goes:** if you discover a gotcha, convention, or technique while implementing that will matter to anyone touching that area again (not just while the current task is running), it belongs in the relevant `docs/` topic doc — or in this file if it's repo-wide. It does **not** belong only in a plan under `docs/historical-plans/` (frozen, point-in-time) or in a commit message. Rule of thumb: plans record _what was done and why then_; `docs/` records _how the system works now_. When you add a gotcha to a plan mid-implementation, also check whether it should be promoted to `docs/`.
 
 **DOCS/HISTORICAL-PLANS/** stores frozen implementation plans. These are:
+
 - Complete plans written before work begins
 - Updated only during implementation to record deviations (marked inline, dated, with author)
 - Never silently rewritten after completion
@@ -85,6 +87,7 @@ Documentation is part of a change, not a follow-up to it.
 ### Historical plans
 
 The `docs/historical-plans/` directory contains frozen implementation plans. These documents:
+
 - Capture the complete plan before implementation begins
 - Are named with the implementation date as prefix (e.g., `2026-08-30-testing-implementation-plan.md`)
 - May be updated during implementation to record deviations from the original plan
@@ -143,6 +146,7 @@ yarn website:build   # Then website:preview, website:test, website:test:e2e
 The project uses a monorepo structure with Yarn workspaces. The three packages below make the plugin. Besides them, `packages/mock-stash` is the mock Stash server the tests use ([mock-stash tests](docs/testing-mock-stash.md)), `packages/repo` holds the repo's own tests (docs and CI), and `packages/website` is the site at stashtv.lewd.toys, whose demo runs the app on mock-stash in the browser, with its Cloudflare Worker in `packages/website/worker` ([website](docs/website.md)).
 
 #### **1. `packages/tv-ui`** (Main Application)
+
 - **Purpose:** The core React application for Stash TV
 - **Technology:** React 18, TypeScript, Vite, Zustand (state management)
 - **Key Directories:**
@@ -156,6 +160,7 @@ The project uses a monorepo structure with Yarn workspaces. The three packages b
   - `test/` - Test fixtures (e.g., video-cache)
 
 #### **2. `packages/tv-plugin`** (Plugin Wrapper)
+
 - **Purpose:** Packages the tv-ui application into a Stash plugin format
 - **Technology:** Vite, static asset copy plugin
 - **Responsibilities:**
@@ -166,6 +171,7 @@ The project uses a monorepo structure with Yarn workspaces. The three packages b
   - Copies source.yml metadata as plugin manifest
 
 #### **3. `packages/stash-ui`** (Shared Stash Code)
+
 - **Purpose:** Extracts and wraps Stash's frontend code for reuse in Stash TV. Import Stash components via its `wrappers/` — never directly from `dist/`, never copied into tv-ui. Wrappers vs patches, build scripts, and ask-first areas: [stash-ui package](docs/stash-ui-package.md)
 - **Structure:** `stash/` (copy of the Stash repo), `wrappers/`, `patches/`, `dist/`, and setup/build shell `scripts/`
 
@@ -431,6 +437,7 @@ Where the perf-critical work lives:
 ## Summary of Key Principles
 
 ✅ **Always:**
+
 - Prioritize code maintainability and clarity
 - Refactor shared code instead of copying
 - Use type-safe patterns (TypeScript, discriminated unions)
@@ -441,6 +448,7 @@ Where the perf-critical work lives:
 - Update `AGENTS.md` and the `docs/` topic docs when you learn something new, spot an inconsistency, or change something documented
 
 ⚠️ **Ask first:**
+
 - Upgrading dependencies — especially React or Apollo Client (they must match Stash's, see [Stash compatibility](docs/stash-compatibility.md))
 - Changing release/versioning setup (`release.config.js`, versions in `package.json` / `source.yml` — releases are automated on merge to `main`)
 - Modifying `packages/stash-ui/patches/` or re-running its extraction/build scripts
@@ -448,6 +456,7 @@ Where the perf-critical work lives:
 - Touching Apollo client cache policies (see [media loading](docs/media-loading.md) — history of race conditions)
 
 🚫 **Never:**
+
 - Copy code from Stash into tv-ui — reuse via wrappers
 - Commit secrets or `.env` files
 - Modify global state before `tvConfigLoaded` is true

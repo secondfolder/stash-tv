@@ -37,7 +37,11 @@ export type OptionsSchema = Record<string, OptionSchema>;
 export type OptionsOf<S extends OptionsSchema> = { [K in keyof S]: S[K] extends ChoiceOption<infer V> ? V : boolean };
 
 /** A choice between values, e.g. `choice({ control: "Rating control", text: "Text" }, "control", { label: "Show as" })` */
-export function choice<const V extends string>(choices: Record<V, ChoiceLabel>, defaultValue: NoInfer<V>, details: OptionDetails): ChoiceOption<V> {
+export function choice<const V extends string>(
+  choices: Record<V, ChoiceLabel>,
+  defaultValue: NoInfer<V>,
+  details: OptionDetails,
+): ChoiceOption<V> {
   return { type: "choice", choices, default: defaultValue, ...details };
 }
 
@@ -60,7 +64,13 @@ export type LabelOption<V extends LabelStyle = LabelStyle> = ChoiceOption<V> & {
  * The "Label" option of a field whose value doesn't explain itself: labelled with an icon (`icons`), or with its name
  * (`name`), or, with `allowNone`, not at all ("None", in italics as it isn't literally the label, as the others are)
  */
-export function labelOption<const AllowNone extends boolean = false>({ name, icons, allowNone, default: defaultValue, ...details }: {
+export function labelOption<const AllowNone extends boolean = false>({
+  name,
+  icons,
+  allowNone,
+  default: defaultValue,
+  ...details
+}: {
   name: string;
   icons: LabelIcons;
   allowNone?: AllowNone;
@@ -84,16 +94,23 @@ export function defaultOptions<S extends OptionsSchema>(schema: S): OptionsOf<S>
 
 /** Whether `value` is one an option can take */
 export function isAllowedValue(option: OptionSchema, value: unknown): boolean {
-  return option.type === "toggle" ? typeof value === "boolean" : typeof value === "string" && Object.hasOwn(option.choices, value);
+  return option.type === "toggle"
+    ? typeof value === "boolean"
+    : typeof value === "string" && Object.hasOwn(option.choices, value);
 }
 
 /**
  * The options' values from `set` (e.g. saved settings, from another version of Stash TV), with the defaults for those
  * not set or set to a value they can't take, and without options the schema doesn't have
  */
-export function resolveOptions<S extends OptionsSchema>(schema: S, set: Record<string, unknown> | undefined): OptionsOf<S> {
-  return Object.fromEntries(Object.entries(schema).map(([name, option]) => {
-    const value = set?.[name];
-    return [name, value !== undefined && isAllowedValue(option, value) ? value : option.default];
-  })) as OptionsOf<S>;
+export function resolveOptions<S extends OptionsSchema>(
+  schema: S,
+  set: Record<string, unknown> | undefined,
+): OptionsOf<S> {
+  return Object.fromEntries(
+    Object.entries(schema).map(([name, option]) => {
+      const value = set?.[name];
+      return [name, value !== undefined && isAllowedValue(option, value) ? value : option.default];
+    }),
+  ) as OptionsOf<S>;
 }

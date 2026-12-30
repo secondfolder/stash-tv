@@ -42,8 +42,9 @@ export function analogRateIndex(previous: number | null, amount: number, rateCou
     const pushed = Math.max(0, (amount - analogDeadzone) / (1 - analogDeadzone));
     return rateCount - 1 - Math.min(rateCount - 1, Math.floor(pushed * rateCount));
   };
-  const nearPrevious = previous !== null
-    && [amount - analogRateLeeway, amount + analogRateLeeway].some((amount) => indexAt(amount) === previous);
+  const nearPrevious =
+    previous !== null &&
+    [amount - analogRateLeeway, amount + analogRateLeeway].some((amount) => indexAt(amount) === previous);
   return nearPrevious ? previous : indexAt(amount);
 }
 
@@ -63,7 +64,7 @@ export function formatSpeed(speed: number): string {
 }
 
 /** What the feedback overlay shows while seeking at a speed: "1.5x", "−4x", or nothing at 0 */
-export function seekFeedback(speed: number): { text: string, icon: SeekIcon } {
+export function seekFeedback(speed: number): { text: string; icon: SeekIcon } {
   if (!speed) return { text: "", icon: "pause" };
   return { text: formatSpeed(speed), icon: isPlayedSpeed(speed) ? "play" : speed > 0 ? "forward" : "backward" };
 }

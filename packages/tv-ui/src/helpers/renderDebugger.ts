@@ -1,42 +1,42 @@
-import type { UpdateInfo } from '@welldone-software/why-did-you-render';
-import React from 'react';
+import type { UpdateInfo } from "@welldone-software/why-did-you-render";
+import React from "react";
 
 const reactFiberTags = {
-  "FunctionComponent": 0,
-  "ClassComponent": 1,
-  "IndeterminateComponent": 2, // Before we know whether it is function or class
-  "HostRoot": 3, // Root of a host tree. Could be nested inside another node.
-  "HostPortal": 4, // A subtree. Could be part of a different renderer.
-  "HostComponent": 5,
-  "HostText": 6,
-  "Fragment": 7,
-  "Mode": 8,
-  "ContextConsumer": 9,
-  "ContextProvider": 10,
-  "ForwardRef": 11,
-  "Profiler": 12,
-  "SuspenseComponent": 13,
-  "MemoComponent": 14,
-  "SimpleMemoComponent": 15,
-}
+  FunctionComponent: 0,
+  ClassComponent: 1,
+  IndeterminateComponent: 2, // Before we know whether it is function or class
+  HostRoot: 3, // Root of a host tree. Could be nested inside another node.
+  HostPortal: 4, // A subtree. Could be part of a different renderer.
+  HostComponent: 5,
+  HostText: 6,
+  Fragment: 7,
+  Mode: 8,
+  ContextConsumer: 9,
+  ContextProvider: 10,
+  ForwardRef: 11,
+  Profiler: 12,
+  SuspenseComponent: 13,
+  MemoComponent: 14,
+  SimpleMemoComponent: 15,
+};
 
 declare global {
   interface Window {
-    whyDidYouRender: typeof import('@welldone-software/why-did-you-render').default;
+    whyDidYouRender: typeof import("@welldone-software/why-did-you-render").default;
     renderComponentTree: () => void;
   }
 }
 
 type ComponentTree = {
-  fibers: readonly any[], // Make this read only so we can use the object ref as a cache key
-  nameDetails: { shortName: string, fullName: string }
-}[]
+  fibers: readonly any[]; // Make this read only so we can use the object ref as a cache key
+  nameDetails: { shortName: string; fullName: string };
+}[];
 
 if (import.meta.env.DEV && JSON.parse(localStorage.getItem("enableRenderDebugging") || "false")) {
   console.log("Enabling why-did-you-render");
-  const { default: whyDidYouRender } = await import('@welldone-software/why-did-you-render');
+  const { default: whyDidYouRender } = await import("@welldone-software/why-did-you-render");
 
-  const isDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const isDarkMode = window.matchMedia("(prefers-color-scheme: dark)").matches;
 
   let groupNamePrintRenderInfoHook: ((groupDepth: number, ...args: [string, string]) => unknown[]) | undefined;
   let postGroupNamePrintRenderInfoHook: ((groupDepth: number) => void) | undefined;
@@ -48,14 +48,18 @@ if (import.meta.env.DEV && JSON.parse(localStorage.getItem("enableRenderDebuggin
 
   const customOptions = {
     printComponentTree: true,
-    ignoreInside: [
-      /ReactSelect/,
-    ],
-    getPerComponentOptions: ({ prevProps, nextProps }: UpdateInfo): Record<string, {
-      collapseGroups?: boolean,
-      componentTitlePrintHook?: ((...args: [string, string]) => unknown[]) | undefined,
-      hooksToIgnoreRenderFrom?: string[],
-    }> => ({
+    ignoreInside: [/ReactSelect/],
+    getPerComponentOptions: ({
+      prevProps,
+      nextProps,
+    }: UpdateInfo): Record<
+      string,
+      {
+        collapseGroups?: boolean;
+        componentTitlePrintHook?: ((...args: [string, string]) => unknown[]) | undefined;
+        hooksToIgnoreRenderFrom?: string[];
+      }
+    > => ({
       MediaSlide: {
         collapseGroups: false,
         componentTitlePrintHook: (...args) => {
@@ -70,10 +74,10 @@ if (import.meta.env.DEV && JSON.parse(localStorage.getItem("enableRenderDebuggin
       },
       VideoScroller: {
         // This is caused by the useVirtualizer hook so not nothing we can do about it
-        hooksToIgnoreRenderFrom: ['useReducer'],
-      }
-    })
-  }
+        hooksToIgnoreRenderFrom: ["useReducer"],
+      },
+    }),
+  };
 
   whyDidYouRender(React, {
     include: [
@@ -104,11 +108,11 @@ if (import.meta.env.DEV && JSON.parse(localStorage.getItem("enableRenderDebuggin
         ? groupNamePrintRenderInfoHook(currentGroupDepth, ...args)
         : args;
       // @ts-expect-error -- wdyrStore is not defined as a property of whyDidYouRender from types but exists in code
-      const defaultCollapseGroups = whyDidYouRender.wdyrStore.options.collapseGroups ?? false
+      const defaultCollapseGroups = whyDidYouRender.wdyrStore.options.collapseGroups ?? false;
       if (collapseGroupOverride ?? defaultCollapseGroups) {
-        console.groupCollapsed(...groupTitleArgs)
+        console.groupCollapsed(...groupTitleArgs);
       } else {
-        console.group(...groupTitleArgs)
+        console.group(...groupTitleArgs);
       }
 
       // Run post-title hook if there is one
@@ -121,10 +125,12 @@ if (import.meta.env.DEV && JSON.parse(localStorage.getItem("enableRenderDebuggin
     trackAllPureComponents: true,
     logOnDifferentValues: false,
     trackHooks: true,
-    ...(isDarkMode ? {
-      titleColor: '#5bc0ffff',
-      diffNameColor: '#cab6ffff',
-    } : {}),
+    ...(isDarkMode
+      ? {
+          titleColor: "#5bc0ffff",
+          diffNameColor: "#cab6ffff",
+        }
+      : {}),
     notifier: (updateInfo) => {
       const { displayName, hookName } = updateInfo;
       const { ignoreInside } = customOptions;
@@ -135,7 +141,9 @@ if (import.meta.env.DEV && JSON.parse(localStorage.getItem("enableRenderDebuggin
         if (reactFiber) {
           const componentTree = getComponentTreeForFiber(reactFiber);
           for (const node of componentTree.toReversed()) {
-            const {nameDetails: {shortName}} = node
+            const {
+              nameDetails: { shortName },
+            } = node;
             if (ignoreInside.some((regex) => shortName.match(regex))) {
               return;
             }
@@ -150,7 +158,7 @@ if (import.meta.env.DEV && JSON.parse(localStorage.getItem("enableRenderDebuggin
           collapseGroupOverride = collapseGroups;
         }
         if (hooksToIgnoreRenderFrom && hookName && hooksToIgnoreRenderFrom.includes(hookName)) {
-          return
+          return;
         }
 
         // At this point we're not going to return early so it's safe to setup any hooks only after this point
@@ -159,7 +167,7 @@ if (import.meta.env.DEV && JSON.parse(localStorage.getItem("enableRenderDebuggin
           groupNamePrintRenderInfoHook = (groupDepth: number, ...args: [string, string]) => {
             if (groupDepth !== 0) return args; // Only modify top-level group titles
             return componentTitlePrintHook(...args);
-          }
+          };
         }
       }
 
@@ -170,7 +178,7 @@ if (import.meta.env.DEV && JSON.parse(localStorage.getItem("enableRenderDebuggin
           renderComponentTree();
           console.groupEnd();
         }
-      }
+      };
 
       whyDidYouRender.defaultNotifier(updateInfo);
 
@@ -178,8 +186,8 @@ if (import.meta.env.DEV && JSON.parse(localStorage.getItem("enableRenderDebuggin
       groupNamePrintRenderInfoHook = undefined;
       postGroupNamePrintRenderInfoHook = undefined;
       collapseGroupOverride = undefined;
-    }
-  })
+    },
+  });
 
   function renderComponentTree() {
     let reactFiber = getCurrentReactFiber();
@@ -198,9 +206,9 @@ if (import.meta.env.DEV && JSON.parse(localStorage.getItem("enableRenderDebuggin
 
       if (fiber.tag === reactFiberTags.ContextProvider) {
         parent.fibers = [...parent.fibers, ...node.fibers];
-        processedTree.splice(i, 1)
+        processedTree.splice(i, 1);
         i--;
-        continue
+        continue;
       }
     }
 
@@ -215,19 +223,22 @@ if (import.meta.env.DEV && JSON.parse(localStorage.getItem("enableRenderDebuggin
       if (!child) continue;
 
       if (fiber.tag === reactFiberTags.ForwardRef) {
-          child.fibers = [...node.fibers, ...child.fibers];
-          processedTree.splice(i, 1)
-          continue
+        child.fibers = [...node.fibers, ...child.fibers];
+        processedTree.splice(i, 1);
+        continue;
       } else if (fiber.tag === reactFiberTags.MemoComponent) {
         child.fibers = [...node.fibers, ...child.fibers];
-        processedTree.splice(i, 1)
-        continue
+        processedTree.splice(i, 1);
+        continue;
       }
     }
 
     for (let i = 0; i < processedTree.length; i++) {
-      const {nameDetails: {fullName}, fibers} = processedTree[i];
-      console.groupCollapsed(" ".repeat(i * 2) + fullName, ...fibers.map(fiber => fiber.stateNode).filter(Boolean));
+      const {
+        nameDetails: { fullName },
+        fibers,
+      } = processedTree[i];
+      console.groupCollapsed(" ".repeat(i * 2) + fullName, ...fibers.map((fiber) => fiber.stateNode).filter(Boolean));
       console.log(...fibers);
       console.groupEnd();
     }
@@ -240,9 +251,9 @@ if (import.meta.env.DEV && JSON.parse(localStorage.getItem("enableRenderDebuggin
 
     let componentTree = componentTreeCache.get(leafFiber);
     if (!componentTree) {
-      const nameDetailsCache = new WeakMap<any, { shortName: string, fullName: string }>();
+      const nameDetailsCache = new WeakMap<any, { shortName: string; fullName: string }>();
 
-      let tree: ComponentTree = []
+      let tree: ComponentTree = [];
 
       let fiber = leafFiber;
       while (fiber) {
@@ -251,17 +262,17 @@ if (import.meta.env.DEV && JSON.parse(localStorage.getItem("enableRenderDebuggin
           get nameDetails() {
             let nameDetails = nameDetailsCache.get(this.fibers);
             if (!nameDetails) {
-              let fullName = ""
-              let shortName = ""
+              let fullName = "";
+              let shortName = "";
 
-              const nameOverrides: Record<number, string> = {}
-              const ignoreDisplayName: Record<number, boolean> = {}
+              const nameOverrides: Record<number, string> = {};
+              const ignoreDisplayName: Record<number, boolean> = {};
 
               const fiberTypesToPassNameToChild = [
                 reactFiberTags.MemoComponent,
                 reactFiberTags.ForwardRef,
                 reactFiberTags.ContextProvider,
-              ]
+              ];
 
               // Some component types (memo, forwardref, contextprovider) wrap other components and have been given a
               // more human readable name intended to describe the wrapped component. We detect this and record it
@@ -284,43 +295,43 @@ if (import.meta.env.DEV && JSON.parse(localStorage.getItem("enableRenderDebuggin
 
               const prependComponent = (newComponent: string) => {
                 fullName = fullName ? `${newComponent} + ${fullName}` : newComponent;
-              }
+              };
               const wrapComponent = (newComponent: string) => {
-                fullName = `${newComponent}(${fullName})`
-              }
+                fullName = `${newComponent}(${fullName})`;
+              };
 
               for (let i = this.fibers.length - 1; i >= 0; i--) {
                 const fiber = this.fibers[i];
-                const displayName = nameOverrides[i]
-                  || (!ignoreDisplayName[i] && fiber.type?.displayName !== "Unknown" && fiber.type?.displayName)
-                  || fiber.type?.name
+                const displayName =
+                  nameOverrides[i] ||
+                  (!ignoreDisplayName[i] && fiber.type?.displayName !== "Unknown" && fiber.type?.displayName) ||
+                  fiber.type?.name;
                 if (fiber.tag === reactFiberTags.MemoComponent) {
-                  wrapComponent("Memo" + (displayName ? `[${displayName}]` : ""))
+                  wrapComponent("Memo" + (displayName ? `[${displayName}]` : ""));
                   if (displayName) {
                     shortName = displayName;
                   }
                 } else if (fiber.tag === reactFiberTags.ForwardRef) {
-                  wrapComponent("ForwardRef" + (displayName ? `[${displayName}]` : ""))
+                  wrapComponent("ForwardRef" + (displayName ? `[${displayName}]` : ""));
                   if (displayName) {
                     shortName = displayName;
                   }
                 } else if (fiber.tag === reactFiberTags.ContextProvider) {
-                  prependComponent(`<ContextProvider${displayName ? `[${displayName}]` : ""}>`)
+                  prependComponent(`<ContextProvider${displayName ? `[${displayName}]` : ""}>`);
                   if (displayName) {
                     shortName = displayName;
                   }
                 } else if (fiber.tag === reactFiberTags.HostRoot) {
-                  prependComponent("$root" + (displayName ? `[${displayName}]` : ""))
+                  prependComponent("$root" + (displayName ? `[${displayName}]` : ""));
                 } else if (fiber.tag === reactFiberTags.Fragment) {
-                  prependComponent("<$fragment>")
+                  prependComponent("<$fragment>");
                 } else {
-                  const name = displayName
-                    || (typeof fiber.type?.["$$typeof"] === "symbol" && fiber.type["$$typeof"].description)
-                    || (typeof fiber.type === "string" && fiber.type)
-                    || "Unknown"
-                  prependComponent(
-                    `<${name}>`
-                  )
+                  const name =
+                    displayName ||
+                    (typeof fiber.type?.["$$typeof"] === "symbol" && fiber.type["$$typeof"].description) ||
+                    (typeof fiber.type === "string" && fiber.type) ||
+                    "Unknown";
+                  prependComponent(`<${name}>`);
                   shortName = name;
                 }
               }
@@ -334,12 +345,12 @@ if (import.meta.env.DEV && JSON.parse(localStorage.getItem("enableRenderDebuggin
 
               nameDetails = {
                 shortName,
-                fullName
-              }
+                fullName,
+              };
               nameDetailsCache.set(this.fibers, nameDetails);
             }
             return nameDetails;
-          }
+          },
         });
         fiber = fiber.return;
       }
@@ -352,7 +363,7 @@ if (import.meta.env.DEV && JSON.parse(localStorage.getItem("enableRenderDebuggin
   function getCurrentReactFiber() {
     // @ts-expect-error -- Using internal React API since this is a dev only tool and it doesn't matter if it breaks in
     // future React versions
-    let reactFiber = React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED?.ReactCurrentOwner?.current
+    let reactFiber = React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED?.ReactCurrentOwner?.current;
     if (!reactFiber) {
       console.warn("Failed to load Component tree. No React fiber found.");
     }
@@ -360,5 +371,5 @@ if (import.meta.env.DEV && JSON.parse(localStorage.getItem("enableRenderDebuggin
   }
 
   window.whyDidYouRender = whyDidYouRender;
-  window.renderComponentTree = renderComponentTree
+  window.renderComponentTree = renderComponentTree;
 }

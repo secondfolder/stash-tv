@@ -35,7 +35,8 @@ export async function seedRealStash(stash: StashLike, fixtures: Fixtures = creat
   const studios = [...fixtures.studios];
   while (studios.length > 0) {
     const index = studios.findIndex((studio) => !studio.parent_studio_id || ids.has("Studio", studio.parent_studio_id));
-    if (index === -1) throw new Error(`Studios whose parents don't exist: ${studios.map((studio) => studio.id).join(", ")}`);
+    if (index === -1)
+      throw new Error(`Studios whose parents don't exist: ${studios.map((studio) => studio.id).join(", ")}`);
     const [studio] = studios.splice(index, 1);
     const data = await gql(`mutation($input: StudioCreateInput!) { studioCreate(input: $input) { id } }`, {
       input: {
@@ -57,7 +58,7 @@ export async function seedRealStash(stash: StashLike, fixtures: Fixtures = creat
 
   // The scan made a scene for each media file: they're matched to the fixtures by file name
   const scanned = (await gql(`{ findScenes(filter: { per_page: -1 }) { scenes { id files { id basename } } } }`))
-    .findScenes as { scenes: { id: string, files: { id: string, basename: string }[] }[] };
+    .findScenes as { scenes: { id: string; files: { id: string; basename: string }[] }[] };
   for (const scene of fixtures.scenes) {
     const basename = scene.files[0]?.basename;
     const real = scanned.scenes.find((candidate) => candidate.files[0]?.basename === basename);
@@ -82,18 +83,25 @@ export async function seedRealStash(stash: StashLike, fixtures: Fixtures = creat
     });
     if (scene.o_history.length > 0) {
       await gql(`mutation($id: ID!, $times: [Timestamp!]) { sceneAddO(id: $id, times: $times) { count } }`, {
-        id: real.id, times: scene.o_history,
+        id: real.id,
+        times: scene.o_history,
       });
     }
     if (scene.play_history.length > 0) {
       await gql(`mutation($id: ID!, $times: [Timestamp!]) { sceneAddPlay(id: $id, times: $times) { count } }`, {
-        id: real.id, times: scene.play_history,
+        id: real.id,
+        times: scene.play_history,
       });
     }
     if (scene.resume_time || scene.play_duration) {
-      await gql(`mutation($id: ID!, $resume_time: Float, $playDuration: Float) { sceneSaveActivity(id: $id, resume_time: $resume_time, playDuration: $playDuration) }`, {
-        id: real.id, resume_time: scene.resume_time, playDuration: scene.play_duration,
-      });
+      await gql(
+        `mutation($id: ID!, $resume_time: Float, $playDuration: Float) { sceneSaveActivity(id: $id, resume_time: $resume_time, playDuration: $playDuration) }`,
+        {
+          id: real.id,
+          resume_time: scene.resume_time,
+          playDuration: scene.play_duration,
+        },
+      );
     }
   }
 
@@ -124,10 +132,13 @@ export async function seedRealStash(stash: StashLike, fixtures: Fixtures = creat
     ids.set("SavedFilter", filter.id, (data.saveFilter as { id: string }).id);
   }
 
-  await gql(`mutation($input: Map!) { configureUI(input: $input) }`, { input: translateUiConfig(fixtures.uiConfig, ids) });
+  await gql(`mutation($input: Map!) { configureUI(input: $input) }`, {
+    input: translateUiConfig(fixtures.uiConfig, ids),
+  });
   for (const [pluginId, config] of Object.entries(fixtures.pluginConfig)) {
     await gql(`mutation($plugin_id: ID!, $input: Map!) { configurePlugin(plugin_id: $plugin_id, input: $input) }`, {
-      plugin_id: pluginId, input: config,
+      plugin_id: pluginId,
+      input: config,
     });
   }
 
@@ -137,7 +148,7 @@ export async function seedRealStash(stash: StashLike, fixtures: Fixtures = creat
 /** The UI config, with the default filters (saved filters, as Stash's UI saves them) given the real Stash's ids */
 function translateUiConfig(uiConfig: Fixtures["uiConfig"], ids: IdMap): Record<string, unknown> {
   const translated = structuredClone(uiConfig) as Record<string, unknown> & {
-    defaultFilters?: Record<string, { id?: string, object_filter?: Record<string, unknown> | null }>
+    defaultFilters?: Record<string, { id?: string; object_filter?: Record<string, unknown> | null }>;
   };
   for (const filter of Object.values(translated.defaultFilters ?? {})) {
     if (filter.id) filter.id = ids.real("SavedFilter", filter.id);

@@ -1,11 +1,11 @@
 .Slider {
-	position: relative;
-	display: flex;
+  position: relative;
+  display: flex;
   flex-direction: column;
-	align-items: center;
-	user-select: none;
-	touch-action: none;
-	width: 200px;
+  align-items: center;
+  user-select: none;
+  touch-action: none;
+  width: 200px;
   --thumb-size: 16px;
 
   .slider-body {
@@ -48,7 +48,7 @@
   }
   .marks {
     position: absolute;
-    display: flex;;
+    display: flex;
     justify-content: space-between;
     width: 100%;
     padding: 0 calc(var(--thumb-size) / 2 - 1px) 0;

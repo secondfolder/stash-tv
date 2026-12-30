@@ -74,10 +74,10 @@ What was planned: on a throwaway deploy at a `*.workers.dev` address (`cf-spike`
 - ⚠️ **A deploy takes a few seconds to spread.** The first requests after it still got the old version, so the post-deploy smoke check retries for up to a minute.
 - ✅ **The mock runs in a page, quickly.** Stash develop's whole schema, graphql-yoga, graphql-ws `makeServer` over an in-memory socket (the `ScanComplete` subscription delivered), the resolvers and the test fixtures, in Chromium:
 
-  | | Build schema | First query | `findScenes` | Ready (from script start) |
-  |---|---|---|---|---|
-  | Full speed | 34 ms | 11 ms | 6 ms | 131 ms |
-  | CPU slowed 4× (roughly a phone) | 126 ms | 45 ms | 26 ms | 299 ms |
+  |                                 | Build schema | First query | `findScenes` | Ready (from script start) |
+  | ------------------------------- | ------------ | ----------- | ------------ | ------------------------- |
+  | Full speed                      | 34 ms        | 11 ms       | 6 ms         | 131 ms                    |
+  | CPU slowed 4× (roughly a phone) | 126 ms       | 45 ms       | 26 ms        | 299 ms                    |
 
   All of it, schema included, is 122 KB gzipped once minified. Only `node:fs`, `node:path` and `node:url` needed stubbing, as step 1 expected.
 - ⚠️ **graphql-ws's `onMessage` handler for `subscribe` doesn't return until the subscription ends.** The in-memory socket must pass messages in without awaiting them, or it stalls on the first subscription.
@@ -90,7 +90,7 @@ Make mock-stash run in a browser without forking its resolvers, so the tests and
 
 - **Split out what uses Node.** Only `schema.ts`, `fixtures.ts`, `media.ts` and `server.ts` use Node APIs, plus `process.env` in `stashVersionFromEnv()`. The store, filtering, events and resolvers don't.
   - `schema.ts`: separate "build the schema from type definitions" from "read the `.graphql` files". The browser entry gets the type definitions from Vite's `import.meta.glob('…/graphql/schema/**/*.graphql', { query: '?raw', eager: true })`.
-  - `fixtures.ts`: file sizes and oshashes are read with `fs`. Split the fixture *records* from the *media facts* (size, oshash, duration, dimensions), so a fixture set can be given its media facts as JSON worked out at build time.
+  - `fixtures.ts`: file sizes and oshashes are read with `fs`. Split the fixture _records_ from the _media facts_ (size, oshash, duration, dimensions), so a fixture set can be given its media facts as JSON worked out at build time.
   - `server.ts`: pull the Yoga set-up (plugins, context, operation logging) into a function both entries use. The Node entry keeps `http` + `ws`. The browser entry exposes `fetch` and graphql-ws's transport-agnostic `makeServer`.
 - **New entry `src/browser.ts`:** `startBrowserMockStash({ fixtures, mediaFacts, stashVersion, baseUrl, store? })` returns `{ fetch, makeSocket, store }`.
 - **A store that can be saved.** `createStore()` keeps its id counters (`nextMarkerId` and so on) in a closure, and its collections are `Map`s. Add `serializeStore()`/`restoreStore()` covering the collections, configs and counters, so the demo can save to and restore from `localStorage`.
@@ -173,15 +173,15 @@ Both jobs build the site, restore the media cache, and use the package's own `cf
 
 ## Order and estimate
 
-| Step | Estimate |
-|---|---|
-| 0. Spike | done |
-| 1. Browser mock-stash | 1 day |
-| 2. Website package, demo running locally on the test fixtures | 1 day |
-| 4. Demo mode in the app | ½ day |
-| 6–7. Tests and docs | 1 day |
-| 5. CI: production deploy and PR previews | ½–1 day |
-| 3. The demo library's real content | 1–2 days, mostly choosing and tagging clips |
+| Step                                                          | Estimate                                    |
+| ------------------------------------------------------------- | ------------------------------------------- |
+| 0. Spike                                                      | done                                        |
+| 1. Browser mock-stash                                         | 1 day                                       |
+| 2. Website package, demo running locally on the test fixtures | 1 day                                       |
+| 4. Demo mode in the app                                       | ½ day                                       |
+| 6–7. Tests and docs                                           | 1 day                                       |
+| 5. CI: production deploy and PR previews                      | ½–1 day                                     |
+| 3. The demo library's real content                            | 1–2 days, mostly choosing and tagging clips |
 
 Steps 1–2, 4 and 6 can be tried first with the test fixtures, on PR previews. Real content then replaces the fixtures before the first merge to `main` deploys to `stashtv.lewd.toys`.
 

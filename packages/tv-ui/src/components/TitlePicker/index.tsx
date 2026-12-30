@@ -3,7 +3,7 @@ import { ChevronDown } from "react-bootstrap-icons";
 import cx from "classnames";
 import "./TitlePicker.scss";
 
-export type TitlePickerItem<Id extends string> = { id: Id, title: React.ReactNode }
+export type TitlePickerItem<Id extends string> = { id: Id; title: React.ReactNode };
 
 /**
  * A title that's also a menu: the chosen item's title with a chevron, which expands a list of every item below it,
@@ -43,7 +43,7 @@ export function TitlePicker<Id extends string>({
   const toggleRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const listId = useId();
-  const shownTitle = title ?? items.find(item => item.id === activeId)?.title;
+  const shownTitle = title ?? items.find((item) => item.id === activeId)?.title;
 
   useEffect(() => setExpanded(false), [collapseKey]);
 
@@ -76,7 +76,9 @@ export function TitlePicker<Id extends string>({
       // Once it's no longer hidden. Cancelled if it's collapsed again first, or it'd focus an item being hidden
       focusItemFrameRef.current = requestAnimationFrame(() => {
         focusItemFrameRef.current = undefined;
-        buttons().find(item => item.getAttribute("aria-current") === "true")?.focus();
+        buttons()
+          .find((item) => item.getAttribute("aria-current") === "true")
+          ?.focus();
       });
     }
   };
@@ -96,43 +98,49 @@ export function TitlePicker<Id extends string>({
     all[next]?.focus();
   };
 
-  return <div className={cx("TitlePicker", className, { expanded })}>
-    {/* Dims what's below the list, collapsing it when pressed */}
-    <div className="title-picker-backdrop" onClick={() => collapse()} />
-    {/* Above the backdrop: the title, and the list below it */}
-    <div className="title-picker-bar">
-      <button
-        type="button"
-        className={cx("title-picker-toggle", toggleClassName)}
-        aria-expanded={expanded}
-        aria-controls={listId}
-        onClick={expanded ? () => collapse() : expand}
-        ref={toggleRef}
-      >
-        <span className="title-picker-title" id={titleId}>{shownTitle}</span>
-        <ChevronDown className="title-picker-chevron" aria-hidden />
-        <span className="sr-only">{toggleLabel}</span>
-      </button>
-      {/* Uncovered from the top down by its clip-path, so it can animate open without anything in it moving */}
-      <div className="title-picker-list" id={listId}>
-        <ul aria-label={listLabel} ref={listRef} onKeyDown={onListKeyDown}>
-          {items.map(item => <li key={item.id}>
-            <button
-              type="button"
-              className={cx("title-picker-item", { active: item.id === activeId })}
-              aria-current={item.id === activeId ? "true" : undefined}
-              onClick={() => {
-                onSelect(item.id);
-                collapse();
-              }}
-            >
-              {item.title}
-            </button>
-          </li>)}
-        </ul>
+  return (
+    <div className={cx("TitlePicker", className, { expanded })}>
+      {/* Dims what's below the list, collapsing it when pressed */}
+      <div className="title-picker-backdrop" onClick={() => collapse()} />
+      {/* Above the backdrop: the title, and the list below it */}
+      <div className="title-picker-bar">
+        <button
+          type="button"
+          className={cx("title-picker-toggle", toggleClassName)}
+          aria-expanded={expanded}
+          aria-controls={listId}
+          onClick={expanded ? () => collapse() : expand}
+          ref={toggleRef}
+        >
+          <span className="title-picker-title" id={titleId}>
+            {shownTitle}
+          </span>
+          <ChevronDown className="title-picker-chevron" aria-hidden />
+          <span className="sr-only">{toggleLabel}</span>
+        </button>
+        {/* Uncovered from the top down by its clip-path, so it can animate open without anything in it moving */}
+        <div className="title-picker-list" id={listId}>
+          <ul aria-label={listLabel} ref={listRef} onKeyDown={onListKeyDown}>
+            {items.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className={cx("title-picker-item", { active: item.id === activeId })}
+                  aria-current={item.id === activeId ? "true" : undefined}
+                  onClick={() => {
+                    onSelect(item.id);
+                    collapse();
+                  }}
+                >
+                  {item.title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </div>
-  </div>
+  );
 }
 
 export default TitlePicker;

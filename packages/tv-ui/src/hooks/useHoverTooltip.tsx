@@ -18,45 +18,47 @@ export function useHoverTooltip({
   placement,
   disabled = false,
 }: {
-  content: React.ReactNode,
-  placement: "left" | "right" | "top" | "bottom",
+  content: React.ReactNode;
+  placement: "left" | "right" | "top" | "bottom";
   /** Hides it, e.g. while the UI it's for is hidden */
-  disabled?: boolean,
+  disabled?: boolean;
 }) {
-  const id = `hover-tooltip-${useId()}`
-  const [target, setTarget] = useState<HTMLElement | null>(null)
-  const [hovered, setHovered] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout>>()
+  const id = `hover-tooltip-${useId()}`;
+  const [target, setTarget] = useState<HTMLElement | null>(null);
+  const [hovered, setHovered] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
 
   useEffect(() => {
-    if (!target) return
+    if (!target) return;
     const hide = () => {
-      clearTimeout(timer.current)
-      setHovered(false)
-    }
+      clearTimeout(timer.current);
+      setHovered(false);
+    };
     const onPointerEnter = (event: PointerEvent) => {
-      if (event.pointerType === "touch") return
-      clearTimeout(timer.current)
-      timer.current = setTimeout(() => setHovered(true), HOVER_TOOLTIP_DELAY)
-    }
-    target.addEventListener("pointerenter", onPointerEnter)
-    target.addEventListener("pointerleave", hide)
-    target.addEventListener("pointerdown", hide)
+      if (event.pointerType === "touch") return;
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setHovered(true), HOVER_TOOLTIP_DELAY);
+    };
+    target.addEventListener("pointerenter", onPointerEnter);
+    target.addEventListener("pointerleave", hide);
+    target.addEventListener("pointerdown", hide);
     return () => {
-      hide()
-      target.removeEventListener("pointerenter", onPointerEnter)
-      target.removeEventListener("pointerleave", hide)
-      target.removeEventListener("pointerdown", hide)
-    }
-  }, [target])
+      hide();
+      target.removeEventListener("pointerenter", onPointerEnter);
+      target.removeEventListener("pointerleave", hide);
+      target.removeEventListener("pointerdown", hide);
+    };
+  }, [target]);
 
-  const shown = hovered && !disabled && !!target
+  const shown = hovered && !disabled && !!target;
 
   const tooltip = (
     <Overlay target={target} show={shown} placement={placement}>
-      <Tooltip id={id} className="HoverTooltip">{content}</Tooltip>
+      <Tooltip id={id} className="HoverTooltip">
+        {content}
+      </Tooltip>
     </Overlay>
-  )
+  );
 
-  return { ref: setTarget, tooltip, shown }
+  return { ref: setTarget, tooltip, shown };
 }

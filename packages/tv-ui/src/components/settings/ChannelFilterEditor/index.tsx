@@ -18,7 +18,7 @@ import { useEditedChannelFilter } from "./useEditedChannelFilter";
 import { useSceneFilterField } from "./SceneFilterField";
 import { FIND_SAVED_FILTER_FROM, makeNewFilter, openChannelFilterPart } from "./channel-filter-editing";
 
-export { FIND_SAVED_FILTER_FROM, makeNewFilter, openChannelFilterPart }
+export { FIND_SAVED_FILTER_FROM, makeNewFilter, openChannelFilterPart };
 import { DRAWER_COLUMN_WIDTH, type DrawerLayout, useDrawerColumns } from "../SideDrawer/drawer-columns";
 import "./ChannelFilterEditor.scss";
 
@@ -32,53 +32,57 @@ import "./ChannelFilterEditor.scss";
  * @see docs/channels.md § "Editing a channel's filter" and § "Scene filters for markers"
  */
 
-type NewChannelMode = GQL.FilterMode.Scenes | GQL.FilterMode.SceneMarkers
+type NewChannelMode = GQL.FilterMode.Scenes | GQL.FilterMode.SceneMarkers;
 
 /** Start a new channel: a new filter of the mode in a temporary channel, open in the editor */
 export function startNewChannel(mode: NewChannelMode) {
-  const channelId = showTemporaryFilter(makeNewFilter(mode))
-  const { set: setGlobalState } = useGlobalState.getState()
-  setGlobalState("channelFilterEditor", { channelId, isNew: true })
+  const channelId = showTemporaryFilter(makeNewFilter(mode));
+  const { set: setGlobalState } = useGlobalState.getState();
+  setGlobalState("channelFilterEditor", { channelId, isNew: true });
 }
 
 function closeEditor() {
-  useGlobalState.getState().set("channelFilterEditor", null)
+  useGlobalState.getState().set("channelFilterEditor", null);
 }
 
 /**
  * What a scene filter for a marker channel's scenes doesn't show: its search term and order, which a scene filter within
  * a marker filter doesn't have, and "Has markers", which it always is (see `getSceneMarkersSceneFilter()`)
  */
-const SCENE_FILTER_HIDDEN_FIELDS = ["search", "sort", "has_markers"] as const
+const SCENE_FILTER_HIDDEN_FIELDS = ["search", "sort", "has_markers"] as const;
 
 const namePrefixes: Partial<Record<GQL.FilterMode, string>> = {
   [GQL.FilterMode.Scenes]: "Scene filter name:",
   [GQL.FilterMode.SceneMarkers]: "Marker filter name:",
-}
+};
 
 type HeaderProps = {
-  channelId: string
+  channelId: string;
   /** The part of its filter edited (see `ChannelFilterPart`) */
-  part?: ChannelFilterPart
+  part?: ChannelFilterPart;
   /** A channel just made with the "Add channel" dialog's "New filter" (see `startNewChannel()`), which can still change what it shows */
-  isNew?: boolean
+  isNew?: boolean;
   /** Given the element the body's editor puts its box finding a field in, so it stays put as the fields scroll */
-  findBarRef?: (element: HTMLDivElement | null) => void
-}
+  findBarRef?: (element: HTMLDivElement | null) => void;
+};
 
 export function ChannelFilterEditorHeader({ channelId, part = "filter", isNew, findBarRef }: HeaderProps) {
-  const { filter, setFilter, missing, source, temporary } = useEditedChannelFilter(channelId, part)
-  const scenes = part === "scenes"
-  const nameId = useId()
+  const { filter, setFilter, missing, source, temporary } = useEditedChannelFilter(channelId, part);
+  const scenes = part === "scenes";
+  const nameId = useId();
   // An "all" channel's only its order to change: no name, nor fields to find
-  const orderOnly = source?.type === "all"
+  const orderOnly = source?.type === "all";
   return (
     <div className="ChannelFilterEditorHeader">
       {/* The way back on the left, and for a new channel, the button copying a filter into it on the right */}
       <div className="header-top">
         {/* A scene filter goes back to the marker filter it's for */}
         {scenes ? (
-          <Button variant="link" className="back-to-channels" onClick={() => openChannelFilterPart(channelId, "filter")}>
+          <Button
+            variant="link"
+            className="back-to-channels"
+            onClick={() => openChannelFilterPart(channelId, "filter")}
+          >
             <ChevronLeft aria-hidden /> Marker filter
           </Button>
         ) : (
@@ -93,12 +97,14 @@ export function ChannelFilterEditorHeader({ channelId, part = "filter", isNew, f
         <div className="filter-name-and-find">
           {filter && (
             <div className="filter-name">
-              <label htmlFor={nameId} className="filter-name-prefix">{namePrefixes[filter.mode]}</label>
+              <label htmlFor={nameId} className="filter-name-prefix">
+                {namePrefixes[filter.mode]}
+              </label>
               <Form.Control
                 id={nameId}
                 className="btn-secondary"
                 value={filter.name}
-                onChange={event => setFilter({ ...filter, name: event.target.value })}
+                onChange={(event) => setFilter({ ...filter, name: event.target.value })}
               />
             </div>
           )}
@@ -107,7 +113,8 @@ export function ChannelFilterEditorHeader({ channelId, part = "filter", isNew, f
       )}
       {scenes && (
         <div className="scene-filter-note text-muted">
-          The channel only shows markers in the scenes this finds{source?.type === "temporary-filter" && ". It's kept with the channel"}
+          The channel only shows markers in the scenes this finds
+          {source?.type === "temporary-filter" && ". It's kept with the channel"}
         </div>
       )}
       {missing && (
@@ -116,34 +123,40 @@ export function ChannelFilterEditorHeader({ channelId, part = "filter", isNew, f
         </div>
       )}
     </div>
-  )
+  );
 }
 
 type BodyProps = {
-  channelId: string
+  channelId: string;
   /** The part of its filter edited (see `ChannelFilterPart`) */
-  part?: ChannelFilterPart
+  part?: ChannelFilterPart;
   /** How many columns the fields are in */
-  columns: number
+  columns: number;
   /**
    * Called with how many columns the fields need to be seen without scrolling (up to as many as there's room for), and
    * the width of the body's scroll bar, which the drawer needs room for as well as the columns
    */
-  onLayoutChange: (layout: DrawerLayout) => void
+  onLayoutChange: (layout: DrawerLayout) => void;
   /** Where the editor puts its box finding a field (see `ChannelFilterEditorHeader`'s `findBarRef`) */
-  findBarContainer?: HTMLElement | null
-}
+  findBarContainer?: HTMLElement | null;
+};
 
-export function ChannelFilterEditorBody({ channelId, part = "filter", columns, onLayoutChange, findBarContainer }: BodyProps) {
-  const { channel, filter, baseline, setFilter, loading, source } = useEditedChannelFilter(channelId, part)
+export function ChannelFilterEditorBody({
+  channelId,
+  part = "filter",
+  columns,
+  onLayoutChange,
+  findBarContainer,
+}: BodyProps) {
+  const { channel, filter, baseline, setFilter, loading, source } = useEditedChannelFilter(channelId, part);
   // A marker filter's "Scene filter" field: the channel's, not the filter's. Not an "All markers" channel's, which only
   // has its order
   const sceneFilterField = useSceneFilterField(
     channelId,
     part === "filter" && filter?.mode === GQL.FilterMode.SceneMarkers && source?.type !== "all",
-  )
-  const ref = useRef<HTMLDivElement>(null)
-  const leftHandedUi = useTvConfig(state => state.leftHandedUi)
+  );
+  const ref = useRef<HTMLDivElement>(null);
+  const leftHandedUi = useTvConfig((state) => state.leftHandedUi);
 
   // As many columns as it takes to see every field without scrolling
   useDrawerColumns({
@@ -152,29 +165,33 @@ export function ChannelFilterEditorBody({ channelId, part = "filter", columns, o
     onLayoutChange,
     measure: (editor, scroller) => {
       // Not while some fields are hidden (found by name, or "Set only"): the drawer would narrow as a name's typed
-      if (editor.querySelector(".FilterEditor.narrowed")) return
-      const rows = [...editor.querySelectorAll<HTMLElement>(FLOW_ROWS)]
-      const contentHeight = rows.reduce((total, row) => total + row.offsetHeight, 0)
-      const groups = editor.querySelector<HTMLElement>(".filter-editor-groups")
-      const available = scroller.clientHeight - (groups ? groups.offsetTop - scroller.offsetTop : 0)
-      return { contentHeight, available }
+      if (editor.querySelector(".FilterEditor.narrowed")) return;
+      const rows = [...editor.querySelectorAll<HTMLElement>(FLOW_ROWS)];
+      const contentHeight = rows.reduce((total, row) => total + row.offsetHeight, 0);
+      const groups = editor.querySelector<HTMLElement>(".filter-editor-groups");
+      const available = scroller.clientHeight - (groups ? groups.offsetTop - scroller.offsetTop : 0);
+      return { contentHeight, available };
     },
     deps: [!!filter],
-  })
+  });
 
-  if (!channel) return <p className="text-muted">This channel no longer exists.</p>
-  if (!filter) return <p className="text-muted">{loading ? "Loading…" : "This channel's filter couldn't be loaded."}</p>
+  if (!channel) return <p className="text-muted">This channel no longer exists.</p>;
+  if (!filter)
+    return <p className="text-muted">{loading ? "Loading…" : "This channel's filter couldn't be loaded."}</p>;
 
   return (
     <div
       className="ChannelFilterEditorBody"
       ref={ref}
-      style={{
-        // The columns' final width, whatever the drawer's while it changes, so the fields don't rewrap on the way: they
-        // flow from column to column as it widens or narrows (see useFlowColumns()). One column fits a phone's narrower
-        // drawer
-        "--filter-editor-groups-width": columns > 1 ? `${columns * DRAWER_COLUMN_WIDTH}px` : `min(100%, ${DRAWER_COLUMN_WIDTH}px)`,
-      } as React.CSSProperties}
+      style={
+        {
+          // The columns' final width, whatever the drawer's while it changes, so the fields don't rewrap on the way: they
+          // flow from column to column as it widens or narrows (see useFlowColumns()). One column fits a phone's narrower
+          // drawer
+          "--filter-editor-groups-width":
+            columns > 1 ? `${columns * DRAWER_COLUMN_WIDTH}px` : `min(100%, ${DRAWER_COLUMN_WIDTH}px)`,
+        } as React.CSSProperties
+      }
     >
       <FilterEditor
         key={`${channelId}:${part}`}
@@ -192,7 +209,7 @@ export function ChannelFilterEditorBody({ channelId, part = "filter", columns, o
         extraFields={sceneFilterField ? [sceneFilterField] : undefined}
       />
     </div>
-  )
+  );
 }
 
 /**
@@ -200,9 +217,9 @@ export function ChannelFilterEditorBody({ channelId, part = "filter", columns, o
  * back to the channels. Nothing while there are none to copy.
  */
 function CopyFilterButton({ filter }: { filter: TemporaryFilter }) {
-  const { data } = useFindSavedFilters(filter.mode)
-  const savedFilters = data?.findSavedFilters ?? []
-  if (savedFilters.length === 0) return null
+  const { data } = useFindSavedFilters(filter.mode);
+  const savedFilters = data?.findSavedFilters ?? [];
+  if (savedFilters.length === 0) return null;
   return (
     <PopoverPanel
       className="CopyFilterPopover outlined"
@@ -212,8 +229,8 @@ function CopyFilterButton({ filter }: { filter: TemporaryFilter }) {
           savedFilters={savedFilters}
           pick={({ mode, find_filter, object_filter }) => {
             // Keeping the new channel's name
-            showTemporaryFilter({ mode, name: filter.name, find_filter, object_filter })
-            close()
+            showTemporaryFilter({ mode, name: filter.name, find_filter, object_filter });
+            close();
           }}
         />
       )}
@@ -231,86 +248,101 @@ function CopyFilterButton({ filter }: { filter: TemporaryFilter }) {
         </Button>
       )}
     </PopoverPanel>
-  )
+  );
 }
 
 /** Whether any of a filter's fields are set, as the editor marks them: a search term or a criterion (not its order) */
 function hasFieldsSet(filter: TemporaryFilter) {
-  return !!filter.find_filter?.q || Object.keys(filter.object_filter ?? {}).length > 0
+  return !!filter.find_filter?.q || Object.keys(filter.object_filter ?? {}).length > 0;
 }
 
 /** The filters saved in Stash, by name, to pick one to copy (finding it by name if there are many) */
-function SavedFilterPicker({ savedFilters, pick }: {
-  savedFilters: GQL.SavedFilterDataFragment[]
-  pick: (savedFilter: GQL.SavedFilterDataFragment) => void
+function SavedFilterPicker({
+  savedFilters,
+  pick,
+}: {
+  savedFilters: GQL.SavedFilterDataFragment[];
+  pick: (savedFilter: GQL.SavedFilterDataFragment) => void;
 }) {
-  const [find, setFind] = useState("")
+  const [find, setFind] = useState("");
   const listed = savedFilters
-    .filter(f => f.name.toLowerCase().includes(find.trim().toLowerCase()))
-    .sort((a, b) => a.name.localeCompare(b.name))
+    .filter((f) => f.name.toLowerCase().includes(find.trim().toLowerCase()))
+    .sort((a, b) => a.name.localeCompare(b.name));
   return (
     <div className="SavedFilterPicker">
       {savedFilters.length > FIND_SAVED_FILTER_FROM && (
         <SearchInput value={find} onChange={setFind} placeholder="Find a filter" aria-label="Find a filter" autoFocus />
       )}
       <ul className="saved-filters" aria-label="Filters to copy">
-        {listed.map(f => (
+        {listed.map((f) => (
           <li key={f.id}>
-            <Button variant="link" onClick={() => pick(f)}>{f.name}</Button>
+            <Button variant="link" onClick={() => pick(f)}>
+              {f.name}
+            </Button>
           </li>
         ))}
       </ul>
       {listed.length === 0 && <p className="no-matches">No filters match</p>}
     </div>
-  )
+  );
 }
 
-export function ChannelFilterEditorFooter({ channelId, part = "filter" }: { channelId: string, part?: ChannelFilterPart }) {
-  const { channel, filter, savedFilter, source, unsaved, temporary, ownFilter } = useEditedChannelFilter(channelId, part)
-  const { saveToChannelFilter, saveOrderToChannel, saveAsNewFilter, keepSceneFilterInChannel } = useChannelFilterSaving()
-  const scenes = part === "scenes"
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string>()
-  const [savingAsNew, setSavingAsNew] = useState(false)
-  const { data: savedFiltersOfMode } = useFindSavedFilters(filter?.mode ?? GQL.FilterMode.Scenes)
+export function ChannelFilterEditorFooter({
+  channelId,
+  part = "filter",
+}: {
+  channelId: string;
+  part?: ChannelFilterPart;
+}) {
+  const { channel, filter, savedFilter, source, unsaved, temporary, ownFilter } = useEditedChannelFilter(
+    channelId,
+    part,
+  );
+  const { saveToChannelFilter, saveOrderToChannel, saveAsNewFilter, keepSceneFilterInChannel } =
+    useChannelFilterSaving();
+  const scenes = part === "scenes";
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string>();
+  const [savingAsNew, setSavingAsNew] = useState(false);
+  const { data: savedFiltersOfMode } = useFindSavedFilters(filter?.mode ?? GQL.FilterMode.Scenes);
 
-  if (!channel || !filter) return null
-  const canSaveOver = source?.type === "stash-saved-filter" && !!savedFilter
+  if (!channel || !filter) return null;
+  const canSaveOver = source?.type === "stash-saved-filter" && !!savedFilter;
   // An "all" channel keeps its order (and only that: it's all that can be edited) itself
-  const allMedia = source?.type === "all"
+  const allMedia = source?.type === "all";
 
   /** Save as a new filter straight away if its name will do (see `needsNameToSave()`), else ask for one */
   function startSavingAsNew() {
-    passOnWaitingChanges()
-    const name = filter!.name.trim()
+    passOnWaitingChanges();
+    const name = filter!.name.trim();
     if (needsNameToSave(name, savedFiltersOfMode?.findSavedFilters ?? [])) {
-      setSavingAsNew(true)
-      return
+      setSavingAsNew(true);
+      return;
     }
-    void run(() => saveAsNewFilter(channel!, name, "switch", part)).then(saved => {
-      if (saved) afterSavingAsNew()
-    })
+    void run(() => saveAsNewFilter(channel!, name, "switch", part)).then((saved) => {
+      if (saved) afterSavingAsNew();
+    });
   }
 
   /** Once it's saved as a new filter: a scene filter goes back to its marker filter, and a temporary channel's saved */
   function afterSavingAsNew() {
-    if (scenes) openChannelFilterPart(channelId, "filter")
-    else if (temporary) closeEditor()
+    if (scenes) openChannelFilterPart(channelId, "filter");
+    else if (temporary) closeEditor();
   }
 
   async function run(save: () => Promise<unknown>) {
     // What's being edited, all of it
-    passOnWaitingChanges()
-    setSaving(true)
-    setError(undefined)
+    passOnWaitingChanges();
+    setSaving(true);
+    setError(undefined);
     try {
-      await save()
-      return true
+      await save();
+      return true;
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught))
-      return false
+      setError(caught instanceof Error ? caught.message : String(caught));
+      return false;
     } finally {
-      setSaving(false)
+      setSaving(false);
     }
   }
 
@@ -374,8 +406,8 @@ export function ChannelFilterEditorFooter({ channelId, part = "filter" }: { chan
               disabled={!unsaved || saving}
               title="Keeps the changed filter with this channel, leaving the filter in Stash as it is"
               onClick={() => {
-                passOnWaitingChanges()
-                keepSceneFilterInChannel(channel)
+                passOnWaitingChanges();
+                keepSceneFilterInChannel(channel);
               }}
             >
               Keep in this channel only
@@ -393,12 +425,12 @@ export function ChannelFilterEditorFooter({ channelId, part = "filter" }: { chan
           onClose={() => setSavingAsNew(false)}
           onSave={async (name, outcome) => {
             if (await run(() => saveAsNewFilter(channel, name, outcome, part))) {
-              setSavingAsNew(false)
-              afterSavingAsNew()
+              setSavingAsNew(false);
+              afterSavingAsNew();
             }
           }}
         />
       )}
     </div>
-  )
+  );
 }

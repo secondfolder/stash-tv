@@ -47,7 +47,11 @@ export function useSearchResults(query: string) {
   const tags = useQuery(SearchTagsForTvDocument, { variables: searchVariables(searched), skip });
   const studios = useQuery(SearchStudiosForTvDocument, { variables: searchVariables(searched), skip });
   // Not cached, as it would replace the paths of any of these scenes in the feed with only what's asked for here
-  const scenes = useQuery(SearchScenesForTvDocument, { variables: sceneSearchVariables(searched), skip, fetchPolicy: "no-cache" });
+  const scenes = useQuery(SearchScenesForTvDocument, {
+    variables: sceneSearchVariables(searched),
+    skip,
+    fetchPolicy: "no-cache",
+  });
   const markerCount = useQuery(SearchMarkerCountForTvDocument, { variables: markerCountVariables(searched), skip });
 
   const suggesting = [performers, tags, studios, scenes];
@@ -69,11 +73,11 @@ export function useSearchResults(query: string) {
      * Whether suggestions for what's typed are still to come, or with no scenes matching, whether any markers do: with
      * none either, one row says so for both, which moves the suggestions up
      */
-    loading: !!text && (
-      !isCurrent
-      || suggesting.some((result) => result.loading)
-      || (scenes.data?.findScenes.count === 0 && markerCount.loading)
-    ),
+    loading:
+      !!text &&
+      (!isCurrent ||
+        suggesting.some((result) => result.loading) ||
+        (scenes.data?.findScenes.count === 0 && markerCount.loading)),
     /**
      * The text the suggestions are for: what's typed once any query for it has answered, and until then what was typed
      * before, so the list stays as it was rather than being put in a new order with nothing new in it

@@ -19,27 +19,30 @@ let now: number;
 function renderNotice() {
   const client = new ApolloClient({
     cache: new InMemoryCache(),
-    link: new ApolloLink(() => new Observable(observer => {
-      queryCount++;
-      if (installed instanceof Error) {
-        observer.error(installed);
-        return;
-      }
-      observer.next({
-        data: {
-          plugins: [
-            { __typename: "Plugin", id: "some-other-plugin", version: "9.9.9" },
-            { __typename: "Plugin", id: "stash-tv", version: installed },
-          ],
-        },
-      });
-      observer.complete();
-    })),
+    link: new ApolloLink(
+      () =>
+        new Observable((observer) => {
+          queryCount++;
+          if (installed instanceof Error) {
+            observer.error(installed);
+            return;
+          }
+          observer.next({
+            data: {
+              plugins: [
+                { __typename: "Plugin", id: "some-other-plugin", version: "9.9.9" },
+                { __typename: "Plugin", id: "stash-tv", version: installed },
+              ],
+            },
+          });
+          observer.complete();
+        }),
+    ),
   });
   return render(
     <ApolloProvider client={client}>
       <NewVersionNotice />
-    </ApolloProvider>
+    </ApolloProvider>,
   );
 }
 

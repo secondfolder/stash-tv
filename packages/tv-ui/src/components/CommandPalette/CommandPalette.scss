@@ -49,7 +49,10 @@ $palette-bg: #30404d;
     // The field inside has focus, so the bar looks focused as Stash's text inputs do (.text-input:focus). Only the
     // bar: the panel is attached to it, not part of it
     &:focus-within {
-      box-shadow: 0 0 0 1px #137cbd, 0 0 0 3px rgba(19, 124, 189, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4);
+      box-shadow:
+        0 0 0 1px #137cbd,
+        0 0 0 3px rgba(19, 124, 189, 0.3),
+        0 8px 24px rgba(0, 0, 0, 0.4);
     }
   }
 

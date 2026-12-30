@@ -5,7 +5,7 @@
  *
  * @see docs/state-and-config.md § "Behind the status bar"
  */
-export function drawsBehindStatusBar({ userAgent, standalone }: { userAgent: string, standalone?: boolean }) {
+export function drawsBehindStatusBar({ userAgent, standalone }: { userAgent: string; standalone?: boolean }) {
   if (standalone || !userAgent.includes("iPhone")) return false;
   // Not the iOS version, which Safari's stopped telling. Other iOS browsers give their own version instead of this
   const version = /Version\/(\d+)\S* .*Safari\//.exec(userAgent)?.[1];

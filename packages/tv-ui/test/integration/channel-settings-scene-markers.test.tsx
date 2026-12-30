@@ -17,7 +17,10 @@ const integration = setupChannelSettingsTest();
 
 // Fixture filter "2" ("Alpha Scenes") finds scene-1/4/6, of which only scene-1 has markers: "Intro" and "Finale".
 // Fixture filter "3" ("All Markers") finds every marker.
-const allMarkersChannel: ChannelConfig = { id: "markers", sources: [{ type: "stash-saved-filter", savedFilterId: "3" }] };
+const allMarkersChannel: ChannelConfig = {
+  id: "markers",
+  sources: [{ type: "stash-saved-filter", savedFilterId: "3" }],
+};
 const inAlphaScenes: SceneMarkersSource = {
   type: "scene-markers",
   markers: { type: "stash-saved-filter", savedFilterId: "3" },
@@ -62,7 +65,7 @@ async function pickSceneFilter(editor: HTMLElement, name: string) {
 }
 
 async function savedChannel(id: string) {
-  return (await tvConfig()).channels.find(channel => channel.id === id);
+  return (await tvConfig()).channels.find((channel) => channel.id === id);
 }
 
 describe("Scene filters for markers", () => {
@@ -80,7 +83,10 @@ describe("Scene filters for markers", () => {
 
   it("are a marker filter's field, set to a Stash filter from its dropdown, and back to any scene", async () => {
     const everyMarker: ChannelConfig = { id: "every", sources: [{ type: "all", entityType: "marker" }] };
-    const app = await bootWithTvConfig((config) => config.set("channels", [alphaChannel, allMarkersChannel, everyMarker]), "Drift Duration");
+    const app = await bootWithTvConfig(
+      (config) => config.set("channels", [alphaChannel, allMarkersChannel, everyMarker]),
+      "Drift Duration",
+    );
     await openChannelSettings();
 
     // A scene filter has no such field, nor has an "All markers" channel, which only has its order
@@ -127,24 +133,30 @@ describe("Scene filters for markers", () => {
     expect(within(sceneEditor).queryByLabelText("Sort by")).not.toBeInTheDocument();
     expect(sceneEditor.querySelector('.filter-field[data-criterion="has_markers"]')).toBeNull();
     expect(screen.getByText("Kept with the channel")).toBeInTheDocument();
-    await waitFor(async () => expect((await savedChannel("markers"))?.sources[0]).toMatchObject({
-      type: "scene-markers",
-      scenes: { type: "temporary-filter", filter: { name: "New filter" } },
-    }));
+    await waitFor(async () =>
+      expect((await savedChannel("markers"))?.sources[0]).toMatchObject({
+        type: "scene-markers",
+        scenes: { type: "temporary-filter", filter: { name: "New filter" } },
+      }),
+    );
 
     fireEvent.change(filterNameField("Scene"), { target: { value: "Marked up" } });
     click(screen.getByRole("button", { name: "Save as new scene filter" }));
     const saved = await waitFor(() => {
-      const filter = [...integration.server.store.savedFilters.values()].find(f => f.name === "Marked up");
+      const filter = [...integration.server.store.savedFilters.values()].find((f) => f.name === "Marked up");
       if (!filter) throw new Error("Not saved");
       return filter;
     });
     // Linked in its place, and back to the marker filter
-    await waitFor(async () => expect((await savedChannel("markers"))?.sources).toEqual([{
-      type: "scene-markers",
-      markers: { type: "stash-saved-filter", savedFilterId: "3" },
-      scenes: { type: "stash-saved-filter", savedFilterId: saved.id },
-    }]));
+    await waitFor(async () =>
+      expect((await savedChannel("markers"))?.sources).toEqual([
+        {
+          type: "scene-markers",
+          markers: { type: "stash-saved-filter", savedFilterId: "3" },
+          scenes: { type: "stash-saved-filter", savedFilterId: saved.id },
+        },
+      ]),
+    );
     await waitFor(() => expect(screen.getByRole("button", { name: /Channels/ })).toBeInTheDocument());
     const markerEditor = await editorOpen();
     await waitFor(() => expect(pickedSceneFilter(markerEditor)).toContain("Marked up"));
@@ -154,7 +166,10 @@ describe("Scene filters for markers", () => {
   });
 
   it("keep changes to a linked one in the channel only, if asked, leaving the filter in Stash as it is", async () => {
-    const app = await bootWithTvConfig((config) => config.set("channels", [{ id: "markers", sources: [inAlphaScenes] }]), "Intro");
+    const app = await bootWithTvConfig(
+      (config) => config.set("channels", [{ id: "markers", sources: [inAlphaScenes] }]),
+      "Intro",
+    );
     await openChannelSettings();
     const editor = await editChannel("All Markers");
 
@@ -166,10 +181,12 @@ describe("Scene filters for markers", () => {
     expect(screen.getByRole("button", { name: "Update “Alpha Scenes” filter" })).toBeEnabled();
     click(keep);
 
-    await waitFor(async () => expect((await savedChannel("markers"))?.sources[0]).toMatchObject({
-      type: "scene-markers",
-      scenes: { type: "temporary-filter", filter: { name: "Alpha, my way" } },
-    }));
+    await waitFor(async () =>
+      expect((await savedChannel("markers"))?.sources[0]).toMatchObject({
+        type: "scene-markers",
+        scenes: { type: "temporary-filter", filter: { name: "Alpha, my way" } },
+      }),
+    );
     expect(integration.server.store.savedFilters.get("2")?.name).toBe("Alpha Scenes");
 
     await app.unmount();

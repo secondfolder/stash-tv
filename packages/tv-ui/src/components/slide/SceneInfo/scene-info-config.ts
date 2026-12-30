@@ -77,7 +77,7 @@ export function entryLabel(entry: SceneInfoLayoutEntry, options: SceneInfoFieldO
  * word that's simply capitalised is lowercased, so names like "URLs" and "O-count" keep their capitals.
  */
 export function noValueLabel(field: SceneInfoFieldId): string {
-  return `No ${sceneInfoFieldLabels[field].replace(/^[A-Z][a-z]+\b/, word => word.toLowerCase())}`;
+  return `No ${sceneInfoFieldLabels[field].replace(/^[A-Z][a-z]+\b/, (word) => word.toLowerCase())}`;
 }
 
 /**
@@ -114,12 +114,17 @@ export function hasFieldOptions(field: string): field is SceneInfoFieldWithOptio
  * choice since removed) is replaced by the default, and options this version doesn't know are dropped. With `entry`,
  * an instance of a repeatable field, that field's options are the instance's own.
  */
-export function resolveFieldOptions(config: SceneInfoFieldOptionsConfig | undefined, entry?: SceneInfoLayoutEntry): SceneInfoFieldOptions {
+export function resolveFieldOptions(
+  config: SceneInfoFieldOptionsConfig | undefined,
+  entry?: SceneInfoLayoutEntry,
+): SceneInfoFieldOptions {
   const instance = entry !== undefined && typeof entry !== "string" ? entry : null;
-  return Object.fromEntries(Object.entries(sceneInfoFieldOptionSchemas).map(([field, schema]) => {
-    const set = instance && field === entryField(instance) ? instance.options : config?.[field];
-    return [field, resolveOptions(schema, set && typeof set === "object" ? set : undefined)];
-  })) as SceneInfoFieldOptions;
+  return Object.fromEntries(
+    Object.entries(sceneInfoFieldOptionSchemas).map(([field, schema]) => {
+      const set = instance && field === entryField(instance) ? instance.options : config?.[field];
+      return [field, resolveOptions(schema, set && typeof set === "object" ? set : undefined)];
+    }),
+  ) as SceneInfoFieldOptions;
 }
 
 // The default layout is in a module of its own, which imports no components, for the tvConfig store
@@ -127,7 +132,8 @@ export { defaultSceneInfoLayout } from "./default-layout";
 
 /** The known fields that aren't in the layout, which can be added to it, in their usual order */
 export function fieldsNotInLayout(layout: SceneInfoLayout): SceneInfoFieldId[] {
-  return sceneInfoFieldIds.filter(field => (
-    isRepeatableField(field) || !layout.some(line => lineItems(line).some(entry => entryField(entry) === field))
-  ));
+  return sceneInfoFieldIds.filter(
+    (field) =>
+      isRepeatableField(field) || !layout.some((line) => lineItems(line).some((entry) => entryField(entry) === field)),
+  );
 }

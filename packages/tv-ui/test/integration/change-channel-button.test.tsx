@@ -54,7 +54,7 @@ describe("Change channel button", () => {
     const app = await bootApp();
     const { useTvConfig } = await import("../../src/store/tvConfig");
     expect(useTvConfig.getState().actionButtonStackConfig).toContainEqual(
-      expect.objectContaining({ type: "button", buttonType: "change-channel" })
+      expect.objectContaining({ type: "button", buttonType: "change-channel" }),
     );
     // Wait for the stack to render another button so the absence isn't vacuous
     await within(currentSlide(app)).findByRole("button", { name: "Show scene info" });
@@ -75,8 +75,9 @@ describe("Change channel button", () => {
 
     const options = within(sidePanel()).getAllByRole("button");
     expect(options.map((option) => option.textContent)).toEqual(channelNames);
-    expect(options.filter((option) => option.getAttribute("aria-current") === "true").map((option) => option.textContent))
-      .toEqual(["All scenes"]);
+    expect(
+      options.filter((option) => option.getAttribute("aria-current") === "true").map((option) => option.textContent),
+    ).toEqual(["All scenes"]);
 
     await app.unmount();
   });

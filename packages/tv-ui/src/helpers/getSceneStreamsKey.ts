@@ -1,4 +1,4 @@
-import hashObject from 'object-hash';
+import hashObject from "object-hash";
 import type { SceneStreamEndpoint } from "stash-ui/dist/src/core/generated-graphql";
 
 // Query params Stash adds when it signs stream URLs (stashapp/stash#6529). They are regenerated every time the
@@ -10,11 +10,13 @@ const STASH_URL_SIGNING_PARAMS = ["cid", "expires", "signature"];
  * changes when the streams themselves do.
  */
 export function getSceneStreamsKey(sceneStreams: Pick<SceneStreamEndpoint, "url" | "mime_type" | "label">[]) {
-  return hashObject(sceneStreams.map(stream => ({
-    url: stripUrlSigningParams(stream.url),
-    mime_type: stream.mime_type,
-    label: stream.label,
-  })));
+  return hashObject(
+    sceneStreams.map((stream) => ({
+      url: stripUrlSigningParams(stream.url),
+      mime_type: stream.mime_type,
+      label: stream.label,
+    })),
+  );
 }
 
 function stripUrlSigningParams(rawUrl: string) {

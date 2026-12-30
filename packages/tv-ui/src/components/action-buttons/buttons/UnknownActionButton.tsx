@@ -1,4 +1,4 @@
-import React from "react"
+import React from "react";
 import * as yup from "yup";
 import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
@@ -17,7 +17,7 @@ const id = "unknown-action-button";
  */
 export const unknownActionButtonDefinition = {
   id,
-  title: ({config}) => <>Unknown button: "{config?.buttonType ? String(config.buttonType) : "<unknown type>"}"</>,
+  title: ({ config }) => <>Unknown button: "{config?.buttonType ? String(config.buttonType) : "<unknown type>"}"</>,
   icon: { active: faTriangleExclamation, inactive: faTriangleExclamation },
   components: { button: UnknownActionButton },
   configSchema: sharedActionButtonSchema.shape({
@@ -36,5 +36,5 @@ function UnknownActionButton({ config }: { config: Record<string, any> }) {
       sideInfo={`Unknown button type "${String(config.buttonType)}"`}
       config={config}
     />
-  )
+  );
 }

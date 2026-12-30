@@ -26,9 +26,7 @@ describe("the docs index in AGENTS.md", () => {
     .map((entry) => entry.split(path.sep).join("/"))
     .filter(
       (entry) =>
-        entry.endsWith(".md") &&
-        path.basename(entry) !== "README.md" &&
-        !entry.startsWith(`${historicalPlansDir}/`),
+        entry.endsWith(".md") && path.basename(entry) !== "README.md" && !entry.startsWith(`${historicalPlansDir}/`),
     )
     .map((entry) => `docs/${entry}`);
 
@@ -43,28 +41,22 @@ describe("the docs index in AGENTS.md", () => {
   it("lists every doc in the documentation table", () => {
     expect(docs.length).toBeGreaterThan(0);
     for (const docPath of docs) {
-      expect(
-        documentationTable,
-        `${docPath} is not in AGENTS.md's Documentation table - add a row for it`,
-      ).toContain(`(${docPath})`);
+      expect(documentationTable, `${docPath} is not in AGENTS.md's Documentation table - add a row for it`).toContain(
+        `(${docPath})`,
+      );
     }
   });
 
   it("lists nothing in the documentation table that isn't there", () => {
     // Extract all (docs/...) references from AGENTS.md
-    const listed = [...agentsMd.matchAll(/\]\((docs\/[^)]+)\)/g)].map(
-      (match) => match[1],
-    );
+    const listed = [...agentsMd.matchAll(/\]\((docs\/[^)]+)\)/g)].map((match) => match[1]);
 
     expect(listed.length).toBeGreaterThan(0);
 
     for (const docRef of listed) {
       const target = docRef.endsWith("/") ? docRef.slice(0, -1) : docRef;
       const fullPath = path.join(repoRoot, target);
-      expect(
-        fs.existsSync(fullPath),
-        `AGENTS.md links to ${target} which does not exist`,
-      ).toBe(true);
+      expect(fs.existsSync(fullPath), `AGENTS.md links to ${target} which does not exist`).toBe(true);
 
       const stat = fs.statSync(fullPath);
       expect(stat.isFile() || stat.isDirectory()).toBe(true);
@@ -88,11 +80,7 @@ describe("the doc references in tests", () => {
     const fullPath = path.join(repoRoot, docPath);
     if (!fs.existsSync(fullPath)) return undefined;
     const content = fs.readFileSync(fullPath, "utf-8");
-    return new Set(
-      [...content.matchAll(/^#{2,6} (.+)$/gm)].map((match) =>
-        match[1].trim()
-      ),
-    );
+    return new Set([...content.matchAll(/^#{2,6} (.+)$/gm)].map((match) => match[1].trim()));
   };
 
   /**
@@ -141,9 +129,7 @@ describe("the doc references in tests", () => {
           const content = fs.readFileSync(fullPath, "utf-8");
           // Match: docs/file.md § "Section Name" (or AGENTS.md § "Section Name")
           // Using the section symbol (§) as delimiter
-          for (const match of content.matchAll(
-            /((?:docs\/[\w./-]+|AGENTS)\.md) § "([^"]+)"/g,
-          )) {
+          for (const match of content.matchAll(/((?:docs\/[\w./-]+|AGENTS)\.md) § "([^"]+)"/g)) {
             found.push({ file: fullPath, doc: match[1], section: match[2] });
           }
         }

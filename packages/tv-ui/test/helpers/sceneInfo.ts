@@ -42,7 +42,7 @@ export function shownLines(infoPanel: HTMLElement) {
 export function editorLines(infoPanel: HTMLElement) {
   const lines: (string | null)[][] = [];
   for (const item of infoPanel.querySelectorAll<HTMLElement>(".layout-lines [data-line]")) {
-    const line = lines[Number(item.dataset.line)] ??= [];
+    const line = (lines[Number(item.dataset.line)] ??= []);
     if (item.classList.contains("field-pill")) line.push(item.textContent);
   }
   return lines;
@@ -50,11 +50,11 @@ export function editorLines(infoPanel: HTMLElement) {
 
 /** The panel's lines, as the fields shown on each */
 export function shownFields(infoPanel: HTMLElement) {
-  return [...infoPanel.querySelectorAll<HTMLElement>(".field-line")].map(line => (
-    [...line.querySelectorAll<HTMLElement>(".line-fields > .field")].map(field => (
-      [...field.classList].find(name => name.startsWith("field-"))?.replace(/^field-/, "")
-    ))
-  ));
+  return [...infoPanel.querySelectorAll<HTMLElement>(".field-line")].map((line) =>
+    [...line.querySelectorAll<HTMLElement>(".line-fields > .field")].map((field) =>
+      [...field.classList].find((name) => name.startsWith("field-"))?.replace(/^field-/, ""),
+    ),
+  );
 }
 
 export function field(infoPanel: HTMLElement, id: string) {

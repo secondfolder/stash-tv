@@ -10,14 +10,14 @@ The action buttons are the vertical button rail on each media slide (TikTok-styl
 
 ## Structure (`src/components/action-buttons/`)
 
-| Path | Purpose |
-|---|---|
-| `buttons/index.tsx` | Registry: `allButtonDefinition` (every button definition), the `ActionButtonDefinition` / `ActionButtonConfig` / `ActionButtonProps` types, and `getActionButtonDefinition(type)` for typed lookups (returns the `UnknownActionButton` fallback for unknown types instead of throwing) |
-| `buttons/<Name>ActionButton.tsx` | One file per button: the React component + a `buttonDefinition` export |
-| `ActionButtonBase/` | Presentational shell every button renders through; also exports `ActionButtonIcon` and `ActionButtonTitle` for reuse (settings modal), and `ActionButtonFolderContext` for the buttons in folders |
-| `ActionButtonStack/` | Renders the configured stack: scrollable unpinned section, pinned section, and folders. Only its buttons and folders take the pointer: its scrolling area is wider than they are, and reaches over the scene info panel's edit button |
-| `action-button-config.ts` | `sharedActionButtonSchema` (yup) and the `createNewActionButtonConfig()` factory used when adding buttons |
-| `icons/index.tsx` | `actionButtonIcons` registry of user-selectable icons (active/inactive states + categories) |
+| Path                             | Purpose                                                                                                                                                                                                                                                                                |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `buttons/index.tsx`              | Registry: `allButtonDefinition` (every button definition), the `ActionButtonDefinition` / `ActionButtonConfig` / `ActionButtonProps` types, and `getActionButtonDefinition(type)` for typed lookups (returns the `UnknownActionButton` fallback for unknown types instead of throwing) |
+| `buttons/<Name>ActionButton.tsx` | One file per button: the React component + a `buttonDefinition` export                                                                                                                                                                                                                 |
+| `ActionButtonBase/`              | Presentational shell every button renders through; also exports `ActionButtonIcon` and `ActionButtonTitle` for reuse (settings modal), and `ActionButtonFolderContext` for the buttons in folders                                                                                      |
+| `ActionButtonStack/`             | Renders the configured stack: scrollable unpinned section, pinned section, and folders. Only its buttons and folders take the pointer: its scrolling area is wider than they are, and reaches over the scene info panel's edit button                                                  |
+| `action-button-config.ts`        | `sharedActionButtonSchema` (yup) and the `createNewActionButtonConfig()` factory used when adding buttons                                                                                                                                                                              |
+| `icons/index.tsx`                | `actionButtonIcons` registry of user-selectable icons (active/inactive states + categories)                                                                                                                                                                                            |
 
 ## Anatomy of a Button
 
@@ -35,7 +35,7 @@ export const buttonDefinition = {
   title: { active: "Stop looping scene", inactive: "Loop scene" },
   icon: { active: faRepeat, inactive: LoopOutlineIcon },
   components: {
-    button: LoopActionButton,   // required — renders via ActionButtonBase
+    button: LoopActionButton, // required — renders via ActionButtonBase
   },
   configSchema,
 } as const satisfies ActionButtonDefinitionInput;
@@ -103,7 +103,7 @@ A button's side panel is a `PopoverPanel` (`src/components/PopoverPanel/`, with 
 
 - Only **one side panel can be open app-wide** — coordinated via the module-level `useCurrentOpenPopover` Zustand store; opening one closes any other
 - Closes when the scene info panel opens (`setSceneInfoOpen` in `MediaSlide`, which both the `i` key and the `show-scene-info` button go through), so the two aren't on screen at once
-- Closes on outside click or when the button scrolls offscreen (custom popper modifiers). ⚠️ Only a press that also *started* outside counts: on iOS, pressing inside a panel can close the on-screen keyboard, which moves the panel before the finger lifts, so the click lands on the outside-click backdrop.
+- Closes on outside click or when the button scrolls offscreen (custom popper modifiers). ⚠️ Only a press that also _started_ outside counts: on iOS, pressing inside a panel can close the on-screen keyboard, which moves the panel before the finger lifts, so the click lands on the outside-click backdrop.
 - Placement flips with `leftHandedUi`
 - **The panel re-positions whenever it changes size** (`updateOnResizeModifier`, a `ResizeObserver` on the panel and its contents), e.g. when a short list is swapped for a form. Popper itself only re-positions on scroll and window resize. ⚠️ Don't rely on focus changes to trigger it: Safari on iOS doesn't focus a button when it's tapped.
 - **Focusing a field in a panel never scrolls the page.** On iOS, focusing an input scrolls the page to keep it above the on-screen keyboard, and the page is the feed, so it moved to another video and dragged the panel off screen. `useFocusWithoutScrolling` gives every focusable element in the panel a `focus()` that always passes `preventScroll`, which covers dropdowns (react-select focuses its input itself when tapped). ⚠️ A plain input focused natively by a tap (e.g. the marker form's time fields) doesn't go through `focus()`, so iOS still scrolls the page for it. The feed's scroll snapping brings it straight back to the same video.
@@ -181,6 +181,7 @@ What each remaining button does, as the tests check it. Buttons not listed here 
 - **`subtitles`**: only rendered when the scene has captions in Stash TV's `subtitleLanguage` (Stash plugin config); toggles `showSubtitles`.
 
 ⚠️ A button's state shows through its icon (outline when inactive, filled when active) and often its title. Give every button with an active state a different icon for it, as `resolution` (`resolution.svg` / `resolution-outline.svg`) does; its title is the same in both states. `ActionButtonBase` also puts the state on the button as a `state-<value>` class (e.g. `state-active`, or `state-resume` for the start-position button), prefixed so it can't clash with Bootstrap's `.active`. In tests, `displayedIconState()` (`test/helpers/actionButtons.tsx`) reads the state from the icon, which is what the user sees.
+
 - The o-counter button's logic and controls are shared with the scene info panel's o-count: `useOCounter` (`src/hooks/`) and `OCounterControls` / `oCounterIcons` (`src/components/OCounterControls/`). See [scene info panel](scene-info-panel.md) § "Fields".
 
 ## Rendering (`ActionButtonStack`)

@@ -56,7 +56,11 @@ function mediaMiddleware(): Connect.NextHandleFunction {
     }
     const body = readFileSync(file.file);
     const request = new Request(url, { method: req.method, headers: { range: req.headers.range ?? "" } });
-    const response = mediaResponse(request, body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength), file.path);
+    const response = mediaResponse(
+      request,
+      body.buffer.slice(body.byteOffset, body.byteOffset + body.byteLength),
+      file.path,
+    );
     res.writeHead(response.status, Object.fromEntries(response.headers));
     void response.arrayBuffer().then((sliced) => res.end(Buffer.from(sliced)));
   };
@@ -71,17 +75,18 @@ function tvUiPublicMiddleware(): Connect.NextHandleFunction {
   };
 }
 
-const escapeHtml = (text: string) =>
-  text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 
 /** The credits page's list: each film the clips are cut from, its author and licence (CC BY requires them) */
 export function creditsHtml(sources: Sources): string {
   const used = new Set(sources.clips.map((clip) => clip.source));
   return Object.entries(sources.sources)
     .filter(([name]) => used.has(name))
-    .map(([, source]) =>
-      `<li><a href="${escapeHtml(source.page)}">${escapeHtml(source.title)}</a> (${source.year}) by ${escapeHtml(source.author)}, ` +
-      `<a href="${escapeHtml(source.licenceUrl)}">${escapeHtml(source.licence)}</a></li>`)
+    .map(
+      ([, source]) =>
+        `<li><a href="${escapeHtml(source.page)}">${escapeHtml(source.title)}</a> (${source.year}) by ${escapeHtml(source.author)}, ` +
+        `<a href="${escapeHtml(source.licenceUrl)}">${escapeHtml(source.licence)}</a></li>`,
+    )
     .join("\n        ");
 }
 
@@ -101,7 +106,11 @@ export function sitePlugin(): Plugin {
     },
     generateBundle() {
       for (const file of readdirSync(TV_UI_PUBLIC_DIR)) {
-        this.emitFile({ type: "asset", fileName: `demo/${file}`, source: readFileSync(path.join(TV_UI_PUBLIC_DIR, file)) });
+        this.emitFile({
+          type: "asset",
+          fileName: `demo/${file}`,
+          source: readFileSync(path.join(TV_UI_PUBLIC_DIR, file)),
+        });
       }
       this.emitFile({ type: "asset", fileName: "_headers", source: HEADERS });
       this.emitFile({ type: "asset", fileName: "_redirects", source: REDIRECTS });

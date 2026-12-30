@@ -23,7 +23,7 @@ function playerAt(videoTime: number) {
   };
   return player;
 }
-const setClip = (player: ReturnType<typeof playerAt>, clip: { start: number, end: number } | null) =>
+const setClip = (player: ReturnType<typeof playerAt>, clip: { start: number; end: number } | null) =>
   setPlayedClip(player as unknown as VideoJsPlayer, clip);
 
 describe("setPlayedClip", () => {
@@ -32,7 +32,12 @@ describe("setPlayedClip", () => {
   it("plays the whole scene from where the clip was, updating the progress bar", () => {
     const player = playerAt(65);
     setClip(player, null);
-    expect(player).toMatchObject({ _offsetStart: 0, _offsetEnd: 0, videoTime: 65, events: ["durationchange", "timeupdate"] });
+    expect(player).toMatchObject({
+      _offsetStart: 0,
+      _offsetEnd: 0,
+      videoTime: 65,
+      events: ["durationchange", "timeupdate"],
+    });
   });
 
   it.each([

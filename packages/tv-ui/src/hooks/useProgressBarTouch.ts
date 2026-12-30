@@ -23,10 +23,17 @@ const USING_TOUCH_CLASS = "using-touch";
 export const PROGRESS_BAR_TAP_EVENT = "progressbartap";
 
 /** What Video.js's seek bar does with a press, missing from its types */
-type SeekBar = ReturnType<VideoJsPlayer["getChild"]> & { handleMouseDown: (event: Event) => void, handleMouseUp: (event?: Event) => void };
+type SeekBar = ReturnType<VideoJsPlayer["getChild"]> & {
+  handleMouseDown: (event: Event) => void;
+  handleMouseUp: (event?: Event) => void;
+};
 type ProgressControl = ReturnType<VideoJsPlayer["getChild"]> & { handleMouseMove: (event: Event) => void };
 /** Private methods, but there's no other way to show the thumbnail for a time */
-type Thumbnails = { showThumbnailHolder: () => void, hideThumbnailHolder: () => void, onBarPointerMove?: (event: Event) => void };
+type Thumbnails = {
+  showThumbnailHolder: () => void;
+  hideThumbnailHolder: () => void;
+  onBarPointerMove?: (event: Event) => void;
+};
 
 /**
  * Lets a finger rest on a video's progress bar without moving the video. Video.js seeks as soon as the bar's pressed, so
@@ -36,10 +43,10 @@ type Thumbnails = { showThumbnailHolder: () => void, hideThumbnailHolder: () => 
  * @see docs/video-player.md § "Touching the progress bar"
  */
 export function useProgressBarTouch(options: {
-  player: VideoJsPlayer | null,
-  isCurrentVideo: boolean,
+  player: VideoJsPlayer | null;
+  isCurrentVideo: boolean;
   /** Called when a finger's put on the bar (true) and lifted (false) */
-  onTouchingChange: (touching: boolean) => void,
+  onTouchingChange: (touching: boolean) => void;
 }) {
   const { player, isCurrentVideo } = options;
   const latest = useLatest(options);
@@ -55,7 +62,7 @@ export function useProgressBarTouch(options: {
     if (!seekBar.getChild("MouseTimeDisplay")) seekBar.addChild("MouseTimeDisplay");
 
     // "pull" is pulling up the timeline frames (see TimelineFrames), which isn't a scrub
-    let press: { touchId: number, x: number, startedAt: number, mode: "undecided" | "scrub" | "pull" } | null = null;
+    let press: { touchId: number; x: number; startedAt: number; mode: "undecided" | "scrub" | "pull" } | null = null;
 
     const showTouchedTime = (event: TouchEvent) => {
       progressControl.handleMouseMove(event);
@@ -72,7 +79,8 @@ export function useProgressBarTouch(options: {
       (player.vttThumbnails() as unknown as Thumbnails).hideThumbnailHolder();
     };
 
-    const pressTouch = (event: TouchEvent) => [...event.changedTouches].find(({ identifier }) => identifier === press?.touchId);
+    const pressTouch = (event: TouchEvent) =>
+      [...event.changedTouches].find(({ identifier }) => identifier === press?.touchId);
 
     const onTouchStart = (event: TouchEvent) => {
       // Neither Video.js's listeners, on the elements inside, nor the mouse events browsers follow a touch with

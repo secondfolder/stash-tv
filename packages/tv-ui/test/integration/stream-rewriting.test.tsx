@@ -45,7 +45,7 @@ describe("Stream rewriting integration", () => {
         expect(item.entity.sceneStreams[0].label).toBe("Direct stream");
         expect(item.entity.sceneStreams[0].url).toBe(item.entity.paths.preview);
       },
-      { timeout: 5000 }
+      { timeout: 5000 },
     );
 
     await app.unmount();

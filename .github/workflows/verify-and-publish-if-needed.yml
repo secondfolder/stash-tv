@@ -3,7 +3,7 @@ name: Verify and publish if needed
 on:
   push:
     branches:
-      - '**'
+      - "**"
   workflow_call:
 
 # The slow test suites run in jobs of their own, alongside the build, and the release waits for all of them
@@ -373,7 +373,7 @@ jobs:
         id: node
         uses: actions/setup-node@v7
         with:
-          node-version: 'lts/*'
+          node-version: "lts/*"
 
       # Shared with the other jobs' setup (.github/actions/setup)
       - name: Restore node_modules
@@ -418,7 +418,7 @@ jobs:
         if: needs.build.outputs.release == 'true'
         uses: actions/setup-node@v7
         with:
-          node-version: 'lts/*'
+          node-version: "lts/*"
 
       # Shared with the other jobs' setup (.github/actions/setup)
       - name: Restore node_modules

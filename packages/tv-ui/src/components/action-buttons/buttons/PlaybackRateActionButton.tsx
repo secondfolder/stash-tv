@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react"
+import React, { useEffect, useMemo, useState } from "react";
 import * as yup from "yup";
 import { useTvConfig } from "../../../store/tvConfig";
 import ActionButtonBase from "../ActionButtonBase";
@@ -46,29 +46,25 @@ export const buttonDefinition = {
  *
  * @see docs/action-buttons.md § "Per-Button Behaviour"
  */
-export function PlaybackRateActionButton({
-  playerRef,
-}: {
-  playerRef: React.RefObject<VideoJsPlayer>,
-}) {
-  const desiredPlaybackRate = useTvConfig(state => state.playbackRate);
+export function PlaybackRateActionButton({ playerRef }: { playerRef: React.RefObject<VideoJsPlayer> }) {
+  const desiredPlaybackRate = useTvConfig((state) => state.playbackRate);
   const [playbackRate, setPlaybackRate] = useState(desiredPlaybackRate);
-  const active = useMemo(() => playbackRate !== 1, [playbackRate])
+  const active = useMemo(() => playbackRate !== 1, [playbackRate]);
   useEffect(() => {
-    const player = playerRef.current
-    if (!player) return
-    const onRateChange = () => setPlaybackRate(player.playbackRate())
-    player.on("ratechange", onRateChange)
-    return () => player.off("ratechange", onRateChange)
-  }, [playerRef.current])
-  const setFeedback = useFeedback(state => state.setFeedback);
+    const player = playerRef.current;
+    if (!player) return;
+    const onRateChange = () => setPlaybackRate(player.playbackRate());
+    player.on("ratechange", onRateChange);
+    return () => player.off("ratechange", onRateChange);
+  }, [playerRef.current]);
+  const setFeedback = useFeedback((state) => state.setFeedback);
   const stepPlaybackRate = () => {
-    const player = playerRef.current
-    if (!player) return
-    const speed = nextPlaybackRate(player.playbackRate())
-    player.playbackRate(speed)
-    setFeedback(`${speed}x speed`)
-  }
+    const player = playerRef.current;
+    if (!player) return;
+    const speed = nextPlaybackRate(player.playbackRate());
+    player.playbackRate(speed);
+    setFeedback(`${speed}x speed`);
+  };
   return (
     <ActionButtonBase
       state={active ? "active" : "inactive"}
@@ -77,18 +73,20 @@ export function PlaybackRateActionButton({
       className={cx(buttonDefinition.id, "hide-on-ui-hide")}
       onClick={stepPlaybackRate}
       holdForSidePanel
-      sidePanel={<>
-        {PLAYBACK_RATES.map(speed => (
-          <Button
-            key={speed}
-            variant="link"
-            className={cx("current", {active: playbackRate === speed})}
-            onClick={() => playerRef.current?.playbackRate(speed)}
-          >
-            {speed}x
-          </Button>
-        ))}
-      </>}
+      sidePanel={
+        <>
+          {PLAYBACK_RATES.map((speed) => (
+            <Button
+              key={speed}
+              variant="link"
+              className={cx("current", { active: playbackRate === speed })}
+              onClick={() => playerRef.current?.playbackRate(speed)}
+            >
+              {speed}x
+            </Button>
+          ))}
+        </>
+      }
     />
-  )
+  );
 }

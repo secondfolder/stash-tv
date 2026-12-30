@@ -1,9 +1,9 @@
-import { expect, type APIRequestContext } from '@playwright/test';
-import { allScenesChannel } from '../../helpers/all-media';
+import { expect, type APIRequestContext } from "@playwright/test";
+import { allScenesChannel } from "../../helpers/all-media";
 
 /** Run a GraphQL operation against mock-stash, failing the test if it errors. */
 export async function graphql(request: APIRequestContext, query: string, variables: Record<string, unknown> = {}) {
-  const response = await request.post('/graphql', { data: { query, variables } });
+  const response = await request.post("/graphql", { data: { query, variables } });
   expect(response.ok()).toBe(true);
   const body = await response.json();
   expect(body.errors).toBeUndefined();
@@ -24,13 +24,16 @@ export async function graphql(request: APIRequestContext, query: string, variabl
  */
 export async function setTvConfig(request: APIRequestContext, state: Record<string, unknown> | null) {
   const input = state
-    ? { 'app-state': JSON.stringify({ state: { startPosition: 'beginning', channels: [allScenesChannel], showGuideOverlay: false, ...state }, version: 4 }) }
+    ? {
+        "app-state": JSON.stringify({
+          state: { startPosition: "beginning", channels: [allScenesChannel], showGuideOverlay: false, ...state },
+          version: 4,
+        }),
+      }
     : {};
-  await graphql(
-    request,
-    'mutation ($input: Map!) { configurePlugin(plugin_id: "stash-tv", input: $input) }',
-    { input }
-  );
+  await graphql(request, 'mutation ($input: Map!) { configurePlugin(plugin_id: "stash-tv", input: $input) }', {
+    input,
+  });
 }
 
 /** Replace the persisted action button stack (see `setTvConfig`). `null` resets the config to defaults. */
@@ -44,8 +47,8 @@ export async function createTags(request: APIRequestContext, names: string[]): P
   const variables = Object.fromEntries(names.map((name, i) => [`name${i}`, name]));
   const data = await graphql(
     request,
-    `mutation (${names.map((_, i) => `$name${i}: String!`).join(', ')}) { ${fields.join(' ')} }`,
-    variables
+    `mutation (${names.map((_, i) => `$name${i}: String!`).join(", ")}) { ${fields.join(" ")} }`,
+    variables,
   );
   return names.map((_, i) => data[`tag${i}`].id);
 }
@@ -56,18 +59,21 @@ export async function destroyTags(request: APIRequestContext, ids: string[]) {
   const fields = ids.map((_, i) => `tag${i}: tagDestroy(input: { id: $id${i} })`);
   await graphql(
     request,
-    `mutation (${ids.map((_, i) => `$id${i}: ID!`).join(', ')}) { ${fields.join(' ')} }`,
-    Object.fromEntries(ids.map((id, i) => [`id${i}`, id]))
+    `mutation (${ids.map((_, i) => `$id${i}: ID!`).join(", ")}) { ${fields.join(" ")} }`,
+    Object.fromEntries(ids.map((id, i) => [`id${i}`, id])),
   );
 }
 
 /** Save scene filters with the given names (showing every scene) in one request, returning their ids in order */
 export async function createSceneFilters(request: APIRequestContext, names: string[]): Promise<string[]> {
-  const fields = names.map((_, i) => `filter${i}: saveFilter(input: { mode: SCENES, name: $name${i}, find_filter: {}, object_filter: {} }) { id }`);
+  const fields = names.map(
+    (_, i) =>
+      `filter${i}: saveFilter(input: { mode: SCENES, name: $name${i}, find_filter: {}, object_filter: {} }) { id }`,
+  );
   const data = await graphql(
     request,
-    `mutation (${names.map((_, i) => `$name${i}: String!`).join(', ')}) { ${fields.join(' ')} }`,
-    Object.fromEntries(names.map((name, i) => [`name${i}`, name]))
+    `mutation (${names.map((_, i) => `$name${i}: String!`).join(", ")}) { ${fields.join(" ")} }`,
+    Object.fromEntries(names.map((name, i) => [`name${i}`, name])),
   );
   return names.map((_, i) => data[`filter${i}`].id);
 }
@@ -78,7 +84,7 @@ export async function destroySavedFilters(request: APIRequestContext, ids: strin
   const fields = ids.map((_, i) => `filter${i}: destroySavedFilter(input: { id: $id${i} })`);
   await graphql(
     request,
-    `mutation (${ids.map((_, i) => `$id${i}: ID!`).join(', ')}) { ${fields.join(' ')} }`,
-    Object.fromEntries(ids.map((id, i) => [`id${i}`, id]))
+    `mutation (${ids.map((_, i) => `$id${i}: ID!`).join(", ")}) { ${fields.join(" ")} }`,
+    Object.fromEntries(ids.map((id, i) => [`id${i}`, id])),
   );
 }

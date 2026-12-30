@@ -13,11 +13,11 @@ export function useWatched<Value>(read: () => Value, initial: Value, deps: React
     const update = () => {
       request = requestAnimationFrame(update);
       const next = readRef.current();
-      setValue(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
+      setValue((previous) => (JSON.stringify(previous) === JSON.stringify(next) ? previous : next));
     };
     update();
     return () => cancelAnimationFrame(request);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: what `read` uses is the caller's to say
+    // biome-ignore lint/correctness/useExhaustiveDependencies: what `read` uses is the caller's to say
   }, deps);
   return value;
 }

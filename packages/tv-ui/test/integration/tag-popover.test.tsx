@@ -9,7 +9,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { setupIntegrationTest } from "./helpers/harness";
-import { bootWithPanelOpenShowing, entityLink, openEntityPopover, showTemporaryEntityFilter, temporaryChannelFilter } from "./helpers/entity-popovers";
+import {
+  bootWithPanelOpenShowing,
+  entityLink,
+  openEntityPopover,
+  showTemporaryEntityFilter,
+  temporaryChannelFilter,
+} from "./helpers/entity-popovers";
 import { feedShows, click, feedDoesNotShow } from "./helpers/feed";
 
 setupIntegrationTest();
@@ -112,7 +118,9 @@ describe("Tag popover", () => {
 
     // Sorted randomly: "Foothill Flight" is the only scene with both, so it's still the one showing
     await act(async () => {
-      const { changeActiveChannelOwnFilter, getActiveChannelOwnFilter } = await import("../../src/hooks/useMediaItemFilters");
+      const { changeActiveChannelOwnFilter, getActiveChannelOwnFilter } = await import(
+        "../../src/hooks/useMediaItemFilters"
+      );
       const { inRandomOrder } = await import("../../src/components/channels/temporary-filter");
       changeActiveChannelOwnFilter(inRandomOrder(getActiveChannelOwnFilter()!));
     });

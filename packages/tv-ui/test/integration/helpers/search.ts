@@ -27,11 +27,14 @@ export async function typeSearch(text: string) {
 }
 
 /** What each kind of suggestion says it is, on the line under its name */
-export type SuggestionKind = "Channel" | "Temporary channel" | "Saved filter" | "Performer" | "Tag" | "Studio" | "Scene";
+export type SuggestionKind =
+  "Channel" | "Temporary channel" | "Saved filter" | "Performer" | "Tag" | "Studio" | "Scene";
 
 /** Every row's text, in order: the two searches for the text itself, then the suggestions */
 export function rows(listbox: HTMLElement) {
-  return within(listbox).getAllByRole("option").map((option) => option.textContent ?? "");
+  return within(listbox)
+    .getAllByRole("option")
+    .map((option) => option.textContent ?? "");
 }
 
 /** The suggestions of a kind, by their text */
@@ -40,10 +43,12 @@ export function suggestionsOf(listbox: HTMLElement, kind: SuggestionKind) {
 }
 
 function findSuggestions(listbox: HTMLElement, kind: SuggestionKind) {
-  return within(listbox).queryAllByRole("option").filter((option) => {
-    const details = option.querySelector(".search-suggestion-details")?.textContent;
-    return details === kind || details?.startsWith(`${kind} · `);
-  });
+  return within(listbox)
+    .queryAllByRole("option")
+    .filter((option) => {
+      const details = option.querySelector(".search-suggestion-details")?.textContent;
+      return details === kind || details?.startsWith(`${kind} · `);
+    });
 }
 
 /** The suggestion of a kind whose text includes the given text */

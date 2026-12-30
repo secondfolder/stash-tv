@@ -19,7 +19,7 @@ export function pickNotes<Note extends Pick<GuideNote, "slot" | "target" | "notW
     // The later ones are for something more particular
     if (!chosen || isTargetShowing(note)) inSlots.set(note.slot, note);
   }
-  return notes.filter(note => {
+  return notes.filter((note) => {
     if (note.slot && inSlots.get(note.slot) !== note) return false;
     if (!oneAtATime || note.open) return true;
     return !(note.notWith && isShowing([note.notWith])) && !(note.onlyWhileShown && !isTargetShowing(note));

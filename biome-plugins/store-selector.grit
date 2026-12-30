@@ -1,5 +1,11 @@
 // Called bare, a store re-renders the component on every change to it, not just to what it reads.
 // See docs/state-and-config.md § "Reading a store: always with a selector"
-or { `useTvConfig()`, `useGlobalState()`, `useMediaItemState()`, `useJumpListState()`, `useGestureDemos()` } as $call where {
-  register_diagnostic(span=$call, message="Read a store with a selector, e.g. useTvConfig((state) => state.volume)")
+or {
+	`useTvConfig()`,
+	`useGlobalState()`,
+	`useMediaItemState()`,
+	`useJumpListState()`,
+	`useGestureDemos()`
+} as $call where {
+	register_diagnostic(span=$call, message="Read a store with a selector, e.g. useTvConfig((state) => state.volume)")
 }

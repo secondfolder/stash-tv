@@ -62,7 +62,7 @@ export type OverviewDemo = {
   /** The middle of the handle it's pulled out by */
   handle(): Point;
   /** How far into the screen it has to be pulled for its first column, and which way (-1 for left) */
-  firstColumn(): { distance: number, inwards: 1 | -1 };
+  firstColumn(): { distance: number; inwards: 1 | -1 };
   /** Pulls it `distance` px out from the screen's edge, as dragging the handle does, until `letGo()` */
   pull(distance: number): void;
   /** Leaves it open at the nearest column */
@@ -73,11 +73,11 @@ export type OverviewDemo = {
 
 /** What the app offers to demonstrate: the current slide's gestures, and the feed overview */
 export type GestureDemos = {
-  video: VideoDemo | null,
-  holdList: HoldListDemo | null,
-  jumpList: JumpListDemo | null,
-  timeline: TimelineDemo | null,
-  overview: OverviewDemo | null,
+  video: VideoDemo | null;
+  holdList: HoldListDemo | null;
+  jumpList: JumpListDemo | null;
+  timeline: TimelineDemo | null;
+  overview: OverviewDemo | null;
 };
 
 /**
@@ -94,10 +94,7 @@ export const useGestureDemos = create<GestureDemos>(() => ({
 }));
 
 /** Offers the guide one of the gestures. `demo` must be memoized */
-export function useOfferGestureDemo<Kind extends keyof GestureDemos>(
-  kind: Kind,
-  demo: GestureDemos[Kind],
-) {
+export function useOfferGestureDemo<Kind extends keyof GestureDemos>(kind: Kind, demo: GestureDemos[Kind]) {
   useEffect(() => {
     if (!demo) return;
     useGestureDemos.setState({ [kind]: demo });

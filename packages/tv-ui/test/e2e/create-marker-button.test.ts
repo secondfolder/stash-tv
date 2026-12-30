@@ -1,8 +1,8 @@
-import type { APIRequestContext, Page } from '@playwright/test';
-import { test, expect } from './helpers/test';
-import { createTags, destroyTags, graphql, setActionButtons } from './helpers/stash';
-import { expectUsableOnScreen, stoppedMoving } from './helpers/layout';
-import { currentSlide } from './helpers/feed';
+import type { APIRequestContext, Page } from "@playwright/test";
+import { test, expect } from "./helpers/test";
+import { createTags, destroyTags, graphql, setActionButtons } from "./helpers/stash";
+import { expectUsableOnScreen, stoppedMoving } from "./helpers/layout";
+import { currentSlide } from "./helpers/feed";
 
 /**
  * E2E tests: dropdowns inside the create-marker button's side panel open where the user can see and use them.
@@ -15,13 +15,13 @@ import { currentSlide } from './helpers/feed';
  * @see docs/action-buttons.md § "Create-Marker Button"
  */
 
-const firstSceneId = 'scene-7'; // The first slide (the newest scene)
+const firstSceneId = "scene-7"; // The first slide (the newest scene)
 
 async function createMarker(request: APIRequestContext, title: string, seconds: number): Promise<string> {
   const data = await graphql(
     request,
     `mutation ($input: SceneMarkerCreateInput!) { sceneMarkerCreate(input: $input) { id } }`,
-    { input: { scene_id: firstSceneId, title, seconds, primary_tag_id: 'tag-alpha', tag_ids: [] } }
+    { input: { scene_id: firstSceneId, title, seconds, primary_tag_id: "tag-alpha", tag_ids: [] } },
   );
   return data.sceneMarkerCreate.id;
 }
@@ -34,15 +34,17 @@ async function createMarker(request: APIRequestContext, title: string, seconds: 
 async function expectAllOptionsUsable(page: Page) {
   // The open menu's options, each found by its text rather than its place in the page: the form's other selects have
   // menus of their own (hidden ones among them), which once shifted which option the nth was
-  const menu = page.locator('.react-select__menu').locator('visible=true');
+  const menu = page.locator(".react-select__menu").locator("visible=true");
   await expect(menu).toHaveCount(1);
-  await expect(menu.getByRole('option').first()).toBeVisible();
-  const names = await menu.getByRole('option').allTextContents();
+  await expect(menu.getByRole("option").first()).toBeVisible();
+  const names = await menu.getByRole("option").allTextContents();
   for (const name of names) {
-    const option = menu.getByRole('option').filter({ hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) });
+    const option = menu
+      .getByRole("option")
+      .filter({ hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`) });
     await expect(async () => {
       await option.evaluate((el) => {
-        const list = el.closest('.react-select__menu-list');
+        const list = el.closest(".react-select__menu-list");
         if (!list) return;
         const optionRect = el.getBoundingClientRect();
         const listRect = list.getBoundingClientRect();
@@ -56,44 +58,51 @@ async function expectAllOptionsUsable(page: Page) {
 }
 
 async function openPanel(page: Page) {
-  await page.goto('/');
+  await page.goto("/");
   const slide = currentSlide(page);
-  await slide.getByRole('button', { name: 'Add/edit scene marker' }).click();
-  const panel = page.locator('.PopoverPanel');
-  await expect(panel.locator('.action-button-create-marker')).toBeVisible();
+  await slide.getByRole("button", { name: "Add/edit scene marker" }).click();
+  const panel = page.locator(".PopoverPanel");
+  await expect(panel.locator(".action-button-create-marker")).toBeVisible();
   return panel;
 }
 
-test.describe('Create-marker side panel', () => {
+test.describe("Create-marker side panel", () => {
   const markerIds: string[] = [];
 
   test.beforeEach(async ({ request }) => {
     await setActionButtons(request, [
-      { id: 'create-marker', type: 'button', buttonType: 'create-marker', iconId: 'add-marker', markerDefaults: null, pinned: true },
+      {
+        id: "create-marker",
+        type: "button",
+        buttonType: "create-marker",
+        iconId: "add-marker",
+        markerDefaults: null,
+        pinned: true,
+      },
     ]);
-    markerIds.push(await createMarker(request, 'Intro', 1), await createMarker(request, 'Finale', 8));
+    markerIds.push(await createMarker(request, "Intro", 1), await createMarker(request, "Finale", 8));
   });
 
   test.afterEach(async ({ request }) => {
     for (const id of markerIds.splice(0)) {
-      await graphql(request, 'mutation ($id: ID!) { sceneMarkerDestroy(id: $id) }', { id });
+      await graphql(request, "mutation ($id: ID!) { sceneMarkerDestroy(id: $id) }", { id });
     }
     await setActionButtons(request, null);
   });
 
-  test('opens the add-or-edit dropdown where it can be seen and used', async ({ page, request }) => {
+  test("opens the add-or-edit dropdown where it can be seen and used", async ({ page, request }) => {
     // Enough markers that the menu reaches down over the form's time fields, whose buttons have their own z-index
     for (let seconds = 2; seconds <= 5; seconds++) {
       markerIds.push(await createMarker(request, `Extra ${seconds}`, seconds));
     }
     const panel = await openPanel(page);
 
-    await panel.getByRole('combobox', { name: 'Add or edit a marker' }).click();
+    await panel.getByRole("combobox", { name: "Add or edit a marker" }).click();
 
     await expectAllOptionsUsable(page);
-    const option = page.getByRole('option', { name: 'Edit 0:08 Finale' });
+    const option = page.getByRole("option", { name: "Edit 0:08 Finale" });
     await option.click();
-    await expect(panel.locator('.marker-select .react-select__single-value')).toHaveText('Edit 0:08 Finale');
+    await expect(panel.locator(".marker-select .react-select__single-value")).toHaveText("Edit 0:08 Finale");
   });
 
   test("doesn't move the panel when a dropdown opens", async ({ page }) => {
@@ -101,49 +110,51 @@ test.describe('Create-marker side panel', () => {
     await stoppedMoving(panel); // Its open animation's finished
     const before = await panel.boundingBox();
 
-    await panel.getByRole('combobox', { name: 'Add or edit a marker' }).click();
-    await expect(page.getByRole('option', { name: 'Edit 0:08 Finale' })).toBeVisible();
+    await panel.getByRole("combobox", { name: "Add or edit a marker" }).click();
+    await expect(page.getByRole("option", { name: "Edit 0:08 Finale" })).toBeVisible();
     await page.waitForTimeout(300); // Give anything that would resize or move the panel time to
 
     expect(await panel.boundingBox()).toEqual(before);
   });
 
-  test('opens a dropdown above its input when there is no room below', async ({ page }) => {
+  test("opens a dropdown above its input when there is no room below", async ({ page }) => {
     const panel = await openPanel(page);
     // The marker form's last field, near the bottom of the panel and so of the screen
-    const tagsField = panel.locator('.form-group', { has: page.locator('label[for="tag_ids"]') });
-    const input = tagsField.locator('.react-select__control');
+    const tagsField = panel.locator(".form-group", { has: page.locator('label[for="tag_ids"]') });
+    const input = tagsField.locator(".react-select__control");
 
     await input.click();
 
-    const menu = tagsField.locator('.react-select__menu');
-    await expect(menu.getByRole('option').first()).toBeVisible();
+    const menu = tagsField.locator(".react-select__menu");
+    await expect(menu.getByRole("option").first()).toBeVisible();
     const menuBox = (await menu.boundingBox())!;
     const inputBox = (await input.boundingBox())!;
     // Check the test still covers what it's meant to: the menu wouldn't have fit below the input
-    expect(inputBox.y + inputBox.height + menuBox.height, 'menu would fit below').toBeGreaterThan(page.viewportSize()!.height);
+    expect(inputBox.y + inputBox.height + menuBox.height, "menu would fit below").toBeGreaterThan(
+      page.viewportSize()!.height,
+    );
     expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(inputBox.y);
     await expect(menu).toBeInViewport({ ratio: 1 });
-    await expectUsableOnScreen(menu.getByRole('option').first());
+    await expectUsableOnScreen(menu.getByRole("option").first());
   });
 
   test("opens the marker form's primary tag dropdown where it can be seen and used", async ({ page }) => {
     const panel = await openPanel(page);
-    const primaryTagField = panel.locator('.form-group', { has: page.locator('label[for="primary_tag_id"]') });
+    const primaryTagField = panel.locator(".form-group", { has: page.locator('label[for="primary_tag_id"]') });
 
-    await primaryTagField.locator('.react-select__control').click();
+    await primaryTagField.locator(".react-select__control").click();
 
     // Its menu opens over the time fields below it
     await expectAllOptionsUsable(page);
-    const option = page.getByRole('option', { name: 'Delta' });
+    const option = page.getByRole("option", { name: "Delta" });
     await option.click();
-    await expect(primaryTagField).toContainText('Delta');
+    await expect(primaryTagField).toContainText("Delta");
   });
 
   test("doesn't make the panel's contents wider than the panel", async ({ page }) => {
     const panel = await openPanel(page);
 
-    const { scrollWidth, clientWidth } = await panel.locator('.contents').evaluate((el) => ({
+    const { scrollWidth, clientWidth } = await panel.locator(".contents").evaluate((el) => ({
       scrollWidth: el.scrollWidth,
       clientWidth: el.clientWidth,
     }));
@@ -154,9 +165,9 @@ test.describe('Create-marker side panel', () => {
     // Too short for the marker form, so the panel is limited to the space available
     test.use({ viewport: { width: 1280, height: 420 } });
 
-    test('scrolls its contents instead of letting them overflow', async ({ page }) => {
+    test("scrolls its contents instead of letting them overflow", async ({ page }) => {
       const panel = await openPanel(page);
-      const contents = panel.locator('.contents');
+      const contents = panel.locator(".contents");
 
       await expect(panel).toBeInViewport({ ratio: 1 });
       const { scrollHeight, clientHeight } = await contents.evaluate((el) => ({
@@ -164,7 +175,7 @@ test.describe('Create-marker side panel', () => {
         clientHeight: el.clientHeight,
       }));
       expect(scrollHeight).toBeGreaterThan(clientHeight);
-      const save = panel.getByRole('button', { name: 'Save' });
+      const save = panel.getByRole("button", { name: "Save" });
       await save.scrollIntoViewIfNeeded();
       await expectUsableOnScreen(save);
       // Inside the panel, not spilling out below it
@@ -175,8 +186,7 @@ test.describe('Create-marker side panel', () => {
     });
 
     test("doesn't scroll the feed behind it when scrolling past the end of its contents", async ({ page }) => {
-      const currentScene = () =>
-        currentSlide(page).getAttribute('data-scene-id');
+      const currentScene = () => currentSlide(page).getAttribute("data-scene-id");
       const panel = await openPanel(page);
       const sceneBefore = await currentScene();
       const panelBox = (await panel.boundingBox())!;
@@ -197,7 +207,7 @@ test.describe('Create-marker side panel', () => {
       }
       const panel = await openPanel(page);
 
-      await panel.getByRole('combobox', { name: 'Add or edit a marker' }).click();
+      await panel.getByRole("combobox", { name: "Add or edit a marker" }).click();
 
       await expectAllOptionsUsable(page);
       // Opening the menu mustn't scroll the page (and with it the panel) to make room for it
@@ -207,22 +217,24 @@ test.describe('Create-marker side panel', () => {
 
     test("doesn't clip the marker form's own dropdown menus to the scrolling contents", async ({ page }) => {
       const panel = await openPanel(page);
-      const primaryTagField = panel.locator('.form-group', { has: page.locator('label[for="primary_tag_id"]') });
+      const primaryTagField = panel.locator(".form-group", { has: page.locator('label[for="primary_tag_id"]') });
 
-      await primaryTagField.locator('.react-select__control').click();
+      await primaryTagField.locator(".react-select__control").click();
 
       await expectAllOptionsUsable(page);
     });
 
-    test('keeps an open menu against its input when the contents scroll', async ({ page }) => {
+    test("keeps an open menu against its input when the contents scroll", async ({ page }) => {
       const panel = await openPanel(page);
-      const primaryTagField = panel.locator('.form-group', { has: page.locator('label[for="primary_tag_id"]') });
-      const input = primaryTagField.locator('.react-select__control');
+      const primaryTagField = panel.locator(".form-group", { has: page.locator('label[for="primary_tag_id"]') });
+      const input = primaryTagField.locator(".react-select__control");
       await input.click();
-      const menu = primaryTagField.locator('.react-select__menu');
-      await expect(menu.getByRole('option').first()).toBeVisible();
+      const menu = primaryTagField.locator(".react-select__menu");
+      await expect(menu.getByRole("option").first()).toBeVisible();
 
-      await panel.locator('.contents').evaluate((el) => { el.scrollTop += 30; });
+      await panel.locator(".contents").evaluate((el) => {
+        el.scrollTop += 30;
+      });
 
       await expect(async () => {
         const menuBox = (await menu.boundingBox())!;
@@ -236,22 +248,28 @@ test.describe('Create-marker side panel', () => {
   });
 
   // Popper only re-positions on scroll and window resize, so the panel must be re-positioned when it changes size
-  test('keeps the panel on screen when its contents grow', async ({ page, request }) => {
+  test("keeps the panel on screen when its contents grow", async ({ page, request }) => {
     // Defaults matching the "Finale" marker, so the button opens the short list of matching markers first
-    await setActionButtons(request, [{
-      id: 'create-marker', type: 'button', buttonType: 'create-marker', iconId: 'bookmark', pinned: true,
-      markerDefaults: { title: 'Finale', primaryTagId: 'tag-alpha', tagIds: [] },
-    }]);
-    await page.goto('/');
+    await setActionButtons(request, [
+      {
+        id: "create-marker",
+        type: "button",
+        buttonType: "create-marker",
+        iconId: "bookmark",
+        pinned: true,
+        markerDefaults: { title: "Finale", primaryTagId: "tag-alpha", tagIds: [] },
+      },
+    ]);
+    await page.goto("/");
     const slide = currentSlide(page);
-    await slide.getByRole('button', { name: 'Add/edit "Alpha" markers' }).click();
-    const panel = page.locator('.PopoverPanel');
+    await slide.getByRole("button", { name: 'Add/edit "Alpha" markers' }).click();
+    const panel = page.locator(".PopoverPanel");
 
     // Clicked without moving focus, as tapping a button on iOS doesn't: a focus change re-positions the panel anyway,
     // which would hide the bug
-    await panel.getByRole('button', { name: 'Edit 0:08 Finale' }).evaluate((button: HTMLElement) => button.click());
+    await panel.getByRole("button", { name: "Edit 0:08 Finale" }).evaluate((button: HTMLElement) => button.click());
 
-    await expect(panel.locator('.action-button-create-marker')).toBeVisible();
+    await expect(panel.locator(".action-button-create-marker")).toBeVisible();
     await page.waitForTimeout(500); // Longer than the panel's re-positioning after focus changes
     await expect(panel).toBeInViewport({ ratio: 1 });
   });
@@ -262,18 +280,18 @@ test.describe('Create-marker side panel', () => {
     const panel = await openPanel(page);
 
     await panel.locator('label[for="primary_tag_id"]').evaluate((label) => {
-      label.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-      const backdrop = label.closest('.PopoverPanel')?.previousElementSibling;
+      label.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      const backdrop = label.closest(".PopoverPanel")?.previousElementSibling;
       if (!(backdrop instanceof HTMLElement)) throw new Error("Panel's outside-click backdrop not found");
-      backdrop.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+      backdrop.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
       backdrop.click();
     });
     await page.waitForTimeout(500);
 
-    await expect(panel.locator('.action-button-create-marker')).toBeVisible();
+    await expect(panel.locator(".action-button-create-marker")).toBeVisible();
   });
 
-  test('closes the panel when tapping outside it', async ({ page }) => {
+  test("closes the panel when tapping outside it", async ({ page }) => {
     const panel = await openPanel(page);
 
     await page.mouse.click(20, 20);
@@ -281,29 +299,34 @@ test.describe('Create-marker side panel', () => {
     await expect(panel).toHaveCount(0);
   });
 
-  test.describe('on a narrow screen', () => {
+  test.describe("on a narrow screen", () => {
     // Narrower than Bootstrap's "sm" breakpoint, where each field's label goes on its own line above its input
     test.use({ viewport: { width: 400, height: 800 } });
 
     test("lines the marker form's inputs up with their labels", async ({ page }) => {
       const panel = await openPanel(page);
 
-      for (const field of ['title', 'primary_tag_id', 'seconds']) {
-        const group = panel.locator('.form-group', { has: page.locator(`label[for="${field}"]`) });
-        const labelBox = (await group.locator('label').boundingBox())!;
-        const inputBox = (await group.locator('.react-select__control, input#seconds').first().boundingBox())!;
+      for (const field of ["title", "primary_tag_id", "seconds"]) {
+        const group = panel.locator(".form-group", { has: page.locator(`label[for="${field}"]`) });
+        const labelBox = (await group.locator("label").boundingBox())!;
+        const inputBox = (await group.locator(".react-select__control, input#seconds").first().boundingBox())!;
         expect(Math.abs(inputBox.x - labelBox.x), `${field} input is indented from its label`).toBeLessThan(1);
       }
     });
   });
 
-  test.describe('when the window is very short', () => {
+  test.describe("when the window is very short", () => {
     test.use({ viewport: { width: 1280, height: 250 } });
 
     // A realistic number of tags, so the tag dropdown's menu is as tall as react-select allows
     const extraTagIds: string[] = [];
     test.beforeEach(async ({ request }) => {
-      extraTagIds.push(...await createTags(request, Array.from({ length: 15 }, (_, i) => `Extra tag ${i + 1}`)));
+      extraTagIds.push(
+        ...(await createTags(
+          request,
+          Array.from({ length: 15 }, (_, i) => `Extra tag ${i + 1}`),
+        )),
+      );
     });
     test.afterEach(async ({ request }) => {
       await destroyTags(request, extraTagIds.splice(0));
@@ -314,25 +337,26 @@ test.describe('Create-marker side panel', () => {
     // feed, so it would move to another video. Side panels turn that off.
     test("opening a dropdown in the panel doesn't scroll the page", async ({ page }) => {
       const panel = await openPanel(page);
-      const currentScene = () =>
-        currentSlide(page).getAttribute('data-scene-id');
+      const currentScene = () => currentSlide(page).getAttribute("data-scene-id");
       const sceneBefore = await currentScene();
       await page.evaluate(() => {
         const win = window as Window & { pageScrolled?: boolean };
         win.pageScrolled = false;
-        window.addEventListener('scroll', () => { win.pageScrolled = true; });
+        window.addEventListener("scroll", () => {
+          win.pageScrolled = true;
+        });
       });
 
-      const primaryTagField = panel.locator('.form-group', { has: page.locator('label[for="primary_tag_id"]') });
+      const primaryTagField = panel.locator(".form-group", { has: page.locator('label[for="primary_tag_id"]') });
       // Wait for its options to load, so the menu opens at full size rather than as a short "Loading..." message
-      await expect(primaryTagField.locator('.react-select__loading-indicator')).toHaveCount(0);
+      await expect(primaryTagField.locator(".react-select__loading-indicator")).toHaveCount(0);
       await stoppedMoving(panel); // and for the panel to finish animating into place
-      const inputBox = (await primaryTagField.locator('.react-select__control').boundingBox())!;
+      const inputBox = (await primaryTagField.locator(".react-select__control").boundingBox())!;
       // A plain click where the input is, as a user would (no scrolling it into view first)
       await page.mouse.click(inputBox.x + inputBox.width / 2, inputBox.y + inputBox.height / 2);
       // Every tag (the fixtures' 5 and the extra ones), once their options have loaded
-      await expect(primaryTagField.getByRole('option')).toHaveCount(5 + extraTagIds.length);
-      await stoppedMoving(page.locator('.react-select__menu')); // react-select may animate its scroll
+      await expect(primaryTagField.getByRole("option")).toHaveCount(5 + extraTagIds.length);
+      await stoppedMoving(page.locator(".react-select__menu")); // react-select may animate its scroll
 
       expect(await page.evaluate(() => (window as Window & { pageScrolled?: boolean }).pageScrolled)).toBe(false);
       expect(await currentScene()).toBe(sceneBefore);

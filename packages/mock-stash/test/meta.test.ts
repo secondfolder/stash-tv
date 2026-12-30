@@ -2,7 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { print, type DocumentNode } from "graphql";
 import { createClient, type Client } from "graphql-ws";
 import WebSocket from "ws";
-import { MOCK_STASH_TENANT_COOKIE, MOCK_STASH_TENANT_HEADER, startMockStash, type MockStashServer } from "../src/server";
+import {
+  MOCK_STASH_TENANT_COOKIE,
+  MOCK_STASH_TENANT_HEADER,
+  startMockStash,
+  type MockStashServer,
+} from "../src/server";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 
 /** Raw query strings for exercising fields not exported as documents. */
@@ -28,13 +33,11 @@ function rawQuery(query: string, variables?: Record<string, unknown>) {
 let server: MockStashServer;
 let wsClient: Client;
 
-async function gql<T = Record<string, unknown>>(
-  doc: DocumentNode,
-  variables?: Record<string, unknown>,
-): Promise<T> {
-  const operationName = doc.definitions[0]?.kind === "OperationDefinition"
-    ? doc.definitions[0].name?.value ?? "(anonymous)"
-    : "(anonymous)";
+async function gql<T = Record<string, unknown>>(doc: DocumentNode, variables?: Record<string, unknown>): Promise<T> {
+  const operationName =
+    doc.definitions[0]?.kind === "OperationDefinition"
+      ? (doc.definitions[0].name?.value ?? "(anonymous)")
+      : "(anonymous)";
   const response = await fetch(server.httpUrl, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -58,7 +61,13 @@ afterAll(async () => {
 
 describe("queries the app uses", () => {
   it("Configuration", async () => {
-    const data = await gql< { configuration: { plugins: Record<string, unknown>; ui: Record<string, unknown>; interface: { menuItems: string[] } } }>(GQL.ConfigurationDocument);
+    const data = await gql<{
+      configuration: {
+        plugins: Record<string, unknown>;
+        ui: Record<string, unknown>;
+        interface: { menuItems: string[] };
+      };
+    }>(GQL.ConfigurationDocument);
     expect(data.configuration.plugins).toEqual({});
     expect(data.configuration.ui.defaultFilters).toBeDefined();
     expect(Array.isArray(data.configuration.interface.menuItems)).toBe(true);
@@ -74,10 +83,9 @@ describe("queries the app uses", () => {
   });
 
   it("FindFullScenesForTv — page 2", async () => {
-    const data = await gql<{ findScenes: { scenes: { id: string }[] } }>(
-      GQL.FindFullScenesForTvDocument,
-      { filter: { q: "", page: 2, per_page: 5, sort: "date", direction: "DESC" } },
-    );
+    const data = await gql<{ findScenes: { scenes: { id: string }[] } }>(GQL.FindFullScenesForTvDocument, {
+      filter: { q: "", page: 2, per_page: 5, sort: "date", direction: "DESC" },
+    });
     expect(data.findScenes.scenes).toHaveLength(3);
   });
 
@@ -90,19 +98,14 @@ describe("queries the app uses", () => {
       },
     );
     // scene-3 (portrait), scene-7 (portrait), scene-4/scene-8 (square)
-    expect(data.findScenes.scenes.map((s) => s.id).sort()).toEqual(
-      ["scene-3", "scene-4", "scene-7", "scene-8"].sort(),
-    );
+    expect(data.findScenes.scenes.map((s) => s.id).sort()).toEqual(["scene-3", "scene-4", "scene-7", "scene-8"].sort());
   });
 
   it("FindFullScenesForTv — studios scene_filter, leaving out scenes without a studio", async () => {
-    const data = await gql<{ findScenes: { scenes: { id: string }[] } }>(
-      GQL.FindFullScenesForTvDocument,
-      {
-        filter: { q: "", per_page: -1, sort: "date", direction: "DESC" },
-        scene_filter: { studios: { value: ["studio-prism"], modifier: "INCLUDES", depth: -1 } },
-      },
-    );
+    const data = await gql<{ findScenes: { scenes: { id: string }[] } }>(GQL.FindFullScenesForTvDocument, {
+      filter: { q: "", per_page: -1, sort: "date", direction: "DESC" },
+      scene_filter: { studios: { value: ["studio-prism"], modifier: "INCLUDES", depth: -1 } },
+    });
     expect(data.findScenes.scenes.map((s) => s.id).sort()).toEqual(["scene-1", "scene-2"]);
   });
 
@@ -114,13 +117,10 @@ describe("queries the app uses", () => {
     studios.set("studio-sub", { ...prism, id: "studio-sub", name: "Sub", parent_studio_id: "studio-prism" });
     scenes.set("scene-3", { ...scene3, studio_id: "studio-sub" });
     try {
-      const data = await gql<{ findScenes: { scenes: { id: string }[] } }>(
-        GQL.FindFullScenesForTvDocument,
-        {
-          filter: { q: "", per_page: -1, sort: "date", direction: "DESC" },
-          scene_filter: { studios: { value: ["studio-prism"], modifier: "INCLUDES", depth: -1 } },
-        },
-      );
+      const data = await gql<{ findScenes: { scenes: { id: string }[] } }>(GQL.FindFullScenesForTvDocument, {
+        filter: { q: "", per_page: -1, sort: "date", direction: "DESC" },
+        scene_filter: { studios: { value: ["studio-prism"], modifier: "INCLUDES", depth: -1 } },
+      });
       expect(data.findScenes.scenes.map((s) => s.id).sort()).toEqual(["scene-1", "scene-2", "scene-3"]);
     } finally {
       studios.delete("studio-sub");
@@ -132,21 +132,24 @@ describe("queries the app uses", () => {
     const tag = await gql<{ findTag: { name: string; image_path: string } }>(GQL.FindTagDocument, { id: "tag-alpha" });
     expect(tag.findTag.name).toBe("Alpha");
     expect(tag.findTag.image_path).toContain("default=true");
-    const performer = await gql<{ findPerformer: { name: string; image_path: string } }>(
-      GQL.FindPerformerDocument, { id: "performer-alice" },
-    );
+    const performer = await gql<{ findPerformer: { name: string; image_path: string } }>(GQL.FindPerformerDocument, {
+      id: "performer-alice",
+    });
     expect(performer.findPerformer.name).toBe("Alice Amaze");
     expect(performer.findPerformer.image_path).toContain("default=true");
-    const studio = await gql<{ findStudio: { name: string; image_path: string } }>(GQL.FindStudioDocument, { id: "studio-prism" });
+    const studio = await gql<{ findStudio: { name: string; image_path: string } }>(GQL.FindStudioDocument, {
+      id: "studio-prism",
+    });
     expect(studio.findStudio.name).toBe("Prism Pictures");
     expect(studio.findStudio.image_path).toContain("default=true");
   });
 
   it("FindSceneMarkersForTv", async () => {
-    const data = await gql<{ findSceneMarkers: { count: number; scene_markers: { id: string; scene: { id: string } }[] } }>(
-      GQL.FindSceneMarkersForTvDocument,
-      { filter: { q: "", page: 1, per_page: 20, sort: "scene_id", direction: "ASC" } },
-    );
+    const data = await gql<{
+      findSceneMarkers: { count: number; scene_markers: { id: string; scene: { id: string } }[] };
+    }>(GQL.FindSceneMarkersForTvDocument, {
+      filter: { q: "", page: 1, per_page: 20, sort: "scene_id", direction: "ASC" },
+    });
     expect(data.findSceneMarkers.count).toBe(6);
     expect(data.findSceneMarkers.scene_markers.length).toBeGreaterThan(0);
     for (const marker of data.findSceneMarkers.scene_markers) {
@@ -157,7 +160,12 @@ describe("queries the app uses", () => {
   it("MarkerStrings lists every marker title in use, alphabetically", async () => {
     const data = await gql<{ markerStrings: { title: string; count: number }[] }>(GQL.MarkerStringsDocument, {});
     expect(data.markerStrings.map((entry) => entry.title)).toEqual([
-      "Finale", "Highlight", "Intro", "Loop Point", "Opening", "Peak",
+      "Finale",
+      "Highlight",
+      "Intro",
+      "Loop Point",
+      "Opening",
+      "Peak",
     ]);
     expect(data.markerStrings.every((entry) => entry.count === 1)).toBe(true);
   });
@@ -168,18 +176,16 @@ describe("queries the app uses", () => {
   });
 
   it("FindSavedFilters", async () => {
-    const data = await gql<{ findSavedFilters: { id: string; mode: string }[] }>(
-      GQL.FindSavedFiltersDocument,
-      { mode: "SCENES" },
-    );
+    const data = await gql<{ findSavedFilters: { id: string; mode: string }[] }>(GQL.FindSavedFiltersDocument, {
+      mode: "SCENES",
+    });
     expect(data.findSavedFilters.map((f) => f.id)).toEqual(["1", "2"]);
   });
 
   it("FindSavedFilter", async () => {
-    const data = await gql<{ findSavedFilter: { id: string; name: string; find_filter: { sort: string | null } | null } | null }>(
-      GQL.FindSavedFilterDocument,
-      { id: "1" },
-    );
+    const data = await gql<{
+      findSavedFilter: { id: string; name: string; find_filter: { sort: string | null } | null } | null;
+    }>(GQL.FindSavedFilterDocument, { id: "1" });
     expect(data.findSavedFilter?.name).toBe("All Scenes");
     expect(data.findSavedFilter?.find_filter?.sort).toBe("date");
   });
@@ -205,31 +211,27 @@ describe("queries the app uses", () => {
 
 describe("mutations the app uses", () => {
   it("SceneUpdate (rating)", async () => {
-    const data = await gql<{ sceneUpdate: { id: string; rating100: number | null } | null }>(
-      GQL.SceneUpdateDocument,
-      { input: { id: "scene-1", rating100: 80 } },
-    );
+    const data = await gql<{ sceneUpdate: { id: string; rating100: number | null } | null }>(GQL.SceneUpdateDocument, {
+      input: { id: "scene-1", rating100: 80 },
+    });
     expect(data.sceneUpdate?.rating100).toBe(80);
   });
 
   it("SceneUpdate (tags replace)", async () => {
-    const data = await gql<{ sceneUpdate: { id: string; tags: { id: string }[] } | null }>(
-      GQL.SceneUpdateDocument,
-      { input: { id: "scene-1", tag_ids: ["tag-beta"] } },
-    );
+    const data = await gql<{ sceneUpdate: { id: string; tags: { id: string }[] } | null }>(GQL.SceneUpdateDocument, {
+      input: { id: "scene-1", tag_ids: ["tag-beta"] },
+    });
     expect(data.sceneUpdate?.tags.map((t) => t.id)).toEqual(["tag-beta"]);
   });
 
   it("SceneAddO / SceneDeleteO (O-counter)", async () => {
-    const added = await gql<{ sceneAddO: { count: number; history: string[] } }>(
-      GQL.SceneAddODocument,
-      { id: "scene-1" },
-    );
+    const added = await gql<{ sceneAddO: { count: number; history: string[] } }>(GQL.SceneAddODocument, {
+      id: "scene-1",
+    });
     expect(added.sceneAddO.count).toBe(3); // fixture o_counter is 2
-    const deleted = await gql<{ sceneDeleteO: { count: number; history: string[] } }>(
-      GQL.SceneDeleteODocument,
-      { id: "scene-1" },
-    );
+    const deleted = await gql<{ sceneDeleteO: { count: number; history: string[] } }>(GQL.SceneDeleteODocument, {
+      id: "scene-1",
+    });
     expect(deleted.sceneDeleteO.count).toBe(2);
   });
 
@@ -265,10 +267,15 @@ describe("mutations the app uses", () => {
   });
 
   it("TagDestroy also deletes markers using the tag as their primary tag", async () => {
-    const tagId = (await gql<{ tagCreate: { id: string } | null }>(GQL.TagCreateDocument, { input: { name: "Doomed" } }))
-      .tagCreate!.id;
+    const tagId = (
+      await gql<{ tagCreate: { id: string } | null }>(GQL.TagCreateDocument, { input: { name: "Doomed" } })
+    ).tagCreate!.id;
     const marker = await gql<{ sceneMarkerCreate: { id: string } | null }>(GQL.SceneMarkerCreateDocument, {
-      title: "", seconds: 1, scene_id: "scene-2", primary_tag_id: tagId, tag_ids: [],
+      title: "",
+      seconds: 1,
+      scene_id: "scene-2",
+      primary_tag_id: tagId,
+      tag_ids: [],
     });
 
     const destroyed = await gql<{ tagDestroy: boolean }>(GQL.TagDestroyDocument, { id: tagId });
@@ -278,16 +285,28 @@ describe("mutations the app uses", () => {
   });
 
   it("SceneMarkerCreate / SceneMarkerUpdate / SceneMarkerDestroy", async () => {
-    const created = await gql<{ sceneMarkerCreate: { id: string; title: string; seconds: number; scene: { id: string } } | null }>(
-      GQL.SceneMarkerCreateDocument,
-      { title: "New Marker", seconds: 5, scene_id: "scene-2", primary_tag_id: "tag-delta", tag_ids: [] },
-    );
+    const created = await gql<{
+      sceneMarkerCreate: { id: string; title: string; seconds: number; scene: { id: string } } | null;
+    }>(GQL.SceneMarkerCreateDocument, {
+      title: "New Marker",
+      seconds: 5,
+      scene_id: "scene-2",
+      primary_tag_id: "tag-delta",
+      tag_ids: [],
+    });
     const markerId = created.sceneMarkerCreate!.id;
     expect(created.sceneMarkerCreate!.scene.id).toBe("scene-2");
 
     const updated = await gql<{ sceneMarkerUpdate: { id: string; title: string } | null }>(
       GQL.SceneMarkerUpdateDocument,
-      { id: markerId, title: "Renamed Marker", seconds: 5, scene_id: "scene-2", primary_tag_id: "tag-delta", tag_ids: [] },
+      {
+        id: markerId,
+        title: "Renamed Marker",
+        seconds: 5,
+        scene_id: "scene-2",
+        primary_tag_id: "tag-delta",
+        tag_ids: [],
+      },
     );
     expect(updated.sceneMarkerUpdate?.title).toBe("Renamed Marker");
 
@@ -303,10 +322,9 @@ describe("mutations the app uses", () => {
     });
     expect(destroyed.scenesDestroy).toBe(true);
 
-    const after = await gql<{ findScenes: { count: number } }>(
-      GQL.FindFullScenesForTvDocument,
-      { filter: { per_page: -1 } },
-    );
+    const after = await gql<{ findScenes: { count: number } }>(GQL.FindFullScenesForTvDocument, {
+      filter: { per_page: -1 },
+    });
     expect(after.findScenes.count).toBe(7);
   });
 
@@ -421,7 +439,9 @@ describe("tenants", () => {
       headers: { "content-type": "application/json", cookie: `other=1; ${MOCK_STASH_TENANT_COOKIE}=tenant-d` },
       body: JSON.stringify({ query: '{ findScene(id: "scene-7") { rating100 } }' }),
     });
-    expect(((await response.json()) as { data: { findScene: { rating100: number } } }).data.findScene.rating100).toBe(40);
+    expect(((await response.json()) as { data: { findScene: { rating100: number } } }).data.findScene.rating100).toBe(
+      40,
+    );
   });
 
   it("starts a new tenant from the fixtures", async () => {

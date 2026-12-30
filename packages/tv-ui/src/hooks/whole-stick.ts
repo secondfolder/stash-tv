@@ -5,5 +5,6 @@ import { useGamepadState } from "../store/gamepadState";
 export function isWholeStickPushed(): boolean {
   const { pressedControls } = useGamepadState.getState();
   return DIRECTION_GROUP_IDS.some((groupId) =>
-    DIRECTION_GROUPS[groupId].directions.every((control) => pressedControls.has(control)));
+    DIRECTION_GROUPS[groupId].directions.every((control) => pressedControls.has(control)),
+  );
 }

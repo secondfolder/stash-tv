@@ -8,7 +8,12 @@ import { describe, expect, it } from "vitest";
 import { waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { currentSlide, goToNextSlide, sceneIdOf, slides, bootMarkersFeed } from "./helpers/feed";
-import { setupKeyboardRatingTest, initialRatings, serverRating, otherRenderedSceneIds } from "./helpers/keyboard-rating";
+import {
+  setupKeyboardRatingTest,
+  initialRatings,
+  serverRating,
+  otherRenderedSceneIds,
+} from "./helpers/keyboard-rating";
 
 setupKeyboardRatingTest();
 

@@ -4,10 +4,4 @@ import { queryResolvers } from "./query";
 import { scalarResolvers } from "./scalars";
 import { subscriptionResolvers } from "./subscription";
 
-export const resolvers = [
-  scalarResolvers,
-  queryResolvers,
-  mutationResolvers,
-  subscriptionResolvers,
-  entityResolvers,
-];
+export const resolvers = [scalarResolvers, queryResolvers, mutationResolvers, subscriptionResolvers, entityResolvers];

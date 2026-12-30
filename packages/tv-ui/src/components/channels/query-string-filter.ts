@@ -21,11 +21,12 @@ const QUERY_STRING_FILTER_NAME = "From URL";
  * `QUERY_STRING_FILTER_ENTITY_TYPE_PARAM` disambiguates (scenes is the default).
  */
 export function getQueryStringFilter(params: URLSearchParams): { filter: TemporaryFilter } | undefined {
-  if (!QUERY_STRING_FILTER_PARAMS.some(key => params.has(key))) return undefined;
+  if (!QUERY_STRING_FILTER_PARAMS.some((key) => params.has(key))) return undefined;
 
-  const mode = params.get(QUERY_STRING_FILTER_ENTITY_TYPE_PARAM) === "marker"
-    ? GQL.FilterMode.SceneMarkers
-    : GQL.FilterMode.Scenes;
+  const mode =
+    params.get(QUERY_STRING_FILTER_ENTITY_TYPE_PARAM) === "marker"
+      ? GQL.FilterMode.SceneMarkers
+      : GQL.FilterMode.Scenes;
 
   const filter = new ListFilterModel(mode);
   filter.configureFromQueryString(params.toString());

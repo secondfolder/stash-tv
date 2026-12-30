@@ -15,63 +15,103 @@ describe("placing an item in a line layout", () => {
   const layout = [["studio"], ["title", "date"], ["performers"]];
 
   it("moves a field beside another on the same line", () => {
-    expect(placeItem(layout, "performers", { line: 2, index: 0 }, { type: "same-line", line: 1, index: 1, right: false }))
-      .toEqual([["studio"], ["title", "performers", "date"]]);
+    expect(
+      placeItem(layout, "performers", { line: 2, index: 0 }, { type: "same-line", line: 1, index: 1, right: false }),
+    ).toEqual([["studio"], ["title", "performers", "date"]]);
   });
 
   it("moves a field later along its own line", () => {
-    expect(placeItem(layout, "title", { line: 1, index: 0 }, { type: "same-line", line: 1, index: 2, right: false }))
-      .toEqual([["studio"], ["date", "title"], ["performers"]]);
+    expect(
+      placeItem(layout, "title", { line: 1, index: 0 }, { type: "same-line", line: 1, index: 2, right: false }),
+    ).toEqual([["studio"], ["date", "title"], ["performers"]]);
   });
 
   it("moves a field onto a new line, removing the line it leaves empty", () => {
-    expect(placeItem(layout, "studio", { line: 0, index: 0 }, { type: "new-line", line: 3, right: false }))
-      .toEqual([["title", "date"], ["performers"], ["studio"]]);
+    expect(placeItem(layout, "studio", { line: 0, index: 0 }, { type: "new-line", line: 3, right: false })).toEqual([
+      ["title", "date"],
+      ["performers"],
+      ["studio"],
+    ]);
   });
 
   it("keeps the line a field leaves empty when asked to, as the editor does while it's dragged", () => {
-    expect(placeItem(layout, "studio", { line: 0, index: 0 }, { type: "same-line", line: 1, index: 0, right: false }, { keepEmptyLines: true }))
-      .toEqual([[], ["studio", "title", "date"], ["performers"]]);
+    expect(
+      placeItem(
+        layout,
+        "studio",
+        { line: 0, index: 0 },
+        { type: "same-line", line: 1, index: 0, right: false },
+        { keepEmptyLines: true },
+      ),
+    ).toEqual([[], ["studio", "title", "date"], ["performers"]]);
   });
 
   it("splits a field off onto a new line between two lines", () => {
-    expect(placeItem(layout, "date", { line: 1, index: 1 }, { type: "new-line", line: 1, right: false }))
-      .toEqual([["studio"], ["date"], ["title"], ["performers"]]);
+    expect(placeItem(layout, "date", { line: 1, index: 1 }, { type: "new-line", line: 1, right: false })).toEqual([
+      ["studio"],
+      ["date"],
+      ["title"],
+      ["performers"],
+    ]);
   });
 
   it("adds a field that isn't in the layout yet", () => {
-    expect(placeItem(layout, "tags", null, { type: "same-line", line: 0, index: 0, right: false }))
-      .toEqual([["tags", "studio"], ["title", "date"], ["performers"]]);
+    expect(placeItem(layout, "tags", null, { type: "same-line", line: 0, index: 0, right: false })).toEqual([
+      ["tags", "studio"],
+      ["title", "date"],
+      ["performers"],
+    ]);
   });
 
   it("removes a field", () => {
-    expect(placeItem(layout, "date", { line: 1, index: 1 }, { type: "remove" }))
-      .toEqual([["studio"], ["title"], ["performers"]]);
+    expect(placeItem(layout, "date", { line: 1, index: 1 }, { type: "remove" })).toEqual([
+      ["studio"],
+      ["title"],
+      ["performers"],
+    ]);
   });
 
   it("keeps fields it doesn't know, so a newer Stash TV using the same Stash server doesn't lose them", () => {
-    expect(placeItem([["from-a-newer-version", "date"]], "date", { line: 0, index: 1 }, { type: "new-line", line: 0, right: false }))
-      .toEqual([["date"], ["from-a-newer-version"]]);
+    expect(
+      placeItem(
+        [["from-a-newer-version", "date"]],
+        "date",
+        { line: 0, index: 1 },
+        { type: "new-line", line: 0, right: false },
+      ),
+    ).toEqual([["date"], ["from-a-newer-version"]]);
   });
 
   it("right-aligns a field, keeping a line with none as a plain list", () => {
-    expect(placeItem(layout, "performers", { line: 2, index: 0 }, { type: "same-line", line: 1, index: 2, right: true }))
-      .toEqual([["studio"], { left: ["title", "date"], right: ["performers"] }]);
-    expect(placeItem(layout, "studio", { line: 0, index: 0 }, { type: "new-line", line: 3, right: true }))
-      .toEqual([["title", "date"], ["performers"], { left: [], right: ["studio"] }]);
+    expect(
+      placeItem(layout, "performers", { line: 2, index: 0 }, { type: "same-line", line: 1, index: 2, right: true }),
+    ).toEqual([["studio"], { left: ["title", "date"], right: ["performers"] }]);
+    expect(placeItem(layout, "studio", { line: 0, index: 0 }, { type: "new-line", line: 3, right: true })).toEqual([
+      ["title", "date"],
+      ["performers"],
+      { left: [], right: ["studio"] },
+    ]);
   });
 
   it("goes at the end of a line's left fields, or the start of its right-aligned ones, between the two", () => {
     const aligned = [{ left: ["title"], right: ["date"] }];
-    expect(placeItem(aligned, "tags", null, { type: "same-line", line: 0, index: 1, right: false }))
-      .toEqual([{ left: ["title", "tags"], right: ["date"] }]);
-    expect(placeItem(aligned, "tags", null, { type: "same-line", line: 0, index: 1, right: true }))
-      .toEqual([{ left: ["title"], right: ["tags", "date"] }]);
+    expect(placeItem(aligned, "tags", null, { type: "same-line", line: 0, index: 1, right: false })).toEqual([
+      { left: ["title", "tags"], right: ["date"] },
+    ]);
+    expect(placeItem(aligned, "tags", null, { type: "same-line", line: 0, index: 1, right: true })).toEqual([
+      { left: ["title"], right: ["tags", "date"] },
+    ]);
   });
 
   it("goes back to a plain list once a line has no right-aligned fields", () => {
-    expect(placeItem([{ left: ["title"], right: ["date"] }], "date", { line: 0, index: 1 }, { type: "same-line", line: 0, index: 0, right: false }))
-      .toEqual([["date", "title"]]);
+    expect(
+      placeItem(
+        [{ left: ["title"], right: ["date"] }],
+        "date",
+        { line: 0, index: 1 },
+        { type: "same-line", line: 0, index: 0, right: false },
+      ),
+    ).toEqual([["date", "title"]]);
   });
 });
 
@@ -165,10 +205,16 @@ describe("which side of a line a dragged field goes on", () => {
 
 describe("where a line's rows start", () => {
   it("starts a row with a field left of the one before it, or below it", () => {
-    expect(startsRow({ left: 0, right: 50, top: 30, bottom: 50 }, { left: 60, right: 110, top: 0, bottom: 20 })).toBe(true);
+    expect(startsRow({ left: 0, right: 50, top: 30, bottom: 50 }, { left: 60, right: 110, top: 0, bottom: 20 })).toBe(
+      true,
+    );
     // A right-aligned field wrapped onto the next row, right of the field before it
-    expect(startsRow({ left: 250, right: 300, top: 30, bottom: 50 }, { left: 60, right: 110, top: 0, bottom: 20 })).toBe(true);
-    expect(startsRow({ left: 120, right: 170, top: 0, bottom: 20 }, { left: 60, right: 110, top: 0, bottom: 20 })).toBe(false);
+    expect(
+      startsRow({ left: 250, right: 300, top: 30, bottom: 50 }, { left: 60, right: 110, top: 0, bottom: 20 }),
+    ).toBe(true);
+    expect(startsRow({ left: 120, right: 170, top: 0, bottom: 20 }, { left: 60, right: 110, top: 0, bottom: 20 })).toBe(
+      false,
+    );
   });
 });
 
@@ -288,17 +334,31 @@ describe("a field dragged off a line it was alone on", () => {
   const from = { line: 1, index: 0 };
 
   it("goes back on its own line rather than a new line straight above or below it", () => {
-    expect(preferVacatedLine({ type: "new-line", line: 1, right: false }, layout, from)).toEqual({ type: "same-line", line: 1 });
-    expect(preferVacatedLine({ type: "new-line", line: 2, right: true }, layout, from)).toEqual({ type: "same-line", line: 1 });
+    expect(preferVacatedLine({ type: "new-line", line: 1, right: false }, layout, from)).toEqual({
+      type: "same-line",
+      line: 1,
+    });
+    expect(preferVacatedLine({ type: "new-line", line: 2, right: true }, layout, from)).toEqual({
+      type: "same-line",
+      line: 1,
+    });
   });
 
   it("goes on a new line further away", () => {
-    expect(preferVacatedLine({ type: "new-line", line: 3, right: false }, layout, from)).toEqual({ type: "new-line", line: 3, right: false });
+    expect(preferVacatedLine({ type: "new-line", line: 3, right: false }, layout, from)).toEqual({
+      type: "new-line",
+      line: 3,
+      right: false,
+    });
   });
 
   it("goes on a new line beside a line it shared with other fields", () => {
-    expect(preferVacatedLine({ type: "new-line", line: 1, right: false }, [["studio"], { left: [], right: ["title"] }], { line: 1, index: 1 }))
-      .toEqual({ type: "new-line", line: 1, right: false });
+    expect(
+      preferVacatedLine({ type: "new-line", line: 1, right: false }, [["studio"], { left: [], right: ["title"] }], {
+        line: 1,
+        index: 1,
+      }),
+    ).toEqual({ type: "new-line", line: 1, right: false });
   });
 });
 

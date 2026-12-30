@@ -36,13 +36,14 @@ vi.mock("graphql-ws", async (importOriginal) => {
       const client = actual.createClient({
         ...options,
         // As long as graphql-ws's own: doubling from 1s, plus 0.3s to 3s
-        retryWait: (retries) => new Promise<void>((resolve) => {
-          const timer = realTimers.setTimeout(resolve, 1000 * 2 ** retries + 300 + Math.random() * 2700);
-          endRetryWait = () => {
-            realTimers.clearTimeout(timer);
-            resolve();
-          };
-        }),
+        retryWait: (retries) =>
+          new Promise<void>((resolve) => {
+            const timer = realTimers.setTimeout(resolve, 1000 * 2 ** retries + 300 + Math.random() * 2700);
+            endRetryWait = () => {
+              realTimers.clearTimeout(timer);
+              resolve();
+            };
+          }),
       });
       const disposableClient: Client = {
         ...client,
@@ -83,10 +84,7 @@ XMLHttpRequest.prototype.send = function (this: XMLHttpRequest, ...args: Paramet
   return realXhrSend.apply(this, args);
 };
 afterAll(async () => {
-  await Promise.race([
-    Promise.allSettled([...inFlightXhrs]),
-    new Promise((resolve) => setTimeout(resolve, 5000)),
-  ]);
+  await Promise.race([Promise.allSettled([...inFlightXhrs]), new Promise((resolve) => setTimeout(resolve, 5000))]);
 });
 // -----------------------------------------------------------------------------
 
@@ -234,7 +232,10 @@ if (typeof globalThis.MediaError === "undefined") {
     readonly MEDIA_ERR_NETWORK = 2;
     readonly MEDIA_ERR_DECODE = 3;
     readonly MEDIA_ERR_SRC_NOT_SUPPORTED = 4;
-    constructor(readonly code: number, readonly message = "") {}
+    constructor(
+      readonly code: number,
+      readonly message = "",
+    ) {}
   }
   Object.defineProperty(globalThis, "MediaError", { value: MediaErrorPolyfill, writable: true, configurable: true });
 }
@@ -288,4 +289,3 @@ vi.mock("@silvermine/videojs-chromecast", () => {
     default: mockPlugin,
   };
 });
-

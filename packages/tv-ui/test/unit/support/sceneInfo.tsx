@@ -40,9 +40,12 @@ export const grottoGlow = (() => {
  * Render the open panel for fixture scene-7, with the given layout and field options saved, returning it. `setOpen`
  * opens and closes it as the info button does.
  */
-export function renderPanel({ layout, fieldOptions }: {
-  layout?: ReturnType<typeof useTvConfig.getState>["sceneInfoLayout"],
-  fieldOptions?: ReturnType<typeof useTvConfig.getState>["sceneInfoFieldOptions"],
+export function renderPanel({
+  layout,
+  fieldOptions,
+}: {
+  layout?: ReturnType<typeof useTvConfig.getState>["sceneInfoLayout"];
+  fieldOptions?: ReturnType<typeof useTvConfig.getState>["sceneInfoFieldOptions"];
 } = {}) {
   if (layout) useTvConfig.getState().set("sceneInfoLayout", layout);
   if (fieldOptions) useTvConfig.getState().set("sceneInfoFieldOptions", fieldOptions);

@@ -7,7 +7,8 @@
   § "Zoom"). Not `hidden`, which would make the slide a scroll container. */
   overflow: clip;
 
-  .loadingDeferredPreview, .loadingDeferredDebugBackground {
+  .loadingDeferredPreview,
+  .loadingDeferredDebugBackground {
     position: absolute;
     top: 0;
     left: 0;
@@ -27,19 +28,25 @@
   docs/video-player.md § "Zoom"). The clip-path keeps a scaled up video inside the slide: it's in the element's own,
   unscaled, coordinates so it's the middle 1/scale of it.
   */
-  video, .vjs-poster img, .loadingDeferredPreview {
+  video,
+  .vjs-poster img,
+  .loadingDeferredPreview {
     object-fit: contain;
   }
   .vjs-poster {
     background-size: contain;
   }
-  video, .vjs-poster, .loadingDeferredPreview {
+  video,
+  .vjs-poster,
+  .loadingDeferredPreview {
     transform: rotate(var(--video-rotation, 0deg)) scale(var(--video-zoom, 1));
     clip-path: inset(max(0%, calc(50% - 50% / var(--video-zoom, 1))));
   }
   /* Turned a quarter turn, the video's box is the player's height by its width, in its middle, so turned it fits */
   &.video-sideways {
-    video, .vjs-poster, .loadingDeferredPreview {
+    video,
+    .vjs-poster,
+    .loadingDeferredPreview {
       position: absolute;
       width: var(--video-frame-height, 100%);
       height: var(--video-frame-width, 100%);
@@ -50,8 +57,12 @@
   /* Only while the user's picked a level (useAnimateVideoZoom()): easing into every new size as the window's resized
   made the video lag behind it */
   &.zoom-animating {
-    video, .vjs-poster, .loadingDeferredPreview {
-      transition: transform 0.25s ease, clip-path 0.25s ease;
+    video,
+    .vjs-poster,
+    .loadingDeferredPreview {
+      transition:
+        transform 0.25s ease,
+        clip-path 0.25s ease;
     }
   }
 
@@ -60,7 +71,7 @@
     top: var(--status-bar-room);
     left: 0;
     color: white;
-    background-color: rgba(0,0,0,0.5);
+    background-color: rgba(0, 0, 0, 0.5);
     z-index: 5;
     font-size: 1rem;
     padding: 2px 5px;
@@ -82,7 +93,8 @@
     /* The handle and time at a finger scrubbing. Video.js only shows them on hover, which a finger doesn't (see
     useProgressBarTouch) */
     &.progress-bar-touched.vjs-scrubbing .vjs-progress-control .vjs-mouse-display {
-      &, .vjs-time-tooltip {
+      &,
+      .vjs-time-tooltip {
         display: block;
         visibility: visible;
         opacity: 1;
@@ -213,12 +225,13 @@
       width: var(--size);
       height: var(--size);
       border-radius: var(--size);
-      margin: calc(var(--size)/2 * -1) 0 0 calc(var(--size)/2 * -1);
+      margin: calc(var(--size) / 2 * -1) 0 0 calc(var(--size) / 2 * -1);
     }
     &.vjs-seeking .vjs-loading-spinner,
     &.vjs-waiting .vjs-loading-spinner {
       animation:
-        vjs-spinner-show 0s linear 0.3s forwards, // This is in the default video.js styles
+        vjs-spinner-show 0s linear 0.3s forwards,
+        // This is in the default video.js styles
         media-slide-fade-in 2s ease-in 1s both; // We add this to more gently fade in the spinner
     }
   }
@@ -300,7 +313,8 @@
       opacity: 0;
       transition:
         opacity var(--ui-toggle-transition-duration) ease-in-out,
-        visibility 0s linear var(--ui-toggle-transition-duration), /* delay visibility change until after opacity fades */
+        visibility 0s linear var(--ui-toggle-transition-duration),
+        /* delay visibility change until after opacity fades */
         var(--additional-transitions, --dummy-fallback-var-to-stop-it-braking);
 
       &.dim-on-ui-hide {
@@ -323,7 +337,8 @@
   &.ui-idle {
     --ui-toggle-transition-duration: var(--ui-idle-transition-duration);
   }
-  &.ui-idle, &.ui-idle * {
+  &.ui-idle,
+  &.ui-idle * {
     cursor: none;
   }
 
@@ -332,15 +347,18 @@
     visibility: hidden;
     transition:
       opacity var(--ui-toggle-transition-duration) ease-in-out,
-      visibility 0s linear var(--ui-toggle-transition-duration), /* delay visibility change until after opacity fades */
+      visibility 0s linear var(--ui-toggle-transition-duration),
+      /* delay visibility change until after opacity fades */
       var(--additional-transitions, --dummy-fallback-var-to-stop-it-braking);
   }
 
-  .hide-on-ui-hide, .dim-on-ui-hide, .vjs-control-bar {
+  .hide-on-ui-hide,
+  .dim-on-ui-hide,
+  .vjs-control-bar {
     transition:
       opacity var(--ui-toggle-transition-duration) ease-in-out,
-      visibility 0s linear 0s, /* immediate visibility */
-      var(--additional-transitions, --dummy-fallback-var-to-stop-it-braking);
+      visibility 0s linear 0s,
+      /* immediate visibility */ var(--additional-transitions, --dummy-fallback-var-to-stop-it-braking);
   }
 
   video,

@@ -11,12 +11,7 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": [
-    "node_modules",
-    "dist",
-    "packages/stash-ui/stash/**/*",
-    "packages/website/media-library/build/**/*"
-  ],
+  "exclude": ["node_modules", "dist", "packages/stash-ui/stash/**/*", "packages/website/media-library/build/**/*"],
   "include": [
     "packages/mock-stash/**/*",
     "packages/tv-ui/**/*",

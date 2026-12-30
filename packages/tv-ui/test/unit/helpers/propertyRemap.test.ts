@@ -64,9 +64,15 @@ describe("propertyRemap", () => {
   });
 
   it("passes an accessor property's value, not its getter, to a mapping function", () => {
-    const obj = { get value() { return 10; } };
+    const obj = {
+      get value() {
+        return 10;
+      },
+    };
 
-    const cleanup = propertyRemap(obj, { value: (original: unknown) => (typeof original === "number" ? original + 1 : -1) });
+    const cleanup = propertyRemap(obj, {
+      value: (original: unknown) => (typeof original === "number" ? original + 1 : -1),
+    });
 
     expect(obj.value).toBe(11);
     cleanup();
@@ -74,9 +80,16 @@ describe("propertyRemap", () => {
 
   it("remaps inherited accessors for one object only when modifying their prototype", () => {
     class Box {
-      constructor(private readonly w: number, private readonly h: number) {}
-      get width() { return this.w; }
-      get height() { return this.h; }
+      constructor(
+        private readonly w: number,
+        private readonly h: number,
+      ) {}
+      get width() {
+        return this.w;
+      }
+      get height() {
+        return this.h;
+      }
     }
     const rotated = new Box(800, 600);
     const other = new Box(100, 50);

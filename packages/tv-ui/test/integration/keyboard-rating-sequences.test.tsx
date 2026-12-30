@@ -10,7 +10,14 @@ import { act, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { bootApp } from "./helpers/harness";
 import { currentSlide, sceneIdOf } from "./helpers/feed";
-import { setupKeyboardRatingTest, initialRatings, freezeClock, ratingsSent, serverRating, otherRenderedSceneIds } from "./helpers/keyboard-rating";
+import {
+  setupKeyboardRatingTest,
+  initialRatings,
+  freezeClock,
+  ratingsSent,
+  serverRating,
+  otherRenderedSceneIds,
+} from "./helpers/keyboard-rating";
 
 const integration = setupKeyboardRatingTest();
 

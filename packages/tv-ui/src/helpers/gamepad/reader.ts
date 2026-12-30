@@ -30,46 +30,55 @@ export const analogChangeThreshold = 0.02;
 
 /** The parts of a `Gamepad` read */
 export type GamepadSnapshot = {
-  buttons: readonly { pressed: boolean, value?: number }[],
-  axes: readonly number[],
+  buttons: readonly { pressed: boolean; value?: number }[];
+  axes: readonly number[];
 };
 
 /** What's known of a gamepad from the frames before */
 export type GamepadReadState = {
   /** The controls held down, and what their press was sent as (so their release is sent as the same) */
-  held: ReadonlyMap<ControlId, HeldAs>,
+  held: ReadonlyMap<ControlId, HeldAs>;
   /** The controls bound to seeking that are pushed or pressed, and how far */
-  analog: ReadonlyMap<ControlId, number>,
+  analog: ReadonlyMap<ControlId, number>;
   /** The seek last sent: how far, negative backwards (0 for none) */
-  seek: number,
+  seek: number;
   /** The sticks choosing a playback rate that are pushed, and where to when that was last sent */
-  sticks: ReadonlyMap<DirectionGroupId, StickPosition>,
+  sticks: ReadonlyMap<DirectionGroupId, StickPosition>;
 };
 
 /** Shortcut actions, or a direction of a stick or d-pad working the jump list */
 type HeldAs = readonly ShortcutActionId[] | "jump-direction";
 
-type StickPosition = { x: number, y: number };
+type StickPosition = { x: number; y: number };
 
-export const initialGamepadReadState: GamepadReadState = { held: new Map(), analog: new Map(), seek: 0, sticks: new Map() };
+export const initialGamepadReadState: GamepadReadState = {
+  held: new Map(),
+  analog: new Map(),
+  seek: 0,
+  sticks: new Map(),
+};
 
 /** The other axis of the same stick (X for Y, Y for X) */
-const otherAxisOfStick = (axis: number) => axis % 2 === 0 ? axis + 1 : axis - 1;
+const otherAxisOfStick = (axis: number) => (axis % 2 === 0 ? axis + 1 : axis - 1);
 
 /** Whether a stick direction is on the same stick as another control */
 const sameStick = (controlId: ControlId, other: ControlId) => {
   const control = getControl(controlId);
   const otherControl = getControl(other);
-  return control.kind === "stick-direction" && otherControl.kind === "stick-direction"
-    && (otherControl.axis === control.axis || otherControl.axis === otherAxisOfStick(control.axis));
+  return (
+    control.kind === "stick-direction" &&
+    otherControl.kind === "stick-direction" &&
+    (otherControl.axis === control.axis || otherControl.axis === otherAxisOfStick(control.axis))
+  );
 };
 
 /** How far a stick direction is pushed, or a trigger pressed, 0 to 1, as 0 within the deadzone */
 function analogAmount(snapshot: GamepadSnapshot, controlId: ControlId): number {
   const control = getControl(controlId);
-  const amount = control.kind === "stick-direction"
-    ? Math.max(0, (snapshot.axes[control.axis] ?? 0) * control.sign)
-    : snapshot.buttons[control.index]?.value ?? (snapshot.buttons[control.index]?.pressed ? 1 : 0);
+  const amount =
+    control.kind === "stick-direction"
+      ? Math.max(0, (snapshot.axes[control.axis] ?? 0) * control.sign)
+      : (snapshot.buttons[control.index]?.value ?? (snapshot.buttons[control.index]?.pressed ? 1 : 0));
   return amount < analogDeadzone ? 0 : amount;
 }
 
@@ -94,11 +103,18 @@ function isDown(
   const value = (snapshot.axes[control.axis] ?? 0) * control.sign;
   if (wasDown) return value >= stickReleaseThreshold;
   const seekingStick = [...analog.keys()].some((other) => sameStick(controlId, other));
-  return value >= stickPressThreshold && value >= Math.abs(snapshot.axes[otherAxisOfStick(control.axis)] ?? 0) && !seekingStick;
+  return (
+    value >= stickPressThreshold &&
+    value >= Math.abs(snapshot.axes[otherAxisOfStick(control.axis)] ?? 0) &&
+    !seekingStick
+  );
 }
 
-const jumpDirection = (controlId: ControlId, pressed: boolean): GamepadActionDetail =>
-  ({ kind: "jump-direction", direction: directionOf(controlId)!.direction, pressed });
+const jumpDirection = (controlId: ControlId, pressed: boolean): GamepadActionDetail => ({
+  kind: "jump-direction",
+  direction: directionOf(controlId)!.direction,
+  pressed,
+});
 
 /**
  * What's happened since the last frame: the actions to send (releases first), and the state to read the next frame
@@ -110,7 +126,7 @@ export function readGamepad(
   previous: GamepadReadState,
   bindings: GamepadBindings,
   { menuOpen = false }: { menuOpen?: boolean } = {},
-): { state: GamepadReadState, events: GamepadActionDetail[] } {
+): { state: GamepadReadState; events: GamepadActionDetail[] } {
   const current = snapshot ?? { buttons: [], axes: [] };
   const events: GamepadActionDetail[] = [];
 
@@ -130,8 +146,11 @@ export function readGamepad(
   if (seek === 0) {
     if (previous.seek !== 0) events.push({ kind: "analog-seek", value: 0 });
     sentSeek = 0;
-  } else if (previous.seek === 0 || Math.sign(seek) !== Math.sign(previous.seek)
-    || Math.abs(seek - previous.seek) > analogChangeThreshold) {
+  } else if (
+    previous.seek === 0 ||
+    Math.sign(seek) !== Math.sign(previous.seek) ||
+    Math.abs(seek - previous.seek) > analogChangeThreshold
+  ) {
     events.push({ kind: "analog-seek", value: seek });
     sentSeek = seek;
   }

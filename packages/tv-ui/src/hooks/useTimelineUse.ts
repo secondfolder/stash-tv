@@ -15,7 +15,7 @@ const LEAST_LINGER_SECONDS = 1;
  *
  * @see docs/video-player.md § "Showing markers while seeking"
  */
-export function useTimelineUse(options: { mediaItemId: string, isCurrentVideo: boolean }) {
+export function useTimelineUse(options: { mediaItemId: string; isCurrentVideo: boolean }) {
   const { isCurrentVideo } = options;
   const latest = useLatest(options);
   const [inUse, setInUse] = useState(false);
@@ -42,7 +42,10 @@ export function useTimelineUse(options: { mediaItemId: string, isCurrentVideo: b
       useGlobalState.getState().set("timelineUse", { mediaItemId: latest.current.mediaItemId, seeking });
       if (seeking) return;
       const autoHideDelay = useTvConfig.getState().get("uiAutoHideDelay");
-      timeout = setTimeout(finish, (autoHideDelay < 0 ? DEFAULT_LINGER_SECONDS : Math.max(autoHideDelay, LEAST_LINGER_SECONDS)) * 1000);
+      timeout = setTimeout(
+        finish,
+        (autoHideDelay < 0 ? DEFAULT_LINGER_SECONDS : Math.max(autoHideDelay, LEAST_LINGER_SECONDS)) * 1000,
+      );
     }
 
     return {

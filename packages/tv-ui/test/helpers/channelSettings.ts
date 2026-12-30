@@ -36,19 +36,21 @@ export function startupChannelSelect() {
 
 /** The channels listed in the settings, as their names: the saved ones, then the temporary ones */
 export function listedChannels() {
-  return [...document.querySelectorAll<HTMLElement>(".ChannelList .channel .channel-name")]
-    .map((element) => element.textContent);
+  return [...document.querySelectorAll<HTMLElement>(".ChannelList .channel .channel-name")].map(
+    (element) => element.textContent,
+  );
 }
 
 /** The temporary channels listed in the settings, under "Temporary Channels", as their names */
 export function listedTemporaryChannels() {
-  return [...document.querySelectorAll<HTMLElement>(".ChannelList .temporary-channels .channel .channel-name")]
-    .map((element) => element.textContent);
+  return [...document.querySelectorAll<HTMLElement>(".ChannelList .temporary-channels .channel .channel-name")].map(
+    (element) => element.textContent,
+  );
 }
 
 export function channelItem(name: string) {
   const item = [...document.querySelectorAll<HTMLElement>(".ChannelList .channel")].find(
-    (element) => element.querySelector(".channel-name")?.textContent === name
+    (element) => element.querySelector(".channel-name")?.textContent === name,
   );
   if (!item) throw new Error(`No "${name}" channel in the settings' list`);
   return item;
@@ -68,7 +70,11 @@ export async function openAddChannelDialog() {
 export async function startNewFilter(type: "Scenes" | "Markers") {
   const dialog = await openAddChannelDialog();
   act(() => within(dialog).getByRole("button", { name: type }).click());
-  act(() => within(dialog).getByRole("button", { name: type === "Scenes" ? "New scene filter" : "New marker filter" }).click());
+  act(() =>
+    within(dialog)
+      .getByRole("button", { name: type === "Scenes" ? "New scene filter" : "New marker filter" })
+      .click(),
+  );
 }
 
 /**
@@ -78,7 +84,7 @@ export async function startNewFilter(type: "Scenes" | "Markers") {
  */
 export function filterEditorPart(part: "header" | "footer") {
   const element = document.querySelector<HTMLElement>(
-    part === "header" ? ".ChannelFilterEditorHeader" : ".ChannelFilterEditorFooter"
+    part === "header" ? ".ChannelFilterEditorHeader" : ".ChannelFilterEditorFooter",
   );
   if (!element) throw new Error(`The filter editor's ${part} isn't shown`);
   return element;

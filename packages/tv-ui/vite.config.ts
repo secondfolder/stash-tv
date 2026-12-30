@@ -1,19 +1,19 @@
 import { defineConfig, loadEnv, type ProxyOptions, type UserConfig } from "vite";
-import svgr from 'vite-plugin-svgr';
+import svgr from "vite-plugin-svgr";
 import pkg from "../../package.json" with { type: "json" };
 import type { ClientRequest } from "http";
-import escapeStringRegexp from 'escape-string-regexp';
+import escapeStringRegexp from "escape-string-regexp";
 import { proxyPrefix } from "./src/constants";
 import { onRollupWarning } from "./vite.shared";
 
-export default defineConfig(({mode}) => {
+export default defineConfig(({ mode }) => {
   // Load env file based on `mode` in the current working directory.
   // Set the third parameter to '' to load all env regardless of the
   // `VITE_` prefix.
-  const env = loadEnv(mode, process.cwd(), '')
+  const env = loadEnv(mode, process.cwd(), "");
 
   const port = env.DEV_PORT ? parseInt(env.DEV_PORT) : undefined;
-  const host = env.DEV_HOST?.toLowerCase() === "true" ? true : env.DEV_HOST
+  const host = env.DEV_HOST?.toLowerCase() === "true" ? true : env.DEV_HOST;
   const allowedHosts = env.DEV_ALLOWED_HOSTS?.toLowerCase() === "true" ? true : env.DEV_ALLOWED_HOSTS?.split(",");
 
   const proxyStash = env.STASH_PROXY?.toLowerCase().trim() === "true";
@@ -21,7 +21,7 @@ export default defineConfig(({mode}) => {
   // We reuse the code Stash's UI which connects to the Stash server from the client and that expects
   // VITE_APP_PLATFORM_URL to be set to the Stash server address when running in dev mode.
   if (mode === "development" && !proxyStash) {
-    process.env.VITE_APP_PLATFORM_URL=env.STASH_ADDRESS
+    process.env.VITE_APP_PLATFORM_URL = env.STASH_ADDRESS;
   }
 
   process.env.VITE_STASH_TV_VERSION = pkg.version;
@@ -39,19 +39,19 @@ export default defineConfig(({mode}) => {
     rewriteWsOrigin: true,
     configure: (proxy) => {
       const addHeaders = (proxyReq: ClientRequest) => {
-        for (const header of env.STASH_PROXY_HEADERS?.split(",").map(h => h.trim()) ?? []) {
+        for (const header of env.STASH_PROXY_HEADERS?.split(",").map((h) => h.trim()) ?? []) {
           const key = header.slice(0, header.indexOf(":")).trim();
           const value = header.slice(header.indexOf(":") + 1).trim();
           proxyReq.setHeader(key, value);
         }
-      }
-      proxy.on('proxyReq', addHeaders);
-      proxy.on('proxyReqWs', addHeaders);
-      proxy.on('proxyRes', (proxyRes, req, res) => {
+      };
+      proxy.on("proxyReq", addHeaders);
+      proxy.on("proxyReqWs", addHeaders);
+      proxy.on("proxyRes", (proxyRes, req, res) => {
         const originalWrite = res.write;
         const originalEnd = res.end;
 
-        let body = Buffer.from('');
+        let body = Buffer.from("");
 
         const contentType = (proxyRes.headers["content-type"] || "").toLowerCase();
         const rewriteBody = contentType.startsWith("text/") || contentType.endsWith("json");
@@ -60,7 +60,7 @@ export default defineConfig(({mode}) => {
         // response is sent chunked. http-proxy copies Stash's headers onto the response after this event.
         if (rewriteBody) delete proxyRes.headers["content-length"];
 
-        res.write = function(...args) {
+        res.write = function (...args) {
           const [chunk] = args;
           if (rewriteBody) {
             body = Buffer.concat([body, Buffer.from(chunk)]);
@@ -72,12 +72,12 @@ export default defineConfig(({mode}) => {
         };
 
         // @ts-expect-error - We should see if we can fix this type error
-        res.end = function(...args) {
+        res.end = function (...args) {
           const [chunk] = args;
           if (!rewriteBody) {
             // @ts-expect-error - We should see if we can fix this type error
-            originalEnd.call(res, ...args)
-            return
+            originalEnd.call(res, ...args);
+            return;
           }
           if (chunk) {
             body = Buffer.concat([body, Buffer.from(chunk)]);
@@ -86,7 +86,10 @@ export default defineConfig(({mode}) => {
           let bodyStr = body.toString();
           const stashHost = stashUrl?.host || "";
           if (bodyStr.includes(stashHost)) {
-            bodyStr = bodyStr.replace(new RegExp(`(?:(http)s(:\/\/))?${escapeStringRegexp(stashHost)}`, "g"), `$1$2${req.headers["host"]}${proxyPrefix}`);
+            bodyStr = bodyStr.replace(
+              new RegExp(`(?:(http)s(:\/\/))?${escapeStringRegexp(stashHost)}`, "g"),
+              `$1$2${req.headers["host"]}${proxyPrefix}`,
+            );
             // @ts-expect-error - We should see if we can fix this type error
             originalWrite.call(res, bodyStr);
           } else {
@@ -99,8 +102,8 @@ export default defineConfig(({mode}) => {
         };
       });
     },
-    rewrite: path => path.replace(/^\/stash/, '')
-  }
+    rewrite: (path) => path.replace(/^\/stash/, ""),
+  };
 
   return {
     root: "src",
@@ -119,14 +122,16 @@ export default defineConfig(({mode}) => {
       port,
       host,
       allowedHosts,
-      ...(proxyStash ? {
-        proxy: {
-          '/graphql': proxyOptions,
-          '/stash': proxyOptions
-        }
-      } : {})
+      ...(proxyStash
+        ? {
+            proxy: {
+              "/graphql": proxyOptions,
+              "/stash": proxyOptions,
+            },
+          }
+        : {}),
     },
     envPrefix: ["VITE_", "STASH_ADDRESS"],
-    plugins: [svgr()]
-  } satisfies UserConfig
-})
+    plugins: [svgr()],
+  } satisfies UserConfig;
+});

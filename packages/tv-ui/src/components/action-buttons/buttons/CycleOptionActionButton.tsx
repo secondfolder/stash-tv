@@ -1,4 +1,4 @@
-import React from "react"
+import React from "react";
 import ActionButtonBase from "../ActionButtonBase";
 import type { ActionButtonIconSource } from "../icons";
 import cx from "classnames";
@@ -6,7 +6,7 @@ import { Button } from "react-bootstrap";
 import { useFeedback } from "../../FeedbackOverlay";
 import { getNextOption } from "../../../helpers";
 
-type Option<Value extends string> = { readonly value: Value, readonly label: string, readonly shortLabel: string }
+type Option<Value extends string> = { readonly value: Value; readonly label: string; readonly shortLabel: string };
 
 /**
  * Builds the title for a button that cycles through the options `useOptions` returns: the current option's
@@ -18,12 +18,12 @@ export function cycleOptionTitle<Value extends string>(
   name: string,
   useOptions: () => readonly Option<Value>[],
   fallback: string,
-): React.FC<{state: string}> {
-  return ({state}) => {
-    const options = useOptions()
-    const option = options.find(option => option.value === state)
-    return <>{option ? option.label : fallback}</>
-  }
+): React.FC<{ state: string }> {
+  return ({ state }) => {
+    const options = useOptions();
+    const option = options.find((option) => option.value === state);
+    return <>{option ? option.label : fallback}</>;
+  };
 }
 
 /**
@@ -43,48 +43,52 @@ export function CycleOptionActionButton<Value extends string>({
   icon,
   title,
 }: {
-  id: string,
-  name: string,
-  options: readonly Option<Value>[],
-  value: Value,
+  id: string;
+  name: string;
+  options: readonly Option<Value>[];
+  value: Value;
   /** The option that needs no side label, typically the one that leaves playback unchanged */
-  unlabelledValue: Value,
-  onChange: (value: Value) => void,
-  icon: ActionButtonIconSource,
-  title: React.FC<{state: string}>,
+  unlabelledValue: Value;
+  onChange: (value: Value) => void;
+  icon: ActionButtonIconSource;
+  title: React.FC<{ state: string }>;
 }) {
-  const setFeedback = useFeedback(state => state.setFeedback);
-  const currentOption = options.find(option => option.value === value)
+  const setFeedback = useFeedback((state) => state.setFeedback);
+  const currentOption = options.find((option) => option.value === value);
 
-  return <ActionButtonBase
-    state={value}
-    icon={icon}
-    title={title}
-    className={cx(id, "hide-on-ui-hide")}
-    sideInfo={value !== unlabelledValue && currentOption?.shortLabel}
-    onClick={() => {
-      const nextOption = getNextOption(options, value)
-      if (!nextOption) return
-      onChange(nextOption.value)
-      setFeedback(nextOption.label, { displayDuration: 3000 })
-    }}
-    sidePanelClassName="action-button-cycle-option"
-    holdForSidePanel
-    sidePanel={
-      <div className="cycle-options">
-        {options.map(option => {
-          const current = option.value === value
-          return <Button
-            key={option.value}
-            variant={current ? "primary" : "link"}
-            className="cycle-option"
-            aria-pressed={current}
-            onClick={() => onChange(option.value)}
-          >
-            {option.label}
-          </Button>
-        })}
-      </div>
-    }
-  />
+  return (
+    <ActionButtonBase
+      state={value}
+      icon={icon}
+      title={title}
+      className={cx(id, "hide-on-ui-hide")}
+      sideInfo={value !== unlabelledValue && currentOption?.shortLabel}
+      onClick={() => {
+        const nextOption = getNextOption(options, value);
+        if (!nextOption) return;
+        onChange(nextOption.value);
+        setFeedback(nextOption.label, { displayDuration: 3000 });
+      }}
+      sidePanelClassName="action-button-cycle-option"
+      holdForSidePanel
+      sidePanel={
+        <div className="cycle-options">
+          {options.map((option) => {
+            const current = option.value === value;
+            return (
+              <Button
+                key={option.value}
+                variant={current ? "primary" : "link"}
+                className="cycle-option"
+                aria-pressed={current}
+                onClick={() => onChange(option.value)}
+              >
+                {option.label}
+              </Button>
+            );
+          })}
+        </div>
+      }
+    />
+  );
 }

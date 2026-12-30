@@ -1,28 +1,29 @@
 import { buildConfiguration } from "../config";
-import { byName, filterMarkers, filterScenes, findManyByIds, matchesSearch, paginate, type FindFilter } from "../filtering";
+import {
+  byName,
+  filterMarkers,
+  filterScenes,
+  findManyByIds,
+  matchesSearch,
+  paginate,
+  type FindFilter,
+} from "../filtering";
 import { sceneStreamEndpoints } from "./entities";
 import type { MockContext } from "../context";
 import { stashVersionDetails } from "../stash-versions";
 
 export const queryResolvers = {
   Query: {
-    configuration: (_src: unknown, _args: unknown, ctx: MockContext) =>
-      buildConfiguration(ctx.store),
+    configuration: (_src: unknown, _args: unknown, ctx: MockContext) => buildConfiguration(ctx.store),
 
-    findSavedFilters: (
-      _src: unknown,
-      args: { mode?: string | null },
-      ctx: MockContext,
-    ) =>
-      [...ctx.store.savedFilters.values()].filter(
-        (f) => !args.mode || f.mode === args.mode,
-      ),
+    findSavedFilters: (_src: unknown, args: { mode?: string | null }, ctx: MockContext) =>
+      [...ctx.store.savedFilters.values()].filter((f) => !args.mode || f.mode === args.mode),
 
     findSavedFilter: (_src: unknown, args: { id: string }, ctx: MockContext) =>
       ctx.store.savedFilters.get(args.id) ?? null,
 
     findScene: (_src: unknown, args: { id?: string | null }, ctx: MockContext) =>
-      args.id ? ctx.store.scenes.get(args.id) ?? null : null,
+      args.id ? (ctx.store.scenes.get(args.id) ?? null) : null,
 
     findScenes: (
       _src: unknown,
@@ -30,15 +31,11 @@ export const queryResolvers = {
       ctx: MockContext,
     ) => {
       // Given ids, exactly those, ignoring the filter and its paging (see findManyByIds)
-      const allMatching = args.ids?.length ? findManyByIds(ctx.store.scenes, args.ids, "scene") : filterScenes(ctx.store, args);
-      const totalDuration = allMatching.reduce(
-        (sum, s) => sum + (s.files[0]?.duration ?? 0),
-        0,
-      );
-      const totalFilesize = allMatching.reduce(
-        (sum, s) => sum + (s.files[0]?.size ?? 0),
-        0,
-      );
+      const allMatching = args.ids?.length
+        ? findManyByIds(ctx.store.scenes, args.ids, "scene")
+        : filterScenes(ctx.store, args);
+      const totalDuration = allMatching.reduce((sum, s) => sum + (s.files[0]?.duration ?? 0), 0);
+      const totalFilesize = allMatching.reduce((sum, s) => sum + (s.files[0]?.size ?? 0), 0);
       return {
         scenes: args.ids?.length ? allMatching : paginate(allMatching, args.filter),
         count: allMatching.length,
@@ -63,26 +60,23 @@ export const queryResolvers = {
       };
     },
 
-    findTag: (_src: unknown, args: { id: string }, ctx: MockContext) =>
-      ctx.store.tags.get(args.id) ?? null,
+    findTag: (_src: unknown, args: { id: string }, ctx: MockContext) => ctx.store.tags.get(args.id) ?? null,
 
-    findPerformer: (_src: unknown, args: { id: string }, ctx: MockContext) =>
-      ctx.store.performers.get(args.id) ?? null,
+    findPerformer: (_src: unknown, args: { id: string }, ctx: MockContext) => ctx.store.performers.get(args.id) ?? null,
 
     findStudio: (_src: unknown, args: { id?: string | null }, ctx: MockContext) =>
-      args.id ? ctx.store.studios.get(args.id) ?? null : null,
+      args.id ? (ctx.store.studios.get(args.id) ?? null) : null,
 
-    findTags: (
-      _src: unknown,
-      args: { ids?: string[] | null; filter?: FindFilter | null },
-      ctx: MockContext,
-    ) => {
+    findTags: (_src: unknown, args: { ids?: string[] | null; filter?: FindFilter | null }, ctx: MockContext) => {
       let tags = [...ctx.store.tags.values()];
       if (args.ids && args.ids.length > 0) {
         const wanted = new Set(args.ids.map(String));
         tags = tags.filter((t) => wanted.has(t.id));
       }
-      tags = byName(tags.filter((t) => matchesSearch(args.filter?.q, [t.name, ...t.aliases])), args.filter?.direction);
+      tags = byName(
+        tags.filter((t) => matchesSearch(args.filter?.q, [t.name, ...t.aliases])),
+        args.filter?.direction,
+      );
       return { tags: paginate(tags, args.filter), count: tags.length };
     },
 
@@ -119,7 +113,8 @@ export const queryResolvers = {
         .filter((marker) => marker.scene_id === String(args.scene_id))
         .sort((a, b) => a.seconds - b.seconds);
       const groups = new Map<string, typeof markers>();
-      for (const marker of markers) groups.set(marker.primary_tag_id, [...(groups.get(marker.primary_tag_id) ?? []), marker]);
+      for (const marker of markers)
+        groups.set(marker.primary_tag_id, [...(groups.get(marker.primary_tag_id) ?? []), marker]);
       return [...groups].map(([tagId, scene_markers]) => ({ tag: ctx.store.tags.get(tagId), scene_markers }));
     },
     // Every marker title in use, with how many markers have it (as Stash's GetMarkerStrings: a case-insensitive

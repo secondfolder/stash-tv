@@ -1,11 +1,11 @@
-import React, { useState } from "react"
+import React, { useState } from "react";
 import * as yup from "yup";
 import { useTvConfig } from "../../../store/tvConfig";
 import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
 import { faRepeat } from "@fortawesome/free-solid-svg-icons";
 
-import LoopOutlineIcon from '../../../assets/loop-outline.svg?react';
+import LoopOutlineIcon from "../../../assets/loop-outline.svg?react";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
 import { Button } from "react-bootstrap";
@@ -42,21 +42,23 @@ export const buttonDefinition = {
  * @see docs/video-player.md § "Looping part of a video"
  */
 export function LoopActionButton() {
-  const looping = useTvConfig(state => state.looping);
+  const looping = useTvConfig((state) => state.looping);
   // Outside a slide there's no video to loop part of
-  const customLoop = useOptionalMediaItemState(state => state.customLoop);
+  const customLoop = useOptionalMediaItemState((state) => state.customLoop);
 
-  return <ActionButtonBase
-    state={looping || customLoop?.range ? "active" : "inactive"}
-    icon={buttonDefinition.icon}
-    title={customLoop?.type ? LOOP_PART_TITLES[customLoop.type] : buttonDefinition.title}
-    className={cx(buttonDefinition.id, "hide-on-ui-hide")}
-    sidePanelClassName="action-button-loop"
-    data-testid="MediaSlide--loopButton"
-    onClick={() => toggleLooping(customLoop)}
-    holdForSidePanel
-    sidePanel={customLoop && (({ close }) => <LoopOptions customLoop={customLoop} close={close} />)}
-  />
+  return (
+    <ActionButtonBase
+      state={looping || customLoop?.range ? "active" : "inactive"}
+      icon={buttonDefinition.icon}
+      title={customLoop?.type ? LOOP_PART_TITLES[customLoop.type] : buttonDefinition.title}
+      className={cx(buttonDefinition.id, "hide-on-ui-hide")}
+      sidePanelClassName="action-button-loop"
+      data-testid="MediaSlide--loopButton"
+      onClick={() => toggleLooping(customLoop)}
+      holdForSidePanel
+      sidePanel={customLoop && (({ close }) => <LoopOptions customLoop={customLoop} close={close} />)}
+    />
+  );
 }
 
 const LOOP_PART_TITLES = {
@@ -65,7 +67,7 @@ const LOOP_PART_TITLES = {
 } satisfies Record<NonNullable<CustomLoop["type"]>, string>;
 
 /** Choosing one closes the panel, so the pins (which its backdrop is over) can be dragged straight away */
-function LoopOptions({ customLoop, close }: { customLoop: CustomLoop, close: () => void }) {
+function LoopOptions({ customLoop, close }: { customLoop: CustomLoop; close: () => void }) {
   // Those where the video was when the panel opened, or one could go from under the pointer as the video plays on
   const [markers] = useState(() => sortMarkersByStartTime(customLoop.getMarkersHere()));
   const option = (selected: boolean, start: () => void) => ({

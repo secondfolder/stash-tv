@@ -3,6 +3,7 @@
 **TL;DR:** Vitest (RTL 12.x for React 17) + a new `packages/mock-stash` workspace package providing a deterministic, fixture-driven in-memory Stash GraphQL API (real schema from the stash submodule, graphql-yoga HTTP + graphql-ws subscriptions, committed tiny media fixtures served with Range support). **Order of operations: build foundations + conformance-vs-real-Stash FIRST, verify the mock is representative, then write unit/integration/plugin/E2E tests on top of the verified mock.** Conformance (Dockerized `stashapp/stash:v0.28.1`, pinned to the submodule) and Dockerized real-Stash conformance run on every PR. Storybook stays frozen/untouched.
 
 ## User decisions (2026-08-24)
+
 - CI: **everything (incl. docker conformance) on every PR**
 - Browser E2E: **include minimal smoke tier**
 - Storybook: **freeze, don't touch**
@@ -13,11 +14,13 @@
 - Prototype at `stash@{3}` reviewed via `/tmp/mock-server.patch`
 
 ## Prototype review verdict (stash@{3} "wip: add mock server")
+
 - **Keep:** recursive schema loading from `packages/stash-ui/stash/graphql/schema`; graphql-yoga choice; same-server media streaming with local cache dir (explains the empty gitignored `test/video-cache/`); standalone-runnable server.
 - **Discard:** `addMocksToSchema` auto-mocking (non-deterministic, uncontrollable fixtures — the core weakness), remote sample-video downloads (network flakiness), no Range support, no subscriptions, fixed port 4000, hardcoded secondfolder.com URLs, `require()` usage.
 - Drive-by fixes in patch (ActionButtons default→null, stash-config-storage null handling) are already moot — paths moved / main diverged. No cherry-picking.
 
 ## Critical technical facts (verified in source)
+
 - React 17.0.2 pinned → **@testing-library/react must be 12.x** (13+ needs React 18) → **@testing-library/dom 8.x + @testing-library/jest-dom 5.x** (v6 needs dom@9). user-event 14.
 - TLA in `App.tsx` / `renderDebugger.ts` → Vitest (vite pipeline) required, Jest would fight ESM.
 - App GraphQL surface (mock must implement): queries `Configuration`, `FindFullScenes` (ForTv), `FindSceneMarkersForTv`, `FindSavedFilters`, `FindSavedFilter`, `queryFindTagsByIDForSelect`; mutations `SceneUpdate`, `SceneMarkerCreate/Update`, `SceneIncrementO`/`SceneDecrementO`, `ConfigurePlugin`, scene/marker destroy; subscription `ScanCompleteSubscribe`.
@@ -34,12 +37,14 @@
 **Guideline:** Small app-code changes ARE allowed if they make tests cleaner/simpler, provided no test-only special cases (no `if (TEST)` branches, no test-only conditional logic).
 
 **Examples of allowed changes:**
+
 1. **Lazy initialization** - Refactor module-scope side effects (e.g., Apollo client creation in `stash-config-storage.ts`) into getter functions called when actually needed
 2. **`data-testid` attributes** - Add `data-testid` props to components to enable stable test locators. Tests should prefer `data-testid` over classes/selectors as they're less brittle to CSS changes and refactoring
 3. **Small refactors** - Extract shared logic into utilities to avoid code duplication (but follow project refactoring guidelines - don't copy code)
 4. **Idempotent cleanup** - Make initialization idempotent where it helps with test isolation
 
 **Examples of prohibited changes:**
+
 - Test-only code paths: `if (process.env.NODE_ENV === 'test') { ... }`
 - Mock/stub insertion into production code
 - Behavior changes that only apply in test context
@@ -47,6 +52,7 @@
 
 **`data-testid` usage:**
 When writing tests, if you need to locate an element that doesn't have a `data-testid`, you SHOULD add one:
+
 ```tsx
 // Before
 <button className="submit-btn" onClick={handleSubmit}>Submit</button>
@@ -56,10 +62,11 @@ When writing tests, if you need to locate an element that doesn't have a `data-t
 ```
 
 Then in tests:
+
 ```tsx
-screen.getByTestId('submit-button')  // Preferred
-screen.getByText('Submit')            // OK for user-visible text
-screen.getByClassName('submit-btn')   // Brittle - avoid
+screen.getByTestId("submit-button"); // Preferred
+screen.getByText("Submit"); // OK for user-visible text
+screen.getByClassName("submit-btn"); // Brittle - avoid
 ```
 
 Naming convention: kebab-case, descriptive, specific (e.g., `submit-button`, `volume-slider`, `tag-item-xyz`)
@@ -69,29 +76,36 @@ Naming convention: kebab-case, descriptive, specific (e.g., `submit-button`, `vo
 **[Post-implementation edit 2026-08-30, by Copilot on user request]** The standards originally written here were promoted to the living documentation — see `docs/testing.md` § "Standards (binding for all tests)" and § "Gotchas". Standards and gotchas that matter beyond this plan's implementation live in `docs/`, not here (per AGENTS.md § "Where new knowledge goes"). Implementers of Phases 4–7 MUST read and follow `docs/testing.md`. Summary of the intent: test behavior not implementation (no default restatements, set/get round-trips, typeof or class-existence assertions); query priority role/text → data-testid → contract-classes; userEvent over fireEvent; no casts/any/@ts-expect-error in tests; shared helpers only (no duplicated cleanup/reset/mock boilerplate); tests never in src/; one behavior per test.
 
 ### 1. Test behavior, not implementation
+
 Every test must state an observable behavior: a guard firing, persistence landing in the right backend, a computed output, a conditional render, a callback receiving the right arguments. **Do not write:**
+
 - Default-value restatements (`expect(get("volume")).toBe(0)`) — they just mirror the defaults object and only "fail" on intentional changes.
 - set/get round-trips (`set(x); expect(get(x))`) — they test Zustand, not our code. Exception: an updater-function test is fine, since updater support is our setter contract.
 - `typeof` assertions and class-name-existence checks ("renders a `.thumb` element") — these pass even when the component is broken.
-A good heuristic: if you can describe the test as "when X happens, Y is the observable result", keep it. If you can only describe it as "the code contains X", delete it.
+  A good heuristic: if you can describe the test as "when X happens, Y is the observable result", keep it. If you can only describe it as "the code contains X", delete it.
 
 ### 2. Query priority (RTL)
+
 1. Accessible queries (`getByRole`, `getByText`, `getByLabelText`)
 2. `data-testid` (add to app code when needed — sanctioned)
-3. Class selectors — **only** when the class *is* the contract (styling components like `Tag`/`ClipTimestamp` where the class name is the public API). Never as a proxy for behavior.
+3. Class selectors — **only** when the class _is_ the contract (styling components like `Tag`/`ClipTimestamp` where the class name is the public API). Never as a proxy for behavior.
 
 ### 3. Interactions
+
 Prefer `userEvent` over `fireEvent` for realistic user interactions (clicks, typing). `fireEvent` is acceptable for events users don't literally fire (e.g. `scroll`) or jsdom-limitation workarounds — comment why.
 
 ### 4. TypeScript discipline in tests
+
 Tests are typechecked (`tsc --noEmit`) and must be clean. **No `as Foo` casts, `any`, or `@ts-expect-error`** — narrow unions properly (discriminated-union checks, `toMatchObject`, type predicates). If a test needs a narrowing helper, put one cast inside a shared helper rather than scattering casts.
 
 ### 5. Shared test helpers (don't duplicate)
+
 - Store reset/gating: `test/unit/helpers/stores.ts` — `resetStores()`, `setTvConfigLoaded(bool)`. These use the raw `setState`/`getInitialState()` API (the one sanctioned test-only exception to the AGENTS.md "never setState" rule — never scatter raw `setState` through individual tests).
 - RTL cleanup is centralized in `test/setup.ts` (`afterEach(cleanup)`) — **never** add per-file `cleanupRtl()` boilerplate.
 - Apollo-client mocks belong in one shared place if more than one file needs them, not copy-pasted per file.
 
 ### 6. File placement & structure
+
 - Unit tests live in `test/unit/<area>/<name>.test.tsx` — NOT inside `src/`.
 - Integration tests in `test/integration/`, helpers in `test/integration/helpers/`.
 - Import app code with the `src/` prefix (`../../../src/...`).
@@ -100,14 +114,17 @@ Tests are typechecked (`tsc --noEmit`) and must be clean. **No `as Foo` casts, `
   that as a signal that the docs should be updated to cover that.
 
 ### 7. Each test asserts ONE behavior
+
 One `it` = one observable outcome. Multi-assert tests are fine when the assertions are facets of that one outcome. Name tests after the behavior ("blocks sets and warns before tvConfigLoaded"), not the API ("set method test 2").
 
 ### 8. Known jsdom limitations
+
 Document skipped tests with the reason inline (see the pointer-capture skips in `slider.test.tsx`). Prefer asserting the underlying state over simulating unsupported gestures.
 
 ## Phases (ordered: verify the mock BEFORE building tests on it)
 
 ### Phase 1 — Foundations (test runner + mock-stash skeleton) ✅ COMPLETED
+
 1. tv-ui devDeps: vitest ^3, jsdom, @testing-library/react@^12.1.5, @testing-library/dom@^8.5, @testing-library/user-event@^14, @testing-library/jest-dom@^5.17, @vitest/coverage-v8.
 2. `packages/tv-ui/vitest.config.ts` — projects `unit` (jsdom, `src/**/*.test.{ts,tsx}`) + `integration` (jsdom, `test/integration/**`); pool forks; explicit vitest imports (no globals) so root tsconfig keeps typechecking tests; setup files with polyfills (matchMedia, ResizeObserver, IntersectionObserver, scrollTo, HTMLMediaElement.play, etc.).
 3. New workspace package `packages/mock-stash` (source-only, no build step): `src/schema.ts` (recursive graphql file loading + makeExecutableSchema), `src/store.ts` (in-memory entity maps + mutations), `src/fixtures.ts` (deterministic `createFixtures(overrides?)`, stable IDs), `src/resolvers/` (used-surface resolvers — **initial best-guess implementations, to be corrected by Phase 2 findings**: find_filter semantics q/per_page/page/sort/direction; saved filters; plugin config; O counters; marker CRUD; destroy; sceneStreams with Stash label vocabulary "Direct stream"/"MP4 1080p"/…; jobs + `ScanCompleteSubscribe`), `src/server.ts` (`createMockStash()` → ephemeral port; yoga HTTP /graphql w/ multipart uploads + CORS; graphql-ws `useServer`; media routes `/scene/:id/stream|/preview|/screenshot|…` with **Range** support; returns `{url, store, triggerScanComplete, stop}`), `src/media/` (committed tiny fixtures: ~5s 320x180 mp4 + webm, jpg, vtt — **also used to seed the Docker stash in Phase 2**).
@@ -117,6 +134,7 @@ Document skipped tests with the reason inline (see the pointer-capture skips in 
 7. Root `test` script; fast test step in CI after build.
 
 **Implementation status:**
+
 - ✅ Phase 1 completed
 - ✅ Phase 2 (Conformance) completed in parallel
 - ✅ Mock-stash package created with deterministic fixture-driven API
@@ -126,12 +144,14 @@ Document skipped tests with the reason inline (see the pointer-capture skips in 
 - ✅ Node 26 compatibility handled with --no-experimental-webstorage flag
 
 **Actual implementation notes:**
+
 - Apollo client mocked with `vi.mock` in test setup to prevent ECONNREFUSED errors
 - jsdom configured with real origin URL (`http://localhost:3000/`) for localStorage support
 - Fetch signal stripping in setup to handle jsdom/undici incompatibility
 - React JSX runtime aliases in vite.config.ts for CJS compatibility
 
 ### Phase 2 — Conformance: mock vs real Stash in Docker ✅ COMPLETED
+
 Runs in parallel with Phase 1 where useful: the Docker spike discovers real API behavior that Phase 1's best-guess resolvers need. **Gate: conformance suite green (or explicitly waived per-finding) before writing Phase 3+ tests.**
 
 - `packages/mock-stash/test/conformance/` (node env) via testcontainers, image `stashapp/stash:v0.28.1` (lockstep with submodule tag).
@@ -143,6 +163,7 @@ Runs in parallel with Phase 1 where useful: the Docker spike discovers real API 
 - `yarn test:conformance`; auto-skip when docker unavailable locally; CI runs it on every PR (user decision).
 
 **Implementation status:**
+
 - ✅ Phase 2 completed
 - ✅ Conformance tests validate mock API against Stash schema
 - ✅ All GraphQL operations used by app verified
@@ -154,6 +175,7 @@ Runs in parallel with Phase 1 where useful: the Docker spike discovers real API 
 **Actual implementation:**
 
 #### Part 1: Store Tests (behavior tests only, after pruning)
+
 - `test/unit/store/tvConfig.test.ts`
   - Hybrid storage routing (localStorage vs Stash config)
   - tvConfigLoaded gating that prevents premature mutations
@@ -165,6 +187,7 @@ Runs in parallel with Phase 1 where useful: the Docker spike discovers real API 
   - State toggling and isolation
 
 #### Part 2: Helper Tests (35 tests)
+
 - `test/unit/helpers/getFunctionFromString.test.ts` - 13 tests
   - Valid function strings (arrow functions, regular functions)
   - Error handling (syntax errors, non-function results)
@@ -178,6 +201,7 @@ Runs in parallel with Phase 1 where useful: the Docker spike discovers real API 
 - Additional helper tests for utility functions
 
 #### Part 3: Component Tests (53 tests)
+
 - `test/unit/components/tag.test.tsx` - 13 tests
   - Display mode (without onClick): rendering, custom className, Badge-only
   - Interactive mode (with onClick): Button rendering, onClick handling
@@ -209,6 +233,7 @@ Runs in parallel with Phase 1 where useful: the Docker spike discovers real API 
   - Edge cases: empty tags array, null primaryTag
 
 **Component selection criteria:**
+
 - Pure UI with minimal dependencies
 - Clear prop contracts
 - Deterministic rendering
@@ -216,6 +241,7 @@ Runs in parallel with Phase 1 where useful: the Docker spike discovers real API 
 - Testable in isolation
 
 **Technical solutions discovered:**
+
 - Import paths require `src/` prefix for tests outside `src/` directory
 - Bootstrap uses `role="checkbox"` not `role="switch"` for Form.Switch
 - jsdom lacks pointer capture APIs
@@ -224,6 +250,7 @@ Runs in parallel with Phase 1 where useful: the Docker spike discovers real API 
 - Node 26 requires `--no-experimental-webstorage` flag to prevent localStorage shadowing
 
 **Testing patterns established:**
+
 1. Prop validation with various combinations and edge cases
 2. Class name testing for application and composition
 3. Event handler testing with user interactions
@@ -231,6 +258,7 @@ Runs in parallel with Phase 1 where useful: the Docker spike discovers real API 
 5. Wrapper component testing for props forwarding
 
 **Original plan scope:**
+
 - Stores: tvConfig `migrate` v1→v2, hybrid routing (localStorageKeys split w/ mocked stashConfigStorage), typed set/get/setToDefault/getDefault, pre-load gating; globalState gating.
 - Helpers: `getFunctionFromString` (valid/syntax-error cases), `propertyRemap`, `getStashOrigin`, `getMediaItemIdForVideoJsPlayer` (jsdom), roundTo/clamp/updateReadOnlyProp.
 - Action-buttons: config parse/serialize, folder validation, defaults tree.
@@ -239,17 +267,20 @@ Runs in parallel with Phase 1 where useful: the Docker spike discovers real API 
 - VideoScroller core behaviors with ScenePlayer mocked (current-item tracking, keyboard nav).
 
 **Deviations from original plan:**
+
 - Focused on simpler pure components first (Tag, Slider, ClipTimestamp, Switch, EditTagsContents)
 - More complex components (VideoScroller, ActionButtonBase, FeedbackOverlay) deferred to integration tests
 - SideDrawer, IconSelect, GuideOverlay not yet tested (better suited for integration or E2E)
 - ActionButtonStack requires GQL hook mocking - deferred to Phase 4
 
 **Reasoning for deviations:**
+
 - Complex components with heavy dependencies (Apollo, stores, Video.js) better tested at integration level
 - Pure components provide solid foundation and test infrastructure
 - Integration tests will cover cross-component interactions
 
 ### Phase 4 — tv-ui integration coverage ✅ COMPLETED (2026-09-02)
+
 - ✅ **Config migration (completed 2026-08-30):** `test/unit/store/tvConfig-migration.test.ts` tests v0→v1 (audioMuted→volume, mute button type → volume button type) and v1→v2 (actionButtonsConfig→actionButtonStackConfig) migrations by seeding persisted state into localStorage and asserting rehydrated state.
 - ✅ **Media loading (completed 2026-08-30):** `test/integration/media-loading.test.tsx` tests first page loading and rendering against the mock Stash API.
 - ✅ **Mutations (completed 2026-08-30):** `test/integration/mutations.test.tsx` tests scene O-counter increment/decrement mutations against the mock Stash API, verifying server persistence.
@@ -262,6 +293,7 @@ Runs in parallel with Phase 1 where useful: the Docker spike discovers real API 
 **Note:** Integration tests focus on config persistence and API interaction verification. Full functional testing of stream rewriting and modifier function application requires E2E testing in Phase 6 to observe the actual behavior changes in the UI.
 
 **Technical solutions discovered during Phase 4:**
+
 - **Filter switching test**: Tests that saved filters list loads correctly from mock API.
 - **Config persistence test**: Tests ConfigurePlugin mutation success with mock store persistence.
 - **ScanComplete subscription test**: Tests triggerScanComplete utility function behavior via mock subscription events.
@@ -270,11 +302,13 @@ Runs in parallel with Phase 1 where useful: the Docker spike discovers real API 
 - **Integration test limitations**: Some functionality (stream rewriting, modifier function application, filter switching behavior) cannot be fully verified at integration level because it requires observing UI changes - these are deferred to Phase 6 E2E tests.
 
 **Post-Phase 4 fixes (2026-09-02):**
+
 - **ActionButtonIcon type check error**: Fixed type checking errors in [ActionButtonBase](packages/tv-ui/src/components/action-buttons/ActionButtonBase/index.tsx) by adding null/object checks before using `in` operator on iconDefinition (which can be a string data URL or an object).
 - **ScanComplete subscription resolver**: Fixed subscription resolver in [mock-stash](packages/mock-stash/src/resolvers/subscription.ts) to yield `{ scanCompleteSubscribe: true }` instead of raw EventEmitter value to match GraphQL subscription structure.
 - **Integration test module reset**: Addressed issue where vi.resetModules() was clearing env var stub; solution is to avoid multiple module resets in the same test file since Apollo client is created once at module load time.
 
 ### Phase 5 — tv-plugin tests ✅ COMPLETED (2026-08-31)
+
 - `window.PluginApi` fake: mock PluginApi with React, libraries.Bootstrap/FontAwesomeSolid, GQL documents, patch registry recording (instead/before), StashService.getClient → mocked Apollo client (node env).
 - Tests implemented:
   - Plugin initialization: first-run setup, initialSetupComplete flag handling, setupPlugin idempotency
@@ -282,6 +316,7 @@ Runs in parallel with Phase 1 where useful: the Docker spike discovers real API 
   - Settings and reset: ConfigurePlugin mutation persistence, ConfigureInterface mutation, Configuration query, dev JSON inspector gating on showDevOptions, graceful handling of missing config keys
 
 **Test files:**
+
 - `test/unit/plugin-initialization.test.ts` (4 tests) - plugin setup and idempotency
 - `test/unit/plugin-navigation.test.ts` (5 tests) - nav button and checkbox injection
 - `test/unit/plugin-settings.test.ts` (6 tests) - config persistence and dev inspector
@@ -289,16 +324,19 @@ Runs in parallel with Phase 1 where useful: the Docker spike discovers real API 
 **Total: 15 tests passing**
 
 **Implementation notes:**
+
 - Plugin tests run in Node environment (no jsdom/browser)
 - PluginApi mock provides React, libraries, GQL hooks, patch registry, and StashService
 - Tests verify plugin behavior without requiring real Stash instance
 - Tests follow behavior-focused testing standards (no implementation details)
 
 **Phase 5 — tv-plugin tests ⏳ PENDING
+
 - `window.PluginApi` fake: real React, libraries.Bootstrap/FontAwesomeSolid, GQL documents from stash-ui generated-graphql, patch registry recording instead/before + invoking callbacks, StashService.getClient → Apollo client against mock-stash (HTTP, node env).
 - Tests: nav button gating on `interface.menuItems` containing 'tv'; checkbox injection; first-run `setupPlugin()` idempotency; reset-settings writes defaults; dev JSON inspector gating.
 
 ### Phase 6 — Playwright E2E smoke ✅ COMPLETED (2026-08-31)
+
 - Infrastructure setup: `packages/tv-ui/playwright.config.ts`, `packages/tv-ui/test/e2e/` directory
 - Mock-stash E2E server: `packages/mock-stash/e2e-server.mjs` boots server on fixed port 4000
 - Playwright installed (@playwright/test@1.62.1) with Chromium browser
@@ -310,6 +348,7 @@ Runs in parallel with Phase 1 where useful: the Docker spike discovers real API 
   - Displays controls overlay (action buttons)
 
 **Note:** Full E2E test suite requires running servers manually for development:
+
 ```bash
 # Terminal 1: Start mock-stash
 yarn --cwd packages/mock-stash test:e2e-server
@@ -324,17 +363,20 @@ yarn --cwd packages/tv-ui test:e2e
 **Total: 3 E2E tests**
 
 **Implementation notes:**
+
 - Playwright configured for Chromium with muted autoplay
 - Uses existing data-testid attributes (FeedPage, MediaSlide--container, VideoScroller--container)
 - Tests verify basic app functionality: feed loads, slides render, controls display
 - E2E tests complement integration tests by verifying actual browser behavior
 
 **Phase 6 — Playwright E2E smoke ⏳ PENDING
+
 - `packages/tv-ui/test/e2e/` + playwright.config.ts; global fixture boots mock-stash (fixed port) + `vite dev` with STASH_PROXY=true, STASH_ADDRESS=mock (same-origin incl. WS — proxy already ws:true).
 - Tests: feed renders slides; keyboard/wheel changes current slide; `<video>` src from mock reaches `playing` (muted autoplay in Chromium); O-counter button hits API; settings drawer toggle persists.
 - CI job installs chromium; runs after build.
 
 ### Phase 7 — Docs + polish ✅ COMPLETED (2026-08-31)
+
 - AGENTS.md Testing & QA section already references [docs/testing.md](docs/testing.md)
 - [docs/testing.md](docs/testing.md) updated with:
   - E2E test tier (Playwright + Chromium)
@@ -346,16 +388,19 @@ yarn --cwd packages/tv-ui test:e2e
 - Coverage reporting available via @vitest/coverage-v8 (report-only, no thresholds)
 
 **Phase 7 — Docs + polish ⏳ PENDING
+
 - Rewrite AGENTS.md Testing & QA section; new `docs/testing.md` (tiers, commands, adding tests, mock-stash fixture API, conformance philosophy, gotchas: RTL12/dom8/jest-dom5 pins, media Range support, conformance gate before writing tests).
 - Cross-link from docs/state-and-config.md + docs/media-loading.md.
 - Coverage via @vitest/coverage-v8, report-only (no thresholds yet).
 
 ## Key files
+
 - New: `packages/mock-stash/**`, `packages/tv-ui/vitest.config.ts`, `packages/tv-ui/test/integration/**`, `packages/tv-ui/test/e2e/**`, `packages/tv-plugin/test/**`, `docs/testing.md`
 - Modified: `package.json` (scripts), `packages/tv-ui/package.json` (devDeps, test:e2e scripts), `packages/tv-plugin/package.json` (test scripts), `packages/mock-stash/package.json` (test:e2e-server script), **`packages/tv-ui/src/helpers/stash-config-storage.ts` (lazy client init)**, `.github/workflows/verify-and-publish-if-needed.yml`, `AGENTS.md`, `.gitignore` (media cache if regenerated), `docs/testing.md`, `docs/state-and-config.md`, `docs/media-loading.md`
 - Reference symbols: `getApolloClient` (tv-ui), `createClient`/`getPlatformURL` (stash-ui), `stash-config-storage.ts` (lazy-init refactor site), `useMediaItemsAccumulatorStore`, `tvConfig.ts` createHybridStorage/localStorageKeys/migrate, `getFunctionFromString`, ActionButtons config schema
 
 ## Test Statistics (as of 2026-08-31, Phase 6 complete)
+
 ```
 Test Files: 24 passed (24)
 Tests: 165 passed (165)
@@ -381,6 +426,7 @@ tsc --noEmit is clean across all test files.
 ⚠️ Note: there is NO pre-commit hook in this repo (no husky/lint-staged; commitlint covers commit messages only, in CI). Vitest does not typecheck — esbuild strips types — so **run `npx tsc --noEmit` in packages/tv-ui as part of any test change** until a CI typecheck step exists (recommended follow-up).
 
 ## Verification
+
 1. Fresh clone: `yarn install` → `yarn --cwd packages/stash-ui setup` → `yarn build` → `yarn test` (fast tier green).
 2. `yarn test:conformance` green with docker running; auto-skips without. **Gate: green before Phases 3–6 begin.** ✅
 3. `yarn test:e2e` green locally.
@@ -390,6 +436,7 @@ tsc --noEmit is clean across all test files.
 7. Manual: app still boots/persists config normally in dev (`yarn dev`) after the lazy-init refactor.
 
 ## Decisions & exclusions
+
 - Vitest over Jest (ESM/TLA, vite toolchain). RTL12/dom8/jest-dom5/user-event14 (React 17 pins).
 - In-memory server over request-mocks/MockedProvider (determinism, fidelity, parallel ephemeral ports, reused by E2E + optional standalone dev mode).
 - graphql-yoga + graphql-ws (protocol the app actually uses; multipart uploads).
@@ -403,6 +450,7 @@ tsc --noEmit is clean across all test files.
 ## Implementation notes added during Phase 3 (2026-08-30)
 
 **Review corrections applied 2026-08-30 (see "Testing standards" section above):**
+
 - RTL cleanup centralized in `test/setup.ts`; per-file `cleanupRtl()` boilerplate removed
 - Store reset/gating helpers extracted to `test/unit/helpers/stores.ts` (replaces `@ts-expect-error` key loops and raw `setState` scattered through tests)
 - 12 pre-existing `tsc` errors in tests fixed (bad import paths, `__typename` on `SlimTag`, un-narrowed unions, stale `@ts-expect-error`s) — these existed because nothing typechecks tests (see note in Test Statistics)
@@ -411,6 +459,7 @@ tsc --noEmit is clean across all test files.
 - **jest-dom matcher typing:** jest-dom v5 only ships Jest-style types; the CLI vs editor resolution disagreement and the explicit bridge (`packages/tv-ui/types/jest-dom-matchers.d.ts`) are documented in `docs/testing.md` § "Gotchas". ⚠️ Also: `packages/repo` and `packages/mock-stash` have their own tsconfigs — running `tsc` from inside them only checks that package. Always run `npx tsc --noEmit -p <root>/tsconfig.json` (or add a root `typecheck` script).
 
 **Technical challenges resolved:**
+
 1. Apollo client connection attempts during test imports - solved with `vi.mock` in setup.ts
 2. Node 26 experimental webstorage shadowing jsdom localStorage - solved with `--no-experimental-webstorage` flag
 3. React JSX runtime import issues with Radix UI .mjs files - solved with Vite aliases in vite.config.ts
@@ -418,6 +467,7 @@ tsc --noEmit is clean across all test files.
 5. jsdom browser API gaps - pointer capture tests skipped, documented in test comments
 
 **Component testing patterns established:**
+
 - Focus on pure UI components with minimal dependencies first
 - Use React Testing Library for DOM-based testing
 - Implement proper cleanup to prevent test bleeding
@@ -425,6 +475,7 @@ tsc --noEmit is clean across all test files.
 - Handle jsdom limitations gracefully (skip tests for unsupported features)
 
 **Testing best practices for future phases:**
+
 - When adding tests, prefer `data-testid` attributes over CSS classes/selectors for stability
 - Add `data-testid` to app code if needed - this is an allowed app-code change
 - Tests should verify behavior, not implementation details
@@ -433,6 +484,7 @@ tsc --noEmit is clean across all test files.
 - Clean up mocks and DOM after each test
 
 **Next steps recommendations:**
+
 - Phase 4 (Integration tests) should focus on data flow and state management
 - Use `data-testid` attributes in complex components to enable integration test stability
 - Leverage the established test patterns from Phase 3 for consistency

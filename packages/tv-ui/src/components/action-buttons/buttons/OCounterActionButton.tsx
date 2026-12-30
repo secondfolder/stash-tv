@@ -1,4 +1,4 @@
-import React from "react"
+import React from "react";
 import * as yup from "yup";
 import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
@@ -23,29 +23,27 @@ export const buttonDefinition = {
   },
   configSchema: sharedActionButtonSchema.shape({
     buttonType: yup.string().oneOf([id]).required(),
-  })
+  }),
 } as const satisfies ActionButtonDefinitionInput;
 
-export function OCounterActionButton({
-  scene,
-}: {
-  scene: GQL.SceneDataFragment,
-}) {
-  const oCounter = useOCounter(scene)
-  return <ActionButtonBase
-    state={oCounter.incremented ? "active" : "inactive"}
-    icon={buttonDefinition.icon}
-    title={buttonDefinition.title}
-    className={cx(buttonDefinition.id, "hide-on-ui-hide")}
-    data-testid="MediaSlide--oCounterButton"
-    onClick={({toggleSidePanel}) => {
-      if (oCounter.incremented) {
-        toggleSidePanel()
-      } else {
-        oCounter.increment()
-      }
-    }}
-    sidePanel={<OCounterControls oCounter={oCounter} />}
-    sideInfo={oCounter.count > 0 && oCounter.count}
-  />
+export function OCounterActionButton({ scene }: { scene: GQL.SceneDataFragment }) {
+  const oCounter = useOCounter(scene);
+  return (
+    <ActionButtonBase
+      state={oCounter.incremented ? "active" : "inactive"}
+      icon={buttonDefinition.icon}
+      title={buttonDefinition.title}
+      className={cx(buttonDefinition.id, "hide-on-ui-hide")}
+      data-testid="MediaSlide--oCounterButton"
+      onClick={({ toggleSidePanel }) => {
+        if (oCounter.incremented) {
+          toggleSidePanel();
+        } else {
+          oCounter.increment();
+        }
+      }}
+      sidePanel={<OCounterControls oCounter={oCounter} />}
+      sideInfo={oCounter.count > 0 && oCounter.count}
+    />
+  );
 }

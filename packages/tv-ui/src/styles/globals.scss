@@ -12,7 +12,8 @@ html {
   bar didn't suit the UI, and the page's layout shifted as it came and went */
   scrollbar-width: none;
 
-  &::-webkit-scrollbar, body::-webkit-scrollbar {
+  &::-webkit-scrollbar,
+  body::-webkit-scrollbar {
     display: none;
   }
 
@@ -82,9 +83,20 @@ code,
 be set on an ancestor to scale it for smaller things, or on the element itself to adjust its weight. */
 .ActionButton .ActionButtonIcon,
 .video-overlay-shadow {
-  filter:
-    drop-shadow(calc(var(--shadow-offset, 4px) * 1)  calc(var(--shadow-offset, 4px) * 1)  var(--shadow-blur, 4px) rgba(0, 0, 0, var(--shadow-layer-opacity, 0.2)))
-    drop-shadow(calc(var(--shadow-offset, 4px) * -1) calc(var(--shadow-offset, 4px) * -1) var(--shadow-blur, 4px) rgba(0, 0, 0, var(--shadow-layer-opacity, 0.2)))
-    drop-shadow(calc(var(--shadow-offset, 4px) * 1)  calc(var(--shadow-offset, 4px) * -1) var(--shadow-blur, 4px) rgba(0, 0, 0, var(--shadow-layer-opacity, 0.2)))
-    drop-shadow(calc(var(--shadow-offset, 4px) * -1) calc(var(--shadow-offset, 4px) * 1)  var(--shadow-blur, 4px) rgba(0, 0, 0, var(--shadow-layer-opacity, 0.2)));
+  filter: drop-shadow(
+      calc(var(--shadow-offset, 4px) * 1) calc(var(--shadow-offset, 4px) * 1) var(--shadow-blur, 4px)
+        rgba(0, 0, 0, var(--shadow-layer-opacity, 0.2))
+    )
+    drop-shadow(
+      calc(var(--shadow-offset, 4px) * -1) calc(var(--shadow-offset, 4px) * -1) var(--shadow-blur, 4px)
+        rgba(0, 0, 0, var(--shadow-layer-opacity, 0.2))
+    )
+    drop-shadow(
+      calc(var(--shadow-offset, 4px) * 1) calc(var(--shadow-offset, 4px) * -1) var(--shadow-blur, 4px)
+        rgba(0, 0, 0, var(--shadow-layer-opacity, 0.2))
+    )
+    drop-shadow(
+      calc(var(--shadow-offset, 4px) * -1) calc(var(--shadow-offset, 4px) * 1) var(--shadow-blur, 4px)
+        rgba(0, 0, 0, var(--shadow-layer-opacity, 0.2))
+    );
 }

@@ -27,14 +27,17 @@ describe("Opening with a filter from another plugin", () => {
     window.history.replaceState(
       null,
       "",
-      '/?t=5&sortby=title&c=("type":"tags","modifier":"INCLUDES_ALL","value":("items":[("id":"tag-delta","label":"Delta")],"excluded":[],"depth":0))'
+      '/?t=5&sortby=title&c=("type":"tags","modifier":"INCLUDES_ALL","value":("items":[("id":"tag-delta","label":"Delta")],"excluded":[],"depth":0))',
     );
 
     const app = await bootWithTvConfig(startWithAlphaChannel, "Ember Evening");
     await feedShows(app, "Horizon Hush");
     await feedDoesNotShow(app, ALPHA_SCENE);
 
-    expect((await temporaryChannels()).at(-1)?.sources[0]).toMatchObject({ type: "temporary-filter", filter: { name: "From URL" } });
+    expect((await temporaryChannels()).at(-1)?.sources[0]).toMatchObject({
+      type: "temporary-filter",
+      filter: { name: "From URL" },
+    });
     // Unlike Stash's own queue, the filter's params stay on the URL (along with others, like "t"), so reloading
     // shows it again
     const params = new URLSearchParams(window.location.search);

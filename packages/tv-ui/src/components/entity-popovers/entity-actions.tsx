@@ -25,31 +25,41 @@ import { EntityPopoverAction } from "./EntityPopover";
  *
  * @see docs/entity-popovers.md § "Actions"
  */
-export function EntityActions({ entityType, entity, mediaLabel }: {
-  entityType: FilterEntityType
-  entity: FilterEntity
+export function EntityActions({
+  entityType,
+  entity,
+  mediaLabel,
+}: {
+  entityType: FilterEntityType;
+  entity: FilterEntity;
   /** The scenes that have it, e.g. "scenes with this tag" */
-  mediaLabel: string
+  mediaLabel: string;
 }) {
-  const temporaryFilter = useActiveChannelOwnFilter()
-  return <>
-    <EntityPopoverAction
-      id="show-in-feed"
-      label={`Show ${mediaLabel}`}
-      icon={<Funnel aria-hidden />}
-      onClick={() => showTemporaryFilter(inRandomOrder(makeEntityFilter(entityType, entity)))}
-    />
-    {canAddEntityToFilter(temporaryFilter, entityType, entity) && <EntityPopoverAction
-      id="add-to-filter"
-      label="Add to channel filter"
-      icon={<PlusCircle aria-hidden />}
-      onClick={() => changeActiveChannelOwnFilter(addEntityToFilter(temporaryFilter, entityType, entity))}
-    />}
-    {canRemoveEntityFromFilter(temporaryFilter, entityType, entity) && <EntityPopoverAction
-      id="remove-from-filter"
-      label="Remove from channel filter"
-      icon={<DashCircle aria-hidden />}
-      onClick={() => changeActiveChannelOwnFilter(removeEntityFromFilter(temporaryFilter, entityType, entity))}
-    />}
-  </>
+  const temporaryFilter = useActiveChannelOwnFilter();
+  return (
+    <>
+      <EntityPopoverAction
+        id="show-in-feed"
+        label={`Show ${mediaLabel}`}
+        icon={<Funnel aria-hidden />}
+        onClick={() => showTemporaryFilter(inRandomOrder(makeEntityFilter(entityType, entity)))}
+      />
+      {canAddEntityToFilter(temporaryFilter, entityType, entity) && (
+        <EntityPopoverAction
+          id="add-to-filter"
+          label="Add to channel filter"
+          icon={<PlusCircle aria-hidden />}
+          onClick={() => changeActiveChannelOwnFilter(addEntityToFilter(temporaryFilter, entityType, entity))}
+        />
+      )}
+      {canRemoveEntityFromFilter(temporaryFilter, entityType, entity) && (
+        <EntityPopoverAction
+          id="remove-from-filter"
+          label="Remove from channel filter"
+          icon={<DashCircle aria-hidden />}
+          onClick={() => changeActiveChannelOwnFilter(removeEntityFromFilter(temporaryFilter, entityType, entity))}
+        />
+      )}
+    </>
+  );
 }

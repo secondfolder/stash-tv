@@ -24,7 +24,9 @@ class SeekBarRedrawPlugin extends videojs.getPlugin("plugin") {
     super(player);
 
     player.ready(() => {
-      const seekBar = player.getChild("ControlBar")?.getChild("ProgressControl")?.getChild("SeekBar") as unknown as SeekBar | undefined;
+      const seekBar = player.getChild("ControlBar")?.getChild("ProgressControl")?.getChild("SeekBar") as unknown as
+        | SeekBar
+        | undefined;
       if (!seekBar) return;
 
       // Draw the latest update in the next frame, rather than the first one asked for

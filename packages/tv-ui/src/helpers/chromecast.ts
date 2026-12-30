@@ -39,7 +39,7 @@ export function getChromecastSessionManager(player: VideoJsPlayer) {
 }
 
 function getChromecastTech(player: PlayerWithChromecast) {
-  return player.techName_ === "Chromecast" ? player.tech(true) as unknown as ChromecastTech : null;
+  return player.techName_ === "Chromecast" ? (player.tech(true) as unknown as ChromecastTech) : null;
 }
 
 function getVideoElement(player: VideoJsPlayer) {
@@ -71,7 +71,7 @@ function reloadTech(player: PlayerWithChromecast) {
  * Let the player's next source load on the Chromecast, starting from `start` (seconds into the scene, whatever clip of
  * it the player plays), rather than in the browser.
  */
-function allowChromecast(player: PlayerWithChromecast, { start, play }: { start: number, play: boolean }) {
+function allowChromecast(player: PlayerWithChromecast, { start, play }: { start: number; play: boolean }) {
   if (castingPlayer && castingPlayer !== player) releaseChromecast(castingPlayer);
   castingPlayer = player;
   startingToPlay = play;
@@ -101,7 +101,10 @@ function allowChromecast(player: PlayerWithChromecast, { start, play }: { start:
  * @param defaultStart - Where to start (seconds into the scene) if the video hasn't got anywhere yet
  * @see docs/video-player.md § "Chromecast following the feed"
  */
-export function takeChromecast(videoJsPlayer: VideoJsPlayer, { defaultStart, play }: { defaultStart: number, play: boolean }) {
+export function takeChromecast(
+  videoJsPlayer: VideoJsPlayer,
+  { defaultStart, play }: { defaultStart: number; play: boolean },
+) {
   const player = videoJsPlayer as PlayerWithChromecast;
   if (castingPlayer === player) return;
   // An unloaded video would otherwise still be waiting to be loaded again, into an element that's gone

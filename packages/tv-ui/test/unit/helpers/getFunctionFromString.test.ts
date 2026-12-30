@@ -41,9 +41,7 @@ describe("getFunctionFromString", () => {
 
     it("parses functions with bodies, destructuring and no parens", () => {
       expect(parseFunction("(x) => { if (x > 5) return 'big'; else return 'small'; }")(10)).toBe("big");
-      expect(parseFunction("({name, age}) => `${name} is ${age}`")({ name: "Alice", age: 30 })).toBe(
-        "Alice is 30"
-      );
+      expect(parseFunction("({name, age}) => `${name} is ${age}`")({ name: "Alice", age: 30 })).toBe("Alice is 30");
       expect(parseFunction("x => x * 3")(4)).toBe(12);
     });
 
@@ -91,7 +89,7 @@ describe("getFunctionFromString", () => {
 
     it("transforms media items", () => {
       const transform = parseFunction<{ id: number; processed: boolean }[]>(
-        "(items) => items.map(item => ({ ...item, processed: true }))"
+        "(items) => items.map(item => ({ ...item, processed: true }))",
       );
       const transformed = transform([{ id: 1, name: "test" }]);
       expect(transformed[0].processed).toBe(true);
@@ -99,7 +97,7 @@ describe("getFunctionFromString", () => {
 
     it("sorts media items", () => {
       const sort = parseFunction<{ title: string }[]>(
-        "(items) => [...items].sort((a, b) => a.title.localeCompare(b.title))"
+        "(items) => [...items].sort((a, b) => a.title.localeCompare(b.title))",
       );
       const sorted = sort([{ title: "Zebra" }, { title: "Apple" }, { title: "Mango" }]);
       expect(sorted.map((item) => item.title)).toEqual(["Apple", "Mango", "Zebra"]);
@@ -108,7 +106,9 @@ describe("getFunctionFromString", () => {
 
   describe("edge cases", () => {
     it("handles functions with try-catch, defaults and rest params", () => {
-      expect(parseFunction('(x) => { try { return JSON.parse(x); } catch { return null; } }')('{"a":1}')).toEqual({ a: 1 });
+      expect(parseFunction("(x) => { try { return JSON.parse(x); } catch { return null; } }")('{"a":1}')).toEqual({
+        a: 1,
+      });
       expect(parseFunction("(x = 10) => x * 2")()).toBe(20);
       expect(parseFunction("(...args) => args.reduce((sum, x) => sum + x, 0)")(1, 2, 3, 4)).toBe(10);
     });

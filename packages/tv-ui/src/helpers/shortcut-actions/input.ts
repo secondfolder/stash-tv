@@ -38,13 +38,13 @@ export const GAMEPAD_ACTION_EVENT = "stash-tv-gamepad-action";
 
 export type GamepadActionDetail =
   /** A control pressed or released, with the actions it's for */
-  | { kind: "press" | "release", actionIds: readonly ShortcutActionId[] }
+  | { kind: "press" | "release"; actionIds: readonly ShortcutActionId[] }
   /** How far a stick bound to seeking is pushed, -1 (all the way back) to 1 (all the way forwards), 0 when let go */
-  | { kind: "analog-seek", value: number }
+  | { kind: "analog-seek"; value: number }
   /** Where a stick choosing a playback rate is pushed to, each way from -1 to 1 (y down), or 0, 0 when it's let go of */
-  | { kind: "stick", x: number, y: number }
+  | { kind: "stick"; x: number; y: number }
   /** A stick or d-pad used as a whole for jumping pushed or pressed one way, or let go of */
-  | { kind: "jump-direction", direction: Direction, pressed: boolean }
+  | { kind: "jump-direction"; direction: Direction; pressed: boolean }
   /** The button that closes a list left open pressed, instead of what else it does */
   | { kind: "close-menu" };
 
@@ -60,17 +60,22 @@ function onGamepadAction(handler: (detail: GamepadActionDetail) => void, { captu
 
 /** Calls the handler when a gamepad's used for anything, before what it's for hears of it, until the function returned is called */
 export function onGamepadUse(handler: () => void): () => void {
-  return onGamepadAction((detail) => {
-    // Letting go of something isn't using it
-    const letGo = detail.kind === "release"
-      || (detail.kind === "analog-seek" && detail.value === 0)
-      || (detail.kind === "stick" && detail.x === 0 && detail.y === 0)
-      || (detail.kind === "jump-direction" && !detail.pressed);
-    if (!letGo) handler();
-  }, { capture: true });
+  return onGamepadAction(
+    (detail) => {
+      // Letting go of something isn't using it
+      const letGo =
+        detail.kind === "release" ||
+        (detail.kind === "analog-seek" && detail.value === 0) ||
+        (detail.kind === "stick" && detail.x === 0 && detail.y === 0) ||
+        (detail.kind === "jump-direction" && !detail.pressed);
+      if (!letGo) handler();
+    },
+    { capture: true },
+  );
 }
 
-const isInDialog = ({ target }: Event) => target instanceof Element && target.closest("dialog, [role='dialog']") !== null;
+const isInDialog = ({ target }: Event) =>
+  target instanceof Element && target.closest("dialog, [role='dialog']") !== null;
 
 /**
  * Calls the handler for every press (or release) of a key or gamepad control, until the function returned is called.
@@ -86,7 +91,7 @@ export function onShortcut(
     // A press is never matched while typing in a text field (see `matchShortcut`), but a release has to be checked
     if (phase === "release" && isTypingTarget(event)) return;
     handler({
-      match: (actionIds) => phase === "press" ? matchShortcut(event, actionIds) : matchShortcutKey(event, actionIds),
+      match: (actionIds) => (phase === "press" ? matchShortcut(event, actionIds) : matchShortcutKey(event, actionIds)),
       source: "keyboard",
       repeat: event.repeat,
       digits: () => shortcutDigits(event),
@@ -131,14 +136,14 @@ export function onAnalogSeek(handler: (value: number) => void): () => void {
 }
 
 /** Calls the handler whenever a stick choosing a playback rate moves, until the function returned is called */
-export function onStick(handler: (position: { x: number, y: number }) => void): () => void {
+export function onStick(handler: (position: { x: number; y: number }) => void): () => void {
   return onGamepadAction((detail) => {
     if (detail.kind === "stick") handler(detail);
   });
 }
 
 /** Calls the handler as a stick or d-pad for jumping is pushed one way or let go of, until the function returned is called */
-export function onJumpDirection(handler: (press: { direction: Direction, pressed: boolean }) => void): () => void {
+export function onJumpDirection(handler: (press: { direction: Direction; pressed: boolean }) => void): () => void {
   return onGamepadAction((detail) => {
     if (detail.kind === "jump-direction") handler(detail);
   });

@@ -10,15 +10,27 @@ import { formatSpeed } from "../../helpers/seek-speed";
  * A jump or a speed (by its rate) in a list, with whatever's given beside it on either side, which doesn't move it. A
  * marker's icon can have its name with it, as part of the label.
  */
-export const JumpOptionLabel = ({ option, markerName, backwards, forwards }: {
-  option: JumpOption | number,
-  markerName?: React.ReactNode,
+export const JumpOptionLabel = ({
+  option,
+  markerName,
+  backwards,
+  forwards,
+}: {
+  option: JumpOption | number;
+  markerName?: React.ReactNode;
 } & { [Direction in JumpDirection]?: React.ReactNode }) => (
   <span className="JumpOptionLabel">
     {backwards && <span className="beside backwards">{backwards}</span>}
-    {typeof option === "number"
-      ? formatSpeed(option)
-      : option.kind === "marker" ? <><GeoAltFill title={option.label} />{markerName}</> : option.label}
+    {typeof option === "number" ? (
+      formatSpeed(option)
+    ) : option.kind === "marker" ? (
+      <>
+        <GeoAltFill title={option.label} />
+        {markerName}
+      </>
+    ) : (
+      option.label
+    )}
     {forwards && <span className="beside forwards">{forwards}</span>}
   </span>
 );
@@ -37,11 +49,16 @@ export function useRenderOnTimeUpdate(playerRef: React.RefObject<VideoJsPlayer |
 }
 
 /** What the marker jump goes to one way, kept right as the video plays past markers */
-export const MarkerTarget = ({ option, direction, jumps, playerRef }: {
-  option: JumpOption,
-  direction: JumpDirection,
-  jumps: Jumps,
-  playerRef: React.RefObject<VideoJsPlayer | null>,
+export const MarkerTarget = ({
+  option,
+  direction,
+  jumps,
+  playerRef,
+}: {
+  option: JumpOption;
+  direction: JumpDirection;
+  jumps: Jumps;
+  playerRef: React.RefObject<VideoJsPlayer | null>;
 }) => {
   useRenderOnTimeUpdate(playerRef);
   return <span className="marker-target">{jumps.target(option, direction).name}</span>;

@@ -36,11 +36,7 @@ describe("roundTo", () => {
 describe("sortPerformers", () => {
   it("sorts performers by name within the same gender", () => {
     const performers = [{ name: "Zoe" }, { name: "Alice" }, { name: "Marge" }];
-    expect(sortPerformers(performers).map((p) => p.name)).toEqual([
-      "Alice",
-      "Marge",
-      "Zoe",
-    ]);
+    expect(sortPerformers(performers).map((p) => p.name)).toEqual(["Alice", "Marge", "Zoe"]);
   });
 
   it("orders performers by gender, with unknown genders last", () => {
@@ -51,12 +47,7 @@ describe("sortPerformers", () => {
       { name: "Wendy", gender: GenderEnum.Female },
       { name: "Alan", gender: GenderEnum.Male },
     ];
-    expect(sortPerformers(performers).map((p) => p.name)).toEqual([
-      "Wendy",
-      "Alan",
-      "Bob",
-      "Zara",
-    ]);
+    expect(sortPerformers(performers).map((p) => p.name)).toEqual(["Wendy", "Alan", "Bob", "Zara"]);
   });
 });
 

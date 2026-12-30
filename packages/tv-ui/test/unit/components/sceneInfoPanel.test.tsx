@@ -139,9 +139,12 @@ describe("scene info panel", () => {
   /** @see docs/scene-info-panel.md § "Spacers" */
   describe("spacers", () => {
     function spacers(layout: unknown) {
-      return ((layout ?? []) as unknown[][]).flat().filter(
-        (entry): entry is { field: string, id: string, options?: { size: string } } => typeof entry === "object" && entry !== null,
-      );
+      return ((layout ?? []) as unknown[][])
+        .flat()
+        .filter(
+          (entry): entry is { field: string; id: string; options?: { size: string } } =>
+            typeof entry === "object" && entry !== null,
+        );
     }
 
     it("adds another spacer each time one's added, leaving it among the unused fields", () => {
@@ -155,11 +158,13 @@ describe("scene info panel", () => {
       expect(within(infoPanel).getByRole("button", { name: "Add Spacer" })).toBeInTheDocument();
       // Showing values, the added ones show theirs (their size), and the one to add only its name
       click(within(infoPanel).getByRole("button", { name: "Field value" }));
-      expect(within(infoPanel).getByRole("button", { name: "Add Spacer" }).closest(".layout-item")).toHaveTextContent(/^Spacer$/);
+      expect(within(infoPanel).getByRole("button", { name: "Add Spacer" }).closest(".layout-item")).toHaveTextContent(
+        /^Spacer$/,
+      );
       expect(infoPanel.querySelectorAll(".layout-lines .spacer-preview")).toHaveLength(2);
       save(infoPanel);
       expect(spacers(savedLayout())).toHaveLength(2);
-      expect(new Set(spacers(savedLayout()).map(spacer => spacer.id))).toHaveProperty("size", 2);
+      expect(new Set(spacers(savedLayout()).map((spacer) => spacer.id))).toHaveProperty("size", 2);
       // Space between the lines, on lines of their own
       expect(infoPanel.querySelectorAll(".field-line .field-spacer")).toHaveLength(2);
     });
@@ -167,13 +172,22 @@ describe("scene info panel", () => {
     it("shows only the biggest of the spacers with nothing shown between them", () => {
       const spacer = (id: string, size: string) => [{ field: "spacer", id, options: { size } }];
       // The scene has no studio code or director, so nothing's shown between the first three spacers
-      const { infoPanel } = renderPanel({ layout: [
-        ["date"], spacer("1", "small"), ["code"], spacer("2", "big"), ["director"], spacer("3", "medium"),
-        ["title"], spacer("4", "small"), ["performers"],
-      ] });
+      const { infoPanel } = renderPanel({
+        layout: [
+          ["date"],
+          spacer("1", "small"),
+          ["code"],
+          spacer("2", "big"),
+          ["director"],
+          spacer("3", "medium"),
+          ["title"],
+          spacer("4", "small"),
+          ["performers"],
+        ],
+      });
 
       const shownSpacers = [...infoPanel.querySelectorAll(".field-line:not(.collapsed-spacer) .field-spacer")];
-      expect(shownSpacers.map(spacer => spacer.className)).toEqual([
+      expect(shownSpacers.map((spacer) => spacer.className)).toEqual([
         expect.stringContaining("spacer-big"),
         // Between the title and the performers, which show
         expect.stringContaining("spacer-small"),
@@ -183,9 +197,9 @@ describe("scene info panel", () => {
     it("doesn't show spacers with nothing shown before them, or after them", () => {
       const spacer = (id: string, size: string) => [{ field: "spacer", id, options: { size } }];
       // The scene has no studio code or director
-      const { infoPanel } = renderPanel({ layout: [
-        ["code"], spacer("1", "big"), ["date"], spacer("2", "small"), ["director"], spacer("3", "medium"),
-      ] });
+      const { infoPanel } = renderPanel({
+        layout: [["code"], spacer("1", "big"), ["date"], spacer("2", "small"), ["director"], spacer("3", "medium")],
+      });
 
       expect(infoPanel.querySelectorAll(".field-line:not(.collapsed-spacer) .field-spacer")).toHaveLength(0);
     });
@@ -202,7 +216,7 @@ describe("scene info panel", () => {
       expect(within(infoPanel).getByRole("button", { name: "Remove Big spacer" })).toBeInTheDocument();
       save(infoPanel);
 
-      expect(spacers(savedLayout()).map(spacer => spacer.options?.size)).toEqual(["big", undefined]);
+      expect(spacers(savedLayout()).map((spacer) => spacer.options?.size)).toEqual(["big", undefined]);
       expect(savedFieldOptions()).toEqual({});
       expect(field(infoPanel, "spacer")).toHaveClass("spacer-big");
       expect(infoPanel.querySelectorAll(".field-line .spacer-medium")).toHaveLength(1);

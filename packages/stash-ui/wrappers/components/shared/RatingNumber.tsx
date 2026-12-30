@@ -5,19 +5,15 @@ import Slider from "../../../../tv-ui/src/components/controls/slider";
 import "./RatingSystem.css";
 import { Button } from "react-bootstrap";
 import cx from "classnames";
-import "./RatingNumber.css"
+import "./RatingNumber.css";
 
-export const RatingNumber: React.FC<IRatingNumberProps> = ({onSetRating, value, disabled}) => {
+export const RatingNumber: React.FC<IRatingNumberProps> = ({ onSetRating, value, disabled }) => {
   const textRatingRef = React.useRef<HTMLInputElement | null>(null);
 
   const [draftRating, setDraftRating] = React.useState<number | null>(value ?? null);
   useEffect(() => setDraftRating(value ?? null), [value]);
 
-  const hasRating = useMemo(() =>
-    typeof value === "number",
-    [value]
-  )
-
+  const hasRating = useMemo(() => typeof value === "number", [value]);
 
   const formattedDraftRating = useMemo(() => {
     if (draftRating === null) return "";
@@ -29,36 +25,36 @@ export const RatingNumber: React.FC<IRatingNumberProps> = ({onSetRating, value, 
   const handleTextRatingChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const inputElm = e.target;
     if (inputElm.value) {
-      let numericValue = Number(inputElm.value)
-      if (numericValue < 0 || (numericValue > 10 && numericValue < 11)) return
+      let numericValue = Number(inputElm.value);
+      if (numericValue < 0 || (numericValue > 10 && numericValue < 11)) return;
       // Another digit typed after one replaces it
       if (numericValue >= 11) {
-        numericValue = Number(Math.floor(numericValue).toString().at(-1))
+        numericValue = Number(Math.floor(numericValue).toString().at(-1));
       }
       setDraftRating(Math.floor(numericValue * 10));
     } else if (inputElm.validity.valid) {
       setDraftRating(null);
     }
-  }
+  };
 
   // Update value on unmount if changed
   const draftRatingRef = useRef<number | null>(null);
   const ratingChangedRef = useRef<boolean>(false);
   useEffect(() => {
-    draftRatingRef.current = draftRating
-    ratingChangedRef.current = draftRating !== value
+    draftRatingRef.current = draftRating;
+    ratingChangedRef.current = draftRating !== value;
   }, [draftRating, value]);
   useEffect(() => {
     return () => {
       if (ratingChangedRef.current) {
         onSetRating?.(draftRatingRef.current);
       }
-    }
-  }, [])
+    };
+  }, []);
 
   const handleTextRatingBlur = () => {
     onSetRating?.(draftRating);
-  }
+  };
 
   return (
     <div className={cx("extended-rating-number")}>
@@ -80,13 +76,11 @@ export const RatingNumber: React.FC<IRatingNumberProps> = ({onSetRating, value, 
           />
           <span className="out-of">of 10</span>
         </span>
-        {(hasRating || typeof draftRating === "number") && <Button
-          variant="secondary"
-          className="clear-rating"
-          onClick={() => onSetRating?.(null)}
-        >
-          Clear
-        </Button>}
+        {(hasRating || typeof draftRating === "number") && (
+          <Button variant="secondary" className="clear-rating" onClick={() => onSetRating?.(null)}>
+            Clear
+          </Button>
+        )}
       </div>
       <div>
         <Slider
@@ -100,5 +94,5 @@ export const RatingNumber: React.FC<IRatingNumberProps> = ({onSetRating, value, 
         />
       </div>
     </div>
-  )
-}
+  );
+};

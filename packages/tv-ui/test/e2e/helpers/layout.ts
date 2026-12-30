@@ -1,4 +1,4 @@
-import { expect, type Locator } from '@playwright/test';
+import { expect, type Locator } from "@playwright/test";
 
 /**
  * Assert that the element is entirely on screen and that nothing covers any part of it, i.e. it isn't positioned
@@ -17,13 +17,13 @@ export async function expectUsableOnScreen(element: Locator, { timeout }: { time
       for (const y of ys) {
         const hit = document.elementFromPoint(x, y);
         if (!hit || !(hit === el || el.contains(hit))) {
-          covered.push(`(${Math.round(x)}, ${Math.round(y)}) by ${hit ? hit.outerHTML.slice(0, 80) : 'nothing'}`);
+          covered.push(`(${Math.round(x)}, ${Math.round(y)}) by ${hit ? hit.outerHTML.slice(0, 80) : "nothing"}`);
         }
       }
     }
     return covered;
   });
-  expect(coveredAt, 'parts of the element are covered by something else').toEqual([]);
+  expect(coveredAt, "parts of the element are covered by something else").toEqual([]);
 }
 
 /**
@@ -35,21 +35,27 @@ export async function expectUsableOnScreen(element: Locator, { timeout }: { time
  * ⚠️ Pick a container without anything that never stops changing, e.g. a playing video's progress bar.
  */
 export async function stoppedMoving(container: Locator, { frames = 10, timeout = 10_000 } = {}) {
-  await container.evaluate((root, { frames, timeout }) => new Promise<void>((resolve, reject) => {
-    const started = performance.now();
-    let previous = '';
-    let still = 0;
-    const sample = () => {
-      const state = [root, ...root.querySelectorAll('*')].map((element) => {
-        const { x, y, width, height } = element.getBoundingClientRect();
-        return `${x.toFixed(1)} ${y.toFixed(1)} ${width.toFixed(1)} ${height.toFixed(1)} ${getComputedStyle(element).opacity}`;
-      }).join();
-      still = state === previous ? still + 1 : 0;
-      previous = state;
-      if (still >= frames) resolve();
-      else if (performance.now() - started > timeout) reject(new Error(`Still changing after ${timeout}ms`));
-      else requestAnimationFrame(sample);
-    };
-    requestAnimationFrame(sample);
-  }), { frames, timeout });
+  await container.evaluate(
+    (root, { frames, timeout }) =>
+      new Promise<void>((resolve, reject) => {
+        const started = performance.now();
+        let previous = "";
+        let still = 0;
+        const sample = () => {
+          const state = [root, ...root.querySelectorAll("*")]
+            .map((element) => {
+              const { x, y, width, height } = element.getBoundingClientRect();
+              return `${x.toFixed(1)} ${y.toFixed(1)} ${width.toFixed(1)} ${height.toFixed(1)} ${getComputedStyle(element).opacity}`;
+            })
+            .join();
+          still = state === previous ? still + 1 : 0;
+          previous = state;
+          if (still >= frames) resolve();
+          else if (performance.now() - started > timeout) reject(new Error(`Still changing after ${timeout}ms`));
+          else requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+      }),
+    { frames, timeout },
+  );
 }

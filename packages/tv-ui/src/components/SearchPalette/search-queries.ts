@@ -12,7 +12,16 @@ type SearchVariables = { filter: GQL.FindFilterType };
 
 export type SearchPerformer = Pick<
   GQL.Performer,
-  "id" | "name" | "disambiguation" | "alias_list" | "image_path" | "favorite" | "country" | "birthdate" | "death_date" | "scene_count"
+  | "id"
+  | "name"
+  | "disambiguation"
+  | "alias_list"
+  | "image_path"
+  | "favorite"
+  | "country"
+  | "birthdate"
+  | "death_date"
+  | "scene_count"
 >;
 
 export const SearchPerformersForTvDocument: TypedDocumentNode<
@@ -37,7 +46,10 @@ export const SearchPerformersForTvDocument: TypedDocumentNode<
   }
 `;
 
-export type SearchTag = Pick<GQL.Tag, "id" | "name" | "aliases" | "image_path" | "favorite" | "scene_count" | "scene_marker_count"> & {
+export type SearchTag = Pick<
+  GQL.Tag,
+  "id" | "name" | "aliases" | "image_path" | "favorite" | "scene_count" | "scene_marker_count"
+> & {
   parents: Pick<GQL.Tag, "id" | "name">[];
 };
 
@@ -65,7 +77,10 @@ export type SearchStudio = Pick<GQL.Studio, "id" | "name" | "aliases" | "image_p
   parent_studio?: Pick<GQL.Studio, "id" | "name"> | null;
 };
 
-export const SearchStudiosForTvDocument: TypedDocumentNode<{ findStudios: { studios: SearchStudio[] } }, SearchVariables> = gql`
+export const SearchStudiosForTvDocument: TypedDocumentNode<
+  { findStudios: { studios: SearchStudio[] } },
+  SearchVariables
+> = gql`
   query SearchStudiosForTv($filter: FindFilterType) {
     findStudios(filter: $filter) {
       studios {
@@ -120,7 +135,10 @@ export const SearchScenesForTvDocument: TypedDocumentNode<
 `;
 
 /** How many markers match, as "Markers matching" shows */
-export const SearchMarkerCountForTvDocument: TypedDocumentNode<{ findSceneMarkers: { count: number } }, SearchVariables> = gql`
+export const SearchMarkerCountForTvDocument: TypedDocumentNode<
+  { findSceneMarkers: { count: number } },
+  SearchVariables
+> = gql`
   query SearchMarkerCountForTv($filter: FindFilterType) {
     findSceneMarkers(filter: $filter) {
       count

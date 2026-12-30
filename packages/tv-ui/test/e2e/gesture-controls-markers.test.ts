@@ -1,4 +1,4 @@
-import { setTvConfig } from './helpers/stash';
+import { setTvConfig } from "./helpers/stash";
 import {
   bootFeed,
   expectFeedback,
@@ -9,11 +9,11 @@ import {
   skim,
   videoState,
   type Pointer,
-} from './helpers/gestures';
-import type { Page } from '@playwright/test';
-import { expect, test } from './helpers/test';
-import { currentIndex, currentSlide } from './helpers/feed';
-import { allMarkersChannel } from '../helpers/all-media';
+} from "./helpers/gestures";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./helpers/test";
+import { currentIndex, currentSlide } from "./helpers/feed";
+import { allMarkersChannel } from "../helpers/all-media";
 
 /**
  * E2E: gestures on markers, which play a clip of their scene (the offset plugin), have no end timestamp of their own,
@@ -24,7 +24,7 @@ import { allMarkersChannel } from '../helpers/all-media';
 
 const markersChannel = {
   channels: [allMarkersChannel],
-  lastViewedChannelId: 'all-markers',
+  lastViewedChannelId: "all-markers",
 };
 
 let pointer: Pointer;
@@ -35,31 +35,34 @@ let pointer: Pointer;
  * it was for only a moment.
  */
 async function watchForLoop(page: Page) {
-  await currentSlide(page).locator('video').first().evaluate((video: HTMLVideoElement) => {
-    const record = window as unknown as { looped: boolean };
-    record.looped = false;
-    let last = video.currentTime;
-    const sample = () => {
-      if (video.currentTime < last) record.looped = true;
-      last = video.currentTime;
-      if (!record.looped) requestAnimationFrame(sample);
-    };
-    requestAnimationFrame(sample);
-  });
+  await currentSlide(page)
+    .locator("video")
+    .first()
+    .evaluate((video: HTMLVideoElement) => {
+      const record = window as unknown as { looped: boolean };
+      record.looped = false;
+      let last = video.currentTime;
+      const sample = () => {
+        if (video.currentTime < last) record.looped = true;
+        last = video.currentTime;
+        if (!record.looped) requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
 }
 
 const hasLooped = (page: Page) => page.evaluate(() => (window as unknown as { looped: boolean }).looped);
 
 test.afterEach(async ({ request }) => setTvConfig(request, null));
 
-test.describe('Gestures on a marker', () => {
+test.describe("Gestures on a marker", () => {
   test.beforeEach(async ({ page, request }) => {
     await bootFeed(page, request, markersChannel);
     pointer = mousePointer(page);
   });
 
-  test('skims at 1.5x until released', async ({ page }) => {
-    await skim(page, pointer, 'middle', '1.5x');
+  test("skims at 1.5x until released", async ({ page }) => {
+    await skim(page, pointer, "middle", "1.5x");
     expect((await videoState(currentSlide(page))).playbackRate).toBe(1.5);
 
     await pointer.up();
@@ -68,28 +71,28 @@ test.describe('Gestures on a marker', () => {
   });
 
   // It's a marker already: only a scene has others to go to
-  test('offers no marker to jump to', async ({ page }) => {
+  test("offers no marker to jump to", async ({ page }) => {
     await openJumps(page, pointer);
 
-    await expect(holdList(page).locator('.option')).not.toHaveCount(0);
-    await expect(holdList(page).locator('.marker-target')).toHaveCount(0);
+    await expect(holdList(page).locator(".option")).not.toHaveCount(0);
+    await expect(holdList(page).locator(".marker-target")).toHaveCount(0);
   });
 });
 
-test.describe('Gestures on a looping marker', () => {
+test.describe("Gestures on a looping marker", () => {
   test.beforeEach(async ({ page, request }) => {
     await bootFeed(page, request, { ...markersChannel, looping: true });
     pointer = mousePointer(page);
   });
 
-  test('holding at 1.5x through the end of its clip loops round, still holding', async ({ page }) => {
-    await skim(page, pointer, 'middle', '1.5x');
+  test("holding at 1.5x through the end of its clip loops round, still holding", async ({ page }) => {
+    await skim(page, pointer, "middle", "1.5x");
 
     // The first marker's clip is the last 4s of its scene: at 1.5x it loops within 3s
     await watchForLoop(page);
     await expect.poll(() => hasLooped(page), { timeout: 8000 }).toBe(true);
     expect(await currentIndex(page)).toBe(0);
-    await expectFeedback(page, '1.5x', 'play');
+    await expectFeedback(page, "1.5x", "play");
     expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1.5 });
 
     await pointer.up();

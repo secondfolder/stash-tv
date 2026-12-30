@@ -17,8 +17,10 @@ const labels = (sortBy: string) =>
 describe("Sort directions", () => {
   it.each([GQL.FilterMode.Scenes, GQL.FilterMode.SceneMarkers])(
     "know what kind of value each of Stash's sort fields for %s sorts by",
-    mode => {
-      const unknown = getFilterOptions(mode).sortByOptions.map(option => option.value).filter(value => !(value in SORT_KINDS));
+    (mode) => {
+      const unknown = getFilterOptions(mode)
+        .sortByOptions.map((option) => option.value)
+        .filter((value) => !(value in SORT_KINDS));
       expect(unknown, "sort fields Stash has that SORT_KINDS doesn't (they'd say \"Ascending\")").toEqual([]);
     },
   );

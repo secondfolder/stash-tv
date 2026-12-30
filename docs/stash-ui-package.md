@@ -9,7 +9,7 @@
 `packages/stash-ui` extracts and wraps the frontend code of Stash for reuse in Stash TV. This exists because Stash is a third-party app, so we can't easily change the components of it we want to use. The package serves two roles:
 
 1. Provide an easy-to-import interface for Stash TV
-2. Add small, **generic** tweaks/fixes to Stash components — ones applicable to *any* project wanting to use Stash's interface
+2. Add small, **generic** tweaks/fixes to Stash components — ones applicable to _any_ project wanting to use Stash's interface
 
 Any change too specific to Stash TV does **not** belong here — put it in the Stash TV project instead: either where the component is used directly, or in a separate tv-ui wrapper component tied to that Stash component.
 

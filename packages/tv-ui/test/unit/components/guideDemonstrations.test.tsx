@@ -5,7 +5,14 @@ import { useDemonstrations } from "../../../src/components/GuideOverlay/useDemon
 import { type Demonstration, pullOutOverview } from "../../../src/components/GuideOverlay/demonstrations";
 import type { GuideNote } from "../../../src/components/GuideOverlay/guide-screens";
 import { dispatchGamepadAction } from "../../../src/helpers/shortcut-actions/input";
-import { type HoldListDemo, type JumpListDemo, type OverviewDemo, type TimelineDemo, useGestureDemos, type VideoDemo } from "../../../src/store/gestureDemos";
+import {
+  type HoldListDemo,
+  type JumpListDemo,
+  type OverviewDemo,
+  type TimelineDemo,
+  useGestureDemos,
+  type VideoDemo,
+} from "../../../src/store/gestureDemos";
 import { useGlobalState } from "../../../src/store/globalState";
 
 /** When the guide's demonstrations run and stop. @see docs/guide.md § "Demonstrations" */
@@ -13,34 +20,62 @@ import { useGlobalState } from "../../../src/store/globalState";
 const page = { width: 390, height: 844 };
 
 function makeDemos() {
-  const holdList = { open: vi.fn(), pointAt: vi.fn(), release: vi.fn(), isResting: vi.fn(() => false), close: vi.fn() } satisfies HoldListDemo;
+  const holdList = {
+    open: vi.fn(),
+    pointAt: vi.fn(),
+    release: vi.fn(),
+    isResting: vi.fn(() => false),
+    close: vi.fn(),
+  } satisfies HoldListDemo;
   const jumpList = { open: vi.fn(() => true), choose: vi.fn(), use: vi.fn(), close: vi.fn() } satisfies JumpListDemo;
   const timeline = {
-    hasFrames: true, stripHeight: () => 200, begin: () => true, position: () => 0, scrubTo: vi.fn(), pull: vi.fn(), letGo: vi.fn(),
-    show: vi.fn(), hide: vi.fn(), pick: vi.fn(), isOpen: () => false, end: vi.fn(),
+    hasFrames: true,
+    stripHeight: () => 200,
+    begin: () => true,
+    position: () => 0,
+    scrubTo: vi.fn(),
+    pull: vi.fn(),
+    letGo: vi.fn(),
+    show: vi.fn(),
+    hide: vi.fn(),
+    pick: vi.fn(),
+    isOpen: () => false,
+    end: vi.fn(),
   } satisfies TimelineDemo;
   const video = { begin: vi.fn(() => true), position: () => 0, end: vi.fn() } satisfies VideoDemo;
   const overview = {
-    handle: () => ({ x: 384, y: 100 }), firstColumn: () => ({ distance: 200, inwards: -1 as const }), pull: vi.fn(), letGo: vi.fn(), cancel: vi.fn(),
+    handle: () => ({ x: 384, y: 100 }),
+    firstColumn: () => ({ distance: 200, inwards: -1 as const }),
+    pull: vi.fn(),
+    letGo: vi.fn(),
+    cancel: vi.fn(),
   } satisfies OverviewDemo;
   return { video, holdList, jumpList, timeline, overview };
 }
 
-const Guide = ({ demonstration, autoplay = true }: { demonstration: Demonstration, autoplay?: boolean }) => {
+const Guide = ({ demonstration, autoplay = true }: { demonstration: Demonstration; autoplay?: boolean }) => {
   const fingerRef = useRef<HTMLDivElement>(null);
-  const notes = useMemo((): GuideNote[] => [{ title: "A gesture", touch: "How to do it", demonstration }], [demonstration]);
+  const notes = useMemo(
+    (): GuideNote[] => [{ title: "A gesture", touch: "How to do it", demonstration }],
+    [demonstration],
+  );
   const { stopped, showAgain } = useDemonstrations({ notes, autoplay, fingerRef, page });
-  return <>
-    <div className="GuideOverlay"><div ref={fingerRef} />{stopped && <button onClick={showAgain}>Show gesture again</button>}</div>
-    <main>The app</main>
-  </>;
+  return (
+    <>
+      <div className="GuideOverlay">
+        <div ref={fingerRef} />
+        {stopped && <button onClick={showAgain}>Show gesture again</button>}
+      </div>
+      <main>The app</main>
+    </>
+  );
 };
 
 describe("useDemonstrations", () => {
   let demos: ReturnType<typeof makeDemos>;
   const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
   /** A demonstration that goes on for a second */
-  const demonstration = vi.fn<Demonstration>(stage => stage.wait(1000));
+  const demonstration = vi.fn<Demonstration>((stage) => stage.wait(1000));
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -77,8 +112,18 @@ describe("useDemonstrations", () => {
 
   it.each([
     ["a press", () => screen.getByText("The app").dispatchEvent(new Event("pointerdown", { bubbles: true }))],
-    ["a key", () => screen.getByText("The app").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }))],
-    ["a shortcut with the focus in the guide", () => document.querySelector(".GuideOverlay div")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift", bubbles: true }))],
+    [
+      "a key",
+      () =>
+        screen.getByText("The app").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })),
+    ],
+    [
+      "a shortcut with the focus in the guide",
+      () =>
+        document
+          .querySelector(".GuideOverlay div")!
+          .dispatchEvent(new KeyboardEvent("keydown", { key: "Shift", bubbles: true })),
+    ],
     ["a gamepad", () => dispatchGamepadAction({ kind: "analog-seek", value: 0.5 })],
   ])("stops at once for %s, until it's asked for again", async (_, use) => {
     render(<Guide demonstration={demonstration} />);
@@ -90,7 +135,9 @@ describe("useDemonstrations", () => {
     expect(demos.jumpList.close).toHaveBeenCalledTimes(1);
     // After what was playing it
     expect(demos.video.end).toHaveBeenCalledTimes(1);
-    expect(demos.video.end.mock.invocationCallOrder[0]).toBeGreaterThan(demos.jumpList.close.mock.invocationCallOrder[0]);
+    expect(demos.video.end.mock.invocationCallOrder[0]).toBeGreaterThan(
+      demos.jumpList.close.mock.invocationCallOrder[0],
+    );
     await wait(10_000);
     expect(demonstration).toHaveBeenCalledTimes(1);
 
@@ -105,7 +152,9 @@ describe("useDemonstrations", () => {
     await wait(1500);
     act(() => {
       document.querySelector(".GuideOverlay div")!.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-      document.querySelector(".GuideOverlay div")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      document
+        .querySelector(".GuideOverlay div")!
+        .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
       dispatchGamepadAction({ kind: "analog-seek", value: 0 });
     });
     await wait(3000);

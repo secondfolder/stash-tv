@@ -31,24 +31,24 @@ It notices a slide becoming current both by its class changing and by a slide be
 
 All of these live in `ScenePlayer/index.tsx` unless noted. Understand them before touching playback code:
 
-| Quirk in Stash's ScenePlayer | Workaround |
-|---|---|
-| Steals focus on mount | `videojs.hook('setup')` stubs `player.focus` to a no-op |
-| Autoplays even when `autoplay=false`, if `initialTimestamp > 0` | Pass `initialTimestamp: 0` to the wrapped component and set `currentTime` ourselves once the player is created |
-| Starts from `resume_time` even when `initialTimestamp` is 0 | Set `scene.resume_time = Infinity` to short-circuit its logic so `initialTimestamp` wins |
-| Buggy `onComplete` handling periodically removes **all** `ended` handlers | `disableBuggyOnEndHandling()` intercepts `player.on/off` to block its internal stub; our own `onEnded` prop attaches directly and only removes its own listener |
-| Preview URLs aren't recognised as "direct streams" (hardcoded URL check) → seeking issues | Rewrite `/preview` → `/preview/stream` before the wrapped component processes streams, then wrap the player's `sourceSelector` to revert the URL before Video.js uses it |
-| `loop` option is immediately overwritten after init | Set `player.loop()` in a `setTimeout` after setup |
-| Sets the poster on every scene change (breaks our poster timing / last-frame poster) | Stub `player.poster()` to a no-op; we control poster timing ourselves |
-| Throws on unmount from `vttThumbnails` plugin | On dispose, stub the plugin's private `setupThumbnailElement` |
-| Assumes various plugins exist; removing them errors | `allow-plugin-removal.ts` adds stub implementations (e.g. `vrMenu`) |
-| Its `autostartButton` plugin adds a control bar button toggling Stash's own autoplay setting, saving it to Stash's config, and autoplays when it's on | Removed in the `beforesetup` hook, its stub always off. Stash TV's own autoplay setting decides, passed as the `autoplay` prop for the current slide; `App.tsx` forces Stash's `autostartVideo` off and `MediaSlide` plays/pauses as slides become current (Stash's autoplay only acts once, when a scene loads) |
-| Its `mediaSession` plugin takes over the browser's global media session handlers (play/pause/next/previous) when each player is ready, so every rendered slide's player would claim them | Removed in the `beforesetup` hook (stubbed, as ScenePlayer still calls `setMetadata`); we register our own only while in PiP (see "Picture-in-picture") |
-| Its `techOrder` has every player load its video on a connected Chromecast | Set to `["html5"]` in the `beforesetup` hook, the Chromecast only being added for the current slide's (see "Chromecast following the feed") |
-| Its `airPlay` and `chromecast` plugins add buttons to the control bar | Given `addButtonToControlBar: false` in the `beforesetup` hook; the `cast` action button replaces them (see "Casting") |
-| Video.js merges `beforesetup` options, so plugin keys can't be deleted | `allow-plugin-removal.ts` replaces the `plugins` object with a string (unmergeable) in one hook, then rebuilds it (minus removed plugins) in a second hook |
-| Playback rate cache not set correctly before ready | Manually set `player.cache_.lastPlaybackRate` after `defaultPlaybackRate()` |
-| Taps don't produce click events on mobile (video.js#8950) | Listen for Video.js `tap` events and dispatch equivalent `MouseEvent('click')` |
+| Quirk in Stash's ScenePlayer                                                                                                                                                             | Workaround                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Steals focus on mount                                                                                                                                                                    | `videojs.hook('setup')` stubs `player.focus` to a no-op                                                                                                                                                                                                                                                          |
+| Autoplays even when `autoplay=false`, if `initialTimestamp > 0`                                                                                                                          | Pass `initialTimestamp: 0` to the wrapped component and set `currentTime` ourselves once the player is created                                                                                                                                                                                                   |
+| Starts from `resume_time` even when `initialTimestamp` is 0                                                                                                                              | Set `scene.resume_time = Infinity` to short-circuit its logic so `initialTimestamp` wins                                                                                                                                                                                                                         |
+| Buggy `onComplete` handling periodically removes **all** `ended` handlers                                                                                                                | `disableBuggyOnEndHandling()` intercepts `player.on/off` to block its internal stub; our own `onEnded` prop attaches directly and only removes its own listener                                                                                                                                                  |
+| Preview URLs aren't recognised as "direct streams" (hardcoded URL check) → seeking issues                                                                                                | Rewrite `/preview` → `/preview/stream` before the wrapped component processes streams, then wrap the player's `sourceSelector` to revert the URL before Video.js uses it                                                                                                                                         |
+| `loop` option is immediately overwritten after init                                                                                                                                      | Set `player.loop()` in a `setTimeout` after setup                                                                                                                                                                                                                                                                |
+| Sets the poster on every scene change (breaks our poster timing / last-frame poster)                                                                                                     | Stub `player.poster()` to a no-op; we control poster timing ourselves                                                                                                                                                                                                                                            |
+| Throws on unmount from `vttThumbnails` plugin                                                                                                                                            | On dispose, stub the plugin's private `setupThumbnailElement`                                                                                                                                                                                                                                                    |
+| Assumes various plugins exist; removing them errors                                                                                                                                      | `allow-plugin-removal.ts` adds stub implementations (e.g. `vrMenu`)                                                                                                                                                                                                                                              |
+| Its `autostartButton` plugin adds a control bar button toggling Stash's own autoplay setting, saving it to Stash's config, and autoplays when it's on                                    | Removed in the `beforesetup` hook, its stub always off. Stash TV's own autoplay setting decides, passed as the `autoplay` prop for the current slide; `App.tsx` forces Stash's `autostartVideo` off and `MediaSlide` plays/pauses as slides become current (Stash's autoplay only acts once, when a scene loads) |
+| Its `mediaSession` plugin takes over the browser's global media session handlers (play/pause/next/previous) when each player is ready, so every rendered slide's player would claim them | Removed in the `beforesetup` hook (stubbed, as ScenePlayer still calls `setMetadata`); we register our own only while in PiP (see "Picture-in-picture")                                                                                                                                                          |
+| Its `techOrder` has every player load its video on a connected Chromecast                                                                                                                | Set to `["html5"]` in the `beforesetup` hook, the Chromecast only being added for the current slide's (see "Chromecast following the feed")                                                                                                                                                                      |
+| Its `airPlay` and `chromecast` plugins add buttons to the control bar                                                                                                                    | Given `addButtonToControlBar: false` in the `beforesetup` hook; the `cast` action button replaces them (see "Casting")                                                                                                                                                                                           |
+| Video.js merges `beforesetup` options, so plugin keys can't be deleted                                                                                                                   | `allow-plugin-removal.ts` replaces the `plugins` object with a string (unmergeable) in one hook, then rebuilds it (minus removed plugins) in a second hook                                                                                                                                                       |
+| Playback rate cache not set correctly before ready                                                                                                                                       | Manually set `player.cache_.lastPlaybackRate` after `defaultPlaybackRate()`                                                                                                                                                                                                                                      |
+| Taps don't produce click events on mobile (video.js#8950)                                                                                                                                | Listen for Video.js `tap` events and dispatch equivalent `MouseEvent('click')`                                                                                                                                                                                                                                   |
 
 Also note:
 
@@ -94,6 +94,7 @@ The hold list and the keyboard's lists offer the same jumps and rates, worked ou
 ⚠️ **Up is always more and down less**, in every list, like turning something up or down: jumps go from the biggest at the top to the smallest, and rates from the fastest to the slowest.
 
 **Jumps** (`jumpOptions()`):
+
 - **Percentages:** those of 20%, 10%, 5% and 1% of the video that come to more than 1.5 times the longest fixed jump.
 - **Fixed lengths:** 5s always, and the longest two of 10s, 30s and 1m that are at most a quarter of the video.
 - **One frame**, by the scene's frame rate (30 if Stash doesn't know it), to the middle of the frame, as a time on the edge between two can show either. It pauses the video.
@@ -104,6 +105,7 @@ The hold list and the keyboard's lists offer the same jumps and rates, worked ou
 **However far a jump goes**, `useJumps()` treats it as a tap's skip: past the end moves on to the next slide, or loops, and before the start goes to the previous one if it's there already.
 
 **A jump or a skip never plays a paused video**, whatever it's made with: it stays paused, showing where it went. Skimming does play it, but only until it's let go of.
+
 - ⚠️ Video.js keeps a poster over a video until it's first played, so with autoplay off a jump in one that hasn't been would look like it did nothing. `useJumps()` marks it as started (`hasStarted(true)`) once it's `seeked`, which hides the poster.
 
 ### The hold list
@@ -111,6 +113,7 @@ The hold list and the keyboard's lists offer the same jumps and rates, worked ou
 What holding the video opens. Each option's listed only once, as which side the pointer's on, or the skip button chosen, says which way to go. `useHoldList()` works it, `HoldList` (`src/components/HoldList/`) draws it from `useJumpListState`'s `holdList` (`src/store/jumpListState.ts`: a store of its own, as it changes with every move of the pointer, which mustn't re-render the slide), letting presses through to the video, and `hold-list-geometry.ts` has its shape, used for both.
 
 **While it's held it's a list of speeds**, starting at 1x where the video was held:
+
 - Sliding along it chooses a speed. To the right of the middle plays at it and to the left rewinds, until let go of, which leaves the video as it was before the hold. The middle is only 12px either way, and a bit less to come back into, so a finger resting on the edge doesn't flicker.
 - In the middle it plays at 1x. The feedback overlay shows nothing there or on 1x, as the list says it already.
 - It goes up, so up is more as in the other lists, or down where only that has room. With room for neither its rows get shorter, and if that's not enough (a phone on its side) some speeds between the first and last are left out, as 1x has to stay under the finger.
@@ -251,6 +254,7 @@ A marker plays its clip of the scene's video with the `videojs-offset` plugin (i
 ### Playing on into the whole scene
 
 Beside a marker's name, under the progress bar, is the scene it's from and a button to play on into it (`MarkerScene`, `src/components/slide/MarkerScene/`). The scene's name is cut short where there isn't room, so the button's always there.
+
 - **It carries on from the same frame**, without loading the video again: `setPlayedClip()` (`src/components/ScenePlayer/video.js/played-clip.ts`) changes the stretch the offset plugin plays, so everything reading the time or length has the scene's. The progress bar is then the scene's.
 - **The scene's markers show on the progress bar** while it's the scene's, as on a scene's slide. The slide's own marker is one of them, so it isn't marked any other way. The markers plugin is always loaded: `ScenePlayer`'s `markers` prop only decides whether Stash's ScenePlayer is given the scene's markers, which it updates without reloading the video.
 - **The button then goes back to just the marker**, from its start if the video's been played or moved out of it.
@@ -316,13 +320,13 @@ Tests: `test/e2e/next-slide.test.ts`.
 
 How large a slide shows its video: one of five zoom levels. Tapping the `zoom` action button (or the `cycle-zoom` shortcut, `z`) changes to the next level the video offers, wrapping round, and says which in the feedback overlay ("Zoom level 3 - Fits window without cropping", from `useCycleVideoZoom()`); holding the button opens a panel of all five. The level picked is saved (`tvConfig.videoZoomLevel`, in Stash's config with the other settings). Logic in `src/helpers/video-zoom.ts`, measuring in `useVideoZoom()` (`src/hooks/`).
 
-| Level | Size | Offered when |
-| --- | --- | --- |
-| 1 | Actual size: one video pixel to one device pixel | it's at most 85% of the fit size |
-| 2 | Between actual size and fit (their geometric mean) | level 1 is offered and fitting is at least 1.6 times its size |
-| 3 | Fits the player without cropping | covering is at least 1.05 times its size |
-| 4 | Between fit and cover (their geometric mean) | covering is at least 1.6 times the fit size |
-| 5 | Covers the player | always |
+| Level | Size                                               | Offered when                                                  |
+| ----- | -------------------------------------------------- | ------------------------------------------------------------- |
+| 1     | Actual size: one video pixel to one device pixel   | it's at most 85% of the fit size                              |
+| 2     | Between actual size and fit (their geometric mean) | level 1 is offered and fitting is at least 1.6 times its size |
+| 3     | Fits the player without cropping                   | covering is at least 1.05 times its size                      |
+| 4     | Between fit and cover (their geometric mean)       | covering is at least 1.6 times the fit size                   |
+| 5     | Covers the player                                  | always                                                        |
 
 - **A level a video doesn't offer isn't used for it, but stays saved.** The video uses the offered level nearest in size to the saved one (`resolveVideoZoomLevel`: by size, then place in the list, then the smaller), and the next video that offers the saved level uses it again. Actual size bigger than fitting counts as fitting when finding the nearest, so a large video saved at level 1 or 2 is fitted rather than covering.
 - **The panel lists all five levels**, like the `resolution` button's: the level the video is shown at is highlighted (`primary`), the saved one has a pin, and those the video doesn't offer are greyed out. Choosing a greyed-out one still saves it, for the videos that offer it. The button is active while the video isn't covering (level 5, the default).
@@ -399,7 +403,7 @@ Stash's ScenePlayer hands the scene's streams to the Video.js `sourceSelector` p
 - Reading streams: `getVideoSources(player)` / `getSelectedVideoSource(player)` — or `useSceneStreamSelection(playerRef)` (`src/hooks/`), a hook wrapping them that re-reads on `loadstart`. The current stream indicator in the control bar (`.right-controls`, rendered by `MediaSlide`) and the resolution action button both use it. **Note:** the hook assumes the `playerRef` is already guarded against disposed players (MediaSlide uses `useGetterRef` to filter these out), so the hook does not duplicate that check.
 - Applying preferred resolution: `useSyncPlayerWithPreferredStream(playerRef)` owns the source-switch workflow for slide-level propagation.
 - Switching: `switchSceneStream(player, source)` performs a paused-state-preserving source swap: it updates the plugin menu selection, loads the new source, restores `currentTime` on `canplay`, and only calls `play()` if the player was already playing. This avoids starting playback on preloaded offscreen slides when preferences are applied. `switchSceneStream(player, source)` is a thin alias used by UI code. Sources passed here must come from `getSceneStreamOptions` for the same player (matching is by reference).
-- `ScenePlayer/index.tsx` wraps `player.sourceSelector` (`addSourceSelectorWrappers`): its `setSources` interception reverts preview URLs (see quirks table) and moves the user's `preferredStreamLabel` (tvConfig, set by the resolution action button) to the front of the list so the plugin loads it as the default. Applying the preference by *playing* the stream instead would start playback on preloaded adjacent slides.
+- `ScenePlayer/index.tsx` wraps `player.sourceSelector` (`addSourceSelectorWrappers`): its `setSources` interception reverts preview URLs (see quirks table) and moves the user's `preferredStreamLabel` (tvConfig, set by the resolution action button) to the front of the list so the plugin loads it as the default. Applying the preference by _playing_ the stream instead would start playback on preloaded adjacent slides.
 
 ### Preferred Stream Propagation Across Rendered Slides
 
@@ -407,7 +411,7 @@ The resolution action button generally only updates `tvConfig.preferredStreamLab
 is out of sync with the preferred stream.
 
 - `MediaSlide` used `useSyncPlayerWithPreferredStream(enabled)`; the hook applies changes via `switchSceneStream(...)`.
-- Scope: apply to the current slide and rendered next slides only (`index >= currentIndex`) *at the moment the preference changes*; rendered previous slides are intentionally left unchanged.
+- Scope: apply to the current slide and rendered next slides only (`index >= currentIndex`) _at the moment the preference changes_; rendered previous slides are intentionally left unchanged.
 
 ⚠️ Components displaying stream state should refresh on the player's `loadstart` event — source switches (manual selection, error fallback, new scene) don't emit anything more specific.
 

@@ -34,7 +34,12 @@ export type VideoZoom = {
  *
  * @see docs/video-player.md § "Zoom"
  */
-export function useVideoZoom({ slideRef, scene, player, rotation = 0 }: {
+export function useVideoZoom({
+  slideRef,
+  scene,
+  player,
+  rotation = 0,
+}: {
   /** Measured until the player's ready */
   slideRef: React.RefObject<HTMLElement>;
   scene: GQL.SceneDataFragment;
@@ -49,17 +54,22 @@ export function useVideoZoom({ slideRef, scene, player, rotation = 0 }: {
   // unaffected by the viewport rotation
   const frame = () => player?.el() ?? slideRef.current;
   const [frameSize, setFrameSize] = useState<Size | null>(null);
-  useResizeObserver(frame, (entries) => {
-    const el = frame();
-    if (!(el instanceof HTMLElement)) return;
-    const { offsetWidth: width, offsetHeight: height } = el;
-    if (frameSize?.width === width && frameSize.height === height) return;
-    const update = () => setFrameSize({ width, height });
-    // A resize is rendered straight away, before the frame's painted: React would otherwise render it after, showing the
-    // player's new size at its old one's scale until then. Dragging a window narrower quickly, that lasted long enough
-    // to see. (The first call's in a layout effect, which renders before painting anyway.) @see docs/video-player.md § "Zoom"
-    if (entries) flushSync(update); else update();
-  }, { deps: [player] });
+  useResizeObserver(
+    frame,
+    (entries) => {
+      const el = frame();
+      if (!(el instanceof HTMLElement)) return;
+      const { offsetWidth: width, offsetHeight: height } = el;
+      if (frameSize?.width === width && frameSize.height === height) return;
+      const update = () => setFrameSize({ width, height });
+      // A resize is rendered straight away, before the frame's painted: React would otherwise render it after, showing the
+      // player's new size at its old one's scale until then. Dragging a window narrower quickly, that lasted long enough
+      // to see. (The first call's in a layout effect, which renders before painting anyway.) @see docs/video-player.md § "Zoom"
+      if (entries) flushSync(update);
+      else update();
+    },
+    { deps: [player] },
+  );
 
   const [streamSize, setStreamSize] = useState<Size | null>(null);
   useEffect(() => {
@@ -68,7 +78,7 @@ export function useVideoZoom({ slideRef, scene, player, rotation = 0 }: {
       const width = player.videoWidth();
       const height = player.videoHeight();
       setStreamSize((prev) =>
-        !width || !height ? null : prev?.width === width && prev?.height === height ? prev : { width, height }
+        !width || !height ? null : prev?.width === width && prev?.height === height ? prev : { width, height },
       );
     };
     update();
@@ -78,10 +88,12 @@ export function useVideoZoom({ slideRef, scene, player, rotation = 0 }: {
   }, [player]);
 
   const file = scene.files[0];
-  const unturnedVideoSize = streamSize ?? (file?.width && file?.height ? { width: file.width, height: file.height } : null);
-  const videoSize = unturnedVideoSize && isSideways(rotation)
-    ? { width: unturnedVideoSize.height, height: unturnedVideoSize.width }
-    : unturnedVideoSize;
+  const unturnedVideoSize =
+    streamSize ?? (file?.width && file?.height ? { width: file.width, height: file.height } : null);
+  const videoSize =
+    unturnedVideoSize && isSideways(rotation)
+      ? { width: unturnedVideoSize.height, height: unturnedVideoSize.width }
+      : unturnedVideoSize;
 
   return useMemo(() => {
     if (!frameSize?.width || !frameSize.height || !videoSize) {
@@ -134,7 +146,7 @@ export function useAnimateVideoZoom(): boolean {
  */
 export function useCycleVideoZoom(videoZoom: VideoZoom | null) {
   const setTvConfig = useTvConfig((state) => state.set);
-  const setFeedback = useFeedback(state => state.setFeedback);
+  const setFeedback = useFeedback((state) => state.setFeedback);
   return useCallback(() => {
     if (!videoZoom) return;
     const level = nextVideoZoomLevel(videoZoom.options, videoZoom.level);

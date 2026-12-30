@@ -11,21 +11,21 @@ Make Stash TV safe to save settings in, quicker to swipe through, and easier to 
 
 ## What was decided
 
-| Question | Decision |
-|---|---|
-| How settings are saved | One module owns the config in Stash |
-| When settings can't be loaded | Wait until they've loaded. If loading fails, show an error. Having none saved yet (a new user) isn't a failure |
-| How much to restructure | Feature folders throughout |
-| `MediaSlide` | Take parts out of it, then add `usePlayer()` |
-| The feed's window | 200 positions. The feed's handle must still cover every item, and jumping anywhere must load the videos there |
-| Download size | Leave it. Stash already gzips the app, so minifying isn't worth it (decided 2026-12-30). The VR player stays, as VR support is coming back |
-| Formatting | Format everything with Biome, using `.editorconfig` (decided 2026-12-30) |
-| The pie menu, Storybook | Remove both |
-| Stash's patches | Tell the patch which player is current |
-| Keyboard seeking | Make it a state machine (decided 2026-12-30) |
-| Icons | FontAwesome and `react-bootstrap-icons` are both fine, so there's nothing to replace (decided 2026-12-30) |
-| Stopping to check | Don't. Carry on to the end, noting each thing that would have been checked under "To check with the user" (decided 2026-12-30) |
-| Everything else | Included, with Biome rather than ESLint |
+| Question                      | Decision                                                                                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| How settings are saved        | One module owns the config in Stash                                                                                                        |
+| When settings can't be loaded | Wait until they've loaded. If loading fails, show an error. Having none saved yet (a new user) isn't a failure                             |
+| How much to restructure       | Feature folders throughout                                                                                                                 |
+| `MediaSlide`                  | Take parts out of it, then add `usePlayer()`                                                                                               |
+| The feed's window             | 200 positions. The feed's handle must still cover every item, and jumping anywhere must load the videos there                              |
+| Download size                 | Leave it. Stash already gzips the app, so minifying isn't worth it (decided 2026-12-30). The VR player stays, as VR support is coming back |
+| Formatting                    | Format everything with Biome, using `.editorconfig` (decided 2026-12-30)                                                                   |
+| The pie menu, Storybook       | Remove both                                                                                                                                |
+| Stash's patches               | Tell the patch which player is current                                                                                                     |
+| Keyboard seeking              | Make it a state machine (decided 2026-12-30)                                                                                               |
+| Icons                         | FontAwesome and `react-bootstrap-icons` are both fine, so there's nothing to replace (decided 2026-12-30)                                  |
+| Stopping to check             | Don't. Carry on to the end, noting each thing that would have been checked under "To check with the user" (decided 2026-12-30)             |
+| Everything else               | Included, with Biome rather than ESLint                                                                                                    |
 
 ## Target structure
 
@@ -54,11 +54,11 @@ packages/tv-ui/src/
 
 I tried this layout against the real imports. After placing a few files by what uses them, three pairs still import each other:
 
-| Pair | Settled by |
-|---|---|
-| `channels` ↔ `feed` | Step 10 |
-| `config` ↔ `shared` | `base/`, in step 9 |
-| `guide` ↔ `playback` (one import each way) | Step 17 |
+| Pair                                       | Settled by         |
+| ------------------------------------------ | ------------------ |
+| `channels` ↔ `feed`                        | Step 10            |
+| `config` ↔ `shared`                        | `base/`, in step 9 |
+| `guide` ↔ `playback` (one import each way) | Step 17            |
 
 The `action-buttons` and `settings` folders each hold a registry that imports from many features. That's fine while no feature imports the registry back.
 
@@ -76,31 +76,31 @@ The `action-buttons` and `settings` folders each hold a registry that imports fr
 
 ## Order
 
-| Step | What | Settles | Risk |
-|---|---|---|---|
-| **A. Fix what users can hit** | | | |
-| 1 | Never save over settings that didn't load 🔒 | C1 (part), bug 1 (part) | Low |
-| 2 | Fix the smaller bugs | Bugs 2–5, 7 and 8 | Low |
-| 3 | Redraw only what changed | A1 | Low |
-| 4 | A feed window of 200 | B1 | Low |
-| **B. Clear the ground** | | | |
-| 5 | Remove the pie, Storybook and dead code | D2, H2, H6 | Low |
-| 6 | Fix the test set-up timeouts | H5 | Low |
-| 7 | Add Biome | H3 | Low |
-| 8 | Format the code with Biome | H3 | Low |
-| **C. Restructure, one feature at a time** | | | |
-| 9 | `base/` and `config/`, with one owner for saving 🔒 | C1, C2, bug 1 | Medium |
-| 10 | `channels/` and `feed/` | B2, S1 | Medium |
-| 11 | Take parts out of `MediaSlide` | A2 (part) | Medium |
-| 12 | `usePlayer()` | A2 | Medium |
-| 13 | Tell Stash's patch the current player 🔒 | G1 | Medium |
-| 14 | Share the panels' drag code | E1, bug 6 | Medium |
-| 15 | Keyboard seeking as a state machine, then move `playback/` | D1, S1 | Medium |
-| 16 | Action button definitions, then move `action-buttons/` | F1 | Low |
-| 17 | Move the remaining features | S1 | Low |
-| **D. Keep it that way** | | | |
-| 18 | Enforce the import rules | S1, H3 | Low |
-| 19 | Halve `AGENTS.md` | H4 | Low |
+| Step                                      | What                                                       | Settles                 | Risk   |
+| ----------------------------------------- | ---------------------------------------------------------- | ----------------------- | ------ |
+| **A. Fix what users can hit**             |                                                            |                         |        |
+| 1                                         | Never save over settings that didn't load 🔒               | C1 (part), bug 1 (part) | Low    |
+| 2                                         | Fix the smaller bugs                                       | Bugs 2–5, 7 and 8       | Low    |
+| 3                                         | Redraw only what changed                                   | A1                      | Low    |
+| 4                                         | A feed window of 200                                       | B1                      | Low    |
+| **B. Clear the ground**                   |                                                            |                         |        |
+| 5                                         | Remove the pie, Storybook and dead code                    | D2, H2, H6              | Low    |
+| 6                                         | Fix the test set-up timeouts                               | H5                      | Low    |
+| 7                                         | Add Biome                                                  | H3                      | Low    |
+| 8                                         | Format the code with Biome                                 | H3                      | Low    |
+| **C. Restructure, one feature at a time** |                                                            |                         |        |
+| 9                                         | `base/` and `config/`, with one owner for saving 🔒        | C1, C2, bug 1           | Medium |
+| 10                                        | `channels/` and `feed/`                                    | B2, S1                  | Medium |
+| 11                                        | Take parts out of `MediaSlide`                             | A2 (part)               | Medium |
+| 12                                        | `usePlayer()`                                              | A2                      | Medium |
+| 13                                        | Tell Stash's patch the current player 🔒                   | G1                      | Medium |
+| 14                                        | Share the panels' drag code                                | E1, bug 6               | Medium |
+| 15                                        | Keyboard seeking as a state machine, then move `playback/` | D1, S1                  | Medium |
+| 16                                        | Action button definitions, then move `action-buttons/`     | F1                      | Low    |
+| 17                                        | Move the remaining features                                | S1                      | Low    |
+| **D. Keep it that way**                   |                                                            |                         |        |
+| 18                                        | Enforce the import rules                                   | S1, H3                  | Low    |
+| 19                                        | Halve `AGENTS.md`                                          | H4                      | Low    |
 
 Steps 1–8 don't depend on each other, apart from step 3 being easier after 1, and 8 needing 7. Do 8 before part C, so files are formatted before they move. In part C, 9 comes first, then 10. 11–15 go in order, and 16 can go any time after 9. You can stop after any step.
 
@@ -126,14 +126,14 @@ Steps 1–8 don't depend on each other, apart from step 3 being easier after 1, 
 
 One commit each, with a failing test first. They were found by reading, so if a test won't fail, record that and drop it.
 
-| Bug | Fix |
-|---|---|
-| 2. A rating of 11 becomes 110 | Treat 11 as the numbers above it are treated, and remove the `console.log` |
-| 3. The five taps for developer options stop working | Use a click handler on the title, not a listener added once |
-| 4. The settings' backdrop uses an old "can close" value | Include it in the callback's dependencies |
-| 5. Pinning the last unpinned button unpins them all | Handle there being no unpinned button |
-| 7. Frames that failed to load count as none | Don't cache a server error. Keep caching a 404, which means there are none |
-| 8. "Reset" in Stash's plugin settings finishes early | Return the promises, and show an error if it fails |
+| Bug                                                     | Fix                                                                        |
+| ------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 2. A rating of 11 becomes 110                           | Treat 11 as the numbers above it are treated, and remove the `console.log` |
+| 3. The five taps for developer options stop working     | Use a click handler on the title, not a listener added once                |
+| 4. The settings' backdrop uses an old "can close" value | Include it in the callback's dependencies                                  |
+| 5. Pinning the last unpinned button unpins them all     | Handle there being no unpinned button                                      |
+| 7. Frames that failed to load count as none             | Don't cache a server error. Keep caching a 404, which means there are none |
+| 8. "Reset" in Stash's plugin settings finishes early    | Return the promises, and show an error if it fails                         |
 
 Bug 6 is in step 14, as the same code is replaced there.
 
@@ -174,15 +174,15 @@ Three separate commits:
 
 Linting only here: its formatter stays off until step 8, so fixes to the code aren't mixed with formatting. It runs in CI and as `yarn lint`. I tried these on a copy of the code:
 
-| Rule | Reports now | Plan |
-|---|---|---|
-| Reading a store without a selector (a small custom rule) | 10 | On from the start. Step 3 fixes them |
-| `useImportType` | 302 | Fix automatically, then on |
-| `noUnusedImports` | 98 | Fix automatically, then on |
-| `noImportCycles` | 131, but **2** once type imports are marked | On, with an exception for `useMediaItems` ↔ `useMediaItemFilters` until step 10 |
-| `useHookAtTopLevel` | 23 | Go through them. Several are hooks called only if a slide's store exists, which a hook returning null outside a slide would replace |
-| `useExhaustiveDependencies` | 354, or 288 once told that `useLatest` and `useGetterRef` are stable | On for new files. Fix a feature's warnings as it's restructured |
-| `noUndeclaredDependencies` | not counted | On after step 5 |
+| Rule                                                     | Reports now                                                          | Plan                                                                                                                                |
+| -------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Reading a store without a selector (a small custom rule) | 10                                                                   | On from the start. Step 3 fixes them                                                                                                |
+| `useImportType`                                          | 302                                                                  | Fix automatically, then on                                                                                                          |
+| `noUnusedImports`                                        | 98                                                                   | Fix automatically, then on                                                                                                          |
+| `noImportCycles`                                         | 131, but **2** once type imports are marked                          | On, with an exception for `useMediaItems` ↔ `useMediaItemFilters` until step 10                                                     |
+| `useHookAtTopLevel`                                      | 23                                                                   | Go through them. Several are hooks called only if a slide's store exists, which a hook returning null outside a slide would replace |
+| `useExhaustiveDependencies`                              | 354, or 288 once told that `useLatest` and `useGetterRef` are stable | On for new files. Fix a feature's warnings as it's restructured                                                                     |
+| `noUndeclaredDependencies`                               | not counted                                                          | On after step 5                                                                                                                     |
 
 ⚠️ **Don't fix dependency warnings automatically.** Some lists leave things out on purpose, and adding them can restart an effect, such as one that sets up the player. Each is either fixed by hand or gets an ignore comment with its reason.
 
@@ -233,12 +233,12 @@ Linting only here: its formatter stays off until step 8, so fixes to the code ar
 
 One commit each, without changing behaviour:
 
-| New piece | What it takes |
-|---|---|
-| `usePlaybackRange` | Start and end points, and random starts |
+| New piece               | What it takes                                        |
+| ----------------------- | ---------------------------------------------------- |
+| `usePlaybackRange`      | Start and end points, and random starts              |
 | `usePlayerSettingsSync` | Volume and rate, between the player and the settings |
-| `PlayingMarkers` | The names of the markers playing now |
-| `SlideShortcuts` | The slide's shortcut listeners |
+| `PlayingMarkers`        | The names of the markers playing now                 |
+| `SlideShortcuts`        | The slide's shortcut listeners                       |
 
 - **Tests:** add unit tests for `usePlaybackRange`, which couldn't be tested on its own before.
 - **Done when:** `MediaSlide` is under about 500 lines, and each piece can be described in a sentence.
@@ -247,7 +247,7 @@ One commit each, without changing behaviour:
 
 - **Changes:** the slide's store holds its player as state: null until it's ready, and again once it's disposed. Move callers from `playerRef` and `playerReady` a few at a time, then remove both, and the state kept only to force a render.
 - **Start with one real case** (`useFollowPictureInPicture`), as I haven't trialled this design. If it needs workarounds, stop and rethink.
-- **Must not change:** event handlers still need the player as it is *now*, so give them a getter beside the hook.
+- **Must not change:** event handlers still need the player as it is _now_, so give them a getter beside the hook.
 - **Tests:** the E2E playback, seeking, gestures and picture-in-picture suites. Check swiping fast, when players come and go quickest.
 - **Docs:** [video player](../video-player.md).
 
@@ -299,13 +299,13 @@ One commit each, without changing behaviour:
 
 ## Left out, and why
 
-| What | Why |
-|---|---|
-| Dropping the VR player | VR support is coming back |
-| Minifying | Stash gzips the app as it sends it: 10.85 MB becomes 2.18 MB, checked on a real server. Minifying would save about 0.6 MB more per new version, with no faster start-up, and make reported errors unreadable without source maps |
-| Code splitting | It adds requests and complicates updates, for little gain |
-| A playback controller outside React | `usePlayer()` should be enough, and leads towards it if not |
-| Replacing FontAwesome | Either icon set is fine: they look alike |
+| What                                | Why                                                                                                                                                                                                                              |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dropping the VR player              | VR support is coming back                                                                                                                                                                                                        |
+| Minifying                           | Stash gzips the app as it sends it: 10.85 MB becomes 2.18 MB, checked on a real server. Minifying would save about 0.6 MB more per new version, with no faster start-up, and make reported errors unreadable without source maps |
+| Code splitting                      | It adds requests and complicates updates, for little gain                                                                                                                                                                        |
+| A playback controller outside React | `usePlayer()` should be enough, and leads towards it if not                                                                                                                                                                      |
+| Replacing FontAwesome               | Either icon set is fine: they look alike                                                                                                                                                                                         |
 
 ## Deviations during implementation
 

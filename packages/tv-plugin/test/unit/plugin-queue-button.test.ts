@@ -60,8 +60,9 @@ describe("getQueueTvLink", () => {
   it("opens Stash TV with a hand-picked queue's scene ids and the scene playing", async () => {
     const { main } = await importSetUpPlugin();
 
-    expect(main.getQueueTvLink({ pathname: "/scenes/1", search: "?qs=4&qs=1&t=5" }))
-      .toBe("/plugin/stash-tv/assets/app/?qs=4&qs=1&scene=1");
+    expect(main.getQueueTvLink({ pathname: "/scenes/1", search: "?qs=4&qs=1&t=5" })).toBe(
+      "/plugin/stash-tv/assets/app/?qs=4&qs=1&scene=1",
+    );
   });
 });
 
@@ -91,14 +92,14 @@ describe("getSceneListTvLink", () => {
   it("opens Stash TV with the list's filter as a queue from the top", async () => {
     const { main } = await importSetUpPlugin();
 
-    expect(main.getSceneListTvLink(filter, new Set()))
-      .toBe("/plugin/stash-tv/assets/app/?qsort=title&qsortd=desc&qfq=dawn%20dusk&qfc=a&qfc=b&qfp=1");
+    expect(main.getSceneListTvLink(filter, new Set())).toBe(
+      "/plugin/stash-tv/assets/app/?qsort=title&qsortd=desc&qfq=dawn%20dusk&qfc=a&qfc=b&qfp=1",
+    );
   });
 
   it("opens Stash TV with just the selected scenes, if any are", async () => {
     const { main } = await importSetUpPlugin();
 
-    expect(main.getSceneListTvLink(filter, new Set(["4", "1"])))
-      .toBe("/plugin/stash-tv/assets/app/?qs=4&qs=1");
+    expect(main.getSceneListTvLink(filter, new Set(["4", "1"]))).toBe("/plugin/stash-tv/assets/app/?qs=4&qs=1");
   });
 });

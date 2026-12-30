@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page } from "@playwright/test";
 
 /**
  * A pretend gamepad for E2E tests: `navigator.getGamepads()` returns it, and the tests press its buttons and push its
@@ -8,25 +8,25 @@ import type { Page } from '@playwright/test';
 declare global {
   interface Window {
     __fakeGamepad?: {
-      id: string,
-      index: number,
-      connected: boolean,
-      mapping: string,
-      timestamp: number,
-      buttons: { pressed: boolean, touched: boolean, value: number }[],
-      axes: number[],
-    },
+      id: string;
+      index: number;
+      connected: boolean;
+      mapping: string;
+      timestamp: number;
+      buttons: { pressed: boolean; touched: boolean; value: number }[];
+      axes: number[];
+    };
   }
 }
 
 /** Gives the page a gamepad, connected from the start. Call before the page is loaded. */
-export async function addFakeGamepad(page: Page, { id = 'Xbox Wireless Controller (STANDARD GAMEPAD)' } = {}) {
+export async function addFakeGamepad(page: Page, { id = "Xbox Wireless Controller (STANDARD GAMEPAD)" } = {}) {
   await page.addInitScript((gamepadId) => {
     const gamepad = {
       id: gamepadId,
       index: 0,
       connected: true,
-      mapping: 'standard',
+      mapping: "standard",
       timestamp: 0,
       buttons: Array.from({ length: 18 }, () => ({ pressed: false, touched: false, value: 0 })),
       axes: [0, 0, 0, 0],
@@ -42,11 +42,14 @@ async function nextFrames(page: Page) {
 }
 
 export async function setButton(page: Page, index: number, pressed: boolean) {
-  await page.evaluate(({ index, pressed }) => {
-    const button = window.__fakeGamepad!.buttons[index];
-    button.pressed = pressed;
-    button.value = pressed ? 1 : 0;
-  }, { index, pressed });
+  await page.evaluate(
+    ({ index, pressed }) => {
+      const button = window.__fakeGamepad!.buttons[index];
+      button.pressed = pressed;
+      button.value = pressed ? 1 : 0;
+    },
+    { index, pressed },
+  );
   await nextFrames(page);
 }
 
@@ -70,4 +73,17 @@ export async function setAxes(page: Page, values: Record<number, number>) {
 }
 
 /** The standard mapping's button numbers */
-export const buttons = { south: 0, east: 1, west: 2, north: 3, lb: 4, rb: 5, lt: 6, rt: 7, dpadUp: 12, dpadDown: 13, dpadLeft: 14, dpadRight: 15 };
+export const buttons = {
+  south: 0,
+  east: 1,
+  west: 2,
+  north: 3,
+  lb: 4,
+  rb: 5,
+  lt: 6,
+  rt: 7,
+  dpadUp: 12,
+  dpadDown: 13,
+  dpadLeft: 14,
+  dpadRight: 15,
+};

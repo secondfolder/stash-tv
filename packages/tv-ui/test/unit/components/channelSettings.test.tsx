@@ -39,7 +39,12 @@ function FilterLoading() {
 }
 
 async function renderChannelSettings() {
-  renderOnSlide(<><FilterLoading /><SettingsPanel /></>);
+  renderOnSlide(
+    <>
+      <FilterLoading />
+      <SettingsPanel />
+    </>,
+  );
   await openChannelSettings();
 }
 
@@ -48,7 +53,7 @@ function setChannels(channels: ChannelConfig[]) {
 }
 
 describe("Channel settings", () => {
-  it("starts new users with a single \"All scenes\" channel that can't be deleted", async () => {
+  it('starts new users with a single "All scenes" channel that can\'t be deleted', async () => {
     await renderChannelSettings();
 
     expect(listedChannels()).toEqual(["All scenes"]);
@@ -56,23 +61,27 @@ describe("Channel settings", () => {
     expect(within(item).getByRole("button", { name: "All scenes" })).toHaveAttribute("aria-current", "true");
     expect(within(item).queryByRole("button", { name: "Delete channel" })).not.toBeInTheDocument();
   });
-
 });
 
 /** @see docs/channels.md § "Temporary channels" */
 describe("Temporary channels", () => {
   const deltaChannel: ChannelConfig = {
     id: "temporary-delta",
-    sources: [{
-      type: "temporary-filter",
-      filter: {
-        mode: GQL.FilterMode.Scenes,
-        name: "Tagged Delta",
-        object_filter: {
-          tags: { modifier: GQL.CriterionModifier.IncludesAll, value: { items: [{ id: "tag-delta", label: "Delta" }], excluded: [], depth: 0 } },
+    sources: [
+      {
+        type: "temporary-filter",
+        filter: {
+          mode: GQL.FilterMode.Scenes,
+          name: "Tagged Delta",
+          object_filter: {
+            tags: {
+              modifier: GQL.CriterionModifier.IncludesAll,
+              value: { items: [{ id: "tag-delta", label: "Delta" }], excluded: [], depth: 0 },
+            },
+          },
         },
       },
-    }],
+    ],
   };
   const epsilonChannel: ChannelConfig = {
     id: "temporary-epsilon",
@@ -83,7 +92,7 @@ describe("Temporary channels", () => {
     act(() => useGlobalState.getState().set("temporaryChannels", channels));
   }
 
-  it("are listed under a heading of their own, after the saved ones and before \"Add channel\", without an Unsaved badge", async () => {
+  it('are listed under a heading of their own, after the saved ones and before "Add channel", without an Unsaved badge', async () => {
     setChannels([defaultChannel, allMarkersChannel]);
     setTemporaryChannels([deltaChannel]);
     await renderChannelSettings();
@@ -92,15 +101,20 @@ describe("Temporary channels", () => {
     expect(listedTemporaryChannels()).toEqual(["Tagged Delta"]);
     const group = screen.getByRole("group", { name: "Temporary Channels" });
     expect(group).toHaveTextContent("These go once Stash TV is closed");
-    expect(group.compareDocumentPosition(screen.getByRole("button", { name: "Add channel" })))
-      .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(group.compareDocumentPosition(screen.getByRole("button", { name: "Add channel" }))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
     const item = channelItem("Tagged Delta");
     expect(within(item).queryByText(/Unsaved/)).not.toBeInTheDocument();
     // Its grab handle's shown even as the only one
     expect(item.querySelector(".drag-handle")).not.toHaveClass("disable");
     // Its + before its edit and delete buttons
-    expect(within(item).getAllByRole("button").map((button) => button.getAttribute("aria-label")).filter(Boolean))
-      .toEqual(["Save channel", "Edit channel", "Delete channel"]);
+    expect(
+      within(item)
+        .getAllByRole("button")
+        .map((button) => button.getAttribute("aria-label"))
+        .filter(Boolean),
+    ).toEqual(["Save channel", "Edit channel", "Delete channel"]);
   });
 
   it("aren't listed while there are none", async () => {
@@ -111,15 +125,19 @@ describe("Temporary channels", () => {
 
   it("marks a saved channel with unsaved changes to its filter", async () => {
     setChannels([defaultChannel]);
-    act(() => useGlobalState.getState().set("modifiedChannels", {
-      [defaultChannel.id]: {
-        filter: { mode: GQL.FilterMode.Scenes, name: "All scenes", find_filter: { sort: "date" } },
-        baseline: { mode: GQL.FilterMode.Scenes, name: "All scenes", find_filter: { sort: "random" } },
-      },
-    }));
+    act(() =>
+      useGlobalState.getState().set("modifiedChannels", {
+        [defaultChannel.id]: {
+          filter: { mode: GQL.FilterMode.Scenes, name: "All scenes", find_filter: { sort: "date" } },
+          baseline: { mode: GQL.FilterMode.Scenes, name: "All scenes", find_filter: { sort: "random" } },
+        },
+      }),
+    );
     await renderChannelSettings();
 
-    await waitFor(() => expect(within(channelItem("All scenes")).getByRole("button", { name: "Unsaved changes" })).toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(channelItem("All scenes")).getByRole("button", { name: "Unsaved changes" })).toBeInTheDocument(),
+    );
   });
 
   it("can be deleted even when the last saved one can't", async () => {

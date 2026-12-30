@@ -15,7 +15,7 @@ const GAP = 1100;
 /** Thrown out of a demonstration that's been stopped */
 class Stopped extends Error {}
 
-const easeInOut = (t: number) => t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
 
 type StageOptions = {
   finger: HTMLElement;
@@ -33,9 +33,11 @@ function createStage({ finger, page, isStopped, reducedMotion, staysAtRest }: St
     finger.style.left = `${to.x}px`;
     finger.style.top = `${to.y}px`;
   };
-  const check = () => { if (isStopped()) throw new Stopped(); };
+  const check = () => {
+    if (isStopped()) throw new Stopped();
+  };
   const wait = async (duration: number) => {
-    await new Promise(resolve => setTimeout(resolve, duration));
+    await new Promise((resolve) => setTimeout(resolve, duration));
     check();
   };
   return {
@@ -72,7 +74,8 @@ function createStage({ finger, page, isStopped, reducedMotion, staysAtRest }: St
     },
     async rest(duration) {
       if (!reducedMotion) return wait(duration);
-      do await wait(5000); while (staysAtRest);
+      do await wait(5000);
+      while (staysAtRest);
     },
   };
 }
@@ -90,18 +93,24 @@ const isInUse = () => {
  *
  * @see docs/guide.md § "Demonstrations"
  */
-export function useDemonstrations({ notes, autoplay, fingerRef, page, onDone }: {
-  notes: readonly GuideNote[],
-  autoplay: boolean,
-  fingerRef: React.RefObject<HTMLElement>,
-  page: Stage["page"],
+export function useDemonstrations({
+  notes,
+  autoplay,
+  fingerRef,
+  page,
+  onDone,
+}: {
+  notes: readonly GuideNote[];
+  autoplay: boolean;
+  fingerRef: React.RefObject<HTMLElement>;
+  page: Stage["page"];
   /** Called with the note of one that's finished, having opened what it's about */
-  onDone?: (note: GuideNote) => void,
+  onDone?: (note: GuideNote) => void;
 }) {
   const [stopped, setStopped] = useState(false);
   const [current, setCurrent] = useState<GuideNote | null>(null);
   // Asked for again, by how many times, for the notes it was asked for on
-  const [replay, setReplay] = useState<{ notes: readonly GuideNote[], count: number }>();
+  const [replay, setReplay] = useState<{ notes: readonly GuideNote[]; count: number }>();
   const isReplay = replay?.notes === notes;
   /** Whether what's going on in the app is a demonstration, rather than the user */
   const runningRef = useRef(false);
@@ -113,8 +122,10 @@ export function useDemonstrations({ notes, autoplay, fingerRef, page, onDone }: 
   useEffect(() => {
     setStopped(false);
     // Each only once, if several notes are about the same one
-    const demos = notes.filter((note, i): note is GuideNote & { demonstration: Demonstration } =>
-      !!note.demonstration && notes.findIndex(({ demonstration }) => demonstration === note.demonstration) === i);
+    const demos = notes.filter(
+      (note, i): note is GuideNote & { demonstration: Demonstration } =>
+        !!note.demonstration && notes.findIndex(({ demonstration }) => demonstration === note.demonstration) === i,
+    );
     const finger = fingerRef.current;
     if (!demos.length || !finger) return;
     if (isReplay) {
@@ -151,7 +162,7 @@ export function useDemonstrations({ notes, autoplay, fingerRef, page, onDone }: 
 
     const play = async () => {
       runningRef.current = true;
-      await new Promise(resolve => setTimeout(resolve, START_DELAY));
+      await new Promise((resolve) => setTimeout(resolve, START_DELAY));
       for (let i = 0; !ended; i = (i + 1) % demos.length) {
         const app = useGestureDemos.getState();
         playing = app;
@@ -165,7 +176,7 @@ export function useDemonstrations({ notes, autoplay, fingerRef, page, onDone }: 
           staysAtRest: demos.length === 1,
         });
         try {
-          if (await demos[i].demonstration(stage, app) === "done") {
+          if ((await demos[i].demonstration(stage, app)) === "done") {
             end();
             onDoneRef.current?.(demos[i]);
             return;
@@ -175,7 +186,7 @@ export function useDemonstrations({ notes, autoplay, fingerRef, page, onDone }: 
         } finally {
           if (!ended) clear();
         }
-        await new Promise(resolve => setTimeout(resolve, GAP));
+        await new Promise((resolve) => setTimeout(resolve, GAP));
       }
     };
     void play();
@@ -190,15 +201,20 @@ export function useDemonstrations({ notes, autoplay, fingerRef, page, onDone }: 
       if (!(event.target instanceof Element)) return;
       const inGuide = event.target.closest(".GuideOverlay") !== null;
       // Shortcuts work with the focus on the guide's buttons too, so there only the keys for using those aren't for the app
-      if (event instanceof KeyboardEvent ? ["Tab", "Escape", ...inGuide ? ["Enter", " "] : []].includes(event.key) : inGuide) return;
+      if (
+        event instanceof KeyboardEvent
+          ? ["Tab", "Escape", ...(inGuide ? ["Enter", " "] : [])].includes(event.key)
+          : inGuide
+      )
+        return;
       // Pressing what it's opened, they've taken it up. The progress bar's under the frames, but starts something new
       stopForUser(event.type === "pointerdown" && !event.target.closest(".vjs-control-bar"));
     };
     const stopListeningToGamepad = onGamepadUse(() => stopForUser());
     const events = ["pointerdown", "keydown", "wheel"] as const;
-    events.forEach(type => window.addEventListener(type, onInput, { capture: true, passive: true }));
+    events.forEach((type) => window.addEventListener(type, onInput, { capture: true, passive: true }));
     return () => {
-      events.forEach(type => window.removeEventListener(type, onInput, { capture: true }));
+      events.forEach((type) => window.removeEventListener(type, onInput, { capture: true }));
       stopListeningToGamepad();
       if (!ended) end();
     };
@@ -209,6 +225,6 @@ export function useDemonstrations({ notes, autoplay, fingerRef, page, onDone }: 
     current,
     stopped,
     runningRef,
-    showAgain: useCallback(() => setReplay(previous => ({ notes, count: (previous?.count ?? 0) + 1 })), [notes]),
+    showAgain: useCallback(() => setReplay((previous) => ({ notes, count: (previous?.count ?? 0) + 1 })), [notes]),
   };
 }

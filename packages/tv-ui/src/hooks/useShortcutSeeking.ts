@@ -62,7 +62,8 @@ function updateKeptList(jumps: Jumps, mediaItemId: string) {
   if (isCloseSelected(list)) selected = optionCount(updated);
   else if (list.kind === "jump" && updated.kind === "jump") {
     selected = updated.jumps.findIndex(({ id }) => id === list.jumps[list.selected].id);
-  } else if (list.kind !== "jump" && updated.kind !== "jump") selected = updated.rates.indexOf(list.rates[list.selected]);
+  } else if (list.kind !== "jump" && updated.kind !== "jump")
+    selected = updated.rates.indexOf(list.rates[list.selected]);
   setList(selected === -1 ? updated : { ...updated, selected });
 }
 
@@ -70,7 +71,7 @@ const skimAt = (seeking: Seeking, rate: number, direction: JumpDirection) =>
   seeking.seek(direction === "forwards" ? rate : -rate);
 
 /** The guide's way to show the lists. The list it has open is only the guide's until anything else changes it */
-function createDemo(getSlide: () => { mediaItemId: string, jumps: Jumps, seeking: Seeking }): JumpListDemo {
+function createDemo(getSlide: () => { mediaItemId: string; jumps: Jumps; seeking: Seeking }): JumpListDemo {
   let shown: JumpList | null = null;
   // Whether it's the guide that's seeking, rather than the user
   let skimming = false;
@@ -82,7 +83,7 @@ function createDemo(getSlide: () => { mediaItemId: string, jumps: Jumps, seeking
     shown = list;
     setList(list);
   };
-  const getShown = () => shown && getList() === shown ? shown : null;
+  const getShown = () => (shown && getList() === shown ? shown : null);
   return {
     open(kind) {
       const { mediaItemId, jumps } = getSlide();
@@ -142,12 +143,12 @@ function createDemo(getSlide: () => { mediaItemId: string, jumps: Jumps, seeking
  * @see docs/gamepad.md § "Jumping with a stick or the d-pad"
  */
 export function useShortcutSeeking(options: {
-  mediaItemId: string,
-  isCurrentVideo: boolean,
-  playerRef: React.RefObject<VideoJsPlayer | null>,
-  playerReady: boolean,
-  jumps: Jumps,
-  seeking: Seeking,
+  mediaItemId: string;
+  isCurrentVideo: boolean;
+  playerRef: React.RefObject<VideoJsPlayer | null>;
+  playerReady: boolean;
+  jumps: Jumps;
+  seeking: Seeking;
 }): JumpListDemo {
   const { isCurrentVideo, playerReady } = options;
   // The listeners read the latest options rather than the ones from when they were added
@@ -174,11 +175,11 @@ export function useShortcutSeeking(options: {
     /** Until a list that's been let go of has been open for long enough to close */
     let closeTimer: ReturnType<typeof setTimeout> | undefined;
     /** The skim list's key being held with a list kept open: since when, what it showed before, and if it's been used */
-    let skimKeyHold: { since: number, from: JumpList["kind"], used: boolean } | null = null;
+    let skimKeyHold: { since: number; from: JumpList["kind"]; used: boolean } | null = null;
     /** The one of the jump and skim lists not showing while they're kept open, to go back to it as it was */
     let otherKeptList: JumpList | null = null;
 
-    const updateList = (changes: { selected?: number, heldDirection?: JumpDirection | null }) => {
+    const updateList = (changes: { selected?: number; heldDirection?: JumpDirection | null }) => {
       const list = getList();
       if (list) setList({ ...list, ...changes });
     };
@@ -250,9 +251,12 @@ export function useShortcutSeeking(options: {
       if (!list?.keptOpen || list.kind === kind) return;
       stopUsingList();
       const options = { mediaItemId, heldDirection: null, leftOpen: false, keptOpen: true };
-      const next = otherKeptList?.kind === kind
-        ? otherKeptList
-        : kind === "skim" ? skimList(latest.current.jumps, options) : jumpList(latest.current.jumps, options);
+      const next =
+        otherKeptList?.kind === kind
+          ? otherKeptList
+          : kind === "skim"
+            ? skimList(latest.current.jumps, options)
+            : jumpList(latest.current.jumps, options);
       if (!next) return;
       otherKeptList = { ...list, heldDirection: null };
       setList(next);
@@ -279,7 +283,8 @@ export function useShortcutSeeking(options: {
       const last = list.keptOpen && !heldDirection ? optionCount(list) : optionCount(list) - 1;
       const selected = clamp(0, list.selected + step, last);
       updateList({ selected });
-      if (list.kind !== "jump" && heldDirection && latest.current.seeking.isSeeking()) seekAt(list.rates[selected], heldDirection);
+      if (list.kind !== "jump" && heldDirection && latest.current.seeking.isSeeking())
+        seekAt(list.rates[selected], heldDirection);
     }
 
     /** A seek key pressed while the jump or skim list's open */
@@ -315,7 +320,15 @@ export function useShortcutSeeking(options: {
         const rates = [...latest.current.jumps.rates(), 1];
         // Before it's started seeking too, as if it had
         const selected = rates.indexOf(heldSeekRate);
-        setList({ mediaItemId, kind: "speed", rates, selected: Math.max(0, selected), heldDirection, leftOpen: false, keptOpen: false });
+        setList({
+          mediaItemId,
+          kind: "speed",
+          rates,
+          selected: Math.max(0, selected),
+          heldDirection,
+          leftOpen: false,
+          keptOpen: false,
+        });
         // `choose()` only seeks if it's seeking already
         seekAt(heldSeekRate, direction);
       }
@@ -352,106 +365,116 @@ export function useShortcutSeeking(options: {
       }
     }
 
-    const stopPress = onShortcut("press", (trigger) => {
-      // The guide's list isn't one for the user's keys to use
-      demo.close();
-      if (feedOverviewOpen()) return;
-      const heldList = trigger.match(["jump-list", "skim-list"]);
-      if (!trigger.repeat) {
-        // Something else pressed between two taps, or while the skim list's key's held, means they weren't just taps
-        if (heldList !== "jump-list") jumpKeyPressedAt = null;
-        if (skimKeyHold && heldList !== "skim-list") skimKeyHold.used = true;
-      }
-      if (heldList) {
-        trigger.handled();
-        // A seek key held for its own list, or about to be, carries on with that
-        if (trigger.repeat || (heldDirection && !heldListOpen())) return;
-        // On a keyboard the skim list's key only opens it with the jump list's held, which may have gone down last: then
-        // this is the only press for either
-        const list = getList();
-        if (heldList === "jump-list" || (trigger.source === "keyboard" && !list?.keptOpen)) jumpListHeld = true;
-        if (heldList === "jump-list") {
-          pressJumpKey();
-        } else if (list?.keptOpen) {
-          skimKeyHold = { since: performance.now(), from: list.kind, used: false };
-          showKeptList("skim");
-        } else {
-          clearTimeout(closeTimer);
-          if (!heldListOpen()) openedAt = performance.now();
-          latest.current.seeking.end();
-          openSkimList();
-        }
-        return;
-      }
-
-      // A gamepad has no Enter, so its play/pause control presses the button instead
-      const list = getList();
-      const pressesButton = trigger.isEnter || (trigger.source === "gamepad" && trigger.match(["play-pause"]));
-      if (list && isCloseSelected(list) && pressesButton && !trigger.repeat) {
-        stop();
-        trigger.handled();
-        return;
-      }
-
-      const seekAction = trigger.match(["seek-backwards", "seek-forwards"]);
-      // Up or down any list that's open. The faster and slower keys are those too, for a gamepad control that's one of
-      // them while a seek control's held
-      const step = trigger.match(["list-increase", "previous", "seek-faster"]) ? -1
-        : trigger.match(["list-decrease", "next", "seek-slower"]) ? 1
-        : null;
-      const isSpeedKey = trigger.match(["seek-faster", "seek-slower"]) !== null;
-      if (seekAction) {
-        const direction = directionOf(seekAction);
+    const stopPress = onShortcut(
+      "press",
+      (trigger) => {
+        // The guide's list isn't one for the user's keys to use
+        demo.close();
+        if (feedOverviewOpen()) return;
+        const heldList = trigger.match(["jump-list", "skim-list"]);
         if (!trigger.repeat) {
-          if (heldListOpen()) applySelected(direction);
-          else pressSeek(direction);
+          // Something else pressed between two taps, or while the skim list's key's held, means they weren't just taps
+          if (heldList !== "jump-list") jumpKeyPressedAt = null;
+          if (skimKeyHold && heldList !== "skim-list") skimKeyHold.used = true;
         }
-        trigger.handled();
-      } else if (step && heldListOpen()) {
-        choose(step);
-        trigger.handled();
-      } else if (step && heldDirection && (isSpeedKey || getList())) {
-        changeSpeed(step, heldDirection);
-        trigger.handled();
-      } else if (trigger.match(["play-pause"])) {
-        const { playerRef } = latest.current;
-        // Video.js doesn't seem to play with the space bar when playing for the first time
-        if (playerRef.current?.paused()) playerRef.current.play();
-        else playerRef.current?.pause();
-        trigger.handled();
-      } else if (trigger.source === "keyboard" && heldListOpen() && !getList()?.keptOpen && !trigger.repeat) {
-        // The modifier's being held for something else, like typing `?`
-        stop();
-      }
-    }, { capture: true });
+        if (heldList) {
+          trigger.handled();
+          // A seek key held for its own list, or about to be, carries on with that
+          if (trigger.repeat || (heldDirection && !heldListOpen())) return;
+          // On a keyboard the skim list's key only opens it with the jump list's held, which may have gone down last: then
+          // this is the only press for either
+          const list = getList();
+          if (heldList === "jump-list" || (trigger.source === "keyboard" && !list?.keptOpen)) jumpListHeld = true;
+          if (heldList === "jump-list") {
+            pressJumpKey();
+          } else if (list?.keptOpen) {
+            skimKeyHold = { since: performance.now(), from: list.kind, used: false };
+            showKeptList("skim");
+          } else {
+            clearTimeout(closeTimer);
+            if (!heldListOpen()) openedAt = performance.now();
+            latest.current.seeking.end();
+            openSkimList();
+          }
+          return;
+        }
 
-    const stopRelease = onShortcut("release", (trigger) => {
-      const heldList = trigger.match(["skim-list", "jump-list"]);
-      if (heldList) {
-        if (heldList === "jump-list") jumpListHeld = false;
-        else releaseSkimKey();
-        if (!heldListOpen()) return;
-        if (getList()?.keptOpen) {
+        // A gamepad has no Enter, so its play/pause control presses the button instead
+        const list = getList();
+        const pressesButton = trigger.isEnter || (trigger.source === "gamepad" && trigger.match(["play-pause"]));
+        if (list && isCloseSelected(list) && pressesButton && !trigger.repeat) {
+          stop();
           trigger.handled();
           return;
         }
-        // Letting go of the skim list's key goes back to the jump list, if that's still held
-        const backToJumpList = heldList === "skim-list" && jumpListHeld;
-        if (backToJumpList) {
+
+        const seekAction = trigger.match(["seek-backwards", "seek-forwards"]);
+        // Up or down any list that's open. The faster and slower keys are those too, for a gamepad control that's one of
+        // them while a seek control's held
+        const step = trigger.match(["list-increase", "previous", "seek-faster"])
+          ? -1
+          : trigger.match(["list-decrease", "next", "seek-slower"])
+            ? 1
+            : null;
+        const isSpeedKey = trigger.match(["seek-faster", "seek-slower"]) !== null;
+        if (seekAction) {
+          const direction = directionOf(seekAction);
+          if (!trigger.repeat) {
+            if (heldListOpen()) applySelected(direction);
+            else pressSeek(direction);
+          }
+          trigger.handled();
+        } else if (step && heldListOpen()) {
+          choose(step);
+          trigger.handled();
+        } else if (step && heldDirection && (isSpeedKey || getList())) {
+          changeSpeed(step, heldDirection);
+          trigger.handled();
+        } else if (trigger.match(["play-pause"])) {
+          const { playerRef } = latest.current;
+          // Video.js doesn't seem to play with the space bar when playing for the first time
+          if (playerRef.current?.paused()) playerRef.current.play();
+          else playerRef.current?.pause();
+          trigger.handled();
+        } else if (trigger.source === "keyboard" && heldListOpen() && !getList()?.keptOpen && !trigger.repeat) {
+          // The modifier's being held for something else, like typing `?`
           stop();
-          openJumpList();
-        } else {
-          closeSoon();
         }
+      },
+      { capture: true },
+    );
+
+    const stopRelease = onShortcut(
+      "release",
+      (trigger) => {
+        const heldList = trigger.match(["skim-list", "jump-list"]);
+        if (heldList) {
+          if (heldList === "jump-list") jumpListHeld = false;
+          else releaseSkimKey();
+          if (!heldListOpen()) return;
+          if (getList()?.keptOpen) {
+            trigger.handled();
+            return;
+          }
+          // Letting go of the skim list's key goes back to the jump list, if that's still held
+          const backToJumpList = heldList === "skim-list" && jumpListHeld;
+          if (backToJumpList) {
+            stop();
+            openJumpList();
+          } else {
+            closeSoon();
+          }
+          trigger.handled();
+          return;
+        }
+        const seekAction = trigger.match(["seek-backwards", "seek-forwards"]);
+        if (!seekAction) return;
+        if (heldListOpen()) stopApplyingSelected(directionOf(seekAction));
+        else releaseSeek(directionOf(seekAction));
         trigger.handled();
-        return;
-      }
-      const seekAction = trigger.match(["seek-backwards", "seek-forwards"]);
-      if (!seekAction) return;
-      if (heldListOpen()) stopApplyingSelected(directionOf(seekAction));
-      else releaseSeek(directionOf(seekAction));
-      trigger.handled();
-    }, { capture: true });
+      },
+      { capture: true },
+    );
 
     // Keys let go of while the page doesn't have focus never send their release
     const handleBlur = () => {

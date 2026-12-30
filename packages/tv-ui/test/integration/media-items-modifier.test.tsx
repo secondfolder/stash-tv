@@ -16,7 +16,8 @@ import { setupIntegrationTest, bootApp } from "./helpers/harness";
 const integration = setupIntegrationTest();
 
 // Keeps only odd-numbered fixture scenes (scene-1/3/5/7)
-const ODD_SCENES_MODIFIER = "(items) => items.filter(item => item.id.endsWith('1') || item.id.endsWith('3') || item.id.endsWith('5') || item.id.endsWith('7'))";
+const ODD_SCENES_MODIFIER =
+  "(items) => items.filter(item => item.id.endsWith('1') || item.id.endsWith('3') || item.id.endsWith('5') || item.id.endsWith('7'))";
 
 describe("Media items modifier function integration", () => {
   it("filters the feed using the configured modifier function", async () => {
@@ -43,7 +44,7 @@ describe("Media items modifier function integration", () => {
         expect(content).not.toContain("Blueprint Boulevard"); // scene-2
         expect(content).not.toContain("Foothill Flight"); // scene-6
       },
-      { timeout: 5000 }
+      { timeout: 5000 },
     );
     const content = app.rendered.container.textContent ?? "";
     expect(content).toContain("Aurora Ascending"); // scene-1

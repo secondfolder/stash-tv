@@ -36,7 +36,8 @@ const option = (name: string) => {
   const index = args.indexOf(`--${name}`);
   return index === -1 ? undefined : args[index + 1];
 };
-const version = (args.find((arg, index) => !arg.startsWith("--") && args[index - 1] !== "--port") ?? "latest-release") as StashVersion;
+const version = (args.find((arg, index) => !arg.startsWith("--") && args[index - 1] !== "--port") ??
+  "latest-release") as StashVersion;
 if (!STASH_VERSIONS.includes(version)) {
   console.error(`Unknown Stash version "${version}": expected one of ${STASH_VERSIONS.join(", ")}`);
   process.exit(2);
@@ -64,11 +65,31 @@ function containerState(): "running" | "stopped" | "missing" {
 
 /** Copies a file in its data, with the Stash image's own cp, as the files are the container's (root's, on Linux) */
 function copyData(from: string, to: string) {
-  docker("run", "--rm", "-v", `${configDir}:/root/.stash`, "--entrypoint", "cp", image, `/root/.stash/${from}`, `/root/.stash/${to}`);
+  docker(
+    "run",
+    "--rm",
+    "-v",
+    `${configDir}:/root/.stash`,
+    "--entrypoint",
+    "cp",
+    image,
+    `/root/.stash/${from}`,
+    `/root/.stash/${to}`,
+  );
 }
 
 function removeData(...files: string[]) {
-  docker("run", "--rm", "-v", `${configDir}:/root/.stash`, "--entrypoint", "rm", image, "-f", ...files.map((file) => `/root/.stash/${file}`));
+  docker(
+    "run",
+    "--rm",
+    "-v",
+    `${configDir}:/root/.stash`,
+    "--entrypoint",
+    "rm",
+    image,
+    "-f",
+    ...files.map((file) => `/root/.stash/${file}`),
+  );
 }
 
 const mediaDir = path.join(dataDir, "media");
@@ -76,7 +97,9 @@ const PLUGIN_TARGET = "/root/.stash/plugins/stash-tv";
 
 /** The host port the container's Stash is published on (from its config, as `docker port` gives none once it's stopped) */
 function containerPort(): number {
-  return Number(docker("inspect", "--format", '{{(index (index .HostConfig.PortBindings "9999/tcp") 0).HostPort}}', container));
+  return Number(
+    docker("inspect", "--format", '{{(index (index .HostConfig.PortBindings "9999/tcp") 0).HostPort}}', container),
+  );
 }
 
 function hasPlugin(): boolean {
@@ -87,12 +110,25 @@ function hasPlugin(): boolean {
 function run({ withPlugin }: { withPlugin: boolean }) {
   const pluginMount: string[] = [];
   if (withPlugin) {
-    if (!existsSync(PLUGIN_DIST)) throw new Error(`The plugin isn't built (no ${PLUGIN_DIST}): run \`yarn build\` first`);
+    if (!existsSync(PLUGIN_DIST))
+      throw new Error(`The plugin isn't built (no ${PLUGIN_DIST}): run \`yarn build\` first`);
     pluginMount.push("-v", `${PLUGIN_DIST}:${PLUGIN_TARGET}:ro`);
   }
   docker(
-    "run", "-d", "--name", container, "-p", `${port}:9999`, "-e", "STASH_HOST=0.0.0.0",
-    "-v", `${configDir}:/root/.stash`, "-v", `${mediaDir}:/media`, ...pluginMount, image,
+    "run",
+    "-d",
+    "--name",
+    container,
+    "-p",
+    `${port}:9999`,
+    "-e",
+    "STASH_HOST=0.0.0.0",
+    "-v",
+    `${configDir}:/root/.stash`,
+    "-v",
+    `${mediaDir}:/media`,
+    ...pluginMount,
+    image,
   );
 }
 

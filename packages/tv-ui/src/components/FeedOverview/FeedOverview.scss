@@ -76,11 +76,22 @@
         --shadow-offset: 1.5px;
         --shadow-blur: 2.5px;
         --shadow-layer-opacity: 0.25;
-        filter:
-          drop-shadow(calc(var(--shadow-offset) * 1)  calc(var(--shadow-offset) * 1)  var(--shadow-blur) rgba(0, 0, 0, var(--shadow-layer-opacity)))
-          drop-shadow(calc(var(--shadow-offset) * -1) calc(var(--shadow-offset) * -1) var(--shadow-blur) rgba(0, 0, 0, var(--shadow-layer-opacity)))
-          drop-shadow(calc(var(--shadow-offset) * 1)  calc(var(--shadow-offset) * -1) var(--shadow-blur) rgba(0, 0, 0, var(--shadow-layer-opacity)))
-          drop-shadow(calc(var(--shadow-offset) * -1) calc(var(--shadow-offset) * 1)  var(--shadow-blur) rgba(0, 0, 0, var(--shadow-layer-opacity)));
+        filter: drop-shadow(
+            calc(var(--shadow-offset) * 1) calc(var(--shadow-offset) * 1) var(--shadow-blur)
+              rgba(0, 0, 0, var(--shadow-layer-opacity))
+          )
+          drop-shadow(
+            calc(var(--shadow-offset) * -1) calc(var(--shadow-offset) * -1) var(--shadow-blur)
+              rgba(0, 0, 0, var(--shadow-layer-opacity))
+          )
+          drop-shadow(
+            calc(var(--shadow-offset) * 1) calc(var(--shadow-offset) * -1) var(--shadow-blur)
+              rgba(0, 0, 0, var(--shadow-layer-opacity))
+          )
+          drop-shadow(
+            calc(var(--shadow-offset) * -1) calc(var(--shadow-offset) * 1) var(--shadow-blur)
+              rgba(0, 0, 0, var(--shadow-layer-opacity))
+          );
       }
 
       .edge-tab-fill {
@@ -96,7 +107,8 @@
         pointer-events: none;
       }
 
-      .handle-grip, .handle-chevron {
+      .handle-grip,
+      .handle-chevron {
         flex: none;
         width: 14px;
         height: 14px;
@@ -113,7 +125,9 @@
 
   // Dragged, it's held to each item by a rubber band, then eases over to the next
   &.jumping .feed-handle {
-    transition: opacity var(--ui-toggle-transition-duration) ease-in-out, top 0.12s ease-out;
+    transition:
+      opacity var(--ui-toggle-transition-duration) ease-in-out,
+      top 0.12s ease-out;
   }
 
   // While the panel's open the handle is its scroll thumb, below its header (see `index.tsx`), and gone if the panel
@@ -183,7 +197,8 @@
       }
     }
 
-    .thumbnail-panel-scroll, .thumbnail-panel-header {
+    .thumbnail-panel-scroll,
+    .thumbnail-panel-header {
       top: var(--safe-inset-top);
       right: var(--safe-inset-right);
       left: 0;
@@ -194,7 +209,8 @@
     }
 
     &.full {
-      .thumbnail-panel-scroll, .thumbnail-panel-header {
+      .thumbnail-panel-scroll,
+      .thumbnail-panel-header {
         left: var(--safe-inset-left);
       }
     }
@@ -224,7 +240,8 @@
       animation: feed-overview-shimmer 1.2s linear infinite;
     }
 
-    &:focus-visible, &.selected {
+    &:focus-visible,
+    &.selected {
       outline: 3px solid white;
       outline-offset: 1px;
       z-index: 1;
@@ -234,7 +251,9 @@
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
-    transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
+    transition:
+      transform 0.15s ease-out,
+      box-shadow 0.15s ease-out;
 
     // Held: its preview clip plays in place, a little larger
     &.previewing {
@@ -338,7 +357,8 @@
         text-overflow: ellipsis;
       }
 
-      .position, .loading-text {
+      .position,
+      .loading-text {
         color: rgba(255, 255, 255, 0.65);
         font-variant-numeric: tabular-nums;
       }
@@ -352,13 +372,15 @@
     }
 
     .feed-overview-panel {
-      .thumbnail-panel-scroll, .thumbnail-panel-header {
+      .thumbnail-panel-scroll,
+      .thumbnail-panel-header {
         left: var(--safe-inset-left);
         right: 0;
       }
 
       &.full {
-        .thumbnail-panel-scroll, .thumbnail-panel-header {
+        .thumbnail-panel-scroll,
+        .thumbnail-panel-header {
           right: var(--safe-inset-right);
         }
       }
@@ -407,13 +429,18 @@
 }
 
 @keyframes feed-overview-shimmer {
-  from { background-position: 150% 0; }
-  to { background-position: -50% 0; }
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .FeedOverview {
-    .feed-handle, &.jumping .feed-handle {
+    .feed-handle,
+    &.jumping .feed-handle {
       transition: none;
     }
 

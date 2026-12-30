@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test';
-import { setTvConfig } from './helpers/stash';
+import type { Page } from "@playwright/test";
+import { setTvConfig } from "./helpers/stash";
 import {
   areaPoint,
   bootFeed,
@@ -12,9 +12,9 @@ import {
   videoState,
   type Area,
   type Pointer,
-} from './helpers/gestures';
-import { expect, test } from './helpers/test';
-import { currentSlide } from './helpers/feed';
+} from "./helpers/gestures";
+import { expect, test } from "./helpers/test";
+import { currentSlide } from "./helpers/feed";
 
 /**
  * E2E: only the primary mouse button makes gestures, and a press whose release may never come (a context menu was
@@ -34,45 +34,51 @@ test.afterEach(async ({ request }) => setTvConfig(request, null));
 
 /** As a context menu opening would (a right-click, or Ctrl+click on macOS) */
 const openContextMenu = (page: Page) =>
-  currentSlide(page).locator('video').dispatchEvent('contextmenu', { bubbles: true, cancelable: true });
+  currentSlide(page).locator("video").dispatchEvent("contextmenu", { bubbles: true, cancelable: true });
 
-const blurWindow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('blur')));
+const blurWindow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event("blur")));
 
 /** Record each press's pointer, so its capture can be released with {@link releasePointerCapture} */
-const recordPresses = (page: Page) => page.evaluate(() => {
-  window.addEventListener('pointerdown', (event) => {
-    (window as { lastPress?: PointerEvent }).lastPress = event;
-  }, { capture: true });
-});
+const recordPresses = (page: Page) =>
+  page.evaluate(() => {
+    window.addEventListener(
+      "pointerdown",
+      (event) => {
+        (window as { lastPress?: PointerEvent }).lastPress = event;
+      },
+      { capture: true },
+    );
+  });
 
 /** As the browser releasing the pointer the last press captured, with the pointer still down */
-const releasePointerCapture = (page: Page) => page.evaluate(() => {
-  const press = (window as { lastPress?: PointerEvent }).lastPress;
-  if (!(press?.target instanceof Element) || !press.target.hasPointerCapture(press.pointerId)) {
-    throw new Error('The last press has no pointer capture');
-  }
-  press.target.releasePointerCapture(press.pointerId);
-});
+const releasePointerCapture = (page: Page) =>
+  page.evaluate(() => {
+    const press = (window as { lastPress?: PointerEvent }).lastPress;
+    if (!(press?.target instanceof Element) || !press.target.hasPointerCapture(press.pointerId)) {
+      throw new Error("The last press has no pointer capture");
+    }
+    press.target.releasePointerCapture(press.pointerId);
+  });
 
-test.describe('Gestures with other mouse buttons', () => {
-  for (const area of ['left', 'right'] as Area[]) {
+test.describe("Gestures with other mouse buttons", () => {
+  for (const area of ["left", "right"] as Area[]) {
     test(`a right-click on the ${area} doesn't skip`, async ({ page }) => {
       const { x, y } = await areaPoint(page, area);
       await page.mouse.move(x, y);
       const before = (await videoState(currentSlide(page))).currentTime;
-      await page.mouse.down({ button: 'right' });
-      await page.mouse.up({ button: 'right' });
+      await page.mouse.down({ button: "right" });
+      await page.mouse.up({ button: "right" });
 
       await page.waitForTimeout(300);
       expect(Math.abs((await videoState(currentSlide(page))).currentTime - before)).toBeLessThan(1);
     });
   }
 
-  test('holding the right button does nothing', async ({ page }) => {
-    const { x, y } = await areaPoint(page, 'right');
+  test("holding the right button does nothing", async ({ page }) => {
+    const { x, y } = await areaPoint(page, "right");
     await page.mouse.move(x, y);
     const shown = await feedbackShownDuring(page, async () => {
-      await page.mouse.down({ button: 'right' });
+      await page.mouse.down({ button: "right" });
       await page.waitForTimeout(600);
     });
     expect(shown).toEqual([]);
@@ -80,15 +86,15 @@ test.describe('Gestures with other mouse buttons', () => {
     const held = await videoState(currentSlide(page));
     expect(held.playbackRate).toBe(1);
     expect(held.paused).toBe(false);
-    await page.mouse.up({ button: 'right' });
+    await page.mouse.up({ button: "right" });
   });
 });
 
-test.describe('A press whose release may never come', () => {
-  test('a context menu opened before the hold registers ends the press without a tap', async ({ page }) => {
+test.describe("A press whose release may never come", () => {
+  test("a context menu opened before the hold registers ends the press without a tap", async ({ page }) => {
     const before = (await videoState(currentSlide(page))).currentTime;
     const shown = await feedbackShownDuring(page, async () => {
-      await pointer.down(await areaPoint(page, 'right'));
+      await pointer.down(await areaPoint(page, "right"));
       await openContextMenu(page);
       await page.waitForTimeout(600);
       await pointer.up();
@@ -102,8 +108,8 @@ test.describe('A press whose release may never come', () => {
     expect(after.currentTime - before).toBeLessThan(2);
   });
 
-  test('a context menu opened during a hold ends it', async ({ page }) => {
-    await skim(page, pointer, 'middle', '1.5x');
+  test("a context menu opened during a hold ends it", async ({ page }) => {
+    await skim(page, pointer, "middle", "1.5x");
 
     await openContextMenu(page);
     await expectFeedbackGone(page);
@@ -112,8 +118,8 @@ test.describe('A press whose release may never come', () => {
     await pointer.up();
   });
 
-  test('the window losing focus during a hold ends it', async ({ page }) => {
-    await skim(page, pointer, 'middle', '1.5x', 'backwards');
+  test("the window losing focus during a hold ends it", async ({ page }) => {
+    await skim(page, pointer, "middle", "1.5x", "backwards");
 
     await blurWindow(page);
     await expectFeedbackGone(page);
@@ -122,11 +128,13 @@ test.describe('A press whose release may never come', () => {
     await pointer.up();
   });
 
-  test('losing the pointer capture before the hold registers ends the press without a tap or a hold', async ({ page }) => {
+  test("losing the pointer capture before the hold registers ends the press without a tap or a hold", async ({
+    page,
+  }) => {
     await recordPresses(page);
     const before = (await videoState(currentSlide(page))).currentTime;
     const shown = await feedbackShownDuring(page, async () => {
-      const start = await areaPoint(page, 'right');
+      const start = await areaPoint(page, "right");
       await pointer.down(start);
       // Capturing and releasing a pointer take effect with its next event
       await pointer.moveTo({ x: start.x, y: start.y + 1 }, { steps: 1 });
@@ -144,13 +152,13 @@ test.describe('A press whose release may never come', () => {
     await pointer.up();
   });
 
-  test('gestures work again after a press is ended', async ({ page }) => {
-    await skim(page, pointer, 'middle', '1.5x');
+  test("gestures work again after a press is ended", async ({ page }) => {
+    await skim(page, pointer, "middle", "1.5x");
     await blurWindow(page);
     await expectFeedbackGone(page);
     await pointer.up();
 
-    await skim(page, pointer, 'middle', '1.5x');
+    await skim(page, pointer, "middle", "1.5x");
     await pointer.up();
     await expectFeedbackGone(page);
   });

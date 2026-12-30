@@ -9,24 +9,24 @@ import { useMediaItemState } from "../store/mediaItemState";
  * shown, which they show with a solid icon rather than an outline.
  */
 export function useOCounter(scene: GQL.SceneDataFragment) {
-  const preIncrementOCounterValue = useMediaItemState(state => state.preIncrementOCounterValue)
-  const setMediaItemState = useMediaItemState(state => state.set)
-  const count = scene.o_counter ?? 0
-  const incremented = count > preIncrementOCounterValue
+  const preIncrementOCounterValue = useMediaItemState((state) => state.preIncrementOCounterValue);
+  const setMediaItemState = useMediaItemState((state) => state.set);
+  const count = scene.o_counter ?? 0;
+  const incremented = count > preIncrementOCounterValue;
   const [increment] = useSceneIncrementO(scene.id);
   const [removeOCountTime] = useSceneDecrementO(scene.id);
   const decrement = () => {
     // o_history appears to already be sorted newest to oldest but we sort anyway to be sure that's always the case
-    const latestOHistoryTime = scene.o_history?.toSorted().reverse()[0]
+    const latestOHistoryTime = scene.o_history?.toSorted().reverse()[0];
     if (latestOHistoryTime) {
       removeOCountTime({
         variables: {
           id: scene.id,
           times: [latestOHistoryTime],
         },
-      })
+      });
     }
-  }
+  };
   // If we've decremented the oCount below that of preIncrementOCounterValue then update preIncrementOCounterValue
   // so that the button only needs to be clicked twice before the side panel is shown again. In an effect, as it updates
   // the slide's store, which everything using it re-renders for. Until it runs, the scene simply isn't shown as marked,
@@ -34,8 +34,8 @@ export function useOCounter(scene: GQL.SceneDataFragment) {
   const oCount = scene.o_counter;
   useEffect(() => {
     if (typeof oCount === "number" && oCount < preIncrementOCounterValue) {
-      setMediaItemState("preIncrementOCounterValue", oCount)
+      setMediaItemState("preIncrementOCounterValue", oCount);
     }
-  }, [oCount, preIncrementOCounterValue])
-  return { count, incremented, increment: () => increment(), decrement }
+  }, [oCount, preIncrementOCounterValue]);
+  return { count, incremented, increment: () => increment(), decrement };
 }

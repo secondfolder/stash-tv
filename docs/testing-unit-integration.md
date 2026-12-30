@@ -8,11 +8,12 @@ Integration tests boot the full app through `bootApp()` from
 `test/integration/helpers/harness.tsx`: it renders `<App />` against the mock
 server, waits for a ready text (default `"Aurora Ascending"`, the first-page
 fixture — pass your own when booting a different filter), and returns
-`{ rendered, apolloClient, unmount }`. `afterEach` resets localStorage *and*
+`{ rendered, apolloClient, unmount }`. `afterEach` resets localStorage _and_
 the mock server's plugin/ui config so tests can't rehydrate each other's
 writes.
 
 Feed-level helpers live in `test/integration/helpers/feed.ts`:
+
 - `slides` / `currentSlide` / `sceneIdOf` / `goToNextSlide` / `goToSlide`: find and move between rendered slides
 - `click(element)`: click with `fireEvent` (see the `userEvent.click` gotcha below). Use it rather than a local copy
 - `tvConfig()`: the booted app's tvConfig store. `setStackConfig(config)` replaces the action button stack
@@ -32,12 +33,12 @@ Dropdowns (`test/integration/helpers/selects.ts`), for the react-select selects 
 Helpers used by one feature's tests live in `test/integration/helpers/<feature>.ts`, with a `setup…Test()` (see the gotcha on keeping files short). Before adding one, check `feed.ts`, `harness.tsx` and `selects.ts`, and the shared `test/helpers/actionButtons.tsx`, for one that already does it.
 
 Harness helpers for tests that change state outliving a test:
+
 - `restoreServerMediaAfterEach(integration)`: snapshot the server's scenes and markers before each test and restore them after
 - `savedTvConfig(integration)`: the tvConfig the app has saved to the server (see the gotcha below)
 - `serverOCount(integration, sceneId)`: the scene's o-count on the server
 
 Action button helpers shared by both tiers live in `test/helpers/actionButtons.tsx`: `sidePanel()` / `isSidePanelOpen()` / `closeSidePanelByClickingOutside()`, `actionButtonRoot(button)`, and `displayedIconState(actionButton, icon)`, which reads a button's state from its icon (the only sign of it for buttons whose title doesn't change). ⚠️ That file imports app code only inside its functions, and integration tests must do the same: see the `StashService` gotcha below.
-
 
 Tests that change the mock server's scenes or markers (rating, o-count, deleting) must restore them in `afterEach` (`restoreServerMediaAfterEach`): the server store outlives each test. What the mock's fixtures have, and don't, is in [mock-stash tests](testing-mock-stash.md) § "Fixtures".
 
@@ -119,9 +120,10 @@ describe("integration feature", () => {
 ⚠️ **Unit tests must never make real network requests.** Without `VITE_APP_PLATFORM_URL` set, Apollo links default to `http://localhost:9999` — Stash's default port, likely a live server (or SSH tunnel, or the dev server with `DEV_PORT=9999`) on a dev machine; real responses (e.g. 404s) surface as unhandled rejections, and Stash's websocket client, connected to it, never finishes disposing so `test/setup.ts`'s teardown times out. So the unit project sets `VITE_APP_PLATFORM_URL` to `http://127.0.0.1:1`, where nothing listens. Unit tests are kept network-free by the project-scoped Apollo client mock (see "Test-only exceptions"); integration tests use `mock-stash`'s ephemeral port. If you add a unit test that needs Apollo, extend the mock — don't let it hit the default port. ⚠️ `StashService`'s own query helpers (e.g. `queryFindTagsForSelect`, which Stash's tag selects load their options with) use its real client, not the mocked `getClient()`, so mock each one a component calls, as `setup-unit-apollo.ts` does for the tag selects' (with no tags). A request that slips through shows up as an unhandled `ECONNREFUSED … :9999` rejection, failing the file.
 
 ⚠️ **`graphql-ws` clients need disposal before jsdom teardown.** The Apollo client singleton uses `retryAttempts: Infinity`; integration tests create many clients via `vi.resetModules()` re-imports. `tv-ui/test/setup.ts` wraps `graphql-ws`'s `createClient` to track and dispose all clients in `afterAll`. If you see unhandled `ECONNREFUSED`/reconnect errors in teardown, this wrapper is the place to look.
+
 - ⚠️ `dispose()` waits for a connection that's being made, including the wait before a retry. graphql-ws's own wait is a `setTimeout` it sets when a connection's refused. If that happened while a test had fake timers on (only sometimes, as when it's refused varies with load), the timer never fired, and `afterAll` failed the file with "Hook timed out" though its tests passed. So the wrapper gives each client a `retryWait` that uses the real `setTimeout`, whatever a test fakes, and that ends as soon as the client's disposed of (`test/unit/setup.test.ts`). Anything else teardown waits for needs the same care: a timer set by a library during a test may be a fake one.
 
-⚠️ **`vi.mock` calls must live in the test file itself.** Vitest hoists `vi.mock` to the top of the *file that declares it* — mocks placed in an imported helper module (e.g. `test-harness.ts`) are applied too late and the real module loads. This bit the tv-plugin tests: mocks for `stash-ui/dist/src/core/StashService` etc. must be declared in each test file (a shared comment pointing at the reasoning is the pattern used in `packages/tv-plugin/test/unit/`).
+⚠️ **`vi.mock` calls must live in the test file itself.** Vitest hoists `vi.mock` to the top of the _file that declares it_ — mocks placed in an imported helper module (e.g. `test-harness.ts`) are applied too late and the real module loads. This bit the tv-plugin tests: mocks for `stash-ui/dist/src/core/StashService` etc. must be declared in each test file (a shared comment pointing at the reasoning is the pattern used in `packages/tv-plugin/test/unit/`).
 
 ⚠️ **Persisted-config tests must seed the hybrid storage's local key.** tvConfig persists through `createJSONStorage` over the hybrid storage: the localStorage half lives under **`app-state-local`** (the `-local` suffix), not the plugin-name key. Tests that seed any other key pass vacuously on defaults — this silently gutted the original migration tests.
 
@@ -136,13 +138,14 @@ describe("integration feature", () => {
 ⚠️ **Rating windows are held open in tests.** After a key starting a shortcut's sequence (e.g. `r`), the next key must come within 1s (see [keyboard shortcuts](keyboard-shortcuts.md) § "Matching"). `setupKeyboardRatingTest()` (`test/integration/helpers/keyboard-rating.ts`) holds those windows open (it recognises the timers by their callback, `endSequence`) until the test ends them with `endRatingWindows()`, or teardown does. They never run out in real time, so digits typed after `r` can't miss the window on a busy machine, and nothing waits a second for one to close. Tests of a window running out freeze the clock (below). A test that relies on whether a window is open checks how many it found (`expect(endRatingWindows()).toBe(0)`), so renaming the callback fails loudly. The sequence typed so far is module state, so teardown ends any window a test left open rather than leave it to the next test.
 
 ⚠️ **Don't race Stash's 1s rating window against wall-clock time — freeze the clock.** Tests about what happens when a sequence's window runs out (e.g. a second rating spanning the first one's timeout) used to sleep until ~850ms after the first `r`, but under a full parallel run the first rating's server round trip alone took 1–3s, so they flaked. They now use `vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })` for just the typing, with `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })` (the default userEvent waits on a real `setTimeout` between keys, which would hang), and step the window with `vi.advanceTimersByTime` (see `freezeClock()` in `test/integration/helpers/keyboard-rating.ts`). Faking only those, and only briefly, leaves the app and mock server working: the slowdown seen in one early trial was CPU load, not fake timers. While the clock is frozen:
+
 - RTL's `waitFor` (and helpers built on it, like `goToNextSlide`) advances the frozen clock as it polls (see the fake timers gotcha above), so a `waitFor` while it's frozen moves the window on as well as waiting. Do any wait after `vi.useRealTimers()`, or advance the clock yourself inside `act()`, which renders what that causes straight away. The file's `afterEach` restores real timers before anything else, so the teardown hooks don't hang.
 - `vi.waitFor` does have a real deadline, but it advances the frozen clock on every check, so real time spent waiting eats into the window again. Don't use it to time a window.
 - Anything that needs a timer to fire, e.g. VideoScroller's 100ms index throttle when changing slides, only moves when you advance the clock past it.
 
 ⚠️ **`userEvent.click` breaks once a MediaSlide is mounted.** userEvent defines `detail` on its click events as a non-configurable own property, and MediaSlide's use-gesture workaround redefines `detail` on every window click, so the click throws "Cannot redefine property: detail". Real browser clicks don't do this. In integration tests that click with the feed mounted, use `fireEvent.click` and say why in a comment (see `keyboard-shortcuts-help.test.tsx`).
 
-⚠️ **jsdom's `document` outlives each `bootApp()`.** Inline state the app writes to `<html>`/`<body>` (e.g. modals set `--fixed-right-padding`, a bogus 649px under the stubbed VisualViewport, which react-spring then fails to parse when the next boot mounts the settings drawer) leaks into the next test, so the harness `afterEach` clears it the way a page reload would. Extend that reset if you find other document-level leakage. ⚠️ Vitest runs `afterEach` hooks in reverse registration order, so the global RTL `cleanup` in `setup.ts` runs *after* the harness's reset. The harness therefore calls `cleanup()` itself first. Otherwise a test that fails before `unmount()` leaves its app mounted through the reset, and the next test's boot crashes with react-spring's "Unexpected token 0px".
+⚠️ **jsdom's `document` outlives each `bootApp()`.** Inline state the app writes to `<html>`/`<body>` (e.g. modals set `--fixed-right-padding`, a bogus 649px under the stubbed VisualViewport, which react-spring then fails to parse when the next boot mounts the settings drawer) leaks into the next test, so the harness `afterEach` clears it the way a page reload would. Extend that reset if you find other document-level leakage. ⚠️ Vitest runs `afterEach` hooks in reverse registration order, so the global RTL `cleanup` in `setup.ts` runs _after_ the harness's reset. The harness therefore calls `cleanup()` itself first. Otherwise a test that fails before `unmount()` leaves its app mounted through the reset, and the next test's boot crashes with react-spring's "Unexpected token 0px".
 
 ⚠️ **The app saves tvConfig to Stash without waiting for the write**, so a save can still be in flight when a test ends. The harness's `afterEach` waits for every boot's pending writes (`stashConfigWritesSettled()`) before resetting the server's config; without that, a write landing after the reset leaked into the next test's boot (it showed up on CI only, where the round trip is slower — the next boot came up with the previous test's info panel layout and timed out waiting for its ready text). To check a setting persists, wait on `savedTvConfig(integration)`.
 
@@ -185,7 +188,7 @@ From the 2026-09 test-suite review, not yet fixed.
 
 - `useViewportRotate` (~42%) — a whole advertised feature, barely tested
 - `useMediaItemTags` (~27%), `useSceneUpdate` (~32%), `useStashTvConfig` (~48%)
-- Media-modifier hooks `openModifier` (~36%) and `shuffleModifier` (~25%) — integration coverage exists for the modifier *pipeline*, not these implementations
+- Media-modifier hooks `openModifier` (~36%) and `shuffleModifier` (~25%) — integration coverage exists for the modifier _pipeline_, not these implementations
 - `popper-modifiers/setMaxSize.ts` (~15%) and the other popper modifiers
 - `MediaSlide` (~63%) and `Feed` error/empty-state paths
 
@@ -194,6 +197,5 @@ From the 2026-09 test-suite review, not yet fixed.
 - **`EditTagsContents` unit tests mock `EditTagSelectionForm`** — a real-form integration test would cover the prop forwarding for free and exercise the actual editing flow.
 
 ### App-code smells surfaced by the review (fix in app code, not tests)
-
 
 - **Scan-complete cache reset doesn't exist in tv-ui.** `resetStore()` on `ScanComplete` lives on stash-ui's `createClient()` client, which the app doesn't use for its queries — a finished scan won't refresh the feed. The original integration test asserted this fiction and was deleted. If the behaviour is wanted, wire the subscription in tv-ui and restore the test (the mock-server request counting added during the review is still available).

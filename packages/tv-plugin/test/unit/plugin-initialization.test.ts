@@ -54,16 +54,19 @@ describe("Plugin initialization", () => {
     ["only the props, as AI Overhaul's before patch leaves", [{}]],
     ["an extra argument", [{}, undefined, "extra"]],
   ])("with %s before Original", (_, componentArgs) => {
-    it.each(["PluginSettings", "MainNavBar.MenuItems", "ScenePage", "SceneList"])("%s renders Original", async (target) => {
-      const mock = await importPlugin({ plugins: { "stash-tv": { initialSetupComplete: true } } });
-      mock.useConfigurationQuery.mockReturnValue({ data: undefined, loading: false });
-      const Original = () => "original";
+    it.each(["PluginSettings", "MainNavBar.MenuItems", "ScenePage", "SceneList"])(
+      "%s renders Original",
+      async (target) => {
+        const mock = await importPlugin({ plugins: { "stash-tv": { initialSetupComplete: true } } });
+        mock.useConfigurationQuery.mockReturnValue({ data: undefined, loading: false });
+        const Original = () => "original";
 
-      mock.react.beginRender();
-      const result = mock.patchFor(target).implementation(...componentArgs, Original);
+        mock.react.beginRender();
+        const result = mock.patchFor(target).implementation(...componentArgs, Original);
 
-      expect(flatten(result).some((element) => element.type === Original)).toBe(true);
-    });
+        expect(flatten(result).some((element) => element.type === Original)).toBe(true);
+      },
+    );
   });
 
   it("adds tv to menu items via ConfigureInterface on first run", async () => {
@@ -76,7 +79,7 @@ describe("Plugin initialization", () => {
           variables: expect.objectContaining({
             input: expect.objectContaining({ menuItems: expect.arrayContaining(["tv"]) }),
           }),
-        })
+        }),
       );
     });
   });
@@ -92,7 +95,7 @@ describe("Plugin initialization", () => {
             plugin_id: "stash-tv",
             input: expect.objectContaining({ initialSetupComplete: true, volume: 50 }),
           }),
-        })
+        }),
       );
     });
   });
@@ -107,7 +110,7 @@ describe("Plugin initialization", () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     const interfaceMutations = mock.mutate.mock.calls.filter(
-      (call) => call[0]?.mutation === "ConfigureInterfaceDocument"
+      (call) => call[0]?.mutation === "ConfigureInterfaceDocument",
     );
     expect(interfaceMutations).toHaveLength(0);
   });
@@ -138,11 +141,11 @@ describe("Plugin initialization", () => {
               soundOnPreview: true,
             }),
           }),
-        })
+        }),
       );
     });
     const interfaceMutations = mock.mutate.mock.calls.filter(
-      (call) => call[0]?.mutation === "ConfigureInterfaceDocument"
+      (call) => call[0]?.mutation === "ConfigureInterfaceDocument",
     );
     expect(interfaceMutations).toHaveLength(2);
   });

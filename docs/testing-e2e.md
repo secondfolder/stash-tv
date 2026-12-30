@@ -37,7 +37,7 @@ Playwright re-evaluates its config in every worker. Run standalone,
 E2E tests run in parallel, with as many workers as the machine has room for
 ([testing](testing.md) § "Parallelism"; `E2E_WORKERS=<n>` to change it), each test file's tests spread across them (`fullyParallel`). They share
 one mock-stash and one dev server, but each worker has mock-stash state of its
-own: a *tenant*, named in a `mock-stash-tenant` cookie on the page's requests
+own: a _tenant_, named in a `mock-stash-tenant` cookie on the page's requests
 and an `x-mock-stash-tenant` header on the `request` fixture's
 (`test/e2e/helpers/test.ts`; mock-stash makes each tenant a store from fresh
 fixtures the first time it's seen, see `packages/mock-stash/src/tenant.ts`).
@@ -57,6 +57,7 @@ E2E tests set up server-side state through `test/e2e/helpers/stash.ts`: `graphql
 Every e2e test imports `test` and `expect` from `test/e2e/helpers/test.ts` rather than `@playwright/test`, for the fixtures every test needs (e.g. coverage, below). Things on the page are found with `test/e2e/helpers/feed.ts`: `currentSlide` / `slideAt` / `currentIndex`, `infoPanel(page)`, and `box(locator)` (its bounding box, failing if it isn't rendered).
 
 Tests of playback and gestures use `test/e2e/helpers/gestures.ts`:
+
 - `bootFeed(page, request, config)` sets tvConfig, loads the feed and waits for the first video to play. It starts videos from the beginning (see the gotcha below)
 - `videoState(slide)` / `seekCurrentVideo` / `changeSlideWithKeyboard`: the current slide's video and moving about the feed
 - `mousePointer(page)` / `touchPointer(page)`: one interface for both. A finger needs the context's `hasTouch`, and is driven with CDP touch events since Playwright's touchscreen can only tap. `areaPoint(page, area)` gives a point in a third of the current video, checking nothing covers it. `openHoldList(page, pointer)` holds until the hold list opens, `openJumps(page, pointer, direction)` changes it to jumps and leaves it open, and `skim(page, pointer, area, '1.5x')` drags to one side of a speed
@@ -70,7 +71,7 @@ Tests of playback and gestures use `test/e2e/helpers/gestures.ts`:
 Nothing kills them when the script exits, and killing the `vitest` parent
 leaves its worker (the one holding the port) running. Playwright avoids this by
 killing the whole process group. ⚠️ The dev server's proxy settings come from
-`packages/tv-ui/.env` *and* the command's env vars (command wins).
+`packages/tv-ui/.env` _and_ the command's env vars (command wins).
 
 ## Gotchas
 
@@ -84,7 +85,7 @@ killing the whole process group. ⚠️ The dev server's proxy settings come fro
 
 ⚠️ **A field's controls in the info panel editor take the pointer only while shown.** Its ×, + and options buttons show when the field's hovered over (or tapped), and until then the field underneath gets the pointer. Playwright checks what's under the pointer before moving the mouse there, so `button.click()` never hovers and waits until the test times out: hover over the field first (`clickFieldControl()` in `test/e2e/scene-info-panel.test.ts`), as a mouse user does.
 
-⚠️ **Wait for an e2e animation to finish with `stoppedMoving(container)`, not a fixed time** (`test/e2e/helpers/layout.ts`). It waits until nothing in the container has moved, resized or faded for 10 frames in a row. A fixed wait is longer than needed when the machine's quiet, and too short when it's busy: several info panel tests failed once the suite ran in parallel. Watch the element that's actually animating: react-select's menu isn't in the panel it opens from, so waiting on the panel didn't wait for the menu's scroll. A fixed wait is still right for checking something *doesn't* happen for a while (e.g. that feedback stays hidden during a hold).
+⚠️ **Wait for an e2e animation to finish with `stoppedMoving(container)`, not a fixed time** (`test/e2e/helpers/layout.ts`). It waits until nothing in the container has moved, resized or faded for 10 frames in a row. A fixed wait is longer than needed when the machine's quiet, and too short when it's busy: several info panel tests failed once the suite ran in parallel. Watch the element that's actually animating: react-select's menu isn't in the panel it opens from, so waiting on the panel didn't wait for the menu's scroll. A fixed wait is still right for checking something _doesn't_ happen for a while (e.g. that feedback stays hidden during a hold).
 
 ⚠️ **Don't count an e2e animation's frames to check it played.** A busy machine draws far fewer of them: a CI runner, with two browsers playing video, drew 7–10 frames of the info panel's 450ms morph, failing a test expecting over 10. Check something that doesn't depend on the frame rate instead: how long it was sampled for (`expectSampledMorph` in `test/e2e/scene-info-panel.test.ts`), or, for an animation too short for that, that any frame caught it part way (`isPartWay` in `test/e2e/action-button-stack.test.ts`; the folder's icons animate for only 100ms, and a busy machine drew 3 frames of it). To reproduce a slow machine locally, throttle the CPU through CDP: `(await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 6 })` (the folder icons' short animation needed a rate of 20).
 
@@ -103,6 +104,7 @@ killing the whole process group. ⚠️ The dev server's proxy settings come fro
 ⚠️ **E2E tests that need non-default config set it through the API.** tvConfig lives in Stash's plugin config, so send a `configurePlugin` mutation to `/graphql` (proxied to mock-stash) before `page.goto`, and reset it to `{}` afterwards: the worker's later tests share its mock-stash state. Include `showGuideOverlay: false`, or the first-run guide overlay covers the page and swallows every click.
 
 ⚠️ **The iOS on-screen keyboard can only be reproduced in the iOS Simulator, with real touches.** Playwright's WebKit has no on-screen keyboard. What works:
+
 - Run the dev server (the simulator shares the Mac's network, so `localhost` works) and open the app in the simulator's Safari with `xcrun simctl openurl booted <url>`.
 - The touches can come from an XCUITest (a UI test target needs no app of its own: `XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")`), run with `xcodebuild test-without-building`, or from a person. A simulator booted with `simctl boot`, without the Simulator app, shows the on-screen keyboard. In the Simulator app, untick I/O ▸ Keyboard ▸ Connect Hardware Keyboard first.
 - To test a swipe, drag quickly between two such points (`press(forDuration: 0.02, thenDragTo:, withVelocity: .fast, thenHoldForDuration: 0)`).

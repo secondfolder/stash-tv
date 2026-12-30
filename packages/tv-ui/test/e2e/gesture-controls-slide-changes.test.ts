@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test';
-import { setTvConfig } from './helpers/stash';
+import type { Page } from "@playwright/test";
+import { setTvConfig } from "./helpers/stash";
 import {
   areaPoint,
   bootFeed,
@@ -16,9 +16,9 @@ import {
   timeMovedOver,
   videoState,
   type Pointer,
-} from './helpers/gestures';
-import { expect, test } from './helpers/test';
-import { currentIndex, currentSlide, slideAt } from './helpers/feed';
+} from "./helpers/gestures";
+import { expect, test } from "./helpers/test";
+import { currentIndex, currentSlide, slideAt } from "./helpers/feed";
 
 /**
  * E2E: a gesture ends when its slide stops being the current one while it's still held, whether the video ended, a
@@ -40,14 +40,14 @@ async function expectGestureEndedBySlideChange(page: Page, { from, to }: { from:
   await expectCurrentSlide(page, to);
   await expectFeedbackGone(page, { for: 300 });
   const oldSlide = await videoState(slideAt(page, from));
-  expect(oldSlide.paused, 'the old slide is paused').toBe(true);
+  expect(oldSlide.paused, "the old slide is paused").toBe(true);
   expect(oldSlide.playbackRate).toBe(1);
   expect(await timeMovedOver(page, 300, slideAt(page, from)), "the old slide's video isn't seeking").toBe(0);
   expect((await videoState(currentSlide(page))).playbackRate).toBe(1);
 
   // The pointer is still down: dragging it about and letting go does nothing more
-  await expect(page.locator('.HoldList')).toHaveCount(0);
-  const middle = await areaPoint(page, 'middle');
+  await expect(page.locator(".HoldList")).toHaveCount(0);
+  const middle = await areaPoint(page, "middle");
   const feedback = await feedbackShownDuring(page, async () => {
     await pointer.moveTo({ x: middle.x + 90, y: middle.y });
     await pointer.moveTo({ x: middle.x - 90, y: middle.y });
@@ -60,93 +60,93 @@ async function expectGestureEndedBySlideChange(page: Page, { from, to }: { from:
   expect(await currentIndex(page)).toBe(to);
 
   // ...and a new gesture works on the new slide
-  await skim(page, pointer, 'middle', '1.5x');
+  await skim(page, pointer, "middle", "1.5x");
   expect((await videoState(currentSlide(page))).playbackRate).toBe(1.5);
   await pointer.up();
   await expectFeedbackGone(page);
   expect((await videoState(currentSlide(page))).playbackRate).toBe(1);
 }
 
-test.describe('A gesture held while its slide stops being current', () => {
+test.describe("A gesture held while its slide stops being current", () => {
   test.beforeEach(async ({ page, request }) => {
     await bootFeed(page, request);
     pointer = mousePointer(page);
   });
 
-  test('ends when the video plays to its end at 1.5x', async ({ page }) => {
+  test("ends when the video plays to its end at 1.5x", async ({ page }) => {
     await seekCurrentVideo(page, -2);
-    await skim(page, pointer, 'middle', '1.5x');
+    await skim(page, pointer, "middle", "1.5x");
 
     await expectGestureEndedBySlideChange(page, { from: 0, to: 1 });
   });
 
-  test('ends when the next slide shortcut is pressed', async ({ page }) => {
-    await skim(page, pointer, 'middle', '1.5x');
+  test("ends when the next slide shortcut is pressed", async ({ page }) => {
+    await skim(page, pointer, "middle", "1.5x");
 
-    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press("ArrowDown");
 
     await expectGestureEndedBySlideChange(page, { from: 0, to: 1 });
   });
 
-  test('ends when the previous slide shortcut is pressed', async ({ page }) => {
-    await changeSlideWithKeyboard(page, 'next');
-    await skim(page, pointer, 'middle', '1.5x');
+  test("ends when the previous slide shortcut is pressed", async ({ page }) => {
+    await changeSlideWithKeyboard(page, "next");
+    await skim(page, pointer, "middle", "1.5x");
 
-    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press("ArrowUp");
 
     await expectGestureEndedBySlideChange(page, { from: 1, to: 0 });
   });
 
-  test('ends when the feed is scrolled', async ({ page }) => {
-    await skim(page, pointer, 'middle', '1.5x');
+  test("ends when the feed is scrolled", async ({ page }) => {
+    await skim(page, pointer, "middle", "1.5x");
 
     await page.mouse.wheel(0, 720);
 
     await expectGestureEndedBySlideChange(page, { from: 0, to: 1 });
   });
 
-  test('ends while rewinding, leaving the old slide where it got to', async ({ page }) => {
+  test("ends while rewinding, leaving the old slide where it got to", async ({ page }) => {
     await seekCurrentVideo(page, 6);
-    await skim(page, pointer, 'middle', '1.5x', 'backwards');
+    await skim(page, pointer, "middle", "1.5x", "backwards");
 
-    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press("ArrowDown");
 
     await expectGestureEndedBySlideChange(page, { from: 0, to: 1 });
   });
 
-  test('ends while on a jump, without making it', async ({ page }) => {
+  test("ends while on a jump, without making it", async ({ page }) => {
     await openJumps(page, pointer);
-    await pointer.down(await holdListPoint(page, '5s'));
+    await pointer.down(await holdListPoint(page, "5s"));
     await expect.poll(() => shownFeedback(page).then((feedback) => feedback?.text)).toMatch(/^Let go to jump 5s/);
 
-    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press("ArrowDown");
 
     await expectGestureEndedBySlideChange(page, { from: 0, to: 1 });
   });
 
   test("doesn't stop gestures working on the old slide when it's current again", async ({ page }) => {
-    await skim(page, pointer, 'middle', '1.5x');
-    await page.keyboard.press('ArrowDown');
+    await skim(page, pointer, "middle", "1.5x");
+    await page.keyboard.press("ArrowDown");
     await expectCurrentSlide(page, 1);
     await pointer.up();
 
-    await changeSlideWithKeyboard(page, 'previous');
-    await skim(page, pointer, 'middle', '1.5x', 'backwards');
+    await changeSlideWithKeyboard(page, "previous");
+    await skim(page, pointer, "middle", "1.5x", "backwards");
     await pointer.up();
     await expectFeedbackGone(page);
     expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
   });
 });
 
-test.describe('A gesture held past where a clip of the video ends', () => {
+test.describe("A gesture held past where a clip of the video ends", () => {
   test.beforeEach(async ({ page, request }) => {
-    await bootFeed(page, request, { endPosition: 'fixed-length', playLength: 4 });
+    await bootFeed(page, request, { endPosition: "fixed-length", playLength: 4 });
     pointer = mousePointer(page);
   });
 
-  test('keeps playing until released, then the feed moves on', async ({ page }) => {
+  test("keeps playing until released, then the feed moves on", async ({ page }) => {
     await seekCurrentVideo(page, 2);
-    await skim(page, pointer, 'middle', '1.5x');
+    await skim(page, pointer, "middle", "1.5x");
 
     await expect.poll(async () => (await videoState(currentSlide(page))).currentTime).toBeGreaterThan(5);
     expect(await currentIndex(page)).toBe(0);

@@ -16,9 +16,7 @@ describe("ActionButtonIcon", () => {
     const icons: Record<string, ActionButtonIconSource> = {
       default: "data:image/svg+xml,<svg></svg>",
     };
-    const { container } = render(
-      <ActionButtonIcon iconDefinition={icons} state="default" className="custom" />
-    );
+    const { container } = render(<ActionButtonIcon iconDefinition={icons} state="default" className="custom" />);
 
     const img = container.querySelector("img");
     expect(img).toHaveAttribute("src", "data:image/svg+xml,<svg></svg>");
@@ -34,9 +32,7 @@ describe("ActionButtonIcon", () => {
 
   it("renders string icon sources at the small size", () => {
     const icons: Record<string, ActionButtonIconSource> = { default: "icon.png" };
-    const { container } = render(
-      <ActionButtonIcon iconDefinition={icons} state="default" size="small" />
-    );
+    const { container } = render(<ActionButtonIcon iconDefinition={icons} state="default" size="small" />);
 
     expect(container.querySelector("img")).toHaveClass("size-small");
   });
@@ -46,9 +42,7 @@ describe("ActionButtonIcon", () => {
       active: "active.png",
       default: "default.png",
     };
-    const { container } = render(
-      <ActionButtonIcon iconDefinition={icons} state="active" />
-    );
+    const { container } = render(<ActionButtonIcon iconDefinition={icons} state="active" />);
     expect(container.querySelector("img")).toHaveAttribute("src", "active.png");
   });
 
@@ -58,9 +52,7 @@ describe("ActionButtonIcon", () => {
     const unknownShape = { unknown: true } as unknown as Parameters<
       typeof ActionButtonIcon<"default">
     >[0]["iconDefinition"];
-    const { container } = render(
-      <ActionButtonIcon iconDefinition={unknownShape} state="default" />
-    );
+    const { container } = render(<ActionButtonIcon iconDefinition={unknownShape} state="default" />);
 
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector("svg")).toBeNull();

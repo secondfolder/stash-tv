@@ -55,9 +55,7 @@ export interface StartMockStashOptions {
  * + graphql-ws subscriptions (the protocol the app uses) + media streaming routes —
  * all on one ephemeral port, seeded from deterministic fixtures.
  */
-export async function startMockStash(
-  options: StartMockStashOptions = {},
-): Promise<MockStashServer> {
+export async function startMockStash(options: StartMockStashOptions = {}): Promise<MockStashServer> {
   // Fixtures are gitignored (ffmpeg regenerates them byte-identically), and
   // `createDefaultFixtures` reads their sizes — so this must run first.
   ensureMediaFixtures();
@@ -117,10 +115,7 @@ export async function startMockStash(
 
   const server = http.createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://mock-stash.local");
-    if (
-      url.pathname.startsWith("/scene/") &&
-      req.method !== "POST"
-    ) {
+    if (url.pathname.startsWith("/scene/") && req.method !== "POST") {
       handleMediaRoute(req, res, storeFor(tenantOf(nodeHeaders(req.headers))));
       return;
     }
@@ -173,9 +168,12 @@ export async function startMockStash(
     },
     holdOperation: (operationName) => {
       let release = () => {};
-      holds.set(operationName, new Promise((resolve) => {
-        release = resolve;
-      }));
+      holds.set(
+        operationName,
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+      );
       return () => {
         holds.delete(operationName);
         release();

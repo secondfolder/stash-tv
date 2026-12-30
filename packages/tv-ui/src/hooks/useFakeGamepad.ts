@@ -33,13 +33,14 @@ declare global {
 const pressDuration = 100;
 
 /** Connects a fake gamepad, until the function returned is called */
-function connectFakeGamepad(kind: ControllerLayout): { controls: FakeGamepadControls, disconnect: () => void } {
+function connectFakeGamepad(kind: ControllerLayout): { controls: FakeGamepadControls; disconnect: () => void } {
   const buttons = Array.from({ length: 18 }, () => ({ pressed: false, touched: false, value: 0 }));
   const axes = [0, 0, 0, 0];
   const gamepad = {
-    id: kind === "playstation"
-      ? "Fake DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c)"
-      : "Fake Xbox Wireless Controller (STANDARD GAMEPAD)",
+    id:
+      kind === "playstation"
+        ? "Fake DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c)"
+        : "Fake Xbox Wireless Controller (STANDARD GAMEPAD)",
     index: 0,
     connected: true,
     mapping: "standard",

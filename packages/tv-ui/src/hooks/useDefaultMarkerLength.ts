@@ -8,7 +8,7 @@ import { stashDefaultMarkerLength } from "../helpers/mediaItem";
  * @see docs/media-loading.md § "Marker length"
  */
 export function useDefaultMarkerLength(): number {
-  const { configuration } = useConfigurationContext()
+  const { configuration } = useConfigurationContext();
   // Releases of Stash that predate the setting leave it out, which makes it null (see docs/stash-compatibility.md)
-  return configuration?.general.defaultMarkerPreviewDuration || stashDefaultMarkerLength
+  return configuration?.general.defaultMarkerPreviewDuration || stashDefaultMarkerLength;
 }

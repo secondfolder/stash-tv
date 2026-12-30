@@ -18,7 +18,7 @@ import type { ActionButtonDefinition } from "../../src/components/action-buttons
 export async function displayedIconState<State extends string>(
   actionButton: Element,
   icon: ActionButtonDefinition["icon"],
-  states: readonly State[] = ["active", "inactive"] as unknown as readonly State[]
+  states: readonly State[] = ["active", "inactive"] as unknown as readonly State[],
 ): Promise<State | null> {
   const rendered = actionButton.querySelector(".ActionButtonIcon")?.outerHTML;
   if (!rendered) throw new Error("Action button has no icon");
@@ -32,7 +32,7 @@ export async function displayedIconState<State extends string>(
 function renderIconMarkup(
   ActionButtonIcon: typeof import("../../src/components/action-buttons/ActionButtonBase").ActionButtonIcon,
   icon: ActionButtonDefinition["icon"],
-  state: string
+  state: string,
 ) {
   const container = document.createElement("div");
   const root = createRoot(container);
@@ -87,7 +87,8 @@ export async function holdActionButton(button: HTMLElement) {
   const { act } = await import("@testing-library/react");
   const { SIDE_PANEL_HOLD_DELAY } = await import("../../src/components/action-buttons/ActionButtonBase");
   // As MouseEvents, which carry `button`: jsdom has no PointerEvent, so fireEvent.pointerDown's would be lost
-  const pointer = (type: string) => fireEvent(button, new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 }));
+  const pointer = (type: string) =>
+    fireEvent(button, new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 }));
   pointer("pointerdown");
   await act(() => new Promise((resolve) => setTimeout(resolve, SIDE_PANEL_HOLD_DELAY + 50)));
   pointer("pointerup");

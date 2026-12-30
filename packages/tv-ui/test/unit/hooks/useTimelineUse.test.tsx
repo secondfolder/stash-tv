@@ -13,15 +13,19 @@ import { useGlobalState } from "../../../src/store/globalState";
 import { useTvConfig } from "../../../src/store/tvConfig";
 import { resetStores } from "../support/stores";
 
-const renderTimelineUse = () => renderHook(
-  ({ isCurrentVideo }) => {
-    useUiAutoHide();
-    return useTimelineUse({ mediaItemId: "item-1", isCurrentVideo });
-  },
-  { initialProps: { isCurrentVideo: true } },
-);
+const renderTimelineUse = () =>
+  renderHook(
+    ({ isCurrentVideo }) => {
+      useUiAutoHide();
+      return useTimelineUse({ mediaItemId: "item-1", isCurrentVideo });
+    },
+    { initialProps: { isCurrentVideo: true } },
+  );
 
-const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms) });
+const wait = (ms: number) =>
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
 
 beforeEach(() => {
   resetStores();

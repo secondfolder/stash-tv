@@ -11,16 +11,20 @@ import "./StudioPopover.css";
 /** A studio's card, as Stash shows it, but without its image if it only has Stash's default one */
 export function StudioPopoverCard({ id }: { id: string }) {
   const { data, loading, error } = useFindStudio(id);
-  return <EntityPopoverCard
-    className="studio-popover-card"
-    entityLabel="studio"
-    id={id}
-    query={{ data: data?.findStudio, loading, error }}
-  >
-    {studio => <div className={cx("studio-popover-card", { "entity-card-no-image": hasDefaultImage(studio.image_path) })}>
-      <StudioCard studio={studio} />
-    </div>}
-  </EntityPopoverCard>
+  return (
+    <EntityPopoverCard
+      className="studio-popover-card"
+      entityLabel="studio"
+      id={id}
+      query={{ data: data?.findStudio, loading, error }}
+    >
+      {(studio) => (
+        <div className={cx("studio-popover-card", { "entity-card-no-image": hasDefaultImage(studio.image_path) })}>
+          <StudioCard studio={studio} />
+        </div>
+      )}
+    </EntityPopoverCard>
+  );
 }
 
 /**
@@ -29,19 +33,25 @@ export function StudioPopoverCard({ id }: { id: string }) {
  *
  * @see docs/entity-popovers.md
  */
-export function StudioPopover({ studio, onOpenInStash, children }: {
+export function StudioPopover({
+  studio,
+  onOpenInStash,
+  children,
+}: {
   studio: { id: string; name: string };
   /** Called as something in its card is opened in Stash, e.g. to pause the video */
   onOpenInStash?: () => void;
   children: (props: EntityPopoverTriggerProps) => JSX.Element;
 }) {
-  return <EntityPopover
-    className="StudioPopover"
-    label={studio.name}
-    card={<StudioPopoverCard id={studio.id} />}
-    actions={<EntityActions entityType="studio" entity={studio} mediaLabel="scenes from this studio" />}
-    onOpenStashLink={onOpenInStash}
-  >
-    {children}
-  </EntityPopover>
+  return (
+    <EntityPopover
+      className="StudioPopover"
+      label={studio.name}
+      card={<StudioPopoverCard id={studio.id} />}
+      actions={<EntityActions entityType="studio" entity={studio} mediaLabel="scenes from this studio" />}
+      onOpenStashLink={onOpenInStash}
+    >
+      {children}
+    </EntityPopover>
+  );
 }

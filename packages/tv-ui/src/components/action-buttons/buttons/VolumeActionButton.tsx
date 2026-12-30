@@ -1,11 +1,11 @@
-import React from "react"
+import React from "react";
 import * as yup from "yup";
 import { useTvConfig } from "../../../store/tvConfig";
 import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
 import { faVolumeHigh as faVolume } from "@fortawesome/free-solid-svg-icons";
 
-import VolumeMuteOutlineIcon from '../../../assets/volume-mute-outline.svg?react';
+import VolumeMuteOutlineIcon from "../../../assets/volume-mute-outline.svg?react";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
 import { UAParser } from "ua-parser-js";
@@ -41,25 +41,29 @@ export const buttonDefinition = {
  * @see docs/action-buttons.md § "Per-Button Behaviour"
  */
 export function VolumeActionButton() {
-  const { volume, set: setTvConfig } = useTvConfig(useShallow(state => ({ volume: state.volume, set: state.set })));
+  const { volume, set: setTvConfig } = useTvConfig(useShallow((state) => ({ volume: state.volume, set: state.set })));
 
   // iOS does not let us control a video's volume programmatically, just mute toggling
-  const canSetVolume = !UAParser().os.name?.includes("iOS")
+  const canSetVolume = !UAParser().os.name?.includes("iOS");
 
-  return <ActionButtonBase
-    state={Boolean(volume) ? "active" : "inactive"}
-    icon={buttonDefinition.icon}
-    title={buttonDefinition.title}
-    className={cx(buttonDefinition.id, "mute", "hide-on-ui-hide")}
-    onClick={toggleMute}
-    holdForSidePanel
-    sidePanel={canSetVolume ? (
-      <Slider
-        min={0}
-        max={100}
-        value={[volume * 100]}
-        onValueChange={e => setTvConfig("volume", Number(e[0]) / 100)}
-      />
-    ) : undefined}
-  />
+  return (
+    <ActionButtonBase
+      state={Boolean(volume) ? "active" : "inactive"}
+      icon={buttonDefinition.icon}
+      title={buttonDefinition.title}
+      className={cx(buttonDefinition.id, "mute", "hide-on-ui-hide")}
+      onClick={toggleMute}
+      holdForSidePanel
+      sidePanel={
+        canSetVolume ? (
+          <Slider
+            min={0}
+            max={100}
+            value={[volume * 100]}
+            onValueChange={(e) => setTvConfig("volume", Number(e[0]) / 100)}
+          />
+        ) : undefined
+      }
+    />
+  );
 }

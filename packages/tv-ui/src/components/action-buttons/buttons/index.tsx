@@ -33,14 +33,14 @@ import { buttonDefinition as volumeButtonDefinition } from "./VolumeActionButton
 import { buttonDefinition as zoomButtonDefinition } from "./ZoomActionButton";
 
 type ActionButtonProps = {
-  config: Record<string, any>,
-  scene: GQL.SceneDataFragment,
-  mediaItem: MediaItem,
-  playerRef: React.RefObject<VideoJsPlayer>,
-  sceneInfoOpen: boolean,
-  setSceneInfoOpen: (open: boolean) => void,
-  onMediaItemDeleted?: () => void,
-}
+  config: Record<string, any>;
+  scene: GQL.SceneDataFragment;
+  mediaItem: MediaItem;
+  playerRef: React.RefObject<VideoJsPlayer>;
+  sceneInfoOpen: boolean;
+  setSceneInfoOpen: (open: boolean) => void;
+  onMediaItemDeleted?: () => void;
+};
 
 export type ActionButtonDefinitionInput<Config extends Record<string, unknown> = Record<string, unknown>> = {
   id: string;
@@ -49,12 +49,12 @@ export type ActionButtonDefinitionInput<Config extends Record<string, unknown> =
    * button definitions that are not instantiated as real buttons yet. For example,
    * the settings list of addable action buttons has no per-button config.
    */
-  title: Record<string, string> | React.FC<{state: string, config?: Config}>;
+  title: Record<string, string> | React.FC<{ state: string; config?: Config }>;
   icon: ActionButtonIcon;
   components: {
     button: (props: ActionButtonProps) => ReactNode;
     settings?: (props: { formik: ReturnType<typeof useFormik<Config>> }) => ReactNode;
-  },
+  };
   configSchema: yup.AnyObjectSchema;
   isRepeatable?: boolean; // Whether the action can be added to the action stack multiple times
   /**
@@ -62,7 +62,7 @@ export type ActionButtonDefinitionInput<Config extends Record<string, unknown> =
    * (see docs/action-buttons.md § "Button info"). A component for info that depends on the button's settings.
    */
   info?: string | React.FC<{ config?: Record<string, unknown> }>;
-}
+};
 
 export const allButtonDefinition = [
   changeChannelButtonDefinition,
@@ -90,11 +90,11 @@ export const allButtonDefinition = [
   castButtonDefinition,
   searchButtonDefinition,
   timelineFramesButtonDefinition,
-] as const
+] as const;
 
-export type ActionButtonDefinition = typeof allButtonDefinition[number]
+export type ActionButtonDefinition = (typeof allButtonDefinition)[number];
 
-export type ActionButtonConfig = yup.InferType<ActionButtonDefinition["configSchema"]>
+export type ActionButtonConfig = yup.InferType<ActionButtonDefinition["configSchema"]>;
 
 /**
  * Looks up a button definition by its button type. The type comes from untrusted
@@ -104,9 +104,9 @@ export type ActionButtonConfig = yup.InferType<ActionButtonDefinition["configSch
  * rendering.
  */
 export function getActionButtonDefinition<ButtonType extends ActionButtonDefinition["id"]>(
-  type: ButtonType
-): Extract<ActionButtonDefinition, { id: ButtonType }>
-export function getActionButtonDefinition(type: string): ActionButtonDefinition | typeof unknownActionButtonDefinition
+  type: ButtonType,
+): Extract<ActionButtonDefinition, { id: ButtonType }>;
+export function getActionButtonDefinition(type: string): ActionButtonDefinition | typeof unknownActionButtonDefinition;
 export function getActionButtonDefinition(type: string): ActionButtonDefinition | typeof unknownActionButtonDefinition {
-  return allButtonDefinition.find(def => def.id === type) ?? unknownActionButtonDefinition
+  return allButtonDefinition.find((def) => def.id === type) ?? unknownActionButtonDefinition;
 }

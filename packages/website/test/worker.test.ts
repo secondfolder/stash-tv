@@ -32,14 +32,20 @@ function fakeAssets() {
 describe("the Worker", () => {
   it("answers a range of a scene's stream itself, from a plain request for the file", async () => {
     const env = fakeAssets();
-    const response = await worker.fetch(new Request("https://site.example/scene/scene-1/stream", { headers: { range: "bytes=2-4" } }), env);
+    const response = await worker.fetch(
+      new Request("https://site.example/scene/scene-1/stream", { headers: { range: "bytes=2-4" } }),
+      env,
+    );
     expect(response.status).toBe(206);
     expect(await response.text()).toBe("234");
     expect(env.requests).toEqual([{ url: "/media/scenes/scene-1/stream.mp4", range: null }]);
   });
 
   it("serves Stash's stand-in image for an entity without one", async () => {
-    const response = await worker.fetch(new Request("https://site.example/tag/tag-forest/image?default=true"), fakeAssets());
+    const response = await worker.fetch(
+      new Request("https://site.example/tag/tag-forest/image?default=true"),
+      fakeAssets(),
+    );
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("image/svg+xml");
     expect(await response.text()).toBe("<svg/>");

@@ -49,35 +49,52 @@ function TagsField({ scene, options, preview, onExternalLinkClick }: SceneInfoFi
   const capping = !options.showAll && !expanded;
   // While capping, where to cut them short. Not capping, it's not used (see `capped`), and it's measured again before
   // they're shown capped again.
-  useResizeObserver(() => listRef.current, () => {
-    const list = listRef.current;
-    if (!list) return;
-    const lastRow = measureRows(list)[tagRowCount - 1];
-    const hidden = lastRow ? [...list.children].filter(tag => tag instanceof HTMLElement && tag.offsetTop >= lastRow.bottom).length : 0;
-    const next = lastRow && hidden >= minHiddenTags ? { bottom: lastRow.bottom, hidden } : null;
-    setCut(previous => previous?.bottom === next?.bottom && previous?.hidden === next?.hidden ? previous : next);
-  }, { enabled: capping, deps: [scene.tags] });
+  useResizeObserver(
+    () => listRef.current,
+    () => {
+      const list = listRef.current;
+      if (!list) return;
+      const lastRow = measureRows(list)[tagRowCount - 1];
+      const hidden = lastRow
+        ? [...list.children].filter((tag) => tag instanceof HTMLElement && tag.offsetTop >= lastRow.bottom).length
+        : 0;
+      const next = lastRow && hidden >= minHiddenTags ? { bottom: lastRow.bottom, hidden } : null;
+      setCut((previous) => (previous?.bottom === next?.bottom && previous?.hidden === next?.hidden ? previous : next));
+    },
+    { enabled: capping, deps: [scene.tags] },
+  );
   if (!scene.tags.length) return null;
   const capped = capping && cut;
   const showMore = capped && `Show ${cut.hidden} more`;
-  return <Field field={fieldDefinition} className={cx({ capped })}>
-    {/* Cut short after the last row shown, every row shown in full */}
-    <div ref={listRef} className="tag-list" style={capped ? { maxHeight: cut.bottom } : undefined}>
-      {scene.tags.map(tag => preview
-        ? <Tag key={tag.id} tag={tag} />
-        // Opens the tag's popover, or with a modifier key (or middle click), the tag in Stash
-        : <TagPopover key={tag.id} tag={tag} onOpenInStash={onExternalLinkClick}>
-          {triggerProps => <a href={getStashUrl(`/tags/${tag.id}`)} target="_blank" {...triggerProps}>
-            <Tag tag={tag} />
-          </a>}
-        </TagPopover>
-      )}
-    </div>
-    {capped && (preview
-      ? <span className="show-more btn btn-link btn-sm">{showMore}</span>
-      : <Button variant="link" size="sm" className="show-more" onClick={() => setExpanded(true)}>{showMore}</Button>
-    )}
-  </Field>
+  return (
+    <Field field={fieldDefinition} className={cx({ capped })}>
+      {/* Cut short after the last row shown, every row shown in full */}
+      <div ref={listRef} className="tag-list" style={capped ? { maxHeight: cut.bottom } : undefined}>
+        {scene.tags.map((tag) =>
+          preview ? (
+            <Tag key={tag.id} tag={tag} />
+          ) : (
+            // Opens the tag's popover, or with a modifier key (or middle click), the tag in Stash
+            <TagPopover key={tag.id} tag={tag} onOpenInStash={onExternalLinkClick}>
+              {(triggerProps) => (
+                <a href={getStashUrl(`/tags/${tag.id}`)} target="_blank" {...triggerProps}>
+                  <Tag tag={tag} />
+                </a>
+              )}
+            </TagPopover>
+          ),
+        )}
+      </div>
+      {capped &&
+        (preview ? (
+          <span className="show-more btn btn-link btn-sm">{showMore}</span>
+        ) : (
+          <Button variant="link" size="sm" className="show-more" onClick={() => setExpanded(true)}>
+            {showMore}
+          </Button>
+        ))}
+    </Field>
+  );
 }
 
 export const fieldDefinition = defineField({ id: "tags", label: "Tags", component: TagsField, options: schema });

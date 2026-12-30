@@ -16,7 +16,7 @@ const TAG_MODIFIER_LABELS: Partial<Record<CriterionModifier, string>> = {
   [CriterionModifier.Equals]: "includes exactly",
   [CriterionModifier.IsNull]: "is null",
   [CriterionModifier.NotNull]: "is not null",
-}
+};
 
 const MODIFIER_LABELS: Record<string, Partial<Record<CriterionModifier, string>>> = {
   tags: TAG_MODIFIER_LABELS,
@@ -27,15 +27,15 @@ const MODIFIER_LABELS: Record<string, Partial<Record<CriterionModifier, string>>
     // Stash finds only those with a gallery, none of them those given
     [CriterionModifier.Excludes]: "is not null and excludes any",
   },
-}
+};
 
 type Props = {
   /** The criterion's type (e.g. "galleries"), for names of its own (see `MODIFIER_LABELS`) */
-  criterionType: string
-  options: CriterionModifier[]
-  value: CriterionModifier
-  onChanged: (modifier: CriterionModifier) => void
-}
+  criterionType: string;
+  options: CriterionModifier[];
+  value: CriterionModifier;
+  onChanged: (modifier: CriterionModifier) => void;
+};
 
 /**
  * A field's modifiers as a dropdown, as Stash's `ModifierSelect` (whose class it has, so it's styled the same), but
@@ -44,20 +44,20 @@ type Props = {
  * @see docs/channels.md § "Editing a channel's filter"
  */
 export function ModifierDropdown({ criterionType, options, value, onChanged }: Props) {
-  const intl = useIntl()
-  const labels = MODIFIER_LABELS[criterionType] ?? {}
+  const intl = useIntl();
+  const labels = MODIFIER_LABELS[criterionType] ?? {};
   return (
     <Form.Control
       as="select"
       className="btn-secondary modifier-selector"
       value={value}
-      onChange={event => onChanged(event.target.value as CriterionModifier)}
+      onChange={(event) => onChanged(event.target.value as CriterionModifier)}
     >
-      {options.map(modifier => (
+      {options.map((modifier) => (
         <option key={modifier} value={modifier}>
           {labels[modifier] ?? ModifierCriterion.getModifierLabel(intl, modifier)}
         </option>
       ))}
     </Form.Control>
-  )
+  );
 }

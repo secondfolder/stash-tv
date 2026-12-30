@@ -52,12 +52,14 @@ class MarkersPlugin extends StashMarkersPlugin {
    */
   override addRangeMarkers(markers: IMarker[]) {
     this.minRangeLength = this.getMinRangeLength();
-    this.drawnRanges = new Map(markers.map((marker) => [
-      typeof marker.end_seconds === "number"
-        ? { ...marker, end_seconds: Math.max(marker.end_seconds, marker.seconds + this.minRangeLength) }
-        : marker,
-      marker,
-    ]));
+    this.drawnRanges = new Map(
+      markers.map((marker) => [
+        typeof marker.end_seconds === "number"
+          ? { ...marker, end_seconds: Math.max(marker.end_seconds, marker.seconds + this.minRangeLength) }
+          : marker,
+        marker,
+      ]),
+    );
     super.addRangeMarkers([...this.drawnRanges.keys()]);
   }
 
@@ -106,7 +108,10 @@ class MarkersPlugin extends StashMarkersPlugin {
    * Leave how high the range goes to our styles, telling them which layer it's on, so they can move it. Along the bar,
    * Stash allows for margins at its ends that ours doesn't have, which put ranges up to 15px from where they should be.
    */
-  protected override renderRangeMarker(marker: IMarker, ...rest: [layer: number, duration: number, seekBar: Element, parent: Element]) {
+  protected override renderRangeMarker(
+    marker: IMarker,
+    ...rest: [layer: number, duration: number, seekBar: Element, parent: Element]
+  ) {
     const [layer, duration] = rest;
     const alreadyRendered = this.markerDivs.length;
     super.renderRangeMarker(marker, ...rest);
@@ -117,7 +122,10 @@ class MarkersPlugin extends StashMarkersPlugin {
       range?.style.setProperty("--marker-layer", String(layer));
       range?.style.removeProperty("bottom");
       range?.style.setProperty("left", `${(marker.seconds / duration) * 100}%`);
-      range?.style.setProperty("width", `${(((marker.end_seconds ?? marker.seconds) - marker.seconds) / duration) * 100}%`);
+      range?.style.setProperty(
+        "width",
+        `${(((marker.end_seconds ?? marker.seconds) - marker.seconds) / duration) * 100}%`,
+      );
     }
   }
 
@@ -140,12 +148,16 @@ class MarkersPlugin extends StashMarkersPlugin {
       const listening = new AbortController();
       const options = { capture: true, signal: listening.signal };
       window.addEventListener("pointercancel", () => listening.abort(), options);
-      window.addEventListener("pointerup", (up) => {
-        listening.abort();
-        if (this.player.isDisposed()) return;
-        if (Math.hypot(up.clientX - down.clientX, up.clientY - down.clientY) > MAX_PRESS_MOVEMENT) return;
-        this.playFrom(marker.seconds);
-      }, options);
+      window.addEventListener(
+        "pointerup",
+        (up) => {
+          listening.abort();
+          if (this.player.isDisposed()) return;
+          if (Math.hypot(up.clientX - down.clientX, up.clientY - down.clientY) > MAX_PRESS_MOVEMENT) return;
+          this.playFrom(marker.seconds);
+        },
+        options,
+      );
     });
   }
 

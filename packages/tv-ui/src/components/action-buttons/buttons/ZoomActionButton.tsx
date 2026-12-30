@@ -1,4 +1,4 @@
-import React from "react"
+import React from "react";
 import * as yup from "yup";
 import { useTvConfig } from "../../../store/tvConfig";
 import { useOptionalMediaItemState } from "../../../store/mediaItemState";
@@ -48,12 +48,14 @@ export const buttonDefinition = {
  * @see docs/video-player.md § "Zoom"
  */
 export function ZoomActionButton() {
-  const { videoZoomLevel, set: setTvConfig } = useTvConfig(useShallow(state => ({
-    videoZoomLevel: state.videoZoomLevel,
-    set: state.set,
-  })));
+  const { videoZoomLevel, set: setTvConfig } = useTvConfig(
+    useShallow((state) => ({
+      videoZoomLevel: state.videoZoomLevel,
+      set: state.set,
+    })),
+  );
   // Outside a slide there's no video, so every level is offered
-  const videoZoom = useOptionalMediaItemState(state => state.videoZoom);
+  const videoZoom = useOptionalMediaItemState((state) => state.videoZoom);
   const currentLevel = videoZoom?.level ?? videoZoomLevel;
   const cycleVideoZoom = useCycleVideoZoom(videoZoom);
 
@@ -84,10 +86,10 @@ export function ZoomActionButton() {
                 </span>
                 <span className="zoom-level-description">{VIDEO_ZOOM_LEVEL_DESCRIPTIONS[level]}</span>
               </Button>
-            )
+            );
           })}
         </div>
       }
     />
-  )
+  );
 }

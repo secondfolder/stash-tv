@@ -1,7 +1,15 @@
 import React, { useEffect, useMemo } from "react";
 import { useLatest } from "react-use";
 import { useFeedback } from "../components/FeedbackOverlay";
-import { holdListLayout, holdListScale, optionsThatFit, pressHit, slideHit, tapHit, type HoldListHit } from "../helpers/hold-list-geometry";
+import {
+  holdListLayout,
+  holdListScale,
+  optionsThatFit,
+  pressHit,
+  slideHit,
+  tapHit,
+  type HoldListHit,
+} from "../helpers/hold-list-geometry";
 import type { JumpDirection } from "../helpers/jump-options";
 import { onCloseMenu } from "../helpers/shortcut-actions/input";
 import type { Point } from "../helpers/viewport-rotation";
@@ -49,11 +57,11 @@ export type HoldListControls = {
  * @see docs/video-player.md § "The hold list"
  */
 export function useHoldList(options: {
-  mediaItemId: string,
-  isCurrentVideo: boolean,
-  slideRef: React.RefObject<HTMLElement | null>,
-  jumps: Jumps,
-  seeking: Seeking,
+  mediaItemId: string;
+  isCurrentVideo: boolean;
+  slideRef: React.RefObject<HTMLElement | null>;
+  jumps: Jumps;
+  seeking: Seeking;
 }): HoldListControls & { demo: HoldListDemo } {
   const latest = useLatest(options);
   const { isCurrentVideo } = options;
@@ -88,7 +96,9 @@ export function useHoldList(options: {
      * uses, rather than closing the list
      */
     function optionAt(list: HoldList, at: Point) {
-      const hit = pressedAt ? pressHit(list.layout, pressedAt, onSlide(at), list.hit) : tapHit(list.layout, onSlide(at));
+      const hit = pressedAt
+        ? pressHit(list.layout, pressedAt, onSlide(at), list.hit)
+        : tapHit(list.layout, onSlide(at));
       return hit?.on === "close" ? null : hit;
     }
 
@@ -157,7 +167,13 @@ export function useHoldList(options: {
         // In the guide, about its usual size
         const scale = holdListScale(point, slide, rates.length, 1 / getPageScale());
         useJumpListState.setState({
-          holdList: { mediaItemId, kind: "speeds", rates, layout: holdListLayout(point, slide, rates.length, { scale }), hit: null },
+          holdList: {
+            mediaItemId,
+            kind: "speeds",
+            rates,
+            layout: holdListLayout(point, slide, rates.length, { scale }),
+            hit: null,
+          },
         });
       },
       pointAt(at) {
@@ -168,7 +184,11 @@ export function useHoldList(options: {
           const hit = availableAt(list, at);
           setHit(hit);
           if (hit?.on === "row") {
-            useFeedback.getState().setFeedback(jumps.describeTarget(list.jumps[hit.index], hit.direction ?? list.direction), { hold: true });
+            useFeedback
+              .getState()
+              .setFeedback(jumps.describeTarget(list.jumps[hit.index], hit.direction ?? list.direction), {
+                hold: true,
+              });
             showingTarget = true;
           } else {
             hideTarget();
@@ -267,7 +287,7 @@ export function useHoldList(options: {
   }, [isCurrentVideo]);
 
   // Escape, or B on a gamepad
-  useEffect(() => isCurrentVideo ? onCloseMenu(() => holdList.close()) : undefined, [isCurrentVideo]);
+  useEffect(() => (isCurrentVideo ? onCloseMenu(() => holdList.close()) : undefined), [isCurrentVideo]);
 
   return holdList;
 }

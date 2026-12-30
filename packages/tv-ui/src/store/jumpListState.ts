@@ -19,7 +19,7 @@ export type JumpList = {
   leftOpen: boolean;
   /** Kept open until it's closed, with a button for that after its options */
   keptOpen: boolean;
-} & ({ kind: "jump", jumps: readonly JumpOption[] } | { kind: "skim" | "speed", rates: readonly number[] });
+} & ({ kind: "jump"; jumps: readonly JumpOption[] } | { kind: "skim" | "speed"; rates: readonly number[] });
 
 /** How many options a list has, not counting its close button */
 export const optionCount = (list: JumpList) => (list.kind === "jump" ? list.jumps : list.rates).length;
@@ -37,20 +37,24 @@ export type HoldList = {
   layout: HoldListLayout;
   /** What's pointed at, or null while nothing is */
   hit: HoldListHit | null;
-} & ({ kind: "speeds", rates: readonly number[] } | {
-  kind: "jumps",
-  jumps: readonly JumpOption[],
-  /** Which way tapping one jumps */
-  direction: JumpDirection,
-});
+} & (
+  | { kind: "speeds"; rates: readonly number[] }
+  | {
+      kind: "jumps";
+      jumps: readonly JumpOption[];
+      /** Which way tapping one jumps */
+      direction: JumpDirection;
+    }
+);
 
 /**
  * The lists open on the current slide's video, if any. Kept apart from the slide's own state as they change with every
  * move of the pointer, which mustn't re-render the slide.
  */
-export const useJumpListState = create<{ list: JumpList | null, holdList: HoldList | null }>()(
-  () => ({ list: null, holdList: null }),
-);
+export const useJumpListState = create<{ list: JumpList | null; holdList: HoldList | null }>()(() => ({
+  list: null,
+  holdList: null,
+}));
 
 /** Whether there's a list open on the video for Escape, or B on a gamepad, to close */
 export function isListOpen(): boolean {

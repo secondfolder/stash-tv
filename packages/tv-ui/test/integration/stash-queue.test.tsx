@@ -12,7 +12,16 @@ import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { ListFilterModel } from "stash-ui/dist/src/models/list-filter/filter";
 import { SceneQueue } from "stash-ui/dist/src/models/sceneQueue";
 import { savedTvConfig } from "./helpers/harness";
-import { bootWithTvConfig, currentSlide, feedDoesNotShow, feedShows, sceneIdOf, slides, temporaryChannels, type tvConfig } from "./helpers/feed";
+import {
+  bootWithTvConfig,
+  currentSlide,
+  feedDoesNotShow,
+  feedShows,
+  sceneIdOf,
+  slides,
+  temporaryChannels,
+  type tvConfig,
+} from "./helpers/feed";
 import { setupChannelSettingsTest, ALPHA_SCENE, alphaChannel } from "./helpers/channel-settings";
 
 const integration = setupChannelSettingsTest();
@@ -31,15 +40,22 @@ describe("Opening Stash's queue", () => {
     // A queue of the scenes tagged Delta, as Stash's scene page puts it in its URL: "Ember Evening" and "Horizon Hush"
     const list = new ListFilterModel(GQL.FilterMode.Scenes);
     list.configureFromQueryString(
-      '?sortby=title&c=("type":"tags","modifier":"INCLUDES_ALL","value":("items":[("id":"tag-delta","label":"Delta")],"excluded":[],"depth":0))'
+      '?sortby=title&c=("type":"tags","modifier":"INCLUDES_ALL","value":("items":[("id":"tag-delta","label":"Delta")],"excluded":[],"depth":0))',
     );
-    window.history.replaceState(null, "", SceneQueue.fromListFilterModel(list).makeLink("scene-5", { sceneIndex: 0, start: 5 }));
+    window.history.replaceState(
+      null,
+      "",
+      SceneQueue.fromListFilterModel(list).makeLink("scene-5", { sceneIndex: 0, start: 5 }),
+    );
 
     const app = await bootWithTvConfig(startWithAlphaChannel, "Ember Evening");
     await feedShows(app, "Horizon Hush");
     await feedDoesNotShow(app, ALPHA_SCENE);
 
-    expect((await temporaryChannels()).at(-1)?.sources[0]).toMatchObject({ type: "temporary-filter", filter: { name: "Queue" } });
+    expect((await temporaryChannels()).at(-1)?.sources[0]).toMatchObject({
+      type: "temporary-filter",
+      filter: { name: "Queue" },
+    });
     // The queue's params are taken off the URL, so reloading shows the startup channel. Others are left alone.
     expect(window.location.search).toBe("?t=5");
     expect(savedTvConfig(integration).channels).toEqual([alphaChannel]);
@@ -52,7 +68,11 @@ describe("Opening Stash's queue", () => {
     // Every scene by title: "Grotto Glow" (scene-7) is 7th, past the feed's first page of 5
     const list = new ListFilterModel(GQL.FilterMode.Scenes);
     list.configureFromQueryString("?sortby=title");
-    window.history.replaceState(null, "", SceneQueue.fromListFilterModel(list).makeLink("scene-7", { sceneIndex: 6 }) + "&scene=scene-7");
+    window.history.replaceState(
+      null,
+      "",
+      SceneQueue.fromListFilterModel(list).makeLink("scene-7", { sceneIndex: 6 }) + "&scene=scene-7",
+    );
 
     const app = await bootWithTvConfig(startWithAlphaChannel, "Grotto Glow");
     await waitFor(() => expect(sceneIdOf(currentSlide(app))).toBe("scene-7"));
@@ -68,7 +88,9 @@ describe("Opening Stash's queue", () => {
     const app = await bootWithTvConfig(startWithAlphaChannel, ALPHA_SCENE);
     const { showTemporarySource } = await import("../../src/hooks/useMediaItemFilters");
 
-    act(() => { showTemporarySource({ type: "item-list", entityType: "scene", name: "Queue", ids: ["scene-5", "scene-8"] }) });
+    act(() => {
+      showTemporarySource({ type: "item-list", entityType: "scene", name: "Queue", ids: ["scene-5", "scene-8"] });
+    });
 
     await feedShows(app, "Ember Evening");
     await feedShows(app, "Horizon Hush");

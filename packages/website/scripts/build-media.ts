@@ -12,11 +12,28 @@
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  createReadStream,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { open } from "node:fs/promises";
 import path from "node:path";
 import { oshashOfFile } from "mock-stash/src/fixtures";
-import { MEDIA_BUILD_DIR, MEDIA_FACTS_FILE, MEDIA_LIBRARY_DIR, MEDIA_PUBLIC_DIR, SOURCES_CACHE_DIR } from "../media-library/paths";
+import {
+  MEDIA_BUILD_DIR,
+  MEDIA_FACTS_FILE,
+  MEDIA_LIBRARY_DIR,
+  MEDIA_PUBLIC_DIR,
+  SOURCES_CACHE_DIR,
+} from "../media-library/paths";
 import type { Clip, MediaFacts, MediaFactsFile, Sources } from "../media-library/types";
 
 /** Bump to rebuild every clip after changing how they're made */
@@ -62,7 +79,9 @@ async function download(url: string, destination: string) {
   for (let attempt = 1; ; attempt++) {
     const have = existsSync(partial) ? statSync(partial).size : 0;
     try {
-      const response = await fetch(url, { headers: { "user-agent": USER_AGENT, ...(have ? { range: `bytes=${have}-` } : {}) } });
+      const response = await fetch(url, {
+        headers: { "user-agent": USER_AGENT, ...(have ? { range: `bytes=${have}-` } : {}) },
+      });
       if (response.status === 416) break;
       if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
       const file = await open(partial, response.status === 206 ? "a" : "w");
@@ -107,8 +126,10 @@ async function downloadAndCheckSource(name: string): Promise<string> {
     console.warn(`  ${name} has no sha256 in sources.json: its download's is ${sha256}`);
   } else if (sha256 !== source.sha256) {
     rmSync(file);
-    throw new Error(`${name}'s download has sha256 ${sha256}, not sources.json's ${source.sha256}. It's been deleted: ` +
-      "if Wikimedia has re-made the file, check it and update sources.json.");
+    throw new Error(
+      `${name}'s download has sha256 ${sha256}, not sources.json's ${source.sha256}. It's been deleted: ` +
+        "if Wikimedia has re-made the file, check it and update sources.json.",
+    );
   }
   return file;
 }
@@ -151,13 +172,43 @@ async function buildClip(clip: Clip, stamp: string): Promise<MediaFacts> {
   const sourceVideo = probe(sourceFile).streams.find((s) => s.codec_type === "video")!;
   const stream = path.join(dir, "stream.mp4");
   ffmpeg([
-    "-ss", String(clip.start), "-i", sourceFile, "-t", String(clip.duration),
-    "-vf", framing(clip, { width: sourceVideo.width!, height: sourceVideo.height! }),
-    "-c:v", "libx264", "-preset", "medium", "-crf", "24", "-maxrate", "3M", "-bufsize", "6M", "-profile:v", "high", "-pix_fmt", "yuv420p",
+    "-ss",
+    String(clip.start),
+    "-i",
+    sourceFile,
+    "-t",
+    String(clip.duration),
+    "-vf",
+    framing(clip, { width: sourceVideo.width!, height: sourceVideo.height! }),
+    "-c:v",
+    "libx264",
+    "-preset",
+    "medium",
+    "-crf",
+    "24",
+    "-maxrate",
+    "3M",
+    "-bufsize",
+    "6M",
+    "-profile:v",
+    "high",
+    "-pix_fmt",
+    "yuv420p",
     // A keyframe every 2 seconds, so seeking is quick
-    "-g", "48", "-keyint_min", "48",
-    "-c:a", "aac", "-b:a", "96k", "-ac", "2",
-    "-movflags", "+faststart", "-map_metadata", "-1",
+    "-g",
+    "48",
+    "-keyint_min",
+    "48",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "96k",
+    "-ac",
+    "2",
+    "-movflags",
+    "+faststart",
+    "-map_metadata",
+    "-1",
     stream,
   ]);
   if (statSync(stream).size > MAX_FILE_BYTES) {
@@ -174,13 +225,35 @@ async function buildClip(clip: Clip, stamp: string): Promise<MediaFacts> {
   const height = video.height!;
   const oshash = oshashOfFile(stream);
 
-  ffmpeg(["-ss", String(duration * 0.3), "-i", stream, "-frames:v", "1", "-q:v", "3", path.join(dir, "screenshot.jpg")]);
+  ffmpeg([
+    "-ss",
+    String(duration * 0.3),
+    "-i",
+    stream,
+    "-frames:v",
+    "1",
+    "-q:v",
+    "3",
+    path.join(dir, "screenshot.jpg"),
+  ]);
 
   const step = duration / PREVIEW_PIECES;
   ffmpeg([
-    "-i", stream, "-an",
-    "-vf", `select='lt(mod(t\\,${step.toFixed(3)})\\,${PREVIEW_PIECE_SECONDS})',setpts=N/FRAME_RATE/TB,scale=-2:240`,
-    "-c:v", "libx264", "-preset", "medium", "-crf", "28", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+    "-i",
+    stream,
+    "-an",
+    "-vf",
+    `select='lt(mod(t\\,${step.toFixed(3)})\\,${PREVIEW_PIECE_SECONDS})',setpts=N/FRAME_RATE/TB,scale=-2:240`,
+    "-c:v",
+    "libx264",
+    "-preset",
+    "medium",
+    "-crf",
+    "28",
+    "-pix_fmt",
+    "yuv420p",
+    "-movflags",
+    "+faststart",
     path.join(dir, "preview.mp4"),
   ]);
 
@@ -192,15 +265,23 @@ async function buildClip(clip: Clip, stamp: string): Promise<MediaFacts> {
   const spritesDir = path.join(MEDIA_PUBLIC_DIR, "media", "sprites");
   mkdirSync(spritesDir, { recursive: true });
   ffmpeg([
-    "-i", stream,
-    "-vf", `fps=1/${interval.toFixed(4)},scale=${SPRITE_THUMB_WIDTH}:${thumbHeight},tile=${SPRITE_COLUMNS}x${rows}`,
-    "-frames:v", "1", "-q:v", "4", path.join(spritesDir, `${oshash}_sprite.jpg`),
+    "-i",
+    stream,
+    "-vf",
+    `fps=1/${interval.toFixed(4)},scale=${SPRITE_THUMB_WIDTH}:${thumbHeight},tile=${SPRITE_COLUMNS}x${rows}`,
+    "-frames:v",
+    "1",
+    "-q:v",
+    "4",
+    path.join(spritesDir, `${oshash}_sprite.jpg`),
   ]);
   const cues = Array.from({ length: thumbs }, (_, i) => {
     const x = (i % SPRITE_COLUMNS) * SPRITE_THUMB_WIDTH;
     const y = Math.floor(i / SPRITE_COLUMNS) * thumbHeight;
-    return `${vttTime(i * interval)} --> ${vttTime(Math.min((i + 1) * interval, duration))}\n` +
-      `${oshash}_sprite.jpg#xywh=${x},${y},${SPRITE_THUMB_WIDTH},${thumbHeight}`;
+    return (
+      `${vttTime(i * interval)} --> ${vttTime(Math.min((i + 1) * interval, duration))}\n` +
+      `${oshash}_sprite.jpg#xywh=${x},${y},${SPRITE_THUMB_WIDTH},${thumbHeight}`
+    );
   });
   writeFileSync(path.join(spritesDir, `${oshash}_thumbs.vtt`), `WEBVTT\n\n${cues.join("\n\n")}\n`);
 
@@ -236,7 +317,9 @@ async function main() {
   for (const clip of sources.clips) {
     const stamp = stampOf(clip);
     const built = path.join(STAMPS_DIR, `${clip.id}.json`);
-    const previous = existsSync(built) ? (JSON.parse(readFileSync(built, "utf-8")) as { stamp: string; facts: MediaFacts }) : undefined;
+    const previous = existsSync(built)
+      ? (JSON.parse(readFileSync(built, "utf-8")) as { stamp: string; facts: MediaFacts })
+      : undefined;
     facts[clip.id] = previous?.stamp === stamp ? previous.facts : await buildClip(clip, stamp);
   }
 

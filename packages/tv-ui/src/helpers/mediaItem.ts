@@ -1,20 +1,20 @@
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { type ApolloCache, gql } from "@apollo/client";
 
-export type MarkerForTv = GQL.FindSceneMarkersForTvQuery["findSceneMarkers"]["scene_markers"][number]
+export type MarkerForTv = GQL.FindSceneMarkersForTvQuery["findSceneMarkers"]["scene_markers"][number];
 
 export type MediaItem = {
   id: string;
 } & (
-  {
-    entityType: "scene";
-    entity: GQL.SceneDataFragment;
-  } |
-  {
-    entityType: "marker";
-    entity: MarkerForTv;
-  }
-)
+  | {
+      entityType: "scene";
+      entity: GQL.SceneDataFragment;
+    }
+  | {
+      entityType: "marker";
+      entity: MarkerForTv;
+    }
+);
 
 /**
  * A feed entry: which entity to show, not its data. The data is read from the Apollo cache where it's needed (see
@@ -25,7 +25,7 @@ export type MediaItemRef = {
   entityType: MediaItem["entityType"];
   /** The entity's normalized Apollo cache ID (e.g. "Scene:12") */
   cacheId: string;
-}
+};
 
 /**
  * Stash's own default for its "Default marker preview duration" setting, for Stash releases older than the setting,
@@ -44,7 +44,7 @@ export function markerEndTime(
   sceneDuration: number,
   defaultMarkerLength: number,
 ) {
-  return marker.end_seconds ?? Math.min(marker.seconds + defaultMarkerLength, sceneDuration)
+  return marker.end_seconds ?? Math.min(marker.seconds + defaultMarkerLength, sceneDuration);
 }
 
 // Same selection as a marker in FindSceneMarkersForTv, so a marker read back from the cache is a complete MarkerForTv
@@ -57,21 +57,21 @@ const MarkerForTvFragmentDoc = gql`
   }
   ${GQL.SceneMarkerDataFragmentDoc}
   ${GQL.SceneDataFragmentDoc}
-`
+`;
 
 /** The fragment that reads a whole media item's entity back from the cache. */
 export function mediaItemFragment(entityType: MediaItem["entityType"]) {
   return entityType === "scene"
     ? { fragment: GQL.SceneDataFragmentDoc, fragmentName: "SceneData" }
-    : { fragment: MarkerForTvFragmentDoc, fragmentName: "MarkerForTv" }
+    : { fragment: MarkerForTvFragmentDoc, fragmentName: "MarkerForTv" };
 }
 
 export function sceneMediaItem(scene: GQL.SceneDataFragment): MediaItem {
-  return { id: `scene:${scene.id}`, entityType: "scene", entity: scene }
+  return { id: `scene:${scene.id}`, entityType: "scene", entity: scene };
 }
 
 export function markerMediaItem(marker: MarkerForTv): MediaItem {
-  return { id: `marker:${marker.id}`, entityType: "marker", entity: marker }
+  return { id: `marker:${marker.id}`, entityType: "marker", entity: marker };
 }
 
 export function mediaItemFromEntity(
@@ -81,7 +81,7 @@ export function mediaItemFromEntity(
   // The fragment read for each entity type (see mediaItemFragment) guarantees the matching shape
   return entityType === "scene"
     ? sceneMediaItem(entity as GQL.SceneDataFragment)
-    : markerMediaItem(entity as MarkerForTv)
+    : markerMediaItem(entity as MarkerForTv);
 }
 
 /** Read a feed entry's current data from the cache, or undefined if the entity is no longer (fully) cached. */
@@ -89,6 +89,6 @@ export function readMediaItem(cache: ApolloCache<unknown>, ref: MediaItemRef): M
   const entity = cache.readFragment<GQL.SceneDataFragment | MarkerForTv>({
     id: ref.cacheId,
     ...mediaItemFragment(ref.entityType),
-  })
-  return entity ? mediaItemFromEntity(ref.entityType, entity) : undefined
+  });
+  return entity ? mediaItemFromEntity(ref.entityType, entity) : undefined;
 }

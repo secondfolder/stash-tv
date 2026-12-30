@@ -2,16 +2,16 @@ import React, { useId } from "react";
 import cx from "classnames";
 import { ToggleButton, ToggleButtonGroup } from "react-bootstrap";
 
-type Choice = "yes" | "no"
+type Choice = "yes" | "no";
 
 type Props = {
   /** Yes, no, or undefined for neither chosen (not filtering on it) */
-  value: boolean | undefined
-  onChange: (value: boolean) => void
+  value: boolean | undefined;
+  onChange: (value: boolean) => void;
   /** What's being chosen, for screen readers */
-  label: string
-  className?: string
-}
+  label: string;
+  className?: string;
+};
 
 /**
  * A choice of yes or no, as two segments, neither pressed while it's unset (a clear button beside it unsets it again).
@@ -21,7 +21,7 @@ type Props = {
  * @see docs/channels.md § "Editing a channel's filter"
  */
 export function YesNo({ value, onChange, label, className }: Props) {
-  const name = useId()
+  const name = useId();
   return (
     <ToggleButtonGroup
       type="radio"
@@ -33,8 +33,12 @@ export function YesNo({ value, onChange, label, className }: Props) {
       value={value === undefined ? null : value ? "yes" : "no"}
       onChange={(next: Choice) => onChange(next === "yes")}
     >
-      <ToggleButton variant="secondary" value="yes">Yes</ToggleButton>
-      <ToggleButton variant="secondary" value="no">No</ToggleButton>
+      <ToggleButton variant="secondary" value="yes">
+        Yes
+      </ToggleButton>
+      <ToggleButton variant="secondary" value="no">
+        No
+      </ToggleButton>
     </ToggleButtonGroup>
-  )
+  );
 }

@@ -37,7 +37,7 @@ import "./ShortcutRecorder.scss";
  */
 export function describeClashRemoval(
   clash: ShortcutClash,
-  binding: { actionId: ShortcutActionId, sequence: KeySequence },
+  binding: { actionId: ShortcutActionId; sequence: KeySequence },
   ratingSystem: RatingSystemType,
   bindings: ShortcutBindings,
   tense: "will" | "was",
@@ -45,7 +45,7 @@ export function describeClashRemoval(
   const title = getShortcutAction(clash.actionId).title;
   const removed = `The "${formatShortcut(clash.actionId, clash.sequence, ratingSystem, bindings)}" shortcut for "${title}" ${tense === "will" ? "will be" : "was"} removed`;
   // The keys they share: all of the shorter one's (the rating's digits included)
-  const length = (b: { actionId: ShortcutActionId, sequence: KeySequence }) =>
+  const length = (b: { actionId: ShortcutActionId; sequence: KeySequence }) =>
     shortcutPatterns(b.actionId, b.sequence, ratingSystem, bindings)[0]?.length ?? 0;
   const shared = Math.min(length(clash), length(binding));
   const keys = shared === 1 ? "key" : "keys";
@@ -60,7 +60,8 @@ export function describeClashRemoval(
  */
 function fixedSuffix(actionId: ShortcutActionId, ratingSystem: RatingSystemType, bindings: ShortcutBindings) {
   const usedWith = formatUsedWithKeys(actionId, bindings);
-  if (usedWith) return { keys: [usedWith], joiner: PLUS, placeholder: `Type shortcut to hold while pressing ${usedWith}` };
+  if (usedWith)
+    return { keys: [usedWith], joiner: PLUS, placeholder: `Type shortcut to hold while pressing ${usedWith}` };
   if (actionId !== "rate") return null;
   const keys = formatRatingDigitSlotList(ratingSystem);
   const digits = keys.length === 1 ? `a ${keys[0]} number key` : `${keys.join(" ")} number keys`;
@@ -93,7 +94,7 @@ export function ShortcutRecorder({
   onClose: () => void;
 }) {
   const viewportRotation = useTvConfig((state) => state.viewportRotation);
-  const [combos, setCombos] = useState<KeyCombo[]>(() => initial ? parseKeySequence(initial) : []);
+  const [combos, setCombos] = useState<KeyCombo[]>(() => (initial ? parseKeySequence(initial) : []));
   const { title, held: canBeModifier } = getShortcutAction(actionId);
 
   // No shortcut fires while it's open
@@ -122,7 +123,9 @@ export function ShortcutRecorder({
     // Arrow keys are recorded as they are in portrait, so they do what they were pressed for in either orientation. Keys
     // held that are the fixed part held with these keys (a seek key, for the seek speed) aren't part of them
     const fixedHeld = heldWithKeys(actionId, bindings) ?? [];
-    const held = [...heldKeys.current].filter((key) => !fixedHeld.includes(keyFromEvent({ key }, { viewportRotation }) ?? ""));
+    const held = [...heldKeys.current].filter(
+      (key) => !fixedHeld.includes(keyFromEvent({ key }, { viewportRotation }) ?? ""),
+    );
     const typed = comboFromEvent(event.nativeEvent, { viewportRotation, heldKeys: held });
     const combo = typed && withoutModifiers(typed, fixedHeld);
     heldKeys.current.add(event.key);
@@ -157,52 +160,76 @@ export function ShortcutRecorder({
   const sequence = joinKeySequence(combos);
   const otherBindings = { ...bindings, [actionId]: bindings[actionId].filter((other) => other !== initial) };
   const alreadyHas = combos.length > 0 && otherBindings[actionId].includes(sequence);
-  const clashes = combos.length && !alreadyHas
-    ? findClashingBindings({ ...otherBindings, [actionId]: [...otherBindings[actionId], sequence] }, ratingSystem, actionId, sequence)
-    : [];
+  const clashes =
+    combos.length && !alreadyHas
+      ? findClashingBindings(
+          { ...otherBindings, [actionId]: [...otherBindings[actionId], sequence] },
+          ratingSystem,
+          actionId,
+          sequence,
+        )
+      : [];
 
-  return <CommandPalette
-    show
-    onClose={onClose}
-    className="ShortcutRecorder"
-    label={`Shortcut for "${title}"`}
-    placeholder={suffix?.placeholder ?? `Type shortcut for "${title}"`}
-    inputContentBefore={heldWith && <>
-      <CommandPaletteToken className="shortcut-recorder-key">{heldWith}</CommandPaletteToken>
-      {/* Held while pressing the keys, rather than typed before them */}
-      {PLUS}
-    </>}
-    inputContent={combos.map((combo, index) => (
-      <React.Fragment key={index}>
-        {index > 0 && THEN}
-        <CommandPaletteToken
-          className="shortcut-recorder-key"
-          removeLabel={`Remove ${formatKeyCombo(combo)}`}
-          onRemove={() => setCombos((previous) => previous.filter((_, other) => other !== index))}
-        >
-          {formatKeyCombo(combo)}
-        </CommandPaletteToken>
-      </React.Fragment>
-    ))}
-    inputContentAfter={combos.length > 0 && suffix?.keys.map((key, index) => (
-      <React.Fragment key={index}>
-        {suffix.joiner}
-        <CommandPaletteToken className="shortcut-recorder-key">{key}</CommandPaletteToken>
-      </React.Fragment>
-    ))}
-    onInputKeyDown={handleKeyDown}
-    onInputKeyUp={handleKeyUp}
-    status={alreadyHas
-      ? <span className="text-muted">Already one of this shortcut's keys.</span>
-      : clashes.map((clash) => (
-        <span key={`${clash.actionId} ${clash.sequence}`} className="shortcut-recorder-warning text-warning">
-          {describeClashRemoval(clash, { actionId, sequence }, ratingSystem, bindings, "will")}
-        </span>
+  return (
+    <CommandPalette
+      show
+      onClose={onClose}
+      className="ShortcutRecorder"
+      label={`Shortcut for "${title}"`}
+      placeholder={suffix?.placeholder ?? `Type shortcut for "${title}"`}
+      inputContentBefore={
+        heldWith && (
+          <>
+            <CommandPaletteToken className="shortcut-recorder-key">{heldWith}</CommandPaletteToken>
+            {/* Held while pressing the keys, rather than typed before them */}
+            {PLUS}
+          </>
+        )
+      }
+      inputContent={combos.map((combo, index) => (
+        <React.Fragment key={index}>
+          {index > 0 && THEN}
+          <CommandPaletteToken
+            className="shortcut-recorder-key"
+            removeLabel={`Remove ${formatKeyCombo(combo)}`}
+            onRemove={() => setCombos((previous) => previous.filter((_, other) => other !== index))}
+          >
+            {formatKeyCombo(combo)}
+          </CommandPaletteToken>
+        </React.Fragment>
       ))}
-    actions={[
-      { label: "Cancel", onClick: onClose },
-      // In the warnings' colour when Done will take keys from other shortcuts
-      { label: "Done", variant: clashes.length ? "warning" : "primary", onClick: () => onSave(sequence), disabled: !combos.length },
-    ]}
-  />;
+      inputContentAfter={
+        combos.length > 0 &&
+        suffix?.keys.map((key, index) => (
+          <React.Fragment key={index}>
+            {suffix.joiner}
+            <CommandPaletteToken className="shortcut-recorder-key">{key}</CommandPaletteToken>
+          </React.Fragment>
+        ))
+      }
+      onInputKeyDown={handleKeyDown}
+      onInputKeyUp={handleKeyUp}
+      status={
+        alreadyHas ? (
+          <span className="text-muted">Already one of this shortcut's keys.</span>
+        ) : (
+          clashes.map((clash) => (
+            <span key={`${clash.actionId} ${clash.sequence}`} className="shortcut-recorder-warning text-warning">
+              {describeClashRemoval(clash, { actionId, sequence }, ratingSystem, bindings, "will")}
+            </span>
+          ))
+        )
+      }
+      actions={[
+        { label: "Cancel", onClick: onClose },
+        // In the warnings' colour when Done will take keys from other shortcuts
+        {
+          label: "Done",
+          variant: clashes.length ? "warning" : "primary",
+          onClick: () => onSave(sequence),
+          disabled: !combos.length,
+        },
+      ]}
+    />
+  );
 }

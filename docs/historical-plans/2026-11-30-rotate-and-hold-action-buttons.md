@@ -22,15 +22,15 @@ was wrong half the time.
 
 **Its settings** (`components.settings` form):
 
-- *What it rotates*: the whole screen (default) or just the video.
-- *Direction*: anticlockwise (default, as before) or clockwise.
-- *Each tap*: toggles between turned 90° and back (default), or keeps turning another 90°.
+- _What it rotates_: the whole screen (default) or just the video.
+- _Direction_: anticlockwise (default, as before) or clockwise.
+- _Each tap_: toggles between turned 90° and back (default), or keeps turning another 90°.
 
 **Video rotation:** per slide (`mediaItemState.videoRotation`), since a sideways video is a property of that video.
 The video's box is swapped to the player's height × width when sideways, so it fits once turned, and zoom works out its
 levels from the turned video's size. Gestures map a press back through the turn.
 
-**Hold menu** (`holdForSidePanel`, like zoom): two rows, *Screen* and *Video*, each with an anticlockwise and a
+**Hold menu** (`holdForSidePanel`, like zoom): two rows, _Screen_ and _Video_, each with an anticlockwise and a
 clockwise button either side of a small icon turned to the current angle, so each tap shows its effect while the panel
 stays open. It closes only on a tap outside it.
 

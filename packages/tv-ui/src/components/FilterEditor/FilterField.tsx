@@ -4,25 +4,35 @@ import { useIntl } from "react-intl";
 import { ArrowCounterclockwise } from "react-bootstrap-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPenToSquare } from "@fortawesome/free-solid-svg-icons";
-import type { Criterion, CriterionValue, ModifierCriterion } from "stash-ui/dist/src/models/list-filter/criteria/criterion";
+import type {
+  Criterion,
+  CriterionValue,
+  ModifierCriterion,
+} from "stash-ui/dist/src/models/list-filter/criteria/criterion";
 import type { ILabeledId } from "stash-ui/dist/src/models/list-filter/types";
 import { ModifierDropdown } from "./ModifierDropdown";
 import { ClearButton } from "./ClearButton";
-import { CriterionValueEditor, editsInPopover, getModifierOptions, hasValue, isEntityCriterion } from "./CriterionValueEditor";
+import {
+  CriterionValueEditor,
+  editsInPopover,
+  getModifierOptions,
+  hasValue,
+  isEntityCriterion,
+} from "./CriterionValueEditor";
 import { PopoverPanel } from "../PopoverPanel";
 
 type Props = {
-  label: string
-  criterion: Criterion
+  label: string;
+  criterion: Criterion;
   /** Whether the criterion's part of the filter (rather than shown unset, ready to be set) */
-  isSet: boolean
+  isSet: boolean;
   /** Whether it's different to the filter as it's saved */
-  changed: boolean
-  setCriterion: (criterion: Criterion) => void
-  clear: () => void
+  changed: boolean;
+  setCriterion: (criterion: Criterion) => void;
+  clear: () => void;
   /** Put it back as it's saved (see `ChangedDot`) */
-  revert: () => void
-}
+  revert: () => void;
+};
 
 /**
  * One of a filter's fields: its name, then the dropdown of modifiers and Stash's editor for its value on the same line,
@@ -33,22 +43,28 @@ type Props = {
  * @see docs/channels.md § "Editing a channel's filter"
  */
 export function FilterField({ label, criterion, isSet, changed, setCriterion, clear, revert }: Props) {
-  const modifierOptions = getModifierOptions(criterion)
-  const inPopover = editsInPopover(criterion)
-  const [placement, setPlacement] = useState<"top" | "bottom">("bottom")
+  const modifierOptions = getModifierOptions(criterion);
+  const inPopover = editsInPopover(criterion);
+  const [placement, setPlacement] = useState<"top" | "bottom">("bottom");
   // Stash's picker for galleries, groups or scenes: on a line of its own below the name, as it's wide
-  const valueBelow = isEntityCriterion(criterion) && !inPopover && hasValue(criterion)
+  const valueBelow = isEntityCriterion(criterion) && !inPopover && hasValue(criterion);
 
   function setModifier(modifier: ModifierCriterion<CriterionValue>["modifier"]) {
-    const changedCriterion = (criterion as ModifierCriterion<CriterionValue>).clone()
-    changedCriterion.modifier = modifier
-    setCriterion(changedCriterion)
+    const changedCriterion = (criterion as ModifierCriterion<CriterionValue>).clone();
+    changedCriterion.modifier = modifier;
+    setCriterion(changedCriterion);
   }
 
   return (
-    <div className={cx("filter-field", { "is-set": isSet, changed, "value-below": valueBelow })} data-criterion={criterion.criterionOption.type}>
+    <div
+      className={cx("filter-field", { "is-set": isSet, changed, "value-below": valueBelow })}
+      data-criterion={criterion.criterionOption.type}
+    >
       {/* The dot's in the name, so it's level with the name's line, however tall the field */}
-      <span className="field-label">{changed && <ChangedDot label={label} revert={revert} />}{label}</span>
+      <span className="field-label">
+        {changed && <ChangedDot label={label} revert={revert} />}
+        {label}
+      </span>
       {modifierOptions && (
         <span className="field-modifier">
           <ModifierDropdown
@@ -78,11 +94,11 @@ export function FilterField({ label, criterion, isSet, changed, setCriterion, cl
               className="field-value entity-summary"
               aria-label={`Edit ${label}`}
               title="Edit"
-              onClick={event => {
+              onClick={(event) => {
                 // Whichever side has more room
-                const { top, bottom } = event.currentTarget.getBoundingClientRect()
-                setPlacement(top > window.innerHeight - bottom ? "top" : "bottom")
-                onClick(event)
+                const { top, bottom } = event.currentTarget.getBoundingClientRect();
+                setPlacement(top > window.innerHeight - bottom ? "top" : "bottom");
+                onClick(event);
               }}
             >
               <EntitySummary
@@ -104,14 +120,14 @@ export function FilterField({ label, criterion, isSet, changed, setCriterion, cl
       )}
       {isSet && <ClearButton clear={clear} />}
     </div>
-  )
+  );
 }
 
 /**
  * The mark of a field changed since it was saved, in the margin: a dot, turning on hover (or focus) into a button putting
  * the field back as it's saved
  */
-export function ChangedDot({ label, revert }: { label: string, revert: () => void }) {
+export function ChangedDot({ label, revert }: { label: string; revert: () => void }) {
   return (
     <button
       type="button"
@@ -122,34 +138,51 @@ export function ChangedDot({ label, revert }: { label: string, revert: () => voi
     >
       <ArrowCounterclockwise className="revert-icon" aria-hidden />
     </button>
-  )
+  );
 }
 
 /**
  * What an entity criterion has picked, as chips: those excluded struck through. Nothing while it's unset. Then
  * `trailing`, kept on the same line as the last thing shown (`.entity-last`), so it never wraps onto a line alone.
  */
-function EntitySummary({ criterion, trailing }: { criterion: Criterion, trailing: React.ReactNode }) {
-  const intl = useIntl()
+function EntitySummary({ criterion, trailing }: { criterion: Criterion; trailing: React.ReactNode }) {
+  const intl = useIntl();
   const raw = (criterion as ModifierCriterion<CriterionValue>).value as
     | ILabeledId[]
-    | { items?: ILabeledId[], excluded?: ILabeledId[], depth?: number }
-    | undefined
+    | { items?: ILabeledId[]; excluded?: ILabeledId[]; depth?: number }
+    | undefined;
   // Groups, galleries and the like are a list of what's picked; tags and the like have what's excluded too
-  const value = Array.isArray(raw) ? { items: raw } : raw
-  const items = value?.items ?? []
-  const excluded = value?.excluded ?? []
-  const shown = !items.length && !excluded.length
-    ? criterion.isValid() ? [<span key="label" className="entity-summary-text">{criterion.getLabel(intl)}</span>] : []
-    : [
-      ...items.map(item => <span key={item.id} className="tag-item badge badge-secondary">{item.label}</span>),
-      ...excluded.map(item => (
-        <span key={`excluded-${item.id}`} className="tag-item badge badge-secondary excluded">{item.label}</span>
-      )),
-      ...(!!value && "depth" in value && !!value.depth
-        ? [<span key="depth" className="entity-summary-text text-muted">+ sub-tags</span>]
-        : []),
-    ]
+  const value = Array.isArray(raw) ? { items: raw } : raw;
+  const items = value?.items ?? [];
+  const excluded = value?.excluded ?? [];
+  const shown =
+    !items.length && !excluded.length
+      ? criterion.isValid()
+        ? [
+            <span key="label" className="entity-summary-text">
+              {criterion.getLabel(intl)}
+            </span>,
+          ]
+        : []
+      : [
+          ...items.map((item) => (
+            <span key={item.id} className="tag-item badge badge-secondary">
+              {item.label}
+            </span>
+          )),
+          ...excluded.map((item) => (
+            <span key={`excluded-${item.id}`} className="tag-item badge badge-secondary excluded">
+              {item.label}
+            </span>
+          )),
+          ...(!!value && "depth" in value && !!value.depth
+            ? [
+                <span key="depth" className="entity-summary-text text-muted">
+                  + sub-tags
+                </span>,
+              ]
+            : []),
+        ];
   return (
     <span className="entity-chips">
       {shown.slice(0, -1)}
@@ -158,5 +191,5 @@ function EntitySummary({ criterion, trailing }: { criterion: Criterion, trailing
         {trailing}
       </span>
     </span>
-  )
+  );
 }

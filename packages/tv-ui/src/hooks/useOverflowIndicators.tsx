@@ -56,7 +56,7 @@ export default function useOverflowIndicators(stackElmRef: React.MutableRefObjec
     const style = getComputedStyle(element);
     const overflow = element.scrollHeight - element.clientHeight;
     const scrolled = Math.abs(element.scrollTop);
-    const scrolledFromTop = style.flexDirection?.includes('reverse') ? overflow - scrolled : scrolled;
+    const scrolledFromTop = style.flexDirection?.includes("reverse") ? overflow - scrolled : scrolled;
     // Only its padding being scrolled out of view hides nothing. When buttons shrink to fit a short stack (e.g. in forced
     // landscape) they can overflow it by a few pixels of its padding, which would otherwise show the fades.
     const hiddenTop = scrolledFromTop - parseFloat(style.paddingTop);
@@ -66,5 +66,5 @@ export default function useOverflowIndicators(stackElmRef: React.MutableRefObjec
     setIsOverflowingBottom(hiddenBottom > 1);
   }
 
-  return stackScrollClasses
+  return stackScrollClasses;
 }

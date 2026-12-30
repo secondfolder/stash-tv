@@ -14,64 +14,70 @@ const logger = getLogger(["stash-tv", "makeMediaItemPreviewOnly"]);
  */
 export function makeMediaItemPreviewOnly(
   mediaItem: MediaItem,
-  {previewLength, previewSegmentDuration = 0.75, previewSegments = 12, defaultMarkerLength = stashDefaultMarkerLength}: {
-    previewLength?: number,
-    previewSegmentDuration?: number,
-    previewSegments?: number,
-    defaultMarkerLength?: number,
+  {
+    previewLength,
+    previewSegmentDuration = 0.75,
+    previewSegments = 12,
+    defaultMarkerLength = stashDefaultMarkerLength,
+  }: {
+    previewLength?: number;
+    previewSegmentDuration?: number;
+    previewSegments?: number;
+    defaultMarkerLength?: number;
   },
 ): MediaItem {
-  let previewUrl
+  let previewUrl;
   if (mediaItem.entityType === "scene") {
-    previewUrl = mediaItem.entity.paths.preview
+    previewUrl = mediaItem.entity.paths.preview;
   } else if (mediaItem.entityType === "marker") {
-    previewUrl = mediaItem.entity.stream
+    previewUrl = mediaItem.entity.stream;
   } else {
-    mediaItem satisfies never
-    throw new Error("Unsupported media item entity type")
+    mediaItem satisfies never;
+    throw new Error("Unsupported media item entity type");
   }
   if (!previewUrl) {
-    logger.warn(`Media item ${mediaItem.id} has no preview`)
-    return mediaItem
+    logger.warn(`Media item ${mediaItem.id} has no preview`);
+    return mediaItem;
   }
-  const scene = mediaItem.entityType === "marker" ? mediaItem.entity.scene : mediaItem.entity
-  const estimatedDuration = mediaItem.entityType === "marker"
-    ? Math.min(defaultMarkerLength, scene.files[0].duration)
-    : Math.min(previewSegmentDuration * previewSegments, scene.files[0].duration)
+  const scene = mediaItem.entityType === "marker" ? mediaItem.entity.scene : mediaItem.entity;
+  const estimatedDuration =
+    mediaItem.entityType === "marker"
+      ? Math.min(defaultMarkerLength, scene.files[0].duration)
+      : Math.min(previewSegmentDuration * previewSegments, scene.files[0].duration);
   const updatedScene = {
     ...scene,
     sceneStreams: [
       {
-        "url": previewUrl,
-        "mime_type": "video/mp4",
-        "label": "Direct stream",
-        "__typename": "SceneStreamEndpoint" as const
-      }
+        url: previewUrl,
+        mime_type: "video/mp4",
+        label: "Direct stream",
+        __typename: "SceneStreamEndpoint" as const,
+      },
     ],
     files: [
       {
         ...scene.files[0],
         duration: previewLength ?? estimatedDuration,
       },
-      ...scene.files.slice(1)
+      ...scene.files.slice(1),
     ],
     resume_time: null,
     captions: null,
     scene_markers: [],
-  }
+  };
 
   if (mediaItem.entityType === "scene") {
     return {
       ...mediaItem,
-      entity: updatedScene
-    }
+      entity: updatedScene,
+    };
   } else {
     return {
       ...mediaItem,
       entity: {
         ...mediaItem.entity,
-        scene: updatedScene
-      }
-    }
+        scene: updatedScene,
+      },
+    };
   }
 }

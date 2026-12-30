@@ -22,14 +22,16 @@
     justify-content: center;
   }
 
-  &.edge-left, &.edge-right {
+  &.edge-left,
+  &.edge-right {
     .edge-tab-content {
       left: 0;
     }
   }
 
   // Lying along the top or bottom, what it holds runs along it
-  &.edge-top, &.edge-bottom {
+  &.edge-top,
+  &.edge-bottom {
     .edge-tab-content {
       top: 0;
       flex-direction: row;

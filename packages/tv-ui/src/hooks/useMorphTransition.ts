@@ -27,20 +27,20 @@ type MeasuredUnit = Box & {
   hasContent: boolean;
 };
 /** A unit as it was, with a copy of it as it looked */
-type SnapshotUnit = Box & Pick<MeasuredUnit, "parentKey" | "hasContent"> & { copy: { outer: HTMLElement; inner: HTMLElement } };
+type SnapshotUnit = Box &
+  Pick<MeasuredUnit, "parentKey" | "hasContent"> & { copy: { outer: HTMLElement; inner: HTMLElement } };
 type MorphSnapshot = Map<string, SnapshotUnit>;
 
 /** framer-motion's default layout transition, so what it slides (e.g. the containers of the units) keeps in step */
 const easing = "cubic-bezier(0.4, 0, 0.1, 1)";
 
 function canAnimate() {
-  return typeof Element !== "undefined" && typeof Element.prototype.animate === "function"
-    && !prefersReducedMotion();
+  return typeof Element !== "undefined" && typeof Element.prototype.animate === "function" && !prefersReducedMotion();
 }
 
 /** The element a unit's box is: its first child if it has no box of its own (`display: contents`) */
 function unitBox(element: HTMLElement) {
-  return getComputedStyle(element).display === "contents" ? element.firstElementChild as HTMLElement | null : element;
+  return getComputedStyle(element).display === "contents" ? (element.firstElementChild as HTMLElement | null) : element;
 }
 
 /** Where `element` is laid out, relative to `root`'s offset parent (so it allows for the root moving) */
@@ -135,10 +135,12 @@ function play(root: HTMLElement, before: MorphSnapshot, duration: number, scope:
   const now = measureUnits(root, scope);
   const isFrame = (key: string) => !!now.get(key)?.element.hasAttribute(morphFrameAttribute);
   // Units morphing from one look to the other, rather than fading in or out
-  const morphing = new Set([...now.keys()].filter(key => {
-    const was = before.get(key);
-    return was && (isFrame(key) || (was.hasContent && now.get(key)!.hasContent));
-  }));
+  const morphing = new Set(
+    [...now.keys()].filter((key) => {
+      const was = before.get(key);
+      return was && (isFrame(key) || (was.hasContent && now.get(key)!.hasContent));
+    }),
+  );
 
   const createLayer = (className: string) => {
     const layer = document.createElement("div");
@@ -185,7 +187,9 @@ function play(root: HTMLElement, before: MorphSnapshot, duration: number, scope:
   // Going: fading out where it was, unless it's in another unit, whose copy (before) it's shown in
   for (const [key, was] of before) {
     if (morphing.has(key) || was.parentKey !== null) continue;
-    animations.push(show(was, was.copy).animate([{ opacity: 1 }, { opacity: 0 }], { ...timing, duration: duration / 2 }));
+    animations.push(
+      show(was, was.copy).animate([{ opacity: 1 }, { opacity: 0 }], { ...timing, duration: duration / 2 }),
+    );
   }
   for (const [key, unit] of now) {
     const was = before.get(key);
@@ -200,25 +204,41 @@ function play(root: HTMLElement, before: MorphSnapshot, duration: number, scope:
     animations.push(unit.box.animate([{ opacity: 0 }, { opacity: 0 }], timing));
     const arrivingCopy = copyInContext(unit.box, root);
     if (isFrame(key)) {
-      animations.push(show(unit, arrivingCopy, frameLayer).animate([{ transform: fromTo(unit, was, true) }, { transform: "none" }], timing));
+      animations.push(
+        show(unit, arrivingCopy, frameLayer).animate(
+          [{ transform: fromTo(unit, was, true) }, { transform: "none" }],
+          timing,
+        ),
+      );
       // Relative to the root's box (now), which a bigger frame before reaches beyond
-      const inset = (box: Box) => `inset(${box.top - root.offsetTop}px ${root.offsetLeft + root.offsetWidth - box.left - box.width}px ${root.offsetTop + root.offsetHeight - box.top - box.height}px ${box.left - root.offsetLeft}px)`;
+      const inset = (box: Box) =>
+        `inset(${box.top - root.offsetTop}px ${root.offsetLeft + root.offsetWidth - box.left - box.width}px ${root.offsetTop + root.offsetHeight - box.top - box.height}px ${box.left - root.offsetLeft}px)`;
       animations.push(root.animate([{ clipPath: inset(was) }, { clipPath: inset(unit) }], timing));
       continue;
     }
     // Its old look underneath (added first), fading out once its new look's faded in over it
     const leaving = show(was, was.copy);
     const arriving = show(unit, arrivingCopy);
-    animations.push(leaving.animate([
-      { transform: "none", opacity: 1 },
-      { opacity: 1, offset: 0.5 },
-      { transform: fromTo(was, unit), opacity: 0 },
-    ], timing));
-    animations.push(arriving.animate([
-      { transform: fromTo(unit, was), opacity: 0 },
-      { opacity: 1, offset: 0.5 },
-      { transform: "none", opacity: 1 },
-    ], timing));
+    animations.push(
+      leaving.animate(
+        [
+          { transform: "none", opacity: 1 },
+          { opacity: 1, offset: 0.5 },
+          { transform: fromTo(was, unit), opacity: 0 },
+        ],
+        timing,
+      ),
+    );
+    animations.push(
+      arriving.animate(
+        [
+          { transform: fromTo(unit, was), opacity: 0 },
+          { opacity: 1, offset: 0.5 },
+          { transform: "none", opacity: 1 },
+        ],
+        timing,
+      ),
+    );
   }
 
   root.append(layer);
@@ -230,7 +250,7 @@ function play(root: HTMLElement, before: MorphSnapshot, duration: number, scope:
     frameLayer.remove();
   };
   // Once they've all finished, in the same frame, so the real elements show as their copies go. (Cancelled, they reject.)
-  Promise.all(animations.map(animation => animation.finished)).then(stop, () => {});
+  Promise.all(animations.map((animation) => animation.finished)).then(stop, () => {});
   return stop;
 }
 
@@ -244,7 +264,7 @@ function play(root: HTMLElement, before: MorphSnapshot, duration: number, scope:
  * docs/scene-info-panel.md § "Switching to and from editing".
  */
 export function useMorphTransition(rootRef: RefObject<HTMLElement>, { duration = 450 }: { duration?: number } = {}) {
-  const pendingRef = useRef<{ before: MorphSnapshot, scope: string } | null>(null);
+  const pendingRef = useRef<{ before: MorphSnapshot; scope: string } | null>(null);
   const stopRef = useRef<(() => void) | null>(null);
   // Renders the component using it along with the change, as the morph plays in its layout effect. ⚠️ The change may
   // only re-render a descendant (e.g. one reading a store the component doesn't), which once left the morph unplayed:

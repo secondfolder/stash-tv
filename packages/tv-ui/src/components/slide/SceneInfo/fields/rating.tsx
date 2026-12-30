@@ -21,22 +21,26 @@ function RatingField({ scene, options, preview, rightAligned }: SceneInfoFieldPr
   const setRating = useSetRating(scene);
   // As a control, shown without a rating too, so one can be given
   if (options.display === "control") {
-    return <Field field={fieldDefinition}>
-      {/* Its rating (or "Clear") on the side away from the fields beside it, so the stars stay put as it changes */}
-      <RatingSystem
-        value={scene.rating100}
-        onSetRating={setRating}
-        clickToRate
-        disabled={preview}
-        valueSide={rightAligned ? "start" : "end"}
-      />
-    </Field>
+    return (
+      <Field field={fieldDefinition}>
+        {/* Its rating (or "Clear") on the side away from the fields beside it, so the stars stay put as it changes */}
+        <RatingSystem
+          value={scene.rating100}
+          onSetRating={setRating}
+          clickToRate
+          disabled={preview}
+          valueSide={rightAligned ? "start" : "end"}
+        />
+      </Field>
+    );
   }
   if (typeof scene.rating100 !== "number") return null;
   const outOf = ratingSystemType === RatingSystemType.Stars ? 5 : 10;
-  return <Field field={fieldDefinition} showLabel>
-    {formatRating(scene.rating100, ratingSystemType)} / {outOf}
-  </Field>
+  return (
+    <Field field={fieldDefinition} showLabel>
+      {formatRating(scene.rating100, ratingSystemType)} / {outOf}
+    </Field>
+  );
 }
 
 export const fieldDefinition = defineField({ id: "rating", label: "Rating", component: RatingField, options: schema });

@@ -7,7 +7,13 @@ import {
   withGroupAction,
   type GamepadBindings,
 } from "../../../src/helpers/gamepad/bindings";
-import { controllerLayout, controlLabel, controlShortLabel, directionArrow, isAnalogControl } from "../../../src/helpers/gamepad/controls";
+import {
+  controllerLayout,
+  controlLabel,
+  controlShortLabel,
+  directionArrow,
+  isAnalogControl,
+} from "../../../src/helpers/gamepad/controls";
 import { GAMEPAD_PRESETS } from "../../../src/helpers/gamepad/presets";
 import {
   controlsDown,
@@ -16,7 +22,12 @@ import {
   type GamepadReadState,
   type GamepadSnapshot,
 } from "../../../src/helpers/gamepad/reader";
-import { dispatchGamepadAction, onAnalogSeek, onShortcut, type ShortcutTrigger } from "../../../src/helpers/shortcut-actions/input";
+import {
+  dispatchGamepadAction,
+  onAnalogSeek,
+  onShortcut,
+  type ShortcutTrigger,
+} from "../../../src/helpers/shortcut-actions/input";
 import { useGlobalState } from "../../../src/store/globalState";
 
 /**
@@ -30,9 +41,15 @@ const standard = GAMEPAD_PRESETS.standard.bindings as GamepadBindings;
 const sticks = GAMEPAD_PRESETS.sticks.bindings as GamepadBindings;
 
 /** A frame of a gamepad with the given buttons held (or pressed so far: the triggers), and sticks pushed */
-function snapshot(
-  { pressed = [], values = {}, axes = [] }: { pressed?: number[], values?: Record<number, number>, axes?: number[] } = {},
-): GamepadSnapshot {
+function snapshot({
+  pressed = [],
+  values = {},
+  axes = [],
+}: {
+  pressed?: number[];
+  values?: Record<number, number>;
+  axes?: number[];
+} = {}): GamepadSnapshot {
   return {
     buttons: Array.from({ length: 18 }, (_, index) => {
       const value = values[index] ?? (pressed.includes(index) ? 1 : 0);
@@ -66,7 +83,11 @@ describe("gamepad bindings", () => {
       // A gamepad can't rate (it can't type the digits)
       buttons: { south: ["no-such-action", "play-pause"], "no-such-control": ["next"], north: ["rate"] },
       // A face button can't be read for how far it's pressed
-      analog: { "left-stick-left": "analog-seek-backwards", "no-such-control": "analog-seek-forwards", east: "analog-seek-forwards" },
+      analog: {
+        "left-stick-left": "analog-seek-backwards",
+        "no-such-control": "analog-seek-forwards",
+        east: "analog-seek-forwards",
+      },
     } as unknown as GamepadBindings;
     expect(resolveGamepadBindings({ preset: "custom", custom })).toEqual({
       buttons: { south: ["play-pause"] },
@@ -129,19 +150,15 @@ describe("a stick or the d-pad used as a whole", () => {
   });
 
   it("sends where it's pushed as it moves, and the middle once it's let go of, but none of its directions' actions", () => {
-    expect(readFrames(whole, [
-      snapshot({ axes: [0.1, 0.1] }),
-      snapshot({ axes: [0.5, 0.8] }),
-      snapshot({ axes: [0.51, 0.8] }),
-      snapshot({ axes: [0.05] }),
-      snapshot(),
-    ])).toEqual([
-      [],
-      [{ kind: "stick", x: 0.5, y: 0.8 }],
-      [],
-      [{ kind: "stick", x: 0, y: 0 }],
-      [],
-    ]);
+    expect(
+      readFrames(whole, [
+        snapshot({ axes: [0.1, 0.1] }),
+        snapshot({ axes: [0.5, 0.8] }),
+        snapshot({ axes: [0.51, 0.8] }),
+        snapshot({ axes: [0.05] }),
+        snapshot(),
+      ]),
+    ).toEqual([[], [{ kind: "stick", x: 0.5, y: 0.8 }], [], [{ kind: "stick", x: 0, y: 0 }], []]);
   });
 
   it("is let go of when the gamepad's gone", () => {
@@ -151,12 +168,14 @@ describe("a stick or the d-pad used as a whole", () => {
   it("sends which way it's pushed when it's for jumping, one way at a time", () => {
     const jumping = withGroupAction(sticks, "left-stick", "jump");
     const sent = (direction: string, pressed: boolean) => ({ kind: "jump-direction", direction, pressed });
-    expect(readFrames(jumping, [
-      snapshot({ axes: [0.4, -0.3] }),
-      snapshot({ axes: [0.9, -0.6] }),
-      snapshot({ axes: [0.2, -0.9] }),
-      null,
-    ])).toEqual([[], [sent("right", true)], [sent("right", false), sent("up", true)], [sent("up", false)]]);
+    expect(
+      readFrames(jumping, [
+        snapshot({ axes: [0.4, -0.3] }),
+        snapshot({ axes: [0.9, -0.6] }),
+        snapshot({ axes: [0.2, -0.9] }),
+        null,
+      ]),
+    ).toEqual([[], [sent("right", true)], [sent("right", false), sent("up", true)], [sent("up", false)]]);
   });
 
   it("can be the d-pad, for jumping, or for playback rates as the arrow keys do", () => {
@@ -168,30 +187,47 @@ describe("a stick or the d-pad used as a whole", () => {
     ]);
     // Up does nothing without a side held (in the standard preset it's the previous media)
     const rates = withGroupAction(standard, "dpad", "playback-rate");
-    expect(readFrames(rates, [snapshot({ pressed: [up] }), snapshot(), snapshot({ pressed: [right] }), snapshot({ pressed: [up, right] })])).toEqual([
-      [], [], [{ kind: "press", actionIds: ["seek-forwards"] }], [{ kind: "press", actionIds: ["seek-faster"] }],
+    expect(
+      readFrames(rates, [
+        snapshot({ pressed: [up] }),
+        snapshot(),
+        snapshot({ pressed: [right] }),
+        snapshot({ pressed: [up, right] }),
+      ]),
+    ).toEqual([
+      [],
+      [],
+      [{ kind: "press", actionIds: ["seek-forwards"] }],
+      [{ kind: "press", actionIds: ["seek-faster"] }],
     ]);
     expect(readFrames(withGroupAction(standard, "dpad", null), [snapshot({ pressed: [up] })])).toEqual([[]]);
   });
 
   it("goes to the next or previous media once each time it's pushed down or up, and does nothing sideways", () => {
     const changing = withGroupAction(sticks, "right-stick", "next-previous");
-    expect(readFrames(changing, [
-      snapshot({ axes: [0, 0, 0.2, 0.9] }),
-      snapshot({ axes: [0, 0, 0, 1] }),
-      snapshot(),
-      snapshot({ axes: [0, 0, 0, -1] }),
-      snapshot(),
-      snapshot({ axes: [0, 0, 1, 0] }),
-    ])).toEqual([
-      [{ kind: "press", actionIds: ["next"] }], [], [{ kind: "release", actionIds: ["next"] }],
-      [{ kind: "press", actionIds: ["previous"] }], [{ kind: "release", actionIds: ["previous"] }],
+    expect(
+      readFrames(changing, [
+        snapshot({ axes: [0, 0, 0.2, 0.9] }),
+        snapshot({ axes: [0, 0, 0, 1] }),
+        snapshot(),
+        snapshot({ axes: [0, 0, 0, -1] }),
+        snapshot(),
+        snapshot({ axes: [0, 0, 1, 0] }),
+      ]),
+    ).toEqual([
+      [{ kind: "press", actionIds: ["next"] }],
+      [],
+      [{ kind: "release", actionIds: ["next"] }],
+      [{ kind: "press", actionIds: ["previous"] }],
+      [{ kind: "release", actionIds: ["previous"] }],
       [],
     ]);
   });
 
   it("has B close a list that's been left open instead of what it does", () => {
-    const { state, events } = readGamepad(snapshot({ pressed: [1] }), initialGamepadReadState, whole, { menuOpen: true });
+    const { state, events } = readGamepad(snapshot({ pressed: [1] }), initialGamepadReadState, whole, {
+      menuOpen: true,
+    });
     expect(events).toEqual([{ kind: "close-menu" }]);
     expect(readGamepad(snapshot(), state, whole).events).toEqual([]);
   });
@@ -201,7 +237,9 @@ describe("a stick or the d-pad used as a whole", () => {
 describe("gamepad controls", () => {
   it("are named as the controller names them", () => {
     expect(controllerLayout("Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)")).toBe("xbox");
-    expect(controllerLayout("DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)")).toBe("playstation");
+    expect(controllerLayout("DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)")).toBe(
+      "playstation",
+    );
     expect(controllerLayout("Some other controller")).toBe("xbox");
     expect(controlLabel("south", "xbox")).toBe("A");
     expect(controlLabel("south", "playstation")).toBe("✕");
@@ -247,27 +285,36 @@ describe("readGamepad", () => {
   });
 
   it("presses a stick direction past halfway, and releases it once it's back within 0.3", () => {
-    expect(readFrames(sticks, [
-      snapshot({ axes: [0, 0.45] }),
-      snapshot({ axes: [0, 0.6] }),
-      snapshot({ axes: [0, 0.35] }),
-      snapshot({ axes: [0, 0.25] }),
-    ])).toEqual([[], [{ kind: "press", actionIds: ["next"] }], [], [{ kind: "release", actionIds: ["next"] }]]);
+    expect(
+      readFrames(sticks, [
+        snapshot({ axes: [0, 0.45] }),
+        snapshot({ axes: [0, 0.6] }),
+        snapshot({ axes: [0, 0.35] }),
+        snapshot({ axes: [0, 0.25] }),
+      ]),
+    ).toEqual([[], [{ kind: "press", actionIds: ["next"] }], [], [{ kind: "release", actionIds: ["next"] }]]);
   });
 
   it("presses only the way a stick's mostly pushed", () => {
-    const bindings = { buttons: { "right-stick-up": ["previous" as const], "right-stick-right": ["next" as const] }, analog: {} };
-    expect(readFrames(bindings, [snapshot({ axes: [0, 0, 0.8, -0.6] })])).toEqual([[{ kind: "press", actionIds: ["next"] }]]);
+    const bindings = {
+      buttons: { "right-stick-up": ["previous" as const], "right-stick-right": ["next" as const] },
+      analog: {},
+    };
+    expect(readFrames(bindings, [snapshot({ axes: [0, 0, 0.8, -0.6] })])).toEqual([
+      [{ kind: "press", actionIds: ["next"] }],
+    ]);
   });
 
   it("sends how far a stick direction bound to seeking is pushed as it moves, and 0 once it's back in the deadzone", () => {
-    expect(readFrames(sticks, [
-      snapshot({ axes: [0.1] }),
-      snapshot({ axes: [0.5] }),
-      snapshot({ axes: [0.51] }),
-      snapshot({ axes: [-0.7] }),
-      snapshot({ axes: [0.05] }),
-    ])).toEqual([
+    expect(
+      readFrames(sticks, [
+        snapshot({ axes: [0.1] }),
+        snapshot({ axes: [0.5] }),
+        snapshot({ axes: [0.51] }),
+        snapshot({ axes: [-0.7] }),
+        snapshot({ axes: [0.05] }),
+      ]),
+    ).toEqual([
       [],
       [{ kind: "analog-seek", value: 0.5 }],
       // Too small a move to send
@@ -279,11 +326,9 @@ describe("readGamepad", () => {
 
   it("sends how hard a trigger bound to seeking is pressed", () => {
     const bindings = withAnalogAction(standard, "lt", "analog-seek-backwards");
-    expect(readFrames(bindings, [
-      snapshot({ values: { 6: 0.1 } }),
-      snapshot({ values: { 6: 0.6 } }),
-      snapshot(),
-    ])).toEqual([[], [{ kind: "analog-seek", value: -0.6 }], [{ kind: "analog-seek", value: 0 }]]);
+    expect(
+      readFrames(bindings, [snapshot({ values: { 6: 0.1 } }), snapshot({ values: { 6: 0.6 } }), snapshot()]),
+    ).toEqual([[], [{ kind: "analog-seek", value: -0.6 }], [{ kind: "analog-seek", value: 0 }]]);
   });
 
   it("seeks with whichever control bound to seeking is pushed or pressed furthest", () => {

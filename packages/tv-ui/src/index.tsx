@@ -13,7 +13,7 @@ import { markBehindStatusBar } from "./helpers/status-bar";
 markBehindStatusBar();
 
 createRoot(document.getElementById("app")!).render(
-    <ApolloProvider client={getApolloClient()}>
-        <App />
-    </ApolloProvider>
+  <ApolloProvider client={getApolloClient()}>
+    <App />
+  </ApolloProvider>,
 );

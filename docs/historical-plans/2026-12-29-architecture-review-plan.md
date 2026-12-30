@@ -21,22 +21,22 @@ Both are frozen, point-in-time documents, so they go beside the other plans rath
 
 A quick survey turned up the leads below. They're **hypotheses to test, not findings**: size and churn show where to look, not that something's wrong. The review must say what became of each one, including those it rejects.
 
-| # | Lead | Evidence so far | Question |
-|---|---|---|---|
-| L1 | `MediaSlide` does too much | 992 lines, 55 local imports, and the most changed file in `tv-ui/src` (52 commits in 6 months). It holds player events, start and end points, looping, markers, shortcuts, tag editing, deletion and layout | What are its real responsibilities, and which can own their state rather than being passed refs and callbacks? |
-| L2 | The player has no clear owner | Hooks each take `playerRef`, often with `playerReady`. `MediaSlide` keeps state only to force renders when the player changes (`metadataLoaded`, `setTechElement`) | Would one per-slide playback controller, which components subscribe to, replace these? |
-| L3 | The feed's source logic is spread out | `useMediaItemFilters.ts` (628 lines) holds a private store, startup choice, previews, loading and filter conversion. It calls into `useMediaItems` for the feed's position | Should channel → filter → feed be a module of its own, mostly outside React? |
-| L4 | Folders don't match layers | Hooks and stores import from `components/`. `components/channels/` has seven files and no components. `tvConfig` imports its default scene info layout from a component's folder | Would feature folders (channels, playback, panels…) with a rule on what may import what fit better than `components`/`hooks`/`helpers`? |
-| L5 | Import cycles | One cycle of about 51 of the 325 modules, through the action button registry, `FeedbackOverlay`, shortcut input and channel lists | Which few edges, if cut, break it? |
-| L6 | The config store | Schema, defaults, storage routing, the debug reload and ten versions of migrations are in one 438-line file. `globalState` repeats its typed setters and has leftover persistence imports. Per the docs, each `set` writes to Stash | Split it up? Should writes be batched? What happens when two devices save at once? |
-| L7 | The two thumbnail panels | `FeedOverview` (652 lines) and `TimelineFrames` (757) sit on a shared `ThumbnailPanel` (623), and are the next most changed files | Is the shared part drawn at the right line, or does each panel still repeat dragging, levels and layout? |
-| L8 | Two hold menus | The pie (`JumpMenu`) is only reachable from a developer option, yet has its own hook, geometry and gamepad code | Is it worth keeping? (The user's decision) |
-| L9 | Bundle size | The last local build's app is a single 11.0 MB script (2.1 MB gzipped), with `minify: false` and no code splitting | Is that deliberate? What's in it, and what does it cost at startup on a phone? |
-| L10 | Overlapping libraries | `framer-motion` (10 files), `@react-spring/web` (1) and `@use-gesture/react`. FontAwesome is still in 26 files, though `react-bootstrap-icons` is the convention | Which can go? |
-| L11 | The Stash boundary | The rule is wrappers only for components, but some imports come from `stash-ui/dist/src/components/…` (e.g. `TagSelect`, `DeleteScenesDialog`, `ErrorBoundary`) | Which break the rule, and which show it needs changing? How much does a Stash update cost? |
-| L12 | Conventions nothing enforces | No linter. `useEffect(` is on 222 lines in 90 files, and some dependency lists leave things out on purpose | Would a small lint set (hook rules, import boundaries) catch real problems? Which effects should be derived values or event handlers? |
-| L13 | Storybook looks broken | Its globs point at `src/` in the repo's root, which doesn't exist. Stories are left out of the typecheck, and it needs a webpack toolchain beside Vite | Fix it or remove it? |
-| L14 | Tests and docs | About 29,600 lines of tests for tv-ui, one E2E file at 1,837 lines. `AGENTS.md` is 461 lines, read in every session | Do the tests protect behaviour or implementation? Will they survive a refactor? Can `AGENTS.md` be shorter? |
+| #   | Lead                                  | Evidence so far                                                                                                                                                                                                                     | Question                                                                                                                                |
+| --- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| L1  | `MediaSlide` does too much            | 992 lines, 55 local imports, and the most changed file in `tv-ui/src` (52 commits in 6 months). It holds player events, start and end points, looping, markers, shortcuts, tag editing, deletion and layout                         | What are its real responsibilities, and which can own their state rather than being passed refs and callbacks?                          |
+| L2  | The player has no clear owner         | Hooks each take `playerRef`, often with `playerReady`. `MediaSlide` keeps state only to force renders when the player changes (`metadataLoaded`, `setTechElement`)                                                                  | Would one per-slide playback controller, which components subscribe to, replace these?                                                  |
+| L3  | The feed's source logic is spread out | `useMediaItemFilters.ts` (628 lines) holds a private store, startup choice, previews, loading and filter conversion. It calls into `useMediaItems` for the feed's position                                                          | Should channel → filter → feed be a module of its own, mostly outside React?                                                            |
+| L4  | Folders don't match layers            | Hooks and stores import from `components/`. `components/channels/` has seven files and no components. `tvConfig` imports its default scene info layout from a component's folder                                                    | Would feature folders (channels, playback, panels…) with a rule on what may import what fit better than `components`/`hooks`/`helpers`? |
+| L5  | Import cycles                         | One cycle of about 51 of the 325 modules, through the action button registry, `FeedbackOverlay`, shortcut input and channel lists                                                                                                   | Which few edges, if cut, break it?                                                                                                      |
+| L6  | The config store                      | Schema, defaults, storage routing, the debug reload and ten versions of migrations are in one 438-line file. `globalState` repeats its typed setters and has leftover persistence imports. Per the docs, each `set` writes to Stash | Split it up? Should writes be batched? What happens when two devices save at once?                                                      |
+| L7  | The two thumbnail panels              | `FeedOverview` (652 lines) and `TimelineFrames` (757) sit on a shared `ThumbnailPanel` (623), and are the next most changed files                                                                                                   | Is the shared part drawn at the right line, or does each panel still repeat dragging, levels and layout?                                |
+| L8  | Two hold menus                        | The pie (`JumpMenu`) is only reachable from a developer option, yet has its own hook, geometry and gamepad code                                                                                                                     | Is it worth keeping? (The user's decision)                                                                                              |
+| L9  | Bundle size                           | The last local build's app is a single 11.0 MB script (2.1 MB gzipped), with `minify: false` and no code splitting                                                                                                                  | Is that deliberate? What's in it, and what does it cost at startup on a phone?                                                          |
+| L10 | Overlapping libraries                 | `framer-motion` (10 files), `@react-spring/web` (1) and `@use-gesture/react`. FontAwesome is still in 26 files, though `react-bootstrap-icons` is the convention                                                                    | Which can go?                                                                                                                           |
+| L11 | The Stash boundary                    | The rule is wrappers only for components, but some imports come from `stash-ui/dist/src/components/…` (e.g. `TagSelect`, `DeleteScenesDialog`, `ErrorBoundary`)                                                                     | Which break the rule, and which show it needs changing? How much does a Stash update cost?                                              |
+| L12 | Conventions nothing enforces          | No linter. `useEffect(` is on 222 lines in 90 files, and some dependency lists leave things out on purpose                                                                                                                          | Would a small lint set (hook rules, import boundaries) catch real problems? Which effects should be derived values or event handlers?   |
+| L13 | Storybook looks broken                | Its globs point at `src/` in the repo's root, which doesn't exist. Stories are left out of the typecheck, and it needs a webpack toolchain beside Vite                                                                              | Fix it or remove it?                                                                                                                    |
+| L14 | Tests and docs                        | About 29,600 lines of tests for tv-ui, one E2E file at 1,837 lines. `AGENTS.md` is 461 lines, read in every session                                                                                                                 | Do the tests protect behaviour or implementation? Will they survive a refactor? Can `AGENTS.md` be shorter?                             |
 
 The cycle and import counts came from a quick script. Phase 0 redoes them with a proper tool.
 
@@ -81,16 +81,16 @@ Trace these flows from end to end, noting who owns each piece of state, every co
 
 In this order, as the first four are where structural problems would cost most:
 
-| Area | Covers | Leads |
-|---|---|---|
-| A. Slide and playback | `MediaSlide`, `ScenePlayer`, its Video.js plugins, looping, zoom, casting, picture-in-picture | L1, L2 |
-| B. Feed and channels | `useMediaItems`, `useMediaItemFilters`, `VideoScroller`, `components/channels`, search | L3, L4 |
-| C. State and config | The stores, storage, migrations | L6 |
-| D. Input | Gestures, shortcuts, gamepad, seeking, jumps, hold menus | L8 |
-| E. Panels and overlays | Feed overview, timeline frames, scene info, popovers, guide | L7 |
-| F. Settings and editors | Settings sections, filter, list and line layout editors, action button registry | L5 |
-| G. Stash boundary | `stash-ui`, schema compatibility, `tv-plugin` | L11 |
-| H. Build, tests, tooling, docs | Vite, CI, Storybook, `mock-stash`, `website`, test structure, `AGENTS.md` | L9, L10, L13, L14 |
+| Area                           | Covers                                                                                        | Leads             |
+| ------------------------------ | --------------------------------------------------------------------------------------------- | ----------------- |
+| A. Slide and playback          | `MediaSlide`, `ScenePlayer`, its Video.js plugins, looping, zoom, casting, picture-in-picture | L1, L2            |
+| B. Feed and channels           | `useMediaItems`, `useMediaItemFilters`, `VideoScroller`, `components/channels`, search        | L3, L4            |
+| C. State and config            | The stores, storage, migrations                                                               | L6                |
+| D. Input                       | Gestures, shortcuts, gamepad, seeking, jumps, hold menus                                      | L8                |
+| E. Panels and overlays         | Feed overview, timeline frames, scene info, popovers, guide                                   | L7                |
+| F. Settings and editors        | Settings sections, filter, list and line layout editors, action button registry               | L5                |
+| G. Stash boundary              | `stash-ui`, schema compatibility, `tv-plugin`                                                 | L11               |
+| H. Build, tests, tooling, docs | Vite, CI, Storybook, `mock-stash`, `website`, test structure, `AGENTS.md`                     | L9, L10, L13, L14 |
 
 For each area, answer:
 
@@ -137,15 +137,15 @@ The user accepts, rejects or defers each recommendation that's high-impact, chan
 
 Each finding has:
 
-| Field | Contents |
-|---|---|
-| ID and title | e.g. `A3`: says the problem, not the fix |
-| Evidence | Files and lines, measurements, or commits that show the cost |
-| Why it matters | What it makes slow, risky or hard, with an example |
-| Why it's like this | The original reason, and whether it still holds |
-| Recommendation | The change, the alternatives, and what happens if it's left |
+| Field                  | Contents                                                                   |
+| ---------------------- | -------------------------------------------------------------------------- |
+| ID and title           | e.g. `A3`: says the problem, not the fix                                   |
+| Evidence               | Files and lines, measurements, or commits that show the cost               |
+| Why it matters         | What it makes slow, risky or hard, with an example                         |
+| Why it's like this     | The original reason, and whether it still holds                            |
+| Recommendation         | The change, the alternatives, and what happens if it's left                |
 | Impact / effort / risk | High, medium or low for each. Effort is the size of the change, not a time |
-| Confidence | Confirmed, likely, or needs a trial |
+| Confidence             | Confirmed, likely, or needs a trial                                        |
 
 ## Outcome 2: the refactor plan
 

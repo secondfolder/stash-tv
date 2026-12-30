@@ -11,13 +11,13 @@ type VisibilityEntry = Pick<IntersectionObserverEntry, "target" | "intersectionR
 export function getMostVisibleIndex(
   entries: readonly VisibilityEntry[],
   indexOf: (target: Element) => number | undefined,
-): { index: number, visibility: number } | undefined {
+): { index: number; visibility: number } | undefined {
   const latestRatios = new Map<Element, number>();
   for (const entry of entries) {
     latestRatios.set(entry.target, entry.intersectionRatio);
   }
 
-  let mostVisible: { index: number, visibility: number } | undefined;
+  let mostVisible: { index: number; visibility: number } | undefined;
   for (const [target, visibility] of latestRatios) {
     const index = indexOf(target);
     if (index === undefined || visibility <= 0) continue;

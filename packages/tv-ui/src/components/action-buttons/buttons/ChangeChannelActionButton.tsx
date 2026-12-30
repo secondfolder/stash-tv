@@ -1,4 +1,4 @@
-import React from "react"
+import React from "react";
 import * as yup from "yup";
 import { Button } from "react-bootstrap";
 import TvChannelOutlineIcon from "../../../assets/tv-channel-outline.svg?react";
@@ -16,7 +16,7 @@ const id = "change-channel";
 
 const configSchema = sharedActionButtonSchema.shape({
   buttonType: yup.string().oneOf([id]).required(),
-})
+});
 
 export const buttonDefinition = {
   id,
@@ -42,48 +42,57 @@ export const buttonDefinition = {
  * @see docs/action-buttons.md § "Per-Button Behaviour"
  */
 export function ChangeChannelActionButton() {
-  const channels = useTvConfig(state => state.channels)
-  const temporaryChannels = useGlobalState(state => state.temporaryChannels)
-  const { activeChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters()
-  const stepChannel = useChannelStepping()
+  const channels = useTvConfig((state) => state.channels);
+  const temporaryChannels = useGlobalState((state) => state.temporaryChannels);
+  const { activeChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading } =
+    useMediaItemFilters();
+  const stepChannel = useChannelStepping();
 
   const channelName = (channel: ChannelConfig) => {
-    const { prefix, name } = getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading)
-    return prefix + name
-  }
+    const { prefix, name } = getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading);
+    return prefix + name;
+  };
 
-  if (channels.length + temporaryChannels.length <= 1) return null
+  if (channels.length + temporaryChannels.length <= 1) return null;
 
-  return <ActionButtonBase
-    state="inactive"
-    icon={buttonDefinition.icon}
-    title={buttonDefinition.title}
-    className={cx(buttonDefinition.id, "hide-on-ui-hide")}
-    sidePanelClassName="action-button-change-channel"
-    onClick={() => stepChannel()}
-    holdForSidePanel
-    sidePanel={({ close }) => {
-      const renderChannel = (channel: ChannelConfig) => {
-        const isActive = channel.id === activeChannel?.id
-        return <Button
-          key={channel.id}
-          variant={isActive ? "primary" : "link"}
-          aria-current={isActive ? "true" : undefined}
-          onClick={() => {
-            setActiveChannel(channel.id)
-            close()
-          }}
-        >
-          {channelName(channel)}
-        </Button>
-      }
-      return <>
-        {channels.map(renderChannel)}
-        {temporaryChannels.length > 0 && <>
-          <div className="channel-group-label">Temporary Channels</div>
-          {temporaryChannels.map(renderChannel)}
-        </>}
-      </>
-    }}
-  />
+  return (
+    <ActionButtonBase
+      state="inactive"
+      icon={buttonDefinition.icon}
+      title={buttonDefinition.title}
+      className={cx(buttonDefinition.id, "hide-on-ui-hide")}
+      sidePanelClassName="action-button-change-channel"
+      onClick={() => stepChannel()}
+      holdForSidePanel
+      sidePanel={({ close }) => {
+        const renderChannel = (channel: ChannelConfig) => {
+          const isActive = channel.id === activeChannel?.id;
+          return (
+            <Button
+              key={channel.id}
+              variant={isActive ? "primary" : "link"}
+              aria-current={isActive ? "true" : undefined}
+              onClick={() => {
+                setActiveChannel(channel.id);
+                close();
+              }}
+            >
+              {channelName(channel)}
+            </Button>
+          );
+        };
+        return (
+          <>
+            {channels.map(renderChannel)}
+            {temporaryChannels.length > 0 && (
+              <>
+                <div className="channel-group-label">Temporary Channels</div>
+                {temporaryChannels.map(renderChannel)}
+              </>
+            )}
+          </>
+        );
+      }}
+    />
+  );
 }

@@ -46,12 +46,12 @@ export const SORT_KINDS: Record<string, SortKind | null> = {
 
   perceptual_similarity: null,
   random: null,
-}
+};
 
-export type SortKind = "text" | "date" | "number" | "yes-no"
+export type SortKind = "text" | "date" | "number" | "yes-no";
 
 /** Each direction's words, in the order they're offered (the one most often wanted first) */
-const DIRECTIONS: Record<SortKind, { direction: SortDirectionEnum, label: string }[]> = {
+const DIRECTIONS: Record<SortKind, { direction: SortDirectionEnum; label: string }[]> = {
   text: [
     { direction: SortDirectionEnum.Asc, label: "A → Z" },
     { direction: SortDirectionEnum.Desc, label: "Z → A" },
@@ -68,19 +68,19 @@ const DIRECTIONS: Record<SortKind, { direction: SortDirectionEnum, label: string
     { direction: SortDirectionEnum.Desc, label: "Yes first" },
     { direction: SortDirectionEnum.Asc, label: "No first" },
   ],
-}
+};
 
 /**
  * The directions to offer for sorting by `sortBy`, each in that field's terms where it has some (otherwise in the
  * generic words given), or none if the direction makes no difference (random)
  */
-export function sortDirections(sortBy: string, generic: { ascending: string, descending: string }) {
-  if (sortBy === "random" || sortBy.startsWith("random_")) return []
-  const kind = SORT_KINDS[sortBy]
+export function sortDirections(sortBy: string, generic: { ascending: string; descending: string }) {
+  if (sortBy === "random" || sortBy.startsWith("random_")) return [];
+  const kind = SORT_KINDS[sortBy];
   return kind
     ? DIRECTIONS[kind]
     : [
-      { direction: SortDirectionEnum.Asc, label: generic.ascending },
-      { direction: SortDirectionEnum.Desc, label: generic.descending },
-    ]
+        { direction: SortDirectionEnum.Asc, label: generic.ascending },
+        { direction: SortDirectionEnum.Desc, label: generic.descending },
+      ];
 }

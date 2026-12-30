@@ -24,13 +24,13 @@ export type HoldListLayout = {
   /** How much bigger than usual it all is: with the page scaled down for the guide, about as much as that's smaller */
   scale: number;
   /** How far left and right of where it was held points that way */
-  reach: { backwards: number, forwards: number };
+  reach: { backwards: number; forwards: number };
 };
 
 /** What a point's over: a row (and which way it's to the side of the middle, if any), or one of the buttons */
 export type HoldListHit =
-  | { on: "row", index: number, direction: JumpDirection | null }
-  | { on: "skip", direction: JumpDirection }
+  | { on: "row"; index: number; direction: JumpDirection | null }
+  | { on: "skip"; direction: JumpDirection }
   | { on: "close" };
 
 const fullRowHeight = 40;
@@ -70,9 +70,9 @@ export function holdListScale(point: Point, slide: { height: number }, rowCount:
  */
 export function holdListLayout(
   point: Point,
-  slide: { width: number, height: number },
+  slide: { width: number; height: number },
   rowCount: number,
-  { previous, scale = previous?.scale ?? 1 }: { previous?: HoldListLayout, scale?: number } = {},
+  { previous, scale = previous?.scale ?? 1 }: { previous?: HoldListLayout; scale?: number } = {},
 ): HoldListLayout {
   const fullHeight = fullRowHeight * scale;
   const halfWidth = labelHalfWidth * scale;
@@ -80,9 +80,14 @@ export function holdListLayout(
   const below = slide.height - point.y - edgeMargin;
   const fits = (rowsRoom: number, skipsRoom: number) =>
     rowsRoom >= (rowCount - 0.5) * fullHeight && skipsRoom >= 1.5 * fullHeight;
-  const goes = previous?.goes ?? (fits(above, below) ? "up" : fits(below, above) ? "down" : above >= below ? "up" : "down");
+  const goes =
+    previous?.goes ?? (fits(above, below) ? "up" : fits(below, above) ? "down" : above >= below ? "up" : "down");
 
-  const rowHeight = clamp(shortestRowHeight * scale, (goes === "up" ? above : below) / (rowCount - 0.5), previous?.rowHeight ?? fullHeight);
+  const rowHeight = clamp(
+    shortestRowHeight * scale,
+    (goes === "up" ? above : below) / (rowCount - 0.5),
+    previous?.rowHeight ?? fullHeight,
+  );
   // Held near an edge there's less room to point past it
   const reachTo = (room: number) => Math.min(sideReach * scale, Math.max(8, room / 2));
   return {
@@ -106,7 +111,7 @@ export function optionsThatFit<Option>(
   options: readonly Option[],
   point: Point,
   slide: { height: number },
-  { goes, scale = 1 }: { goes?: HoldListLayout["goes"], scale?: number } = {},
+  { goes, scale = 1 }: { goes?: HoldListLayout["goes"]; scale?: number } = {},
 ): readonly Option[] {
   const above = point.y;
   const below = slide.height - point.y;
@@ -129,7 +134,7 @@ export function skipButtonsY({ first, goes, skipDistance }: HoldListLayout, past
 /** How far a point is from the first row, along the way the others go */
 const alongRows = ({ first, goes }: HoldListLayout, y: number) => (goes === "up" ? first.y - y : y - first.y);
 
-const sideOf = (across: number): JumpDirection => across >= 0 ? "forwards" : "backwards";
+const sideOf = (across: number): JumpDirection => (across >= 0 ? "forwards" : "backwards");
 
 /**
  * What a pointer sliding along the list as it's held is on. There's always something: past the last row is still the
@@ -160,7 +165,8 @@ export function tapHit(layout: HoldListLayout, { x, y }: Point): HoldListHit | n
   if (onSkips && Math.abs(across) <= (skipButtonOffset + buttonReach) * scale) {
     return { on: "skip", direction: sideOf(across) };
   }
-  if (Math.hypot(across, y - skipButtonsY(layout, closeButtonDistance * scale)) <= buttonReach * scale) return { on: "close" };
+  if (Math.hypot(across, y - skipButtonsY(layout, closeButtonDistance * scale)) <= buttonReach * scale)
+    return { on: "close" };
   const index = Math.round(along / layout.rowHeight);
   if (Math.abs(across) > rowReach * scale || index < 0 || index >= layout.rowCount) return null;
   return { on: "row", index, direction: null };
@@ -170,7 +176,12 @@ export function tapHit(layout: HoldListLayout, { x, y }: Point): HoldListHit | n
  * What a press on the list left open, from `start`, has got to. It's as a tap there would be, until it's swiped to a
  * side: then it's still on its row, however far across, and points that way. `previous` is what it was on.
  */
-export function pressHit(layout: HoldListLayout, start: Point, point: Point, previous: HoldListHit | null): HoldListHit | null {
+export function pressHit(
+  layout: HoldListLayout,
+  start: Point,
+  point: Point,
+  previous: HoldListHit | null,
+): HoldListHit | null {
   const onRow = previous?.on === "row" ? previous : null;
   const across = point.x - start.x;
   const side = sideOf(across);

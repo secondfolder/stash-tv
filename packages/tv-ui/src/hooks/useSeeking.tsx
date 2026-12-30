@@ -8,7 +8,12 @@ import { useFeedback } from "../components/FeedbackOverlay";
 import { SKIP_BACK_GRACE_SECONDS } from "../constants";
 import { isPlayedSpeed, seekFeedback, showsThumbnail, type SeekIcon } from "../helpers/seek-speed";
 
-const icons: Record<SeekIcon, IconDefinition> = { play: faPlay, forward: faForward, backward: faBackward, pause: faPause };
+const icons: Record<SeekIcon, IconDefinition> = {
+  play: faPlay,
+  forward: faForward,
+  backward: faBackward,
+  pause: faPause,
+};
 
 /** How often a video that's paused while seeking has its time moved on */
 const skipInterval = 100; // ms
@@ -17,21 +22,21 @@ const thumbnailEvents = ["timeupdate", "seeking", "progress", "durationchange"];
 
 type Session = {
   /** The speed being seeked at */
-  speed: number,
+  speed: number;
   /** How the video was before seeking, to put it back after */
-  initialPaused: boolean,
-  initialRate: number,
+  initialPaused: boolean;
+  initialRate: number;
   /** Whether the video should be paused at the session's speed */
-  paused: boolean,
+  paused: boolean;
   /** Moves the video's time on while it's paused and skipping */
-  skipTimer?: ReturnType<typeof setInterval>,
-  showingThumbnail: boolean,
+  skipTimer?: ReturnType<typeof setInterval>;
+  showingThumbnail: boolean;
   /**
    * Whether a looping video stops at the start or end of its loop, set when seeking starts: only if it started inside
    * the loop, and for its start not if it was at (or only just past) it, so seeking again from there goes past it
    */
-  stopsAtLoopStart: boolean,
-  stopsAtLoopEnd: boolean,
+  stopsAtLoopStart: boolean;
+  stopsAtLoopEnd: boolean;
 };
 
 export type Seeking = ReturnType<typeof useSeeking>;
@@ -42,20 +47,20 @@ export type Seeking = ReturnType<typeof useSeeking>;
  * stops being the current one. @see docs/video-player.md § "Gestures"
  */
 export function useSeeking(options: {
-  isCurrentVideo: boolean,
-  videoRef: React.RefObject<HTMLElement | null>,
-  playerRef: React.RefObject<VideoJsPlayer | null>,
-  looping: boolean,
-  initialTimestamp: number | undefined,
-  endTimestamp: number | undefined,
+  isCurrentVideo: boolean;
+  videoRef: React.RefObject<HTMLElement | null>;
+  playerRef: React.RefObject<VideoJsPlayer | null>;
+  looping: boolean;
+  initialTimestamp: number | undefined;
+  endTimestamp: number | undefined;
   /** Called when it starts seeking or changes speed (true), and when it stops (false) */
-  onSeekingChange?: (seeking: boolean) => void,
-  logger: Logger,
+  onSeekingChange?: (seeking: boolean) => void;
+  logger: Logger;
 }) {
   const { isCurrentVideo, videoRef, playerRef } = options;
   // The timer and callbacks read the latest options, not the ones from when seeking started
   const latest = useLatest(options);
-  const setFeedback = useFeedback(state => state.setFeedback);
+  const setFeedback = useFeedback((state) => state.setFeedback);
   const sessionRef = useRef<Session | null>(null);
 
   const seeking = useMemo(() => {
@@ -130,10 +135,22 @@ export function useSeeking(options: {
       const currentTime = player.currentTime();
       const duration = player.duration() || Infinity;
       const next = currentTime + session.speed * (skipInterval / 1000);
-      if (looping && session.stopsAtLoopStart && session.speed < 0 && currentTime >= loopStart() && next <= loopStart()) {
+      if (
+        looping &&
+        session.stopsAtLoopStart &&
+        session.speed < 0 &&
+        currentTime >= loopStart() &&
+        next <= loopStart()
+      ) {
         showFeedback("Start of loop reached");
         player.currentTime(loopStart());
-      } else if (looping && session.stopsAtLoopEnd && session.speed > 0 && currentTime <= loopEnd() && next >= loopEnd()) {
+      } else if (
+        looping &&
+        session.stopsAtLoopEnd &&
+        session.speed > 0 &&
+        currentTime <= loopEnd() &&
+        next >= loopEnd()
+      ) {
         showFeedback("End of loop reached");
         // Stop just short of the very end of the video, where a looping video goes back to its start
         player.currentTime(Math.min(loopEnd(), duration - 0.1));
@@ -151,8 +168,10 @@ export function useSeeking(options: {
     /** Whether a looping video is already stopped at the end of its loop it's seeking towards */
     function atLoopEdge(session: Session) {
       const currentTime = playerRef.current?.currentTime() ?? 0;
-      return (session.stopsAtLoopStart && session.speed < 0 && currentTime <= loopStart()) ||
-        (session.stopsAtLoopEnd && session.speed > 0 && currentTime >= loopEnd());
+      return (
+        (session.stopsAtLoopStart && session.speed < 0 && currentTime <= loopStart()) ||
+        (session.stopsAtLoopEnd && session.speed > 0 && currentTime >= loopEnd())
+      );
     }
 
     /** Stop seeking, leaving the video paused if `paused` is given or as it was before seeking if not */

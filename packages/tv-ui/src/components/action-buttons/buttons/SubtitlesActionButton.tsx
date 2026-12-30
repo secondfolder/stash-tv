@@ -1,10 +1,10 @@
-import React from "react"
+import React from "react";
 import * as yup from "yup";
 import { useTvConfig } from "../../../store/tvConfig";
 import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
 import { faClosedCaptioning } from "@fortawesome/free-solid-svg-icons";
-import ClosedCaptioningOutline from '../../../assets/closed-captioning-outline.svg?react';
+import ClosedCaptioningOutline from "../../../assets/closed-captioning-outline.svg?react";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
 import useStashTvConfig from "../../../hooks/useStashTvConfig";
@@ -33,19 +33,19 @@ export const buttonDefinition = {
   }),
 } as const satisfies ActionButtonDefinitionInput;
 
-export function SubtitlesActionButton({
-  scene
-}: {
-  scene: GQL.SceneDataFragment
-}) {
-  const { showSubtitles, set: setTvConfig } = useTvConfig(useShallow(state => ({
-    showSubtitles: state.showSubtitles,
-    set: state.set,
-  })));
-  const { data: { subtitleLanguage } } = useStashTvConfig()
+export function SubtitlesActionButton({ scene }: { scene: GQL.SceneDataFragment }) {
+  const { showSubtitles, set: setTvConfig } = useTvConfig(
+    useShallow((state) => ({
+      showSubtitles: state.showSubtitles,
+      set: state.set,
+    })),
+  );
+  const {
+    data: { subtitleLanguage },
+  } = useStashTvConfig();
   /** Only render captions track if available, and it matches the user's chosen
-  * language. Fails accessibility if missing, but there's no point rendering
-  * an empty track. */
+   * language. Fails accessibility if missing, but there's no point rendering
+   * an empty track. */
   const captionSources =
     scene.captions && subtitleLanguage
       ? scene.captions
@@ -66,13 +66,15 @@ export function SubtitlesActionButton({
           })
           .find((c) => !!c)
       : null;
-  if (!captionSources) return null
-  return <ActionButtonBase
-    state={!!captionSources && showSubtitles ? "active" : "inactive"}
-    icon={buttonDefinition.icon}
-    title={buttonDefinition.title}
-    className={cx(buttonDefinition.id, "hide-on-ui-hide")}
-    data-testid="MediaSlide--subtitlesButton"
-    onClick={() => setTvConfig("showSubtitles", (prev) => !prev)}
-  />
+  if (!captionSources) return null;
+  return (
+    <ActionButtonBase
+      state={!!captionSources && showSubtitles ? "active" : "inactive"}
+      icon={buttonDefinition.icon}
+      title={buttonDefinition.title}
+      className={cx(buttonDefinition.id, "hide-on-ui-hide")}
+      data-testid="MediaSlide--subtitlesButton"
+      onClick={() => setTvConfig("showSubtitles", (prev) => !prev)}
+    />
+  );
 }

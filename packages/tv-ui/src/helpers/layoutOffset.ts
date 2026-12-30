@@ -11,7 +11,11 @@ export function layoutOffset(element: HTMLElement, ancestor: HTMLElement) {
     left += current.offsetLeft;
     top += current.offsetTop;
     const parent = current.offsetParent as HTMLElement | null;
-    for (let scrolled: HTMLElement | null = current.parentElement; scrolled && scrolled !== ancestor; scrolled = scrolled.parentElement) {
+    for (
+      let scrolled: HTMLElement | null = current.parentElement;
+      scrolled && scrolled !== ancestor;
+      scrolled = scrolled.parentElement
+    ) {
       left -= scrolled.scrollLeft;
       top -= scrolled.scrollTop;
       if (scrolled === parent) break;

@@ -38,8 +38,10 @@ function row(title: string) {
   return item;
 }
 
-const keys = (title: string) => within(row(title)).queryAllByRole("button", { name: /^Remove / })
-  .map((button) => button.getAttribute("aria-label")?.match(/^Remove (.*) from /)?.[1]);
+const keys = (title: string) =>
+  within(row(title))
+    .queryAllByRole("button", { name: /^Remove / })
+    .map((button) => button.getAttribute("aria-label")?.match(/^Remove (.*) from /)?.[1]);
 
 /** The palette typing an action's keys, once it's open and taking keys */
 async function palette(title: string) {
@@ -113,16 +115,18 @@ describe("Keyboard shortcut settings", () => {
     useTvConfig.getState().set("keyboardShortcuts", { "toggle-mute": ["g+m"] });
     renderSettings();
 
-    expect(within(row("Mute/unmute")).getByRole("button", { name: 'Change g + m for "Mute/unmute"' }))
-      .toHaveTextContent(/^g\+m$/);
+    expect(
+      within(row("Mute/unmute")).getByRole("button", { name: 'Change g + m for "Mute/unmute"' }),
+    ).toHaveTextContent(/^g\+m$/);
   });
 
   it("shows keys pressed one after another joined by then", () => {
     useTvConfig.getState().set("keyboardShortcuts", { "toggle-mute": ["g m"] });
     renderSettings();
 
-    expect(within(row("Mute/unmute")).getByRole("button", { name: 'Change g m for "Mute/unmute"' }))
-      .toHaveTextContent(/^g then m$/);
+    expect(within(row("Mute/unmute")).getByRole("button", { name: 'Change g m for "Mute/unmute"' })).toHaveTextContent(
+      /^g then m$/,
+    );
   });
 
   // @see docs/keyboard-shortcuts.md § "Held keys"
@@ -130,7 +134,8 @@ describe("Keyboard shortcut settings", () => {
     useTvConfig.getState().set("keyboardShortcuts", { "seek-forwards": ["l"], "skim-list": ["k"] });
     renderSettings();
 
-    const shown = (title: string, key: string) => within(row(title)).getByRole("button", { name: `Change ${key} for "${title}"` });
+    const shown = (title: string, key: string) =>
+      within(row(title)).getByRole("button", { name: `Change ${key} for "${title}"` });
     expect(shown("Jump by specific amount", "Shift")).toHaveTextContent(/^Shift\+←\/l$/);
     expect(shown("Fast forward/rewind", "k")).toHaveTextContent(/^Shift\+k\+←\/l$/);
     expect(shown("Increase jump amount/playback rate", "↑")).toHaveTextContent(/^Shift\+↑$/);
@@ -173,8 +178,11 @@ describe("Keyboard shortcut settings", () => {
     await userEvent.keyboard("{Shift>}U{/Shift}");
 
     expect(shownIn(dialog)).toHaveTextContent(/^Shift\+u$/);
-    expect(within(dialog).getAllByRole("button", { name: /^Remove / }).map((button) => button.getAttribute("aria-label")))
-      .toEqual(["Remove u"]);
+    expect(
+      within(dialog)
+        .getAllByRole("button", { name: /^Remove / })
+        .map((button) => button.getAttribute("aria-label")),
+    ).toEqual(["Remove u"]);
 
     // Removing what was typed leaves the held key
     await userEvent.click(within(dialog).getByRole("button", { name: "Remove u" }));
@@ -321,15 +329,18 @@ describe("Keyboard shortcut settings", () => {
 
     const dialog = await openToAdd("Loop on/off");
     await userEvent.keyboard("g");
-    expect(within(dialog).getByRole("status")).toHaveTextContent('The "g m" shortcut for "Mute/unmute" will be removed as it starts with the same key.');
+    expect(within(dialog).getByRole("status")).toHaveTextContent(
+      'The "g m" shortcut for "Mute/unmute" will be removed as it starts with the same key.',
+    );
     expect(within(dialog).getByRole("button", { name: "Done" })).toHaveClass("btn-warning");
     expect(useTvConfig.getState().keyboardShortcuts["toggle-mute"]).toEqual(["g m"]);
     await done(dialog);
 
     expect(keys("Loop on/off")).toEqual(["l", "g"]);
     expect(keys("Mute/unmute")).toEqual([]);
-    expect(within(row("Loop on/off")).getByRole("status"))
-      .toHaveTextContent('The "g m" shortcut for "Mute/unmute" was removed as it starts with the same key.');
+    expect(within(row("Loop on/off")).getByRole("status")).toHaveTextContent(
+      'The "g m" shortcut for "Mute/unmute" was removed as it starts with the same key.',
+    );
   });
 
   it("says how many keys a shortcut to be removed starts with", async () => {
@@ -339,8 +350,9 @@ describe("Keyboard shortcut settings", () => {
     const dialog = await openToAdd("Loop on/off");
     await userEvent.keyboard("gmx");
 
-    expect(within(dialog).getByRole("status"))
-      .toHaveTextContent('The "g m" shortcut for "Mute/unmute" will be removed as it starts with the same keys.');
+    expect(within(dialog).getByRole("status")).toHaveTextContent(
+      'The "g m" shortcut for "Mute/unmute" will be removed as it starts with the same keys.',
+    );
   });
 
   it("takes a key from the action that had it", async () => {
@@ -348,7 +360,9 @@ describe("Keyboard shortcut settings", () => {
 
     const dialog = await openToAdd("Loop on/off");
     await userEvent.keyboard("m");
-    expect(within(dialog).getByRole("status")).toHaveTextContent('The "m" shortcut for "Mute/unmute" will be removed as it uses the same key.');
+    expect(within(dialog).getByRole("status")).toHaveTextContent(
+      'The "m" shortcut for "Mute/unmute" will be removed as it uses the same key.',
+    );
     await done(dialog);
 
     expect(keys("Loop on/off")).toEqual(["l", "m"]);
@@ -360,8 +374,9 @@ describe("Keyboard shortcut settings", () => {
     useGlobalState.getState().set("ratingSystem", RatingSystemType.Decimal);
     renderSettings();
 
-    expect(within(row("Rate")).getByRole("button", { name: 'Change r for "Rate"' }))
-      .toHaveTextContent(/^r then 0-9 then 0-9$/);
+    expect(within(row("Rate")).getByRole("button", { name: 'Change r for "Rate"' })).toHaveTextContent(
+      /^r then 0-9 then 0-9$/,
+    );
   });
 
   it.each([
@@ -386,8 +401,11 @@ describe("Keyboard shortcut settings", () => {
 
     expect(shownIn(dialog)).toHaveTextContent(/^g then \{0-9\} then \{0-9\}$/);
     // Only the key typed can be removed
-    expect(within(dialog).getAllByRole("button", { name: /^Remove / }).map((button) => button.getAttribute("aria-label")))
-      .toEqual(["Remove g"]);
+    expect(
+      within(dialog)
+        .getAllByRole("button", { name: /^Remove / })
+        .map((button) => button.getAttribute("aria-label")),
+    ).toEqual(["Remove g"]);
     await done(dialog);
     expect(keys("Rate")).toEqual(["r", "g"]);
   });
@@ -402,17 +420,17 @@ describe("Keyboard shortcut settings", () => {
   });
 
   it("resets a changed action to its default keys", async () => {
-    useTvConfig.getState().set("keyboardShortcuts", { "toggle-mute": ["u"], "delete": [] });
+    useTvConfig.getState().set("keyboardShortcuts", { "toggle-mute": ["u"], delete: [] });
     renderSettings();
 
     await userEvent.click(screen.getByRole("button", { name: 'Reset "Mute/unmute" to default' }));
 
     expect(keys("Mute/unmute")).toEqual(["m"]);
-    expect(useTvConfig.getState().keyboardShortcuts).toEqual({ "delete": [] });
+    expect(useTvConfig.getState().keyboardShortcuts).toEqual({ delete: [] });
   });
 
   it("resets every action with Reset all to default", async () => {
-    useTvConfig.getState().set("keyboardShortcuts", { "toggle-mute": ["u"], "delete": [] });
+    useTvConfig.getState().set("keyboardShortcuts", { "toggle-mute": ["u"], delete: [] });
     renderSettings();
 
     await userEvent.click(screen.getByRole("button", { name: "Reset all to default" }));
@@ -428,8 +446,8 @@ describe("Keyboard shortcut settings", () => {
     useGlobalState.getState().set("ratingSystem", RatingSystemType.Decimal);
     renderSettings();
 
-    expect(within(row("Unset rating")).getByText(
-      'r 0 starts r {0-9} {0-9} ("Rate"), so one of them needs changing.'
-    )).toBeInTheDocument();
+    expect(
+      within(row("Unset rating")).getByText('r 0 starts r {0-9} {0-9} ("Rate"), so one of them needs changing.'),
+    ).toBeInTheDocument();
   });
 });

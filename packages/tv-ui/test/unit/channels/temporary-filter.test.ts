@@ -119,7 +119,14 @@ describe("temporary filters", () => {
       object_filter: {
         tags: {
           modifier: GQL.CriterionModifier.Includes,
-          value: { items: [{ id: "tag-alpha", label: "Alpha" }, { id: "tag-gamma", label: "Gamma" }], excluded: [], depth: 0 },
+          value: {
+            items: [
+              { id: "tag-alpha", label: "Alpha" },
+              { id: "tag-gamma", label: "Gamma" },
+            ],
+            excluded: [],
+            depth: 0,
+          },
         },
       },
     };

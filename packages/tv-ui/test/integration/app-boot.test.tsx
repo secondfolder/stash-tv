@@ -39,7 +39,7 @@ describe("App boots against the mock Stash API", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation((input, init) =>
       typeof init?.body === "string" && init.body.includes('"operationName":"Configuration"')
         ? Promise.reject(new TypeError("fetch failed"))
-        : realFetch(input, init)
+        : realFetch(input, init),
     );
 
     const app = await bootApp("Error loading configuration");
@@ -59,7 +59,8 @@ describe("App boots against the mock Stash API", () => {
     const realFetch = globalThis.fetch;
     let failed = false;
     vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
-      if (failed || typeof init?.body !== "string" || !init.body.includes('"operationName":"Configuration"')) return realFetch(input, init);
+      if (failed || typeof init?.body !== "string" || !init.body.includes('"operationName":"Configuration"'))
+        return realFetch(input, init);
       failed = true;
       return Promise.reject(new TypeError("fetch failed"));
     });

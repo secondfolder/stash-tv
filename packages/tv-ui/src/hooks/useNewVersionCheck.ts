@@ -43,7 +43,7 @@ export function useNewVersionCheck() {
       lastCheckTime.current = Date.now();
       try {
         const { data } = await client.query({ query: PluginVersionDocument, fetchPolicy: "network-only" });
-        const installedVersion = data.plugins?.find(plugin => plugin.id === PLUGIN_NAMESPACE)?.version;
+        const installedVersion = data.plugins?.find((plugin) => plugin.id === PLUGIN_NAMESPACE)?.version;
         if (unmounted) return;
         setNewVersion(installedVersion && installedVersion !== runningVersion ? installedVersion : null);
       } catch (error) {

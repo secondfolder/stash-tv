@@ -24,8 +24,10 @@ import {
 } from "../../../src/helpers/keyboard-shortcuts/definitions";
 import { formatKeySequence, lastKeyOfSequence } from "../../../src/helpers/keyboard-shortcuts/key-sequences";
 
-const press = (key: string, modifiers: Partial<Pick<KeyboardEvent, "ctrlKey" | "altKey" | "metaKey" | "shiftKey">> = {}) =>
-  ({ key, ctrlKey: false, altKey: false, metaKey: false, shiftKey: false, ...modifiers });
+const press = (
+  key: string,
+  modifiers: Partial<Pick<KeyboardEvent, "ctrlKey" | "altKey" | "metaKey" | "shiftKey">> = {},
+) => ({ key, ctrlKey: false, altKey: false, metaKey: false, shiftKey: false, ...modifiers });
 
 describe("comboFromEvent", () => {
   it("writes a letter in lower case, with Shift when it's held", () => {
@@ -42,7 +44,9 @@ describe("comboFromEvent", () => {
   });
 
   it("writes modifiers in a fixed order", () => {
-    expect(comboFromEvent(press("k", { shiftKey: true, metaKey: true, altKey: true, ctrlKey: true }))).toBe("Ctrl+Alt+Meta+Shift+k");
+    expect(comboFromEvent(press("k", { shiftKey: true, metaKey: true, altKey: true, ctrlKey: true }))).toBe(
+      "Ctrl+Alt+Meta+Shift+k",
+    );
   });
 
   it("calls the space bar Space", () => {
@@ -75,13 +79,16 @@ describe("comboFromEvent", () => {
 // @see docs/keyboard-shortcuts.md § "Key combos"
 describe("chords", () => {
   it("writes the other keys held down before the key pressed, in order, leaving out modifiers and the key itself", () => {
-    expect(comboFromEvent(press("ArrowUp"), { heldKeys: ["ArrowRight", "ArrowUp", "Shift", "g"] }))
-      .toBe("ArrowRight+g+ArrowUp");
+    expect(comboFromEvent(press("ArrowUp"), { heldKeys: ["ArrowRight", "ArrowUp", "Shift", "g"] })).toBe(
+      "ArrowRight+g+ArrowUp",
+    );
     expect(comboFromEvent(press("D", { shiftKey: true }), { heldKeys: ["g"] })).toBe("Shift+g+d");
   });
 
   it("turns held arrow keys with the rotated page too", () => {
-    expect(comboFromEvent(press("ArrowLeft"), { viewportRotation: 270, heldKeys: ["ArrowUp"] })).toBe("ArrowRight+ArrowUp");
+    expect(comboFromEvent(press("ArrowLeft"), { viewportRotation: 270, heldKeys: ["ArrowUp"] })).toBe(
+      "ArrowRight+ArrowUp",
+    );
   });
 
   it("shows a chord's keys joined with +, and can leave its held keys out", () => {
@@ -184,8 +191,11 @@ describe("shortcut bindings", () => {
       const bindings = resolveShortcutBindings({}, RatingSystemType.Stars);
       for (const actionId of ["next-channel", "previous-channel"] as const) {
         for (const sequence of ["Alt+ArrowDown", "Alt+ArrowUp", "Meta+ArrowDown", "Meta+ArrowUp"]) {
-          expect(findClashingBindings(bindings, RatingSystemType.Stars, actionId, sequence)
-            .filter((clash) => !clash.actionId.endsWith("-channel"))).toEqual([]);
+          expect(
+            findClashingBindings(bindings, RatingSystemType.Stars, actionId, sequence).filter(
+              (clash) => !clash.actionId.endsWith("-channel"),
+            ),
+          ).toEqual([]);
         }
       }
     });
@@ -205,8 +215,10 @@ describe("clashing bindings", () => {
     actionId: Parameters<typeof findClashingBindings>[2],
     sequence: string,
     ratingSystem = RatingSystemType.Stars,
-  ) => findClashingBindings(resolveShortcutBindings(overrides, ratingSystem), ratingSystem, actionId, sequence)
-    .map(({ actionId, sequence, clash }) => [actionId, sequence, clash]);
+  ) =>
+    findClashingBindings(resolveShortcutBindings(overrides, ratingSystem), ratingSystem, actionId, sequence).map(
+      ({ actionId, sequence, clash }) => [actionId, sequence, clash],
+    );
 
   it("finds another action with the same keys", () => {
     expect(clashes({}, "delete", "m")).toEqual([["toggle-mute", "m", "same"]]);
@@ -233,8 +245,10 @@ describe("clashing bindings", () => {
   // @see docs/keyboard-shortcuts.md § "Modifiers on their own"
   it("counts the keys that work the jump list, with its modifier held, as taken", () => {
     expect(clashes({}, "toggle-mute", "Shift+ArrowLeft")).toEqual([["jump-list", "Shift", "same"]]);
-    expect(clashes({}, "toggle-mute", "Shift+ArrowUp"))
-      .toEqual([["jump-list", "Shift", "same"], ["list-increase", "ArrowUp", "same"]]);
+    expect(clashes({}, "toggle-mute", "Shift+ArrowUp")).toEqual([
+      ["jump-list", "Shift", "same"],
+      ["list-increase", "ArrowUp", "same"],
+    ]);
     // With the skim list's held too
     expect(clashes({ "list-increase": ["x"] }, "toggle-mute", "Ctrl+Shift+x")).toEqual([["skim-list", "Ctrl", "same"]]);
     expect(clashes({}, "toggle-mute", "Shift+x")).toEqual([]);
@@ -242,14 +256,15 @@ describe("clashing bindings", () => {
   });
 
   it("lets the keys for choosing from a list be the previous and next keys, but not each other's or the seek keys", () => {
-    expect(clashes({ "previous": ["j"] }, "list-decrease", "j")).toEqual([]);
+    expect(clashes({ previous: ["j"] }, "list-decrease", "j")).toEqual([]);
     expect(clashes({}, "list-decrease", "ArrowUp")).toEqual([["list-increase", "ArrowUp", "same"]]);
     expect(clashes({}, "list-decrease", "ArrowLeft")).toEqual([["jump-list", "Shift", "same"]]);
   });
 
   it("counts a sequence starting another as clashing", () => {
-    expect(clashes({ "toggle-mute": ["ArrowUp j"] }, "previous", "ArrowUp"))
-      .toEqual([["toggle-mute", "ArrowUp j", "starts"]]);
+    expect(clashes({ "toggle-mute": ["ArrowUp j"] }, "previous", "ArrowUp")).toEqual([
+      ["toggle-mute", "ArrowUp j", "starts"],
+    ]);
   });
 
   it("counts the rating's digits as part of its keys", () => {

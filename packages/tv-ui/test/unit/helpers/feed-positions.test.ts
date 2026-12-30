@@ -10,43 +10,65 @@ import type { MediaItemRef } from "../../../src/helpers/mediaItem";
 
 const ref = (id: string): MediaItemRef => ({ id: `scene:${id}`, entityType: "scene", cacheId: `Scene:${id}` });
 const ids = (positions: readonly (FeedEntry | undefined)[]) =>
-  positions.map(entry => entry === undefined ? "_" : "collapsed" in entry ? `(${entry.collapsed})` : entry.id.replace("scene:", ""));
+  positions.map((entry) =>
+    entry === undefined ? "_" : "collapsed" in entry ? `(${entry.collapsed})` : entry.id.replace("scene:", ""),
+  );
 
 /** @see docs/media-loading.md § "A feed with gaps" */
 describe("placePage", () => {
   it("places a page by its offset, leaving the positions before it unloaded", () => {
     const { positions, added } = placePage([], { offset: 4, items: [{ ref: ref("e") }, { ref: ref("f") }], total: 8 });
     expect(ids(positions)).toEqual(["_", "_", "_", "_", "e", "f", "_", "_"]);
-    expect(added.map(item => item.id)).toEqual(["scene:e", "scene:f"]);
+    expect(added.map((item) => item.id)).toEqual(["scene:e", "scene:f"]);
   });
 
   it("leaves a position already holding the same item as it is", () => {
-    const { positions, added } = placePage([ref("a"), undefined], { offset: 0, items: [{ ref: ref("a") }, { ref: ref("b") }], total: 2 });
+    const { positions, added } = placePage([ref("a"), undefined], {
+      offset: 0,
+      items: [{ ref: ref("a") }, { ref: ref("b") }],
+      total: 2,
+    });
     expect(ids(positions)).toEqual(["a", "b"]);
-    expect(added.map(item => item.id)).toEqual(["scene:b"]);
+    expect(added.map((item) => item.id)).toEqual(["scene:b"]);
   });
 
   /** @see docs/media-loading.md § "Collapsed positions" */
   it("collapses a position whose item is already loaded elsewhere, keeping it where it was first", () => {
-    const { positions, added } = placePage([ref("a"), undefined, undefined], { offset: 1, items: [{ ref: ref("a") }, { ref: ref("c") }], total: 3 });
+    const { positions, added } = placePage([ref("a"), undefined, undefined], {
+      offset: 1,
+      items: [{ ref: ref("a") }, { ref: ref("c") }],
+      total: 3,
+    });
     expect(ids(positions)).toEqual(["a", "(duplicate)", "c"]);
-    expect(added.map(item => item.id)).toEqual(["scene:c"]);
+    expect(added.map((item) => item.id)).toEqual(["scene:c"]);
   });
 
   /** @see docs/media-loading.md § "Collapsed positions" */
   it("collapses the position of a marker that can't be played", () => {
-    const { positions } = placePage([], { offset: 0, items: [{ ref: ref("a") }, { unplayable: true }, { ref: ref("c") }], total: 3 });
+    const { positions } = placePage([], {
+      offset: 0,
+      items: [{ ref: ref("a") }, { unplayable: true }, { ref: ref("c") }],
+      total: 3,
+    });
     expect(ids(positions)).toEqual(["a", "(unplayable)", "c"]);
   });
 
   it("places a page requested before a delete where its items are now", () => {
     // Position 1 was deleted while the page for 2-3 was in flight: its items are now at 1-2
-    const { positions } = placePage([ref("a"), undefined, undefined], { offset: 2, items: [{ ref: ref("c") }, { ref: ref("d") }], total: 4 }, [1]);
+    const { positions } = placePage(
+      [ref("a"), undefined, undefined],
+      { offset: 2, items: [{ ref: ref("c") }, { ref: ref("d") }], total: 4 },
+      [1],
+    );
     expect(ids(positions)).toEqual(["a", "c", "d"]);
   });
 
   it("drops an item from a page requested before it was deleted", () => {
-    const { positions } = placePage([ref("a"), undefined], { offset: 1, items: [{ ref: ref("b") }, { ref: ref("c") }], total: 3 }, [1]);
+    const { positions } = placePage(
+      [ref("a"), undefined],
+      { offset: 1, items: [{ ref: ref("b") }, { ref: ref("c") }], total: 3 },
+      [1],
+    );
     expect(ids(positions)).toEqual(["a", "c"]);
   });
 
@@ -56,7 +78,11 @@ describe("placePage", () => {
   });
 
   it("shrinks the feed when the server has fewer items, but never past an item already loaded", () => {
-    const { positions } = placePage([ref("a"), undefined, ref("c"), undefined, undefined], { offset: 0, items: [{ ref: ref("a") }], total: 1 });
+    const { positions } = placePage([ref("a"), undefined, ref("c"), undefined, undefined], {
+      offset: 0,
+      items: [{ ref: ref("a") }],
+      total: 1,
+    });
     expect(ids(positions)).toEqual(["a", "_", "c"]);
   });
 });
@@ -85,7 +111,13 @@ describe("missingPages", () => {
 
 /** @see docs/media-loading.md § "Collapsed positions" */
 describe("nearestShownPosition", () => {
-  const positions = [ref("a"), { collapsed: "unplayable" as const }, { collapsed: "duplicate" as const }, ref("d"), undefined];
+  const positions = [
+    ref("a"),
+    { collapsed: "unplayable" as const },
+    { collapsed: "duplicate" as const },
+    ref("d"),
+    undefined,
+  ];
 
   it("steps over collapsed positions in the direction of travel", () => {
     expect(nearestShownPosition(positions, 0, 1)).toBe(3);

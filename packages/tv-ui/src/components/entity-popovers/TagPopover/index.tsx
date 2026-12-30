@@ -13,11 +13,20 @@ import { hasDefaultImage } from "../helpers";
  */
 export function TagPopoverCard({ id }: { id: string }) {
   const { data, loading, error } = useFindTag(id);
-  return <EntityPopoverCard className="tag-popover-card" entityLabel="tag" id={id} query={{ data: data?.findTag, loading, error }}>
-    {tag => <div className={cx("tag-popover-card", { "entity-card-no-image": hasDefaultImage(tag.image_path) })}>
-      <TagCard tag={tag} zoomIndex={0} />
-    </div>}
-  </EntityPopoverCard>
+  return (
+    <EntityPopoverCard
+      className="tag-popover-card"
+      entityLabel="tag"
+      id={id}
+      query={{ data: data?.findTag, loading, error }}
+    >
+      {(tag) => (
+        <div className={cx("tag-popover-card", { "entity-card-no-image": hasDefaultImage(tag.image_path) })}>
+          <TagCard tag={tag} zoomIndex={0} />
+        </div>
+      )}
+    </EntityPopoverCard>
+  );
 }
 
 /**
@@ -26,23 +35,25 @@ export function TagPopoverCard({ id }: { id: string }) {
  *
  * @see docs/entity-popovers.md
  */
-export function TagPopover({ tag, onOpenInStash, children }: {
+export function TagPopover({
+  tag,
+  onOpenInStash,
+  children,
+}: {
   tag: { id: string; name: string };
   /** Called as something in its card is opened in Stash, e.g. to pause the video */
   onOpenInStash?: () => void;
   children: (props: EntityPopoverTriggerProps) => JSX.Element;
 }) {
-  return <EntityPopover
-    className="TagPopover"
-    label={tag.name}
-    card={<TagPopoverCard id={tag.id} />}
-    actions={<EntityActions
-      entityType="tag"
-      entity={tag}
-      mediaLabel="scenes with this tag"
-    />}
-    onOpenStashLink={onOpenInStash}
-  >
-    {children}
-  </EntityPopover>
+  return (
+    <EntityPopover
+      className="TagPopover"
+      label={tag.name}
+      card={<TagPopoverCard id={tag.id} />}
+      actions={<EntityActions entityType="tag" entity={tag} mediaLabel="scenes with this tag" />}
+      onOpenStashLink={onOpenInStash}
+    >
+      {children}
+    </EntityPopover>
+  );
 }

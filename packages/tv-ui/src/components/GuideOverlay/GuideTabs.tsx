@@ -9,17 +9,17 @@ import { GUIDE_SCREENS } from "./guide-screens";
  * The guide's screens, as tabs, or where there isn't room for them all, a title that's a menu of them (a TitlePicker,
  * as the settings' section is)
  */
-export function GuideTabs({ activeId, onSelect }: {
-  activeId: GuideScreenId;
-  onSelect: (id: GuideScreenId) => void;
-}) {
+export function GuideTabs({ activeId, onSelect }: { activeId: GuideScreenId; onSelect: (id: GuideScreenId) => void }) {
   const roomRef = useRef<HTMLDivElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
   const [collapsed, setCollapsed] = useState(false);
   // The tabs are always laid out, unseen while collapsed, to tell when there's room for them again
-  useResizeObserver(() => [roomRef.current, tabsRef.current], () => {
-    if (roomRef.current && tabsRef.current) setCollapsed(tabsRef.current.offsetWidth > roomRef.current.offsetWidth);
-  });
+  useResizeObserver(
+    () => [roomRef.current, tabsRef.current],
+    () => {
+      if (roomRef.current && tabsRef.current) setCollapsed(tabsRef.current.offsetWidth > roomRef.current.offsetWidth);
+    },
+  );
 
   return (
     <div className={cx("screens", { collapsed })} ref={roomRef}>
@@ -36,15 +36,17 @@ export function GuideTabs({ activeId, onSelect }: {
           </button>
         ))}
       </div>
-      {collapsed && <TitlePicker
-        className="screen-picker"
-        toggleClassName="h3"
-        items={GUIDE_SCREENS}
-        activeId={activeId}
-        onSelect={onSelect}
-        toggleLabel="Choose a page of the guide"
-        listLabel="Guide pages"
-      />}
+      {collapsed && (
+        <TitlePicker
+          className="screen-picker"
+          toggleClassName="h3"
+          items={GUIDE_SCREENS}
+          activeId={activeId}
+          onSelect={onSelect}
+          toggleLabel="Choose a page of the guide"
+          listLabel="Guide pages"
+        />
+      )}
     </div>
   );
 }

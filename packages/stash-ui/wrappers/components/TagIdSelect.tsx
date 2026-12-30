@@ -6,16 +6,14 @@ export * from "stash-ui/dist/src/components/Tags/TagSelect";
 import type { Props as ReactSelectProps } from "react-select";
 
 // TagIDSelect passes its props on to TagSelect, so it takes TagSelect's own props too, though its type leaves them out
-type Props = React.ComponentProps<typeof TagIdSelectSource>
-  & Pick<TagSelectProps, "hoverPlacement" | "hoverPlacementLabel" | "excludeIds">
-  & ReactSelectProps;
+type Props = React.ComponentProps<typeof TagIdSelectSource> &
+  Pick<TagSelectProps, "hoverPlacement" | "hoverPlacementLabel" | "excludeIds"> &
+  ReactSelectProps;
 
 export function TagIdSelect(props: Props) {
   return (
     <WithBrowserRouter>
-      <TagIdSelectSource
-        {...props}
-      />
+      <TagIdSelectSource {...props} />
     </WithBrowserRouter>
   );
 }

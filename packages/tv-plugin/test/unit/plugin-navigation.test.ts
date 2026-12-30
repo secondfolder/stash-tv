@@ -21,9 +21,7 @@ describe("CheckboxGroup patch", () => {
       { id: "scenes", headingID: "Scenes" },
       { id: "images", headingID: "Images" },
     ];
-    const result = patch.implementation({ groupId: "menu-items", items }) as [
-      { groupId: string; items: unknown[] }
-    ];
+    const result = patch.implementation({ groupId: "menu-items", items }) as [{ groupId: string; items: unknown[] }];
 
     expect(result[0].items).toEqual([...items, { id: "tv", headingID: "TV" }]);
   });
@@ -40,10 +38,7 @@ describe("CheckboxGroup patch", () => {
 });
 
 describe("MainNavBar.MenuItems patch", () => {
-  async function renderNavButton(
-    configuration: unknown,
-    loading: boolean
-  ): Promise<MockReactElement[]> {
+  async function renderNavButton(configuration: unknown, loading: boolean): Promise<MockReactElement[]> {
     const mock = await importPlugin({ plugins: { "stash-tv": { initialSetupComplete: true } } });
     const patch = mock.patchFor("MainNavBar.MenuItems");
     mock.useConfigurationQuery.mockReturnValue({ data: configuration, loading });
@@ -53,36 +48,21 @@ describe("MainNavBar.MenuItems patch", () => {
   }
 
   it("shows the TV nav button when tv is in interface.menuItems", async () => {
-    const elements = await renderNavButton(
-      { configuration: { interface: { menuItems: ["scenes", "tv"] } } },
-      false
-    );
+    const elements = await renderNavButton({ configuration: { interface: { menuItems: ["scenes", "tv"] } } }, false);
 
-    expect(elements.some((el) => (el.type as { name?: string })?.name === "StashTVButtonInner")).toBe(
-      true
-    );
+    expect(elements.some((el) => (el.type as { name?: string })?.name === "StashTVButtonInner")).toBe(true);
     expect(elements.some((el) => el.type === Original)).toBe(true);
   });
 
   it("hides the TV nav button when tv is not in interface.menuItems", async () => {
-    const elements = await renderNavButton(
-      { configuration: { interface: { menuItems: ["scenes"] } } },
-      false
-    );
+    const elements = await renderNavButton({ configuration: { interface: { menuItems: ["scenes"] } } }, false);
 
-    expect(elements.some((el) => (el.type as { name?: string })?.name === "StashTVButtonInner")).toBe(
-      false
-    );
+    expect(elements.some((el) => (el.type as { name?: string })?.name === "StashTVButtonInner")).toBe(false);
   });
 
   it("hides the TV nav button while the configuration is loading", async () => {
-    const elements = await renderNavButton(
-      { configuration: { interface: { menuItems: ["tv"] } } },
-      true
-    );
+    const elements = await renderNavButton({ configuration: { interface: { menuItems: ["tv"] } } }, true);
 
-    expect(elements.some((el) => (el.type as { name?: string })?.name === "StashTVButtonInner")).toBe(
-      false
-    );
+    expect(elements.some((el) => (el.type as { name?: string })?.name === "StashTVButtonInner")).toBe(false);
   });
 });

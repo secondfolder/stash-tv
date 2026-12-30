@@ -115,8 +115,7 @@ A slide is as tall as the viewport (and a little more in Safari on an iPhone, se
 
 ```ts
 // ✅ CORRECT — narrow the union with a type predicate before use
-const isScene = (item: MediaItem): item is Extract<MediaItem, { entityType: "scene" }> =>
-  item.entityType === "scene";
+const isScene = (item: MediaItem): item is Extract<MediaItem, { entityType: "scene" }> => item.entityType === "scene";
 if (isScene(item)) item.entity.title;
 
 // ❌ WRONG — accessing entity without narrowing the union first

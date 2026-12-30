@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { busyFraction, e2eWorkers, psSeconds, sustainedBusyFraction, sustainedCpuUse, testCoreCount, vitestWorkers } from "../src/test-workers";
+import {
+  busyFraction,
+  e2eWorkers,
+  psSeconds,
+  sustainedBusyFraction,
+  sustainedCpuUse,
+  testCoreCount,
+  vitestWorkers,
+} from "../src/test-workers";
 
 /** @see docs/testing.md § "Parallelism" */
 describe("test workers", () => {
@@ -33,10 +41,12 @@ describe("test workers", () => {
     });
 
     it("adds up the processes", () => {
-      expect(sustainedCpuUse([
-        { now: 1, cpuTime: 100, age: 100 },
-        { now: 0.5, cpuTime: 50, age: 100 },
-      ])).toBeCloseTo(1.5);
+      expect(
+        sustainedCpuUse([
+          { now: 1, cpuTime: 100, age: 100 },
+          { now: 0.5, cpuTime: 50, age: 100 },
+        ]),
+      ).toBeCloseTo(1.5);
     });
   });
 

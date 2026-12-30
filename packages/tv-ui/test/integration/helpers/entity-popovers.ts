@@ -13,7 +13,7 @@ export const FIRST_SCENE_DATE = "14 February 2025";
 
 /** Boot showing the scene info panel with just the title (which the feed is checked for), the date, and these fields */
 export async function bootWithPanelOpenShowing(fields: string[]) {
-  const layout = [["title"], ["date"], ...fields.map(field => [field])];
+  const layout = [["title"], ["date"], ...fields.map((field) => [field])];
   const app = await bootWithTvConfig((tvConfig) => tvConfig.set("sceneInfoLayout", layout), FIRST_SCENE_DATE);
   const { useGlobalState } = await import("../../../src/store/globalState");
   await act(async () => useGlobalState.getState().set("sceneInfoOpen", true));
@@ -41,9 +41,16 @@ export async function temporaryChannelFilter() {
  * Show a temporary channel filtering by the entity, as its popover's "Show scenes with…" does, also requiring any others
  * given, as "Add to channel filter" does
  */
-export async function showTemporaryEntityFilter(entityType: FilterEntityType, entity: FilterEntity, ...others: FilterEntity[]) {
+export async function showTemporaryEntityFilter(
+  entityType: FilterEntityType,
+  entity: FilterEntity,
+  ...others: FilterEntity[]
+) {
   const { showTemporaryFilter } = await import("../../../src/hooks/useMediaItemFilters");
   const { addEntityToFilter, makeEntityFilter } = await import("../../../src/components/channels/temporary-filter");
-  const filter = others.reduce((filter, other) => addEntityToFilter(filter, entityType, other), makeEntityFilter(entityType, entity));
+  const filter = others.reduce(
+    (filter, other) => addEntityToFilter(filter, entityType, other),
+    makeEntityFilter(entityType, entity),
+  );
   await act(async () => showTemporaryFilter(filter));
 }

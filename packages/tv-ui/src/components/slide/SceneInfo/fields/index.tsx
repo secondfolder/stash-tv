@@ -47,18 +47,20 @@ export const sceneInfoFields = [
   spacer,
 ] as const;
 
-type Definition = typeof sceneInfoFields[number];
+type Definition = (typeof sceneInfoFields)[number];
 
 export type SceneInfoFieldId = Definition["id"];
 
-export const sceneInfoFieldIds: readonly SceneInfoFieldId[] = sceneInfoFields.map(field => field.id);
+export const sceneInfoFieldIds: readonly SceneInfoFieldId[] = sceneInfoFields.map((field) => field.id);
 
-const fieldsById = Object.fromEntries(sceneInfoFields.map(field => [field.id, field])) as {
-  [D in Definition as D["id"]]: D
+const fieldsById = Object.fromEntries(sceneInfoFields.map((field) => [field.id, field])) as {
+  [D in Definition as D["id"]]: D;
 };
 
 /** Names each field in the panel's editor, and labels the values that don't explain themselves */
-export const sceneInfoFieldLabels = Object.fromEntries(sceneInfoFields.map(field => [field.id, field.label])) as Record<SceneInfoFieldId, string>;
+export const sceneInfoFieldLabels = Object.fromEntries(
+  sceneInfoFields.map((field) => [field.id, field.label]),
+) as Record<SceneInfoFieldId, string>;
 
 type SchemaOf<D> = D extends SceneInfoFieldDefinition<string, infer Schema> ? Schema : never;
 
@@ -66,7 +68,7 @@ type SchemaOf<D> = D extends SceneInfoFieldDefinition<string, infer Schema> ? Sc
 type OptionSchemas = { [D in Definition as keyof SchemaOf<D> extends never ? never : D["id"]]: SchemaOf<D> };
 
 export const sceneInfoFieldOptionSchemas = Object.fromEntries(
-  sceneInfoFields.flatMap(field => "options" in field && field.options ? [[field.id, field.options]] : []),
+  sceneInfoFields.flatMap((field) => ("options" in field && field.options ? [[field.id, field.options]] : [])),
 ) as OptionSchemas;
 
 export type SceneInfoFieldWithOptions = keyof OptionSchemas;
@@ -80,11 +82,15 @@ export function isKnownField(field: string): field is SceneInfoFieldId {
 
 /** The field's definition, if it's one this version knows */
 export function fieldDefinition(field: string): SceneInfoFieldDefinition | undefined {
-  return isKnownField(field) ? fieldsById[field] as SceneInfoFieldDefinition : undefined;
+  return isKnownField(field) ? (fieldsById[field] as SceneInfoFieldDefinition) : undefined;
 }
 
 /** Renders one of the panel's fields, given every field's options (an instance's own for an instance), or nothing if the scene doesn't have a value for it */
-export function SceneInfoField({ field, fieldOptions, ...props }: Omit<SceneInfoFieldProps, "options"> & {
+export function SceneInfoField({
+  field,
+  fieldOptions,
+  ...props
+}: Omit<SceneInfoFieldProps, "options"> & {
   field: SceneInfoFieldId;
   fieldOptions: SceneInfoFieldOptions;
 }) {

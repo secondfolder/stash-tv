@@ -40,7 +40,9 @@ function nextFrame() {
 
 function connect() {
   connected = true;
-  act(() => { window.dispatchEvent(new Event("gamepadconnected")); });
+  act(() => {
+    window.dispatchEvent(new Event("gamepadconnected"));
+  });
 }
 
 beforeEach(() => {
@@ -48,10 +50,14 @@ beforeEach(() => {
   connected = false;
   frames = [];
   sent = [];
-  gamepad.buttons.forEach((button) => { button.pressed = false; });
-  vi.spyOn(navigator, "getGamepads").mockImplementation(() => [connected ? gamepad as unknown as Gamepad : null]);
+  gamepad.buttons.forEach((button) => {
+    button.pressed = false;
+  });
+  vi.spyOn(navigator, "getGamepads").mockImplementation(() => [connected ? (gamepad as unknown as Gamepad) : null]);
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
-  vi.stubGlobal("cancelAnimationFrame", () => { frames = []; });
+  vi.stubGlobal("cancelAnimationFrame", () => {
+    frames = [];
+  });
   window.addEventListener(GAMEPAD_ACTION_EVENT, record);
   useGamepadState.setState({ isConnected: false, connectedAt: null, layout: "xbox", pressedControls: new Set() });
 });
@@ -87,10 +93,12 @@ describe("useGamepad", () => {
     ]);
 
     sent = [];
-    act(() => useTvConfig.getState().set("gamepadMapping", {
-      preset: "custom",
-      custom: { buttons: { south: ["toggle-mute"] }, analog: {} },
-    }));
+    act(() =>
+      useTvConfig.getState().set("gamepadMapping", {
+        preset: "custom",
+        custom: { buttons: { south: ["toggle-mute"] }, analog: {} },
+      }),
+    );
     gamepad.buttons[0].pressed = true;
     nextFrame();
     expect(sent).toEqual([{ kind: "press", actionIds: ["toggle-mute"] }]);
@@ -122,7 +130,9 @@ describe("useGamepad", () => {
     nextFrame();
 
     connected = false;
-    act(() => { window.dispatchEvent(new Event("gamepaddisconnected")); });
+    act(() => {
+      window.dispatchEvent(new Event("gamepaddisconnected"));
+    });
     nextFrame();
 
     expect(sent.at(-1)).toEqual({ kind: "release", actionIds: ["play-pause"] });

@@ -17,13 +17,27 @@ import { creditsHtml } from "../vite-plugin-site";
  * @see docs/website.md § "The demo library"
  */
 
-const sources = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "../media-library/sources.json"), "utf-8")) as Sources;
+const sources = JSON.parse(
+  readFileSync(path.resolve(import.meta.dirname, "../media-library/sources.json"), "utf-8"),
+) as Sources;
 
 /** Made-up facts, so the records can be checked without the media built */
-const fakeFacts: MediaFactsFile = Object.fromEntries(DEMO_SCENE_IDS.map((id, i) => [id, {
-  size: 1_000_000 + i, oshash: i.toString(16).padStart(16, "0"), duration: 60, width: 1280, height: 720,
-  frameRate: 24, bitRate: 1_000_000, videoCodec: "h264", audioCodec: "aac",
-}]));
+const fakeFacts: MediaFactsFile = Object.fromEntries(
+  DEMO_SCENE_IDS.map((id, i) => [
+    id,
+    {
+      size: 1_000_000 + i,
+      oshash: i.toString(16).padStart(16, "0"),
+      duration: 60,
+      width: 1280,
+      height: 720,
+      frameRate: 24,
+      bitRate: 1_000_000,
+      videoCodec: "h264",
+      audioCodec: "aac",
+    },
+  ]),
+);
 
 describe("the demo library", () => {
   it("has a clip for every scene, and a scene for every clip", () => {
@@ -74,7 +88,8 @@ describe("the demo library", () => {
     for (const marker of fixtures.markers) {
       for (const tag of [marker.primary_tag_id, ...marker.tag_ids]) expect(tags, `${marker.id}: ${tag}`).toContain(tag);
     }
-    for (const studio of fixtures.studios) if (studio.parent_studio_id) expect(studios).toContain(studio.parent_studio_id);
+    for (const studio of fixtures.studios)
+      if (studio.parent_studio_id) expect(studios).toContain(studio.parent_studio_id);
   });
 
   it("starts visitors with channels the app reads, from filters it has", async () => {
@@ -92,11 +107,16 @@ describe("the demo library", () => {
 
   it("runs in the in-page mock", async () => {
     const mock = startBrowserMockStash({ fixtures: demoFixtures(fakeFacts), baseUrl: "https://site.example" });
-    const response = await mock.fetch(new Request("https://site.example/graphql", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ query: print(GQL.FindFullScenesForTvDocument), variables: { filter: { per_page: -1 } } }),
-    }));
+    const response = await mock.fetch(
+      new Request("https://site.example/graphql", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          query: print(GQL.FindFullScenesForTvDocument),
+          variables: { filter: { per_page: -1 } },
+        }),
+      }),
+    );
     const body = (await response.json()) as { data: { findScenes: { count: number } }; errors?: unknown };
     expect(body.errors).toBeUndefined();
     expect(body.data.findScenes.count).toBe(DEMO_SCENE_IDS.length);

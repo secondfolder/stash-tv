@@ -97,9 +97,18 @@ describe("Create marker settings", () => {
   });
 
   it("starts a second create marker button with defaults switched on", async () => {
-    act(() => useTvConfig.getState().set("actionButtonStackConfig", [
-      { id: "marker", type: "button", buttonType: "create-marker", pinned: false, iconId: "add-marker", markerDefaults: null },
-    ]));
+    act(() =>
+      useTvConfig.getState().set("actionButtonStackConfig", [
+        {
+          id: "marker",
+          type: "button",
+          buttonType: "create-marker",
+          pinned: false,
+          iconId: "add-marker",
+          markerDefaults: null,
+        },
+      ]),
+    );
 
     addButton("Add/edit scene marker");
     const modal = await settingsModal();
@@ -113,7 +122,7 @@ describe("Button info", () => {
   /** The row in the Settings tab's list of buttons for the button with the given title */
   function listItem(title: string) {
     const item = [...document.querySelectorAll<HTMLElement>(".config-list-item")].find(
-      (element) => !element.classList.contains("folder") && element.textContent === title
+      (element) => !element.classList.contains("folder") && element.textContent === title,
     );
     if (!item) throw new Error(`No "${title}" button in the Settings tab's list`);
     return item;
@@ -131,29 +140,43 @@ describe("Button info", () => {
   });
 
   it("explains a button by its settings", async () => {
-    act(() => useTvConfig.getState().set("actionButtonStackConfig", [
-      { id: "rotate", type: "button", buttonType: "rotate", pinned: false, target: "video", direction: "clockwise", mode: "cycle" },
-    ]));
+    act(() =>
+      useTvConfig.getState().set("actionButtonStackConfig", [
+        {
+          id: "rotate",
+          type: "button",
+          buttonType: "rotate",
+          pinned: false,
+          target: "video",
+          direction: "clockwise",
+          mode: "cycle",
+        },
+      ]),
+    );
 
     await userEvent.click(within(listItem("Rotate video")).getByRole("button", { name: "About this button" }));
 
     expect(await screen.findByRole("tooltip")).toHaveTextContent(
-      /^Tap to rotate just the video 90° clockwise, and again each tap/
+      /^Tap to rotate just the video 90° clockwise, and again each tap/,
     );
   });
 
   it("has no ⓘ for buttons that do just what they say", () => {
-    expect(within(listItem("Show scene info")).queryByRole("button", { name: "About this button" })).not.toBeInTheDocument();
+    expect(
+      within(listItem("Show scene info")).queryByRole("button", { name: "About this button" }),
+    ).not.toBeInTheDocument();
   });
 });
 
 describe("Pinning", () => {
   /** @see docs/action-buttons.md § "Settings Integration" */
   it("keeps every button pinned when the last unpinned one is", async () => {
-    act(() => useTvConfig.getState().set("actionButtonStackConfig", [
-      { id: "1", type: "button", buttonType: "ui-visibility", pinned: true },
-      { id: "2", type: "button", buttonType: "settings", pinned: false },
-    ]));
+    act(() =>
+      useTvConfig.getState().set("actionButtonStackConfig", [
+        { id: "1", type: "button", buttonType: "ui-visibility", pinned: true },
+        { id: "2", type: "button", buttonType: "settings", pinned: false },
+      ]),
+    );
 
     fireEvent.click(document.querySelector(".config-list-item .pin-button.muted")!);
 

@@ -9,7 +9,16 @@
 import { describe, expect, it } from "vitest";
 import { waitFor, within } from "@testing-library/react";
 import { bootApp, savedTvConfig, type BootedApp } from "./helpers/harness";
-import { bootWithTvConfig, currentSlide, failCurrentSource, fireLoadStart, pinActionButtons, click, tvConfig, actionButton } from "./helpers/feed";
+import {
+  bootWithTvConfig,
+  currentSlide,
+  failCurrentSource,
+  fireLoadStart,
+  pinActionButtons,
+  click,
+  tvConfig,
+  actionButton,
+} from "./helpers/feed";
 import { actionButtonRoot, displayedIconState, sidePanel } from "../helpers/actionButtons";
 import { setupPlayerActionButtonsTest } from "./helpers/player-action-buttons";
 
@@ -37,7 +46,9 @@ describe("Resolution button", () => {
 
   /** The stream the panel shows as playing. Its button variant is how the panel shows it. */
   function playingStream() {
-    return streamOptions().filter((option) => option.classList.contains("btn-primary")).map((option) => option.textContent);
+    return streamOptions()
+      .filter((option) => option.classList.contains("btn-primary"))
+      .map((option) => option.textContent);
   }
 
   /** The streams the panel marks (with a pin) as the preferred stream */
@@ -95,10 +106,11 @@ describe("Resolution button", () => {
     await openStreamPanel(app);
     // Imported after boot: see docs/testing-unit-integration.md § "Gotchas" (importing app code at the top of an integration test)
     const { buttonDefinition } = await import("../../src/components/action-buttons/buttons/ResolutionActionButton");
-    const displayedState = async () => await displayedIconState(
-      actionButtonRoot(within(currentSlide(app)).getByRole("button", { name: "Set stream resolution" })),
-      buttonDefinition.icon
-    );
+    const displayedState = async () =>
+      await displayedIconState(
+        actionButtonRoot(within(currentSlide(app)).getByRole("button", { name: "Set stream resolution" })),
+        buttonDefinition.icon,
+      );
     expect(await displayedState()).toBe("inactive");
 
     chooseStream(app, "WEBM");

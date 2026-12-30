@@ -7,10 +7,10 @@
 
 export const ROTATIONS = [0, 90, 180, 270] as const;
 /** How far something's turned, in degrees clockwise */
-export type Rotation = typeof ROTATIONS[number];
+export type Rotation = (typeof ROTATIONS)[number];
 
 export const ROTATION_DIRECTIONS = ["anticlockwise", "clockwise"] as const;
-export type RotationDirection = typeof ROTATION_DIRECTIONS[number];
+export type RotationDirection = (typeof ROTATION_DIRECTIONS)[number];
 
 /** `rotation` turned another quarter turn `direction` */
 export function rotateBy(rotation: Rotation, direction: RotationDirection): Rotation {
@@ -30,22 +30,30 @@ export type Point = { x: number; y: number };
  */
 export function rotatePoint(rotation: Rotation, { x, y }: Point, size: { width: number; height: number }): Point {
   switch (rotation) {
-    case 0: return { x, y };
+    case 0:
+      return { x, y };
     // Turned 90° anticlockwise, so the page's left is the screen's bottom and its top the screen's left
-    case 270: return { x: size.width - y, y: x };
+    case 270:
+      return { x: size.width - y, y: x };
     // Turned 90° clockwise, so the page's left is the screen's top and its top the screen's right
-    case 90: return { x: y, y: size.height - x };
-    case 180: return { x: size.width - x, y: size.height - y };
+    case 90:
+      return { x: y, y: size.height - x };
+    case 180:
+      return { x: size.width - x, y: size.height - y };
   }
 }
 
 /** A move across the screen as a move across the page turned by `rotation` */
 export function rotateMovement(rotation: Rotation, { x, y }: Point): Point {
   switch (rotation) {
-    case 0: return { x, y };
-    case 270: return { x: -y, y: x };
-    case 90: return { x: y, y: -x };
-    case 180: return { x: -x, y: -y };
+    case 0:
+      return { x, y };
+    case 270:
+      return { x: -y, y: x };
+    case 90:
+      return { x: y, y: -x };
+    case 180:
+      return { x: -x, y: -y };
   }
 }
 
@@ -62,10 +70,14 @@ export function rotateRect(rotation: Rotation, page: Rect, element: Rect): Rect 
   const right = element.x + element.width;
   const bottom = element.y + element.height;
   switch (rotation) {
-    case 0: return { x: element.x - page.x, y: element.y - page.y, width: element.width, height: element.height };
-    case 270: return { x: pageBottom - bottom, y: element.x - page.x, width: element.height, height: element.width };
-    case 90: return { x: element.y - page.y, y: pageRight - right, width: element.height, height: element.width };
-    case 180: return { x: pageRight - right, y: pageBottom - bottom, width: element.width, height: element.height };
+    case 0:
+      return { x: element.x - page.x, y: element.y - page.y, width: element.width, height: element.height };
+    case 270:
+      return { x: pageBottom - bottom, y: element.x - page.x, width: element.height, height: element.width };
+    case 90:
+      return { x: element.y - page.y, y: pageRight - right, width: element.height, height: element.width };
+    case 180:
+      return { x: pageRight - right, y: pageBottom - bottom, width: element.width, height: element.height };
   }
 }
 
@@ -76,7 +88,7 @@ const ARROW_KEYS = ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"] as const;
  * the page turned 90° anticlockwise, → points down the page. Other keys are left as they are.
  */
 export function rotateArrowKey(rotation: Rotation, key: string): string {
-  const index = ARROW_KEYS.indexOf(key as typeof ARROW_KEYS[number]);
+  const index = ARROW_KEYS.indexOf(key as (typeof ARROW_KEYS)[number]);
   if (index === -1) return key;
   // Each quarter turn the page's turned clockwise, a key points a quarter turn further anticlockwise on it
   return ARROW_KEYS[(index - rotation / 90 + 4) % 4];

@@ -7,7 +7,7 @@ import type { VideoJsPlayer } from "video.js";
  *
  * @see docs/video-player.md § "Playing on into the whole scene"
  */
-export function setPlayedClip(player: VideoJsPlayer, clip: { start: number, end: number } | null) {
+export function setPlayedClip(player: VideoJsPlayer, clip: { start: number; end: number } | null) {
   // (An end of 0 is the end of the video)
   Object.assign(player, { _offsetStart: clip?.start ?? 0, _offsetEnd: clip?.end ?? 0 });
   const time = player.currentTime();

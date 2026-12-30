@@ -35,9 +35,9 @@ export function uiIdleFadeSeconds(delay: number) {
  * @see docs/state-and-config.md § "UI visibility & auto-hide"
  */
 export function useUiAutoHide() {
-  const tvConfigLoaded = useGlobalState(state => state.tvConfigLoaded);
-  const uiVisible = useTvConfig(state => state.uiVisible);
-  const delay = useTvConfig(state => state.uiAutoHideDelay);
+  const tvConfigLoaded = useGlobalState((state) => state.tvConfigLoaded);
+  const uiVisible = useTvConfig((state) => state.uiVisible);
+  const delay = useTvConfig((state) => state.uiAutoHideDelay);
 
   useEffect(() => {
     document.documentElement.style.setProperty("--ui-idle-transition-duration", `${uiIdleFadeSeconds(delay)}s`);
@@ -52,7 +52,7 @@ export function useUiAutoHide() {
     let overControls = false;
     /** The fingers (or pen) down */
     const touches = new Set<number>();
-    let lastPointerPosition: { x: number, y: number } | null = null;
+    let lastPointerPosition: { x: number; y: number } | null = null;
     let timeout: ReturnType<typeof setTimeout> | undefined;
 
     const currentSlideIdle = () => {
@@ -73,28 +73,30 @@ export function useUiAutoHide() {
       return wasIdle;
     };
 
-    const isBlocked = () => (
-      overControls
+    const isBlocked = () =>
+      overControls ||
       // A mouse rests over a panel being used, but a finger's lifted from it
-      || (using === "touch" && document.querySelector(UI_PANELS_SELECTOR) !== null)
-      || document.querySelector<HTMLVideoElement>(".MediaSlide.current-video video")?.paused !== false
-      || getGlobalState("showSettings")
-      || getGlobalState("sceneInfoDraft") !== null
-      || getGlobalState("thumbnailPanel") !== null
-      || !!getGlobalState("timelineUse")?.seeking
-      || !!useTvConfig.getState().showGuideOverlay
-      || document.body.classList.contains("modal-open")
-    );
+      (using === "touch" && document.querySelector(UI_PANELS_SELECTOR) !== null) ||
+      document.querySelector<HTMLVideoElement>(".MediaSlide.current-video video")?.paused !== false ||
+      getGlobalState("showSettings") ||
+      getGlobalState("sceneInfoDraft") !== null ||
+      getGlobalState("thumbnailPanel") !== null ||
+      !!getGlobalState("timelineUse")?.seeking ||
+      !!useTvConfig.getState().showGuideOverlay ||
+      document.body.classList.contains("modal-open");
 
     // Anything that makes the UI wanted again (closing a panel, playing) comes with an interaction or a `play`, which
     // restarts the timer, so a blocked timer can just give up rather than poll
     const startTimer = () => {
       stopTimer();
       if (!using || overControls || touches.size > 0) return;
-      timeout = setTimeout(() => {
-        timeout = undefined;
-        if (!isBlocked()) setGlobalState("uiIdleMediaItemId", getGlobalState("currentMediaItemId"));
-      }, Math.max(delay * 1000, using === "touch" ? TOUCH_LEAST_MS : MOUSE_STOPPED_MS));
+      timeout = setTimeout(
+        () => {
+          timeout = undefined;
+          if (!isBlocked()) setGlobalState("uiIdleMediaItemId", getGlobalState("currentMediaItemId"));
+        },
+        Math.max(delay * 1000, using === "touch" ? TOUCH_LEAST_MS : MOUSE_STOPPED_MS),
+      );
     };
 
     const restartTimer = () => {
@@ -128,10 +130,11 @@ export function useUiAutoHide() {
       if (event.type === "pointerup" || event.type === "pointercancel") return;
       // Browsers send pointermove without the mouse moving, e.g. when what's under it changes (like the UI fading)
       if (
-        event.type === "pointermove"
-        && lastPointerPosition?.x === event.clientX
-        && lastPointerPosition?.y === event.clientY
-      ) return;
+        event.type === "pointermove" &&
+        lastPointerPosition?.x === event.clientX &&
+        lastPointerPosition?.y === event.clientY
+      )
+        return;
       lastPointerPosition = { x: event.clientX, y: event.clientY };
       using = "mouse";
       touches.clear();

@@ -9,9 +9,10 @@ import { useTvConfig } from "../store/tvConfig";
  * @see docs/state-and-config.md § "UI visibility & auto-hide"
  */
 export function useUiVisible(mediaItemId?: string) {
-  const uiVisible = useTvConfig(state => state.uiVisible);
-  const uiIdle = useGlobalState(state => (
-    state.uiIdleMediaItemId !== null && state.uiIdleMediaItemId === (mediaItemId ?? state.currentMediaItemId)
-  ));
+  const uiVisible = useTvConfig((state) => state.uiVisible);
+  const uiIdle = useGlobalState(
+    (state) =>
+      state.uiIdleMediaItemId !== null && state.uiIdleMediaItemId === (mediaItemId ?? state.currentMediaItemId),
+  );
   return { uiVisible, uiIdle, shown: uiVisible && !uiIdle };
 }

@@ -67,14 +67,14 @@ describe("MediaItemStateContext", () => {
       render(
         <MediaItemStateContextProvider initialValues={{ openFolderId: "a" }}>
           <Probe onChange={(state) => seen1.push(state)} />
-        </MediaItemStateContextProvider>
+        </MediaItemStateContextProvider>,
       );
     });
     act(() => {
       render(
         <MediaItemStateContextProvider initialValues={{ openFolderId: "b" }}>
           <Probe onChange={(state) => seen2.push(state)} />
-        </MediaItemStateContextProvider>
+        </MediaItemStateContextProvider>,
       );
     });
 
@@ -92,7 +92,7 @@ describe("MediaItemStateContext", () => {
     };
 
     expect(() => render(<Probe onChange={() => {}} />)).toThrow(
-      "useMediaItemState must be used within a MediaItemStateContext.Provider"
+      "useMediaItemState must be used within a MediaItemStateContext.Provider",
     );
 
     console.error = consoleError;
@@ -106,7 +106,11 @@ describe("MediaItemStateContext", () => {
     };
 
     render(<Folder />);
-    render(<MediaItemStateContextProvider initialValues={{ openFolderId: "a" }}><Folder /></MediaItemStateContextProvider>);
+    render(
+      <MediaItemStateContextProvider initialValues={{ openFolderId: "a" }}>
+        <Folder />
+      </MediaItemStateContextProvider>,
+    );
 
     expect(seen).toEqual([null, "a"]);
   });
@@ -121,7 +125,11 @@ describe("MediaItemStateContext", () => {
       renders++;
       return null;
     };
-    render(<MediaItemStateContextProvider><Folder /></MediaItemStateContextProvider>);
+    render(
+      <MediaItemStateContextProvider>
+        <Folder />
+      </MediaItemStateContextProvider>,
+    );
 
     act(() => set("preIncrementOCounterValue", 3));
     expect(renders).toBe(1);

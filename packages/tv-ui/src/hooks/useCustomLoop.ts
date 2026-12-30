@@ -8,13 +8,13 @@ import { useDefaultMarkerLength } from "./useDefaultMarkerLength";
 import { useTvConfig } from "../store/tvConfig";
 
 type SceneMarker = SceneDataFragment["scene_markers"][number];
-export type LoopRange = { start: number, end: number };
+export type LoopRange = { start: number; end: number };
 
 /** How far either side of where the video is a manual loop starts out reaching, in seconds */
 export const MANUAL_LOOP_REACH_SECONDS = 30;
 
 /** What's looped: a marker of the scene, or a stretch set by hand (in the scene's time) */
-type LoopSelection = { type: "marker", markerId: string } | { type: "manual" } & LoopRange;
+type LoopSelection = { type: "marker"; markerId: string } | ({ type: "manual" } & LoopRange);
 
 /**
  * Looping only part of a slide's video, chosen from the `loop` button's panel: a marker, or a stretch set by hand with
@@ -23,14 +23,20 @@ type LoopSelection = { type: "marker", markerId: string } | { type: "manual" } &
  *
  * @see docs/video-player.md § "Looping part of a video"
  */
-export function useCustomLoop({ playerRef, scene, clip, previewOnly, playWholeScene }: {
-  playerRef: RefObject<VideoJsPlayer>,
-  scene: SceneDataFragment,
+export function useCustomLoop({
+  playerRef,
+  scene,
+  clip,
+  previewOnly,
+  playWholeScene,
+}: {
+  playerRef: RefObject<VideoJsPlayer>;
+  scene: SceneDataFragment;
   /** The stretch of the scene the player's time is within (a marker's slide), if it isn't all of it */
-  clip: LoopRange | undefined,
-  previewOnly: boolean,
+  clip: LoopRange | undefined;
+  previewOnly: boolean;
   /** Has a marker's slide play the whole scene rather than its clip, for a loop that reaches outside the clip */
-  playWholeScene: () => void,
+  playWholeScene: () => void;
 }) {
   const defaultMarkerLength = useDefaultMarkerLength();
   const [selection, setSelection] = useState<LoopSelection | null>(null);
@@ -44,17 +50,13 @@ export function useCustomLoop({ playerRef, scene, clip, previewOnly, playWholeSc
     end: markerEndTime(marker, scene.files[0].duration, defaultMarkerLength),
   });
 
-  const loopedMarker = selection?.type === "marker"
-    ? scene.scene_markers.find((marker) => marker.id === selection.markerId)
-    : undefined;
+  const loopedMarker =
+    selection?.type === "marker" ? scene.scene_markers.find((marker) => marker.id === selection.markerId) : undefined;
   const sceneRange = selection?.type === "manual" ? selection : loopedMarker && markerRange(loopedMarker);
   const start = sceneRange && sceneRange.start - clipStart;
   const end = sceneRange && sceneRange.end - clipStart;
   /** The loop in the player's time */
-  const range = useMemo(
-    () => start !== undefined && end !== undefined ? { start, end } : null,
-    [start, end],
-  );
+  const range = useMemo(() => (start !== undefined && end !== undefined ? { start, end } : null), [start, end]);
 
   /** Start looping, from the loop's start if the video isn't in it. `offset` is where the player's time starts. */
   const loop = (newSelection: LoopSelection, { start, end }: LoopRange, offset: number) => {
@@ -96,16 +98,19 @@ export function useCustomLoop({ playerRef, scene, clip, previewOnly, playWholeSc
     },
   });
   // Each always the same function, doing what the latest render's would
-  const actions = useMemo(() => ({
-    /** The markers covering where the video is now */
-    getMarkersHere: () => latestActions.current.getMarkersHere(),
-    loopMarker: (marker: SceneMarker) => latestActions.current.loopMarker(marker),
-    /** Loop a stretch around where the video is now */
-    loopManually: () => latestActions.current.loopManually(),
-    /** Change the stretch looped by hand, given in the player's time */
-    setManualRange: (range: LoopRange) => latestActions.current.setManualRange(range),
-    clear: () => setSelection(null),
-  }), []);
+  const actions = useMemo(
+    () => ({
+      /** The markers covering where the video is now */
+      getMarkersHere: () => latestActions.current.getMarkersHere(),
+      loopMarker: (marker: SceneMarker) => latestActions.current.loopMarker(marker),
+      /** Loop a stretch around where the video is now */
+      loopManually: () => latestActions.current.loopManually(),
+      /** Change the stretch looped by hand, given in the player's time */
+      setManualRange: (range: LoopRange) => latestActions.current.setManualRange(range),
+      clear: () => setSelection(null),
+    }),
+    [],
+  );
 
   // The same object until the loop changes, as the slide's state holds it: a new one redraws what reads it
   return useMemo(() => ({ range, type, markerId, ...actions }), [range, type, markerId, actions]);

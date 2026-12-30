@@ -99,7 +99,7 @@ export function useHeldKeyTracking() {
 const SEQUENCE_KEY_TIMEOUT_MS = 1000;
 
 /** What a key press is for: the actions whose sequences it completed, and the digits typed into the rating's */
-type Resolution = { actions: ReadonlySet<ShortcutActionId>, digits: string[] };
+type Resolution = { actions: ReadonlySet<ShortcutActionId>; digits: string[] };
 const NOTHING: Resolution = { actions: new Set(), digits: [] };
 
 /** Each key press's resolution, worked out by the first listener to ask, so every listener gets the same one */
@@ -108,7 +108,7 @@ const resolutions = new WeakMap<KeyboardEvent, Resolution>();
 let typed: KeyCombo[] = [];
 let sequenceTimeout: ReturnType<typeof setTimeout> | undefined;
 /** The key that completed the last match, and what it matched, so its repeats while it's held match the same */
-let lastMatch: { key: string, resolution: Resolution } | null = null;
+let lastMatch: { key: string; resolution: Resolution } | null = null;
 
 /**
  * Forgets a sequence part way through. ⚠️ Keep the name: the integration tests hold the window for a sequence's next key
@@ -124,7 +124,10 @@ function resetSequence() {
 }
 
 /** What the combos typed complete or start, if anything, of the given actions */
-function attempt(combos: KeyCombo[], actionIds: readonly ShortcutActionId[] = SHORTCUT_ACTION_IDS): Resolution | "started" | null {
+function attempt(
+  combos: KeyCombo[],
+  actionIds: readonly ShortcutActionId[] = SHORTCUT_ACTION_IDS,
+): Resolution | "started" | null {
   const bindings = getShortcutBindings();
   const ratingSystem = useGlobalState.getState().ratingSystem;
   const actions = new Set<ShortcutActionId>();
@@ -133,7 +136,8 @@ function attempt(combos: KeyCombo[], actionIds: readonly ShortcutActionId[] = SH
   for (const actionId of actionIds) {
     for (const sequence of bindings[actionId]) {
       for (const pattern of shortcutPatterns(actionId, sequence, ratingSystem, bindings)) {
-        if (combos.length > pattern.length || !combos.every((combo, index) => comboMatchesStep(combo, pattern[index]))) continue;
+        if (combos.length > pattern.length || !combos.every((combo, index) => comboMatchesStep(combo, pattern[index])))
+          continue;
         if (combos.length < pattern.length) {
           started = true;
           continue;
@@ -212,7 +216,7 @@ function resolve(event: KeyboardEvent): Resolution {
   const plain = withoutHeldKeys(chord);
   const combos = plain === chord ? [chord] : [chord, plain];
   // Either the key carries on the sequence typed so far, or, if it doesn't, it may start a new one
-  const candidates = combos.flatMap((combo) => typed.length ? [[...typed, combo], [combo]] : [[combo]]);
+  const candidates = combos.flatMap((combo) => (typed.length ? [[...typed, combo], [combo]] : [[combo]]));
   for (const candidate of candidates) {
     const result = attempt(candidate);
     if (result === "started") {
@@ -263,9 +267,15 @@ export function shortcutDigits(event: KeyboardEvent): string[] {
  * Which of the given actions a key release is for, or null for none: the first with a sequence ending in the key.
  * Only the key counts, not the modifiers held, so a held shortcut still ends if a modifier is let go of first.
  */
-export function matchShortcutKey<Id extends ShortcutActionId>(event: KeyboardEvent, actionIds: readonly Id[]): Id | null {
-  const key = keyFromEvent(event, { viewportRotation: useTvConfig.getState().viewportRotation }) ?? modifierFromEvent(event);
+export function matchShortcutKey<Id extends ShortcutActionId>(
+  event: KeyboardEvent,
+  actionIds: readonly Id[],
+): Id | null {
+  const key =
+    keyFromEvent(event, { viewportRotation: useTvConfig.getState().viewportRotation }) ?? modifierFromEvent(event);
   if (!key) return null;
   const bindings = getShortcutBindings();
-  return actionIds.find((actionId) => bindings[actionId].some((sequence) => lastKeyOfSequence(sequence) === key)) ?? null;
+  return (
+    actionIds.find((actionId) => bindings[actionId].some((sequence) => lastKeyOfSequence(sequence) === key)) ?? null
+  );
 }

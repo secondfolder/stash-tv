@@ -31,7 +31,9 @@ export function testCoreCount(): number {
 
 function sysctlNumber(name: string): number | null {
   try {
-    const value = Number(execFileSync("sysctl", ["-n", name], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim());
+    const value = Number(
+      execFileSync("sysctl", ["-n", name], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(),
+    );
     return value > 0 ? value : null;
   } catch {
     return null;
@@ -97,11 +99,14 @@ export function sustainedCpuUse(processes: ProcessCpu[]): number {
 /** Every process's CPU use, from `ps` (macOS's: elsewhere `%cpu` means something else) */
 function macosProcesses(): ProcessCpu[] {
   const output = execFileSync("ps", ["-Ao", "%cpu=,cputime=,etime="], { encoding: "utf8" });
-  return output.trim().split("\n").flatMap((line) => {
-    const [cpu, cpuTime, age] = line.trim().split(/\s+/);
-    if (!cpu || !cpuTime || !age) return [];
-    return [{ now: Number(cpu) / 100, cpuTime: psSeconds(cpuTime), age: psSeconds(age) }];
-  });
+  return output
+    .trim()
+    .split("\n")
+    .flatMap((line) => {
+      const [cpu, cpuTime, age] = line.trim().split(/\s+/);
+      if (!cpu || !cpuTime || !age) return [];
+      return [{ now: Number(cpu) / 100, cpuTime: psSeconds(cpuTime), age: psSeconds(age) }];
+    });
 }
 
 /** A `ps` duration (`[[dd-]hh:]mm:ss[.ss]`) in seconds */

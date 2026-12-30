@@ -17,7 +17,16 @@ import { waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { bootApp } from "./helpers/harness";
 import { bootWithTvConfig, currentSlide, goToNextSlide, goToSlide, sceneIdOf, slides } from "./helpers/feed";
-import { setupKeyboardRatingTest, endRatingWindows, initialRatings, serverRating, otherRenderedSceneIds, bootWithRateButtonPinned, displayedRating, ratingsSent } from "./helpers/keyboard-rating";
+import {
+  setupKeyboardRatingTest,
+  endRatingWindows,
+  initialRatings,
+  serverRating,
+  otherRenderedSceneIds,
+  bootWithRateButtonPinned,
+  displayedRating,
+  ratingsSent,
+} from "./helpers/keyboard-rating";
 
 setupKeyboardRatingTest();
 
@@ -84,7 +93,7 @@ describe("Keyboard rating shortcuts", () => {
 
   // @see docs/keyboard-shortcuts.md § "The registry"
   it("rates with the rating key the user has given it instead of r", async () => {
-    const app = await bootWithTvConfig((tvConfig) => tvConfig.set("keyboardShortcuts", { "rate": ["g"] }));
+    const app = await bootWithTvConfig((tvConfig) => tvConfig.set("keyboardShortcuts", { rate: ["g"] }));
     const currentSceneId = sceneIdOf(currentSlide(app));
 
     await userEvent.keyboard("r3");

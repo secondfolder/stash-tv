@@ -1,7 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './helpers/test';
-import { bootFeed, expectCurrentSlide } from './helpers/gestures';
-import { setTvConfig } from './helpers/stash';
+import type { Page } from "@playwright/test";
+import { expect, test } from "./helpers/test";
+import { bootFeed, expectCurrentSlide } from "./helpers/gestures";
+import { setTvConfig } from "./helpers/stash";
 
 /**
  * How much of the app redraws when the feed moves on. Each slide is hundreds of components, so one value that changes
@@ -58,14 +58,16 @@ test.afterEach(async ({ request }) => {
   await setTvConfig(request, null);
 });
 
-test('moving to the next video redraws little of the app', async ({ page, request }) => {
+test("moving to the next video redraws little of the app", async ({ page, request }) => {
   await countRerenders(page);
   await bootFeed(page, request);
   const rerendersMovingTo = async (index: number) => {
     // Until what the last move set off has settled
     await page.waitForTimeout(1500);
-    await page.evaluate(() => { window.__rerenders = 0 });
-    await page.keyboard.press('ArrowDown');
+    await page.evaluate(() => {
+      window.__rerenders = 0;
+    });
+    await page.keyboard.press("ArrowDown");
     await expectCurrentSlide(page, index);
     await page.waitForTimeout(1500);
     return page.evaluate(() => window.__rerenders);
@@ -73,7 +75,7 @@ test('moving to the next video redraws little of the app', async ({ page, reques
 
   const rerenders = [await rerendersMovingTo(1), await rerendersMovingTo(2)];
 
-  test.info().annotations.push({ type: 'rerenders', description: rerenders.join(', ') });
+  test.info().annotations.push({ type: "rerenders", description: rerenders.join(", ") });
   expect(Math.min(...rerenders)).toBeGreaterThan(0);
   expect(Math.max(...rerenders)).toBeLessThan(2500);
 });

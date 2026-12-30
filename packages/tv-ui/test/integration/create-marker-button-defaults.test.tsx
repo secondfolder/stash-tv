@@ -12,12 +12,24 @@ import { waitFor, within } from "@testing-library/react";
 import { bootApp, type BootedApp } from "./helpers/harness";
 import { currentSlide, pinActionButtons, sceneIdOf, click } from "./helpers/feed";
 import { actionButtonRoot, displayedIconState, sidePanel } from "../helpers/actionButtons";
-import { setupCreateMarkerButtonTest, markerDefaults, firstScene, seedMarker, serverMarkersOf, createMarkerButton, displayedPlayingMarker, markerForm, chooseOption } from "./helpers/create-marker-button";
+import {
+  setupCreateMarkerButtonTest,
+  markerDefaults,
+  firstScene,
+  seedMarker,
+  serverMarkersOf,
+  createMarkerButton,
+  displayedPlayingMarker,
+  markerForm,
+  chooseOption,
+} from "./helpers/create-marker-button";
 
 setupCreateMarkerButtonTest();
 
 describe("Create-marker button with defaults", () => {
-  async function pinDefaultsButton(defaults: { title?: string; primaryTagId: string; tagIds: string[] } = markerDefaults) {
+  async function pinDefaultsButton(
+    defaults: { title?: string; primaryTagId: string; tagIds: string[] } = markerDefaults,
+  ) {
     await pinActionButtons([{ buttonType: "create-marker", iconId: "bookmark", markerDefaults: defaults }]);
   }
 
@@ -43,8 +55,13 @@ describe("Create-marker button with defaults", () => {
 
     await waitFor(() =>
       expect(serverMarkersOf(sceneId)).toContainEqual(
-        expect.objectContaining({ title: "Quick mark", primary_tag_id: "tag-delta", tag_ids: ["tag-epsilon"], seconds: 0 })
-      )
+        expect.objectContaining({
+          title: "Quick mark",
+          primary_tag_id: "tag-delta",
+          tag_ids: ["tag-epsilon"],
+          seconds: 0,
+        }),
+      ),
     );
 
     await app.unmount();
@@ -69,7 +86,7 @@ describe("Create-marker button with defaults", () => {
 
     // Unlike displayedPlayingMarker, doesn't fire `timeupdate`: a paused video doesn't either
     await waitFor(() =>
-      expect(currentSlide(app).querySelector(".currently-playing-marker")?.textContent).toBe("Quick mark")
+      expect(currentSlide(app).querySelector(".currently-playing-marker")?.textContent).toBe("Quick mark"),
     );
 
     await app.unmount();
@@ -134,7 +151,7 @@ describe("Create-marker button with defaults", () => {
 
     await waitFor(() => expect(serverMarkersOf(firstScene)).toHaveLength(markerCountBefore + 1));
     expect(serverMarkersOf(firstScene)).toContainEqual(
-      expect.objectContaining({ title: "Quick mark", primary_tag_id: "tag-delta", seconds: 0 })
+      expect.objectContaining({ title: "Quick mark", primary_tag_id: "tag-delta", seconds: 0 }),
     );
 
     await app.unmount();
@@ -170,9 +187,7 @@ describe("Create-marker button with defaults", () => {
     await chooseOption("title", "Renamed");
     click(within(markerForm()).getByRole("button", { name: "Save" }));
 
-    await waitFor(() =>
-      expect(serverMarkersOf(sceneId)).toContainEqual(expect.objectContaining({ title: "Renamed" }))
-    );
+    await waitFor(() => expect(serverMarkersOf(sceneId)).toContainEqual(expect.objectContaining({ title: "Renamed" })));
     await waitFor(() => expect(displayedPlayingMarker(app)).toBe("Renamed"));
 
     await app.unmount();

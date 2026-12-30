@@ -1,4 +1,4 @@
-import React, { useEffect } from "react"
+import React, { useEffect } from "react";
 import * as yup from "yup";
 import { useTvConfig } from "../../../store/tvConfig";
 import ActionButtonBase from "../ActionButtonBase";
@@ -21,9 +21,7 @@ import {
 } from "../../ScenePlayer/video.js/source-selector-access";
 import { useSceneStreamSelection } from "../../../hooks/useSceneStreamSelection";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faThumbtack,
-} from "@fortawesome/free-solid-svg-icons";
+import { faThumbtack } from "@fortawesome/free-solid-svg-icons";
 import { useShallow } from "zustand/react/shallow";
 
 const id = "resolution";
@@ -46,15 +44,13 @@ export const buttonDefinition = {
   }),
 } as const satisfies ActionButtonDefinitionInput;
 
-export function ResolutionActionButton({
-  playerRef,
-}: {
-  playerRef: React.RefObject<VideoJsPlayer>,
-}) {
-  const { preferredStreamLabel, set: setTvConfig } = useTvConfig(useShallow(state => ({
-    preferredStreamLabel: state.preferredStreamLabel,
-    set: state.set,
-  })));
+export function ResolutionActionButton({ playerRef }: { playerRef: React.RefObject<VideoJsPlayer> }) {
+  const { preferredStreamLabel, set: setTvConfig } = useTvConfig(
+    useShallow((state) => ({
+      preferredStreamLabel: state.preferredStreamLabel,
+      set: state.set,
+    })),
+  );
 
   const [currentlyChanging, setCurrentlyChanging] = React.useState(false);
 
@@ -63,15 +59,15 @@ export function ResolutionActionButton({
   });
 
   useEffect(() => {
-    setCurrentlyChanging(false)
+    setCurrentlyChanging(false);
   }, [selectedStream]);
 
   // A change of stream that hasn't come through after a second is no longer shown as happening
   useEffect(() => {
-    if (!currentlyChanging) return
-    const timer = setTimeout(() => setCurrentlyChanging(false), 1000)
-    return () => clearTimeout(timer)
-  }, [currentlyChanging])
+    if (!currentlyChanging) return;
+    const timer = setTimeout(() => setCurrentlyChanging(false), 1000);
+    return () => clearTimeout(timer);
+  }, [currentlyChanging]);
 
   function handleStreamSelection(source: VideoSource) {
     setCurrentlyChanging(true);
@@ -81,7 +77,7 @@ export function ResolutionActionButton({
       // stream was changed and then the user navigated back to that video. In that situation if the user wants to force
       // the current video to the preferred stream then modifying the preference won't help as it's value wouldn't
       // change so nothing would happen. Instead we directly modify the current video's stream.
-      if (!playerRef.current) return
+      if (!playerRef.current) return;
       switchSceneStream(playerRef.current, source);
     } else {
       // The direct stream is the default source so no preference is needed for it. Storing
@@ -93,10 +89,10 @@ export function ResolutionActionButton({
 
   const playingDirectStream = !selectedStream || isDirectStream(selectedStream);
 
-  const mediaItem = playerRef.current?.mediaItem
+  const mediaItem = playerRef.current?.mediaItem;
 
   const renderComments = () => {
-    if (currentlyChanging) return null
+    if (currentlyChanging) return null;
 
     if (!preferredStream) {
       return (
@@ -104,9 +100,9 @@ export function ResolutionActionButton({
           <FontAwesomeIcon icon={faThumbtack} />
           <strong>{preferredStreamLabel ?? DEFAULT_STREAM_LABEL}</strong>
         </div>
-      )
+      );
     }
-    return null
+    return null;
   };
 
   return (
@@ -116,51 +112,52 @@ export function ResolutionActionButton({
       title={buttonDefinition.title}
       className={cx(buttonDefinition.id, "hide-on-ui-hide")}
       sidePanelClassName="action-button-resolution"
-      sidePanel={<>
-        {groupVideoSourcesByResolution(availableStreams).map(sources => {
-          const firstSource = sources[0];
-          if (!firstSource) return null
+      sidePanel={
+        <>
+          {groupVideoSourcesByResolution(availableStreams).map((sources) => {
+            const firstSource = sources[0];
+            if (!firstSource) return null;
 
-          const { resolutionName, resolutionNumericalName } = firstSource;
-          // Some resolutions like `4K` have the same resolutionName and resolutionNumericalName so not point in showing both.
-          const additionalResolutionName = resolutionNumericalName && (resolutionNumericalName !== resolutionName)
-            ? resolutionNumericalName
-            : undefined;
+            const { resolutionName, resolutionNumericalName } = firstSource;
+            // Some resolutions like `4K` have the same resolutionName and resolutionNumericalName so not point in showing both.
+            const additionalResolutionName =
+              resolutionNumericalName && resolutionNumericalName !== resolutionName
+                ? resolutionNumericalName
+                : undefined;
 
             return (
               <div key={firstSource.resolutionName} className="stream-group">
-              <div className="stream-group-label">
-                {firstSource.resolutionName}
-                {" "}
-                {additionalResolutionName && (
-                  <span className="resolution-name-additional">{additionalResolutionName}</span>
-                )}
-              </div>
-              <div className="stream-group-options">
-                {sources.map(source => {
-                  const formatTitle = isDirectStream(source) && mediaItem
-                    ? `Direct ${getOriginalVideoDetails(mediaItem)?.fileExtension?.toLocaleUpperCase()}`
-                    : source.format;
+                <div className="stream-group-label">
+                  {firstSource.resolutionName}{" "}
+                  {additionalResolutionName && (
+                    <span className="resolution-name-additional">{additionalResolutionName}</span>
+                  )}
+                </div>
+                <div className="stream-group-options">
+                  {sources.map((source) => {
+                    const formatTitle =
+                      isDirectStream(source) && mediaItem
+                        ? `Direct ${getOriginalVideoDetails(mediaItem)?.fileExtension?.toLocaleUpperCase()}`
+                        : source.format;
 
-                  return (
-                    <Button
-                      key={source.src}
-                      variant={source.fullStashLabel === selectedStream?.fullStashLabel ? "primary" : "link"}
-                      onClick={() => handleStreamSelection(source)}
-                    >
-                      {isPreferredStream(source, preferredStreamLabel) && (
-                        <FontAwesomeIcon icon={faThumbtack} />
-                      )}
-                      {formatTitle}
-                    </Button>
-                  )
-                })}
+                    return (
+                      <Button
+                        key={source.src}
+                        variant={source.fullStashLabel === selectedStream?.fullStashLabel ? "primary" : "link"}
+                        onClick={() => handleStreamSelection(source)}
+                      >
+                        {isPreferredStream(source, preferredStreamLabel) && <FontAwesomeIcon icon={faThumbtack} />}
+                        {formatTitle}
+                      </Button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )
-        })}
-        {renderComments()}
-      </>}
+            );
+          })}
+          {renderComments()}
+        </>
+      }
     />
-  )
+  );
 }

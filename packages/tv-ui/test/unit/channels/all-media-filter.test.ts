@@ -14,7 +14,7 @@ import {
 
 const allScenes: AllMediaSource = { type: "all", entityType: "scene" };
 
-describe("An \"all\" source's filter", () => {
+describe('An "all" source\'s filter', () => {
   it("is in random order without an order of its own", () => {
     expect(makeAllMediaFilter(allScenes).find_filter?.sort).toBe("random");
     expect(makeAllMediaFilter({ type: "all", entityType: "marker" }).find_filter?.sort).toBe("random");
@@ -22,13 +22,22 @@ describe("An \"all\" source's filter", () => {
   });
 
   it("is in its own order when it has one", () => {
-    const byTitle: AllMediaSource = { ...allScenes, filterOverride: { find_filter: { sort: "title", direction: GQL.SortDirectionEnum.Asc } } };
+    const byTitle: AllMediaSource = {
+      ...allScenes,
+      filterOverride: { find_filter: { sort: "title", direction: GQL.SortDirectionEnum.Asc } },
+    };
     expect(makeAllMediaFilter(byTitle).find_filter).toEqual({ sort: "title", direction: GQL.SortDirectionEnum.Asc });
     expect(getChannelSourceInfo(byTitle, [], false).sortedRandomly).toBe(false);
   });
 
   it("keeps a direction of its own with the random order", () => {
-    const descending: AllMediaSource = { ...allScenes, filterOverride: { find_filter: { direction: GQL.SortDirectionEnum.Desc } } };
-    expect(makeAllMediaFilter(descending).find_filter).toEqual({ sort: "random", direction: GQL.SortDirectionEnum.Desc });
+    const descending: AllMediaSource = {
+      ...allScenes,
+      filterOverride: { find_filter: { direction: GQL.SortDirectionEnum.Desc } },
+    };
+    expect(makeAllMediaFilter(descending).find_filter).toEqual({
+      sort: "random",
+      direction: GQL.SortDirectionEnum.Desc,
+    });
   });
 });

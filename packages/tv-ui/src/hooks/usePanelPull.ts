@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { type PanelLines, type PanelStop, TAB_FADE_OUT_DURATION, rubberBandBetween, stopIndexOf } from "../helpers/thumbnail-panel";
+import {
+  type PanelLines,
+  type PanelStop,
+  TAB_FADE_OUT_DURATION,
+  rubberBandBetween,
+  stopIndexOf,
+} from "../helpers/thumbnail-panel";
 import { prefersReducedMotion } from "../helpers/reduced-motion";
 
 /** How long a panel takes to settle on a stop */
-const SETTLE_DURATION = 220
+const SETTLE_DURATION = 220;
 /** How much of the way to where a pull has it the panel moves each frame, so it eases over a rubber band's give */
-const PULL_FOLLOW = 0.45
+const PULL_FOLLOW = 0.45;
 
 /**
  * How far a thumbnail panel's pulled out: the extent of the stop it's set to (`lines`), easing there when that changes,
@@ -74,7 +80,7 @@ export function usePanelPull(stops: readonly PanelStop[], lines: PanelLines) {
   // The stop a pull is nearest, and which way it was last heading (a rubber band gives way all the way to the stop
   // it's heading for), from where it was then
   const [pullIndex, setPullIndex] = useState<number>();
-  const pullRef = useRef<{ index?: number, direction: number, at: number }>();
+  const pullRef = useRef<{ index?: number; direction: number; at: number }>();
 
   // Follow the stop when it's set (by the feature letting go of a pull, closing, a shortcut...), easing there. A change
   // of the stop's extent with the same lines follows it straight away
@@ -112,7 +118,11 @@ export function usePanelPull(stops: readonly PanelStop[], lines: PanelLines) {
       state.direction = Math.sign(pulled - state.at);
       state.at = pulled;
     }
-    const { index, shown } = rubberBandBetween(stops.map(stop => stop.extent), pulled, state.direction);
+    const { index, shown } = rubberBandBetween(
+      stops.map((stop) => stop.extent),
+      pulled,
+      state.direction,
+    );
     state.index = index;
     setPullIndex(index);
     followTo(shown);
@@ -150,9 +160,12 @@ export function usePanelPull(stops: readonly PanelStop[], lines: PanelLines) {
   // The lines laid out: those of the stop a pull is nearest (the first stop's while it's nearest closed, peeking),
   // otherwise the stop it's at or settling on. Closing keeps the lines it had while it slides away
   const lastOpenStopRef = useRef<PanelStop>();
-  const layoutStop = pullIndex !== undefined
-    ? stops[Math.max(pullIndex, Math.min(1, stops.length - 1))]
-    : stateStop.lines !== 0 ? stateStop : lastOpenStopRef.current ?? stops[Math.min(1, stops.length - 1)];
+  const layoutStop =
+    pullIndex !== undefined
+      ? stops[Math.max(pullIndex, Math.min(1, stops.length - 1))]
+      : stateStop.lines !== 0
+        ? stateStop
+        : (lastOpenStopRef.current ?? stops[Math.min(1, stops.length - 1)]);
   lastOpenStopRef.current = layoutStop;
 
   return {

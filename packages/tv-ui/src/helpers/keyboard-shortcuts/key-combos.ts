@@ -18,9 +18,21 @@ import { rotateArrowKey, type Rotation } from "../viewport-rotation";
 export type KeyCombo = string;
 
 const MODIFIERS = ["Ctrl", "Alt", "Meta", "Shift"] as const;
-type Modifier = typeof MODIFIERS[number];
+type Modifier = (typeof MODIFIERS)[number];
 
-const MODIFIER_KEYS = new Set(["Control", "Alt", "AltGraph", "Meta", "Shift", "OS", "Hyper", "Super", "CapsLock", "Fn", "FnLock"]);
+const MODIFIER_KEYS = new Set([
+  "Control",
+  "Alt",
+  "AltGraph",
+  "Meta",
+  "Shift",
+  "OS",
+  "Hyper",
+  "Super",
+  "CapsLock",
+  "Fn",
+  "FnLock",
+]);
 
 const MODIFIERS_BY_KEY: Record<string, Modifier> = { Control: "Ctrl", Alt: "Alt", Meta: "Meta", Shift: "Shift" };
 
@@ -50,7 +62,6 @@ export function normaliseKey(key: string): string {
   return key;
 }
 
-
 type KeyEventLike = Pick<KeyboardEvent, "key" | "ctrlKey" | "altKey" | "metaKey" | "shiftKey">;
 
 /**
@@ -58,7 +69,10 @@ type KeyEventLike = Pick<KeyboardEvent, "key" | "ctrlKey" | "altKey" | "metaKey"
  * so → points down the feed when it's turned 90° anticlockwise: bindings are always for the unturned page. Null for a
  * modifier pressed on its own.
  */
-export function keyFromEvent(event: Pick<KeyboardEvent, "key">, { viewportRotation = 0 }: { viewportRotation?: Rotation } = {}): string | null {
+export function keyFromEvent(
+  event: Pick<KeyboardEvent, "key">,
+  { viewportRotation = 0 }: { viewportRotation?: Rotation } = {},
+): string | null {
   if (!event.key || MODIFIER_KEYS.has(event.key) || event.key === "Unidentified" || event.key === "Dead") return null;
   const key = normaliseKey(event.key);
   return rotateArrowKey(viewportRotation, key);
@@ -70,7 +84,7 @@ export function keyFromEvent(event: Pick<KeyboardEvent, "key">, { viewportRotati
  */
 export function comboFromEvent(
   event: KeyEventLike,
-  { viewportRotation = 0, heldKeys = [] }: { viewportRotation?: Rotation, heldKeys?: Iterable<string> } = {},
+  { viewportRotation = 0, heldKeys = [] }: { viewportRotation?: Rotation; heldKeys?: Iterable<string> } = {},
 ): KeyCombo | null {
   const key = keyFromEvent(event, { viewportRotation });
   if (!key) return null;
@@ -82,7 +96,9 @@ export function comboFromEvent(
     Shift: event.shiftKey && (key.length > 1 || isLetter(key)),
   };
   const modifiers = MODIFIERS.filter((modifier) => modifiersHeld[modifier]);
-  return [...modifiers, ...otherKeysHeld(heldKeys, viewportRotation).filter((heldKey) => heldKey !== key), key].join("+");
+  return [...modifiers, ...otherKeysHeld(heldKeys, viewportRotation).filter((heldKey) => heldKey !== key), key].join(
+    "+",
+  );
 }
 
 /** The keys held that aren't modifiers, as a combo writes them */
@@ -97,11 +113,16 @@ function otherKeysHeld(heldKeys: Iterable<string>, viewportRotation: Rotation): 
  */
 export function modifierComboFromEvent(
   event: KeyEventLike,
-  { viewportRotation = 0, heldKeys = [] }: { viewportRotation?: Rotation, heldKeys?: Iterable<string> } = {},
+  { viewportRotation = 0, heldKeys = [] }: { viewportRotation?: Rotation; heldKeys?: Iterable<string> } = {},
 ): KeyCombo | null {
   const pressed = modifierFromEvent(event);
   if (!pressed) return null;
-  const held: Record<Modifier, boolean> = { Ctrl: event.ctrlKey, Alt: event.altKey, Meta: event.metaKey, Shift: event.shiftKey };
+  const held: Record<Modifier, boolean> = {
+    Ctrl: event.ctrlKey,
+    Alt: event.altKey,
+    Meta: event.metaKey,
+    Shift: event.shiftKey,
+  };
   return [
     ...MODIFIERS.filter((modifier) => held[modifier] || modifier === pressed),
     ...otherKeysHeld(heldKeys, viewportRotation),
@@ -109,11 +130,11 @@ export function modifierComboFromEvent(
 }
 
 /** A combo's parts: its modifiers, the other keys held, and the key */
-function parseCombo(combo: KeyCombo): { modifiers: Modifier[], heldKeys: string[], key: string } {
+function parseCombo(combo: KeyCombo): { modifiers: Modifier[]; heldKeys: string[]; key: string } {
   // `+` itself is a key, written as the last part after an empty one (e.g. `Shift++` splits to "Shift", "", "")
   const endsWithPlus = combo === "+" || combo.endsWith("++");
   const parts = (endsWithPlus ? combo.slice(0, -1) : combo).split("+").filter(Boolean);
-  const key = endsWithPlus ? "+" : parts.pop() ?? "";
+  const key = endsWithPlus ? "+" : (parts.pop() ?? "");
   return {
     modifiers: MODIFIERS.filter((modifier) => parts.includes(modifier)),
     heldKeys: parts.filter((part) => !isModifier(part)),
@@ -136,10 +157,17 @@ export function withHeldKey(combo: KeyCombo, heldKey: string): KeyCombo {
   // As `modifierComboFromEvent()` writes it
   if (isModifier(key)) {
     const parts = [...modifiers, ...heldKeys, key, heldKey];
-    return [...MODIFIERS.filter((modifier) => parts.includes(modifier)), ...parts.filter((part) => !isModifier(part)).sort()].join("+");
+    return [
+      ...MODIFIERS.filter((modifier) => parts.includes(modifier)),
+      ...parts.filter((part) => !isModifier(part)).sort(),
+    ].join("+");
   }
   if (isModifier(heldKey)) {
-    return [...MODIFIERS.filter((modifier) => modifier === heldKey || modifiers.includes(modifier)), ...heldKeys, key].join("+");
+    return [
+      ...MODIFIERS.filter((modifier) => modifier === heldKey || modifiers.includes(modifier)),
+      ...heldKeys,
+      key,
+    ].join("+");
   }
   return [...modifiers, ...[...new Set([...heldKeys, heldKey])].sort(), key].join("+");
 }
@@ -185,7 +213,9 @@ export function formatKeyCombo(combo: KeyCombo): string {
  */
 export function formatKeyComboParts(combo: KeyCombo): string[] {
   const { modifiers, heldKeys, key } = parseCombo(combo);
-  const keys = [...heldKeys, key].map((part) => isModifier(part) ? MODIFIER_LABELS[part] : KEY_LABELS[part] ?? part);
+  const keys = [...heldKeys, key].map((part) =>
+    isModifier(part) ? MODIFIER_LABELS[part] : (KEY_LABELS[part] ?? part),
+  );
   const modifierLabels = modifiers.map((modifier) => MODIFIER_LABELS[modifier]);
   if (!isMac) return [...modifierLabels, ...keys];
   return [modifierLabels.join("") + keys[0], ...keys.slice(1)];
@@ -199,12 +229,13 @@ export function formatKeyComboParts(combo: KeyCombo): string[] {
  */
 export function isTypingTarget(event: Pick<Event, "target">): boolean {
   const target = event.target;
-  return target instanceof HTMLInputElement
-    || target instanceof HTMLTextAreaElement
-    || target instanceof HTMLSelectElement
-    || (target instanceof HTMLElement && (
-      target.isContentEditable
-      || target.getAttribute("role") === "slider"
-      || target.closest(".CommandPalette, .title-picker-list") !== null
-    ));
+  return (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement ||
+    (target instanceof HTMLElement &&
+      (target.isContentEditable ||
+        target.getAttribute("role") === "slider" ||
+        target.closest(".CommandPalette, .title-picker-list") !== null))
+  );
 }

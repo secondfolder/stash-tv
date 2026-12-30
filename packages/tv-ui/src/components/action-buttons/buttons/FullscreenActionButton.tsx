@@ -1,9 +1,9 @@
-import React from "react"
+import React from "react";
 import * as yup from "yup";
 import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
 import { faExpand } from "@fortawesome/free-solid-svg-icons";
-import ExpandOutlineIcon from '../../../assets/expand-outline.svg?react';
+import ExpandOutlineIcon from "../../../assets/expand-outline.svg?react";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
 import { isFullscreenSupported, toggleFullscreen } from "../../../helpers/fullscreen";
@@ -27,19 +27,21 @@ export const buttonDefinition = {
   },
   configSchema: sharedActionButtonSchema.shape({
     buttonType: yup.string().oneOf([id]).required(),
-  })
+  }),
 } as const satisfies ActionButtonDefinitionInput;
 
 export function FullscreenActionButton() {
   const fullscreen = useFullscreenActive();
-  if (!isFullscreenSupported()) return null
+  if (!isFullscreenSupported()) return null;
 
-  return <ActionButtonBase
-    state={fullscreen ? "active" : "inactive"}
-    icon={buttonDefinition.icon}
-    title={buttonDefinition.title}
-    className={cx(buttonDefinition.id, "hide-on-ui-hide")}
-    data-testid="MediaSlide--fullscreenButton"
-    onClick={() => void toggleFullscreen()}
-  />
+  return (
+    <ActionButtonBase
+      state={fullscreen ? "active" : "inactive"}
+      icon={buttonDefinition.icon}
+      title={buttonDefinition.title}
+      className={cx(buttonDefinition.id, "hide-on-ui-hide")}
+      data-testid="MediaSlide--fullscreenButton"
+      onClick={() => void toggleFullscreen()}
+    />
+  );
 }

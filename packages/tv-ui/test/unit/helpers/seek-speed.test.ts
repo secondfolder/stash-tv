@@ -29,7 +29,8 @@ describe("gestureArea", () => {
 /** @see docs/gamepad.md § "Analog seeking" */
 describe("analogRateIndex", () => {
   const rates = [30, 10, 4, 2, 1.5];
-  const rateAt = (amount: number, previous: number | null = null) => rates[analogRateIndex(previous, amount, rates.length)!];
+  const rateAt = (amount: number, previous: number | null = null) =>
+    rates[analogRateIndex(previous, amount, rates.length)!];
 
   it("goes from the slowest rate just past the deadzone to the fastest all the way, each for as much of the way", () => {
     expect([0.2, 0.4, 0.6, 0.75, 0.9, 1].map((amount) => rateAt(amount))).toEqual([1.5, 2, 4, 10, 30, 30]);

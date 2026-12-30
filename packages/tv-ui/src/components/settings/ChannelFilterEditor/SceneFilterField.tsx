@@ -24,10 +24,10 @@ import { FIND_SAVED_FILTER_FROM, makeNewFilter, openChannelFilterPart } from "./
  * @see docs/channels.md § "Scene filters for markers"
  */
 export function useSceneFilterField(channelId: string, enabled: boolean): ExtraField | undefined {
-  const { channel } = useChannel(channelId)
-  const scenes = getEditableSource(channel?.sources[0], "scenes") as SceneFilterSource | undefined
-  const sceneDraft = useChannelDraft(draftKey(channelId, "scenes"))
-  if (!enabled || !channel) return undefined
+  const { channel } = useChannel(channelId);
+  const scenes = getEditableSource(channel?.sources[0], "scenes") as SceneFilterSource | undefined;
+  const sceneDraft = useChannelDraft(draftKey(channelId, "scenes"));
+  if (!enabled || !channel) return undefined;
   return {
     key: "scene_filter",
     label: "Scene filter",
@@ -48,23 +48,26 @@ export function useSceneFilterField(channelId: string, enabled: boolean): ExtraF
         }}
       />
     ),
-  }
+  };
 }
 
 /** Change the channel's scene filter, dropping any unsaved changes to the one it had */
 function setSceneFilter(channelId: string, scenes: SceneFilterSource | undefined) {
-  updateChannel(channelId, channel => ({ ...channel, sources: [withSceneFilter(channel.sources[0], scenes)] }))
-  discardChannelDraft(draftKey(channelId, "scenes"))
+  updateChannel(channelId, (channel) => ({ ...channel, sources: [withSceneFilter(channel.sources[0], scenes)] }));
+  discardChannelDraft(draftKey(channelId, "scenes"));
 }
 
 /** What's picked (a dropdown choosing another), its edit button, and what it finds, summed up */
-function SceneFilterControl({ channelId, scenes }: { channelId: string, scenes: SceneFilterSource | undefined }) {
-  const { filter, missing } = useEditedChannelFilter(channelId, "scenes")
-  const summary = useFilterSummary(scenes ? filter : undefined)
-  const pickedName = !scenes ? "Any scene"
-    : missing ? "Missing filter"
-    : scenes.type === "temporary-filter" ? "Custom"
-    : filter?.name ?? "Loading…"
+function SceneFilterControl({ channelId, scenes }: { channelId: string; scenes: SceneFilterSource | undefined }) {
+  const { filter, missing } = useEditedChannelFilter(channelId, "scenes");
+  const summary = useFilterSummary(scenes ? filter : undefined);
+  const pickedName = !scenes
+    ? "Any scene"
+    : missing
+      ? "Missing filter"
+      : scenes.type === "temporary-filter"
+        ? "Custom"
+        : (filter?.name ?? "Loading…");
 
   return (
     <div className="SceneFilterControl">
@@ -75,20 +78,26 @@ function SceneFilterControl({ channelId, scenes }: { channelId: string, scenes: 
           content={({ close }) => (
             <SceneFilterPicker
               picked={scenes}
-              pick={picked => {
-                close()
+              pick={(picked) => {
+                close();
                 if (picked === "new") {
-                  setSceneFilter(channelId, { type: "temporary-filter", filter: makeNewFilter(GQL.FilterMode.Scenes) })
-                  openChannelFilterPart(channelId, "scenes")
+                  setSceneFilter(channelId, { type: "temporary-filter", filter: makeNewFilter(GQL.FilterMode.Scenes) });
+                  openChannelFilterPart(channelId, "scenes");
                 } else {
-                  setSceneFilter(channelId, picked)
+                  setSceneFilter(channelId, picked);
                 }
               }}
             />
           )}
         >
           {({ onClick, ref }) => (
-            <Button ref={ref} variant="secondary" className="scene-filter-picker" aria-label="Scene filter" onClick={onClick}>
+            <Button
+              ref={ref}
+              variant="secondary"
+              className="scene-filter-picker"
+              aria-label="Scene filter"
+              onClick={onClick}
+            >
               {scenes?.type === "stash-saved-filter" && <Link45deg aria-hidden title="Linked to the filter in Stash" />}
               <span className="picked-name">{pickedName}</span>
               <ChevronDown aria-hidden />
@@ -109,35 +118,38 @@ function SceneFilterControl({ channelId, scenes }: { channelId: string, scenes: 
       </div>
       {scenes && summary && <div className="scene-filter-summary text-muted">{summary}</div>}
     </div>
-  )
+  );
 }
 
 /** Each of a filter's criteria, as Stash labels them ("Rating is 5"), one after another */
 function useFilterSummary(filter: ReturnType<typeof useEditedChannelFilter>["filter"]) {
-  const intl = useIntl()
-  const { configuration } = useConfigurationContext()
+  const intl = useIntl();
+  const { configuration } = useConfigurationContext();
   return useMemo(() => {
-    if (!filter) return undefined
-    const labels = makeFilterModel(filter, configuration).criteria
-      // Always on, so not worth saying (see `getSceneMarkersSceneFilter()`)
-      .filter(criterion => criterion.criterionOption.type !== "has_markers")
-      .map(criterion => criterion.getLabel(intl, !!configuration?.interface.sfwContentMode))
-    return labels.length ? labels.join(" · ") : "Every scene"
-  }, [filter, configuration, intl])
+    if (!filter) return undefined;
+    const labels = makeFilterModel(filter, configuration)
+      .criteria // Always on, so not worth saying (see `getSceneMarkersSceneFilter()`)
+      .filter((criterion) => criterion.criterionOption.type !== "has_markers")
+      .map((criterion) => criterion.getLabel(intl, !!configuration?.interface.sfwContentMode));
+    return labels.length ? labels.join(" · ") : "Every scene";
+  }, [filter, configuration, intl]);
 }
 
 /** "Any scene", the scene filters saved in Stash (found by name if there are many), and a new one */
-function SceneFilterPicker({ picked, pick }: {
-  picked: SceneFilterSource | undefined
-  pick: (picked: SceneFilterSource | undefined | "new") => void
+function SceneFilterPicker({
+  picked,
+  pick,
+}: {
+  picked: SceneFilterSource | undefined;
+  pick: (picked: SceneFilterSource | undefined | "new") => void;
 }) {
-  const [find, setFind] = useState("")
-  const { data } = useFindSavedFilters(GQL.FilterMode.Scenes)
-  const savedFilters = data?.findSavedFilters ?? []
+  const [find, setFind] = useState("");
+  const { data } = useFindSavedFilters(GQL.FilterMode.Scenes);
+  const savedFilters = data?.findSavedFilters ?? [];
   const listed = savedFilters
-    .filter(f => f.name.toLowerCase().includes(find.trim().toLowerCase()))
-    .sort((a, b) => a.name.localeCompare(b.name))
-  const pickedId = picked?.type === "stash-saved-filter" ? picked.savedFilterId : undefined
+    .filter((f) => f.name.toLowerCase().includes(find.trim().toLowerCase()))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const pickedId = picked?.type === "stash-saved-filter" ? picked.savedFilterId : undefined;
   return (
     <div className="SceneFilterPicker">
       <Button variant="link" className={cx("any-scene", { picked: !picked })} onClick={() => pick(undefined)}>
@@ -148,7 +160,7 @@ function SceneFilterPicker({ picked, pick }: {
         <SearchInput value={find} onChange={setFind} placeholder="Find a filter" aria-label="Find a filter" autoFocus />
       )}
       <ul className="saved-filters" aria-label="Scene filters">
-        {listed.map(f => (
+        {listed.map((f) => (
           <li key={f.id}>
             <Button
               variant="link"
@@ -166,5 +178,5 @@ function SceneFilterPicker({ picked, pick }: {
         New scene filter…
       </Button>
     </div>
-  )
+  );
 }

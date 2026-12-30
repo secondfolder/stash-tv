@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { waitFor, within } from "@testing-library/react";
 import { savedTvConfig } from "./helpers/harness";
-import { bootWithTvConfig, feedShows, click, } from "./helpers/feed";
+import { bootWithTvConfig, feedShows, click } from "./helpers/feed";
 import { setupChannelSettingsTest, ALPHA_SCENE, MARKER, alphaChannel } from "./helpers/channel-settings";
 import { allMarkersChannel, openChannelSettings, listedChannels, channelItem } from "../helpers/channelSettings";
 
@@ -20,14 +20,18 @@ describe("Channel settings", () => {
       config.set("lastViewedChannelId", "alpha");
     }, ALPHA_SCENE);
     await openChannelSettings();
-    expect(within(channelItem("Alpha Scenes")).getByRole("button", { name: /Alpha Scenes/ }))
-      .toHaveAttribute("aria-current", "true");
+    expect(within(channelItem("Alpha Scenes")).getByRole("button", { name: /Alpha Scenes/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
 
     click(within(channelItem("All markers")).getByRole("button", { name: /All markers/ }));
 
     await feedShows(app, MARKER);
-    expect(within(channelItem("All markers")).getByRole("button", { name: /All markers/ }))
-      .toHaveAttribute("aria-current", "true");
+    expect(within(channelItem("All markers")).getByRole("button", { name: /All markers/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
     await waitFor(() => expect(savedTvConfig(integration).lastViewedChannelId).toBe("all-markers"));
 
     await app.unmount();
@@ -46,7 +50,9 @@ describe("Channel settings", () => {
     await feedShows(app, MARKER);
     await waitFor(() => expect(savedTvConfig(integration).channels).toEqual([allMarkersChannel]));
     // The last channel can't be deleted
-    expect(within(channelItem("All markers")).queryByRole("button", { name: "Delete channel" })).not.toBeInTheDocument();
+    expect(
+      within(channelItem("All markers")).queryByRole("button", { name: "Delete channel" }),
+    ).not.toBeInTheDocument();
 
     await app.unmount();
   });

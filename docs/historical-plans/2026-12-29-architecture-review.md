@@ -20,26 +20,26 @@ There's also one very cheap win: laying out 200 feed positions instead of 2,000 
 
 **What to do first:** C1, then the small measured fixes (A1, B1) and the confirmed bugs, then the lint rules that stop things slipping back (H3). The larger restructuring (A2, B2, C2) comes after, in small steps.
 
-| ID | Finding | Impact | Effort | Risk |
-|---|---|---|---|---|
-| C1 | Saving settings can lose them | High | Medium | Medium |
-| A1 | Slides subscribe to more than they use | High | Low | Low |
-| B1 | A big channel lays out 2,000 slots | High | Low | Low |
-| A2 | `MediaSlide` does too much, and the player has no clear owner | High | High | Medium |
-| B2 | What the feed shows is worked out inside hooks, once per caller | Medium | Medium | Medium |
-| C2 | The config store mixes five jobs | Medium | Low | Low |
-| S1 | Channel logic lives under `components/` | Medium | Low | Low |
-| E1 | The two thumbnail panels each have their own drag code | Medium | Medium | Medium |
-| H1 | The app ships unminified, with a VR player it doesn't use | Medium | Low | Low |
-| H3 | Nothing enforces the conventions | Medium | Low | Low |
-| G1 | stash-ui depends on tv-ui, and finds the player by CSS class | Medium | Low | Medium |
-| H5 | Test set-up times out on a busy machine | Medium | Low | Low |
-| H2 | Storybook is broken, but documented as working | Low | Low | Low |
-| H4 | `AGENTS.md` repeats the docs | Low | Low | Low |
-| D1 | Keyboard seeking is one 534-line effect | Low | Medium | Medium |
-| D2 | The pie menu is kept for a developer option | Low | Low | Low |
-| F1 | Action button knowledge sits outside the button definitions | Low | Low | Low |
-| H6 | Dead code, and unused, undeclared and overlapping libraries | Low | Low | Low |
+| ID  | Finding                                                         | Impact | Effort | Risk   |
+| --- | --------------------------------------------------------------- | ------ | ------ | ------ |
+| C1  | Saving settings can lose them                                   | High   | Medium | Medium |
+| A1  | Slides subscribe to more than they use                          | High   | Low    | Low    |
+| B1  | A big channel lays out 2,000 slots                              | High   | Low    | Low    |
+| A2  | `MediaSlide` does too much, and the player has no clear owner   | High   | High   | Medium |
+| B2  | What the feed shows is worked out inside hooks, once per caller | Medium | Medium | Medium |
+| C2  | The config store mixes five jobs                                | Medium | Low    | Low    |
+| S1  | Channel logic lives under `components/`                         | Medium | Low    | Low    |
+| E1  | The two thumbnail panels each have their own drag code          | Medium | Medium | Medium |
+| H1  | The app ships unminified, with a VR player it doesn't use       | Medium | Low    | Low    |
+| H3  | Nothing enforces the conventions                                | Medium | Low    | Low    |
+| G1  | stash-ui depends on tv-ui, and finds the player by CSS class    | Medium | Low    | Medium |
+| H5  | Test set-up times out on a busy machine                         | Medium | Low    | Low    |
+| H2  | Storybook is broken, but documented as working                  | Low    | Low    | Low    |
+| H4  | `AGENTS.md` repeats the docs                                    | Low    | Low    | Low    |
+| D1  | Keyboard seeking is one 534-line effect                         | Low    | Medium | Medium |
+| D2  | The pie menu is kept for a developer option                     | Low    | Low    | Low    |
+| F1  | Action button knowledge sits outside the button definitions     | Low    | Low    | Low    |
+| H6  | Dead code, and unused, undeclared and overlapping libraries     | Low    | Low    | Low    |
 
 Effort is the size of the change.
 
@@ -74,14 +74,14 @@ flowchart TB
   IN[Shortcut actions: keyboard and gamepad] --> MS & VS
 ```
 
-| Flow | What happens | Where it's fragile |
-|---|---|---|
-| Startup | `tvConfig` loads from Stash, a channel is chosen and resolved to a filter, the first page loads, and the first slide plays | A failed config load looks the same as a new user (C1) |
-| Changing channel | The active channel (or a previewed draft) is resolved to a filter. A hash of it decides whether the feed resets | Each caller works out the filter and hash again (B2) |
-| Next slide | `VideoScroller` moves `currentIndex`. Three slides are rendered, and all of them get the new index | Every slide redraws many times (A1) |
-| A seek | Touch goes through the gesture hooks, and keyboard and gamepad through shortcut actions. All end in `useSeeking()` or `useJumps()` | Sound. The keyboard's timing logic is hard to follow (D1) |
-| A rating or tag change | The mutation updates Apollo's cache, and each slide's `useLiveMediaItem()` picks it up | Sound |
-| A setting change | `tvConfig.set` rewrites the whole config in Stash. Another device sees it only when it next loads | Whoever saves last wins, for every setting (C1) |
+| Flow                   | What happens                                                                                                                       | Where it's fragile                                        |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Startup                | `tvConfig` loads from Stash, a channel is chosen and resolved to a filter, the first page loads, and the first slide plays         | A failed config load looks the same as a new user (C1)    |
+| Changing channel       | The active channel (or a previewed draft) is resolved to a filter. A hash of it decides whether the feed resets                    | Each caller works out the filter and hash again (B2)      |
+| Next slide             | `VideoScroller` moves `currentIndex`. Three slides are rendered, and all of them get the new index                                 | Every slide redraws many times (A1)                       |
+| A seek                 | Touch goes through the gesture hooks, and keyboard and gamepad through shortcut actions. All end in `useSeeking()` or `useJumps()` | Sound. The keyboard's timing logic is hard to follow (D1) |
+| A rating or tag change | The mutation updates Apollo's cache, and each slide's `useLiveMediaItem()` picks it up                                             | Sound                                                     |
+| A setting change       | `tvConfig.set` rewrites the whole config in Stash. Another device sees it only when it next loads                                  | Whoever saves last wins, for every setting (C1)           |
 
 **Size:** `tv-ui/src` has 319 modules in the import graph. `components/` has 26,800 lines, `hooks/` 7,000, `helpers/` 4,600 and `store/` 900.
 
@@ -106,18 +106,19 @@ flowchart TB
 
 **Evidence.** All reproduced against mock-stash:
 
-| Case | Result |
-|---|---|
-| The first `Configuration` request fails once at startup | The app starts with defaults. In Chromium, pressing the down arrow twice, changing no setting, replaced all saved settings and channels |
-| Another device changes the playback rate, then this one saves anything | The other device's change is undone |
-| Change the CRT effect, then the subtitle language | The CRT effect goes back in Stash. The next change to any other setting then loses the language |
-| An older save is delayed by 300 ms | It lands last, so Stash keeps the older value |
+| Case                                                                   | Result                                                                                                                                  |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| The first `Configuration` request fails once at startup                | The app starts with defaults. In Chromium, pressing the down arrow twice, changing no setting, replaced all saved settings and channels |
+| Another device changes the playback rate, then this one saves anything | The other device's change is undone                                                                                                     |
+| Change the CRT effect, then the subtitle language                      | The CRT effect goes back in Stash. The next change to any other setting then loses the language                                         |
+| An older save is delayed by 300 ms                                     | It lands last, so Stash keeps the older value                                                                                           |
 
 It also writes far more than it needs to. A swipe saves the whole config twice and the mute key 11 times. Only one of those writes changes anything (the first, for mute).
 
-**Why it matters.** The first case destroys a user's channels because of one dropped request, for example on a phone moving between networks. And since a swipe saves everything, just *watching* on one device undoes changes made on another.
+**Why it matters.** The first case destroys a user's channels because of one dropped request, for example on a phone moving between networks. And since a swipe saves everything, just _watching_ on one device undoes changes made on another.
 
 **Why it's like this.**
+
 - Stash keeps a plugin's config as one object, and saving it replaces the lot. Any design has to read, change and write back.
 - `stashConfigStorage.getItem` catches a failed load and returns nothing, which Zustand treats as a new user. The app does show an error when Stash's own configuration can't be loaded, but Stash TV's settings are loaded by a separate request, which that doesn't cover.
 - The storage has an Apollo client of its own, so its cached copy of the config goes stale. `getApolloClient()` makes a new client on every call, though `AGENTS.md` calls it a singleton. The separate cache was once needed for pagination rules, since removed (`12d7f98e8`).
@@ -125,6 +126,7 @@ It also writes far more than it needs to. A swipe saves the whole config twice a
 - Zustand's `persist` saves on every `set`, even when the value is the same. Each slide's player reports its volume and rate back to the store.
 
 **Recommendation.** One module owns the plugin's config in Stash:
+
 - It knows whether loading worked. After a failure the app still runs on defaults, but saves nothing until a retry succeeds.
 - It saves only the settings that changed, onto a config read fresh from Stash.
 - It sends one save at a time, in order.
@@ -132,8 +134,9 @@ It also writes far more than it needs to. A swipe saves the whole config twice a
 - The subtitle language goes through it too.
 
 **Alternatives.**
-- *Only the guards:* block saving after a failed load, and skip unchanged values. Small, and stops the data loss, but devices still overwrite each other.
-- *A Stash config key per setting:* clearer in Stash, but needs a migration, and saving still replaces the whole object.
+
+- _Only the guards:_ block saving after a failed load, and skip unchanged values. Small, and stops the data loss, but devices still overwrite each other.
+- _A Stash config key per setting:_ clearer in Stash, but needs a migration, and saving still replaces the whole object.
 
 **If left:** occasional, unexplained loss of settings. Even with the full fix, two devices saving in the same instant could still collide, as Stash has no way to update part of a config.
 
@@ -143,13 +146,13 @@ It also writes far more than it needs to. A swipe saves the whole config twice a
 
 **Evidence.** Production build, three slides rendered:
 
-| | Now | Trial |
-|---|---|---|
-| Component renders, per swipe | 7,436–8,894 | 971–990 |
-| Script time, per swipe | 93–105 ms | 46–47 ms |
-| Component renders, mute key | 1,882–2,247 | 94–99 |
-| Config saves, per swipe | 2 | 0 |
-| Config saves, mute key | 11 | 1 |
+|                              | Now         | Trial    |
+| ---------------------------- | ----------- | -------- |
+| Component renders, per swipe | 7,436–8,894 | 971–990  |
+| Script time, per swipe       | 93–105 ms   | 46–47 ms |
+| Component renders, mute key  | 1,882–2,247 | 94–99    |
+| Config saves, per swipe      | 2           | 0        |
+| Config saves, mute key       | 11          | 1        |
 
 These were taken on a fast desktop, where no swipe caused a long task. A phone would feel it more, but I didn't measure one.
 
@@ -158,6 +161,7 @@ These were taken on a fast desktop, where no swipe caused a long task. A phone w
 **Why it's like this.** `useMediaItemState()` returns the whole per-slide store, though the docs say to always read stores with a selector. `useCustomLoop()` returns a new object on every render, which is copied into that store, so every reader redraws. `ActionButtonStack` and `SceneInfo` aren't memoised, and the CRT effect rebuilds its filter while it's off. Each was harmless when a slide was small.
 
 **Recommendation.** What the trial did:
+
 - `useMediaItemState` takes a selector.
 - `useCustomLoop` returns a stable object.
 - `ActionButtonStack`, `SceneInfo` and the CRT filter are memoised.
@@ -190,16 +194,17 @@ The trial passed all 904 unit tests and the 77 integration tests nearest to it. 
 **Why it's like this.** Video.js lives outside React, and Stash's `ScenePlayer` creates and replaces the player itself. A ref was the simple answer for the first few features.
 
 **Recommendation.** In small steps:
+
 1. Move out the parts that stand alone: `usePlaybackRange` (start and end points), `usePlayerSettingsSync` (volume and rate), `PlayingMarkers` and `SlideShortcuts`.
 2. Put the player in the per-slide store as state, read with `usePlayer()`: null until it's ready, and again once it's disposed. Move callers over gradually, then remove `playerReady` and the forced renders.
 
 **Alternatives.**
 
-| Design | For | Against |
-|---|---|---|
-| Steps above | Each step can ship alone. Uses the store that's already there | Some state stays in `MediaSlide` for a while |
-| A playback controller per slide, outside React, owning play, pause, seek, range and looping | One clear owner. Testable without a DOM | Large. It would duplicate state that Stash's `ScenePlayer` owns, and need more patches to it |
-| Leave it | No risk | Every playback feature keeps paying for it |
+| Design                                                                                      | For                                                           | Against                                                                                      |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Steps above                                                                                 | Each step can ship alone. Uses the store that's already there | Some state stays in `MediaSlide` for a while                                                 |
+| A playback controller per slide, outside React, owning play, pause, seek, range and looping | One clear owner. Testable without a DOM                       | Large. It would duplicate state that Stash's `ScenePlayer` owns, and need more patches to it |
+| Leave it                                                                                    | No risk                                                       | Every playback feature keeps paying for it                                                   |
 
 The controller could still come later, and the steps lead towards it. I don't think it's worth it now.
 
@@ -251,11 +256,11 @@ The controller could still come later, and the steps lead towards it. I don't th
 
 **Evidence.**
 
-| | Unminified (now) | Minified |
-|---|---|---|
-| Size | 11.19 MB | 5.81 MB |
-| Gzipped | 2.12 MB | 1.55 MB |
-| Time to the first video, CPU slowed 4× | 2.1–2.5 s | 2.0–2.6 s |
+|                                        | Unminified (now) | Minified  |
+| -------------------------------------- | ---------------- | --------- |
+| Size                                   | 11.19 MB         | 5.81 MB   |
+| Gzipped                                | 2.12 MB          | 1.55 MB   |
+| Time to the first video, CPU slowed 4× | 2.1–2.5 s        | 2.0–2.6 s |
 
 So minifying saves about 0.57 MB of download, but not start-up time. Of the 13.0 MB of code before bundling, DASH playback is 2.31 MB and the VR player at least 1.63 MB. Stash TV turns the VR menu off.
 
@@ -272,6 +277,7 @@ So minifying saves about 0.57 MB of download, but not start-up time. Of the 13.0
 **Evidence.** There's no linter. A1 comes from breaking a rule the docs state. There are 222 lines with `useEffect(`, and some dependency lists leave things out on purpose while others do so by mistake (bugs 3 and 4).
 
 **Recommendation.** A small ESLint set, with only rules that would have caught something found here:
+
 - React's hook rules, with existing exceptions marked and explained
 - No bare calls to a store hook
 - The import rules in S1 and G1
@@ -284,6 +290,7 @@ No formatting rules.
 ### G1. stash-ui depends on tv-ui, and finds the player by CSS class
 
 **Evidence.**
+
 - The wrapper `RatingNumber.tsx` imports tv-ui's slider, so each package needs the other.
 - The patch `scene-player-utils.ts` finds the current player by watching the page for `.VideoScroller` and `.current-video`. Renaming a class would quietly break Stash components that need the player.
 - The rating shortcuts in `stash-tv.patch` and `wrappers/hooks/useTagsEdit.tsx` aren't used.
@@ -296,6 +303,7 @@ No formatting rules.
 ### H5. Test set-up times out on a busy machine
 
 **Evidence.** With other sessions running tests (load 22–48 on 10 cores):
+
 - Three of 46 integration files failed in the full run with "Hook timed out in 60000ms", skipping their 46 tests. All passed when run alone.
 - `mock-stash`'s `meta.test.ts` failed at its 15-second limit, as its first run on a fresh checkout generates the demo media inside the hook. It passes in 2.8 s once the media exists.
 
@@ -380,57 +388,57 @@ Imports only go down. Compared with today:
 - Each slide's store holds its player as state. `MediaSlide` puts the pieces together.
 - Stores are always read through selectors, and lint checks it.
 
-| Overall design | Verdict |
-|---|---|
-| **The above, in small steps** | Recommended. It fixes what the findings show to be costly, and each step can be released |
-| **Feature folders and a playback controller** | Neater in the end, but most of the cost is moving code that works |
-| **Only fix the bugs, C1, A1 and B1** | Reasonable if you'd rather build features. It gets most of what users would notice, but playback changes stay hard |
+| Overall design                                | Verdict                                                                                                            |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **The above, in small steps**                 | Recommended. It fixes what the findings show to be costly, and each step can be released                           |
+| **Feature folders and a playback controller** | Neater in the end, but most of the cost is moving code that works                                                  |
+| **Only fix the bugs, C1, A1 and B1**          | Reasonable if you'd rather build features. It gets most of what users would notice, but playback changes stay hard |
 
 ## 6. Bugs found
 
-| # | Bug | Where | Checked |
-|---|---|---|---|
-| 1 | Settings and channels can be replaced by defaults, or by another device's older copy | C1 | Reproduced |
-| 2 | Typing 11 as a rating gives 110. Also a leftover `console.log` on every change | `stash-ui/wrappers/components/shared/RatingNumber.tsx` | By reading |
-| 3 | Tapping the settings title five times stops working once a channel's editor has been opened, until the settings are closed | `SettingsPanel/index.tsx:51` | By reading |
-| 4 | Clicking the settings' backdrop uses whether it could be closed when the drawer first opened, not now | `SideDrawer/index.tsx`, `onOverlayClick` | By reading |
-| 5 | Pinning the last unpinned action button unpins all of them | `ActionButtonSettings`, `indexOfFirstNonPinned` | By reading |
-| 6 | Pressing a thumbnail panel while it's settling, without dragging, leaves it stuck between levels | `FeedOverview:269`, `TimelineFrames:367` | By reading |
-| 7 | If a video's frames fail to load with a server error, it's treated as having none until the page reloads | `TimelineFrames`, `loadFrames` | By reading |
-| 8 | "Reset all Stash TV settings" in Stash says it's done before it is, and even if it fails | `tv-plugin/main.tsx`, `updateTvConfig` | By reading |
+| #   | Bug                                                                                                                        | Where                                                  | Checked    |
+| --- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------- |
+| 1   | Settings and channels can be replaced by defaults, or by another device's older copy                                       | C1                                                     | Reproduced |
+| 2   | Typing 11 as a rating gives 110. Also a leftover `console.log` on every change                                             | `stash-ui/wrappers/components/shared/RatingNumber.tsx` | By reading |
+| 3   | Tapping the settings title five times stops working once a channel's editor has been opened, until the settings are closed | `SettingsPanel/index.tsx:51`                           | By reading |
+| 4   | Clicking the settings' backdrop uses whether it could be closed when the drawer first opened, not now                      | `SideDrawer/index.tsx`, `onOverlayClick`               | By reading |
+| 5   | Pinning the last unpinned action button unpins all of them                                                                 | `ActionButtonSettings`, `indexOfFirstNonPinned`        | By reading |
+| 6   | Pressing a thumbnail panel while it's settling, without dragging, leaves it stuck between levels                           | `FeedOverview:269`, `TimelineFrames:367`               | By reading |
+| 7   | If a video's frames fail to load with a server error, it's treated as having none until the page reloads                   | `TimelineFrames`, `loadFrames`                         | By reading |
+| 8   | "Reset all Stash TV settings" in Stash says it's done before it is, and even if it fails                                   | `tv-plugin/main.tsx`, `updateTvConfig`                 | By reading |
 
 Each fix should start with a failing test.
 
 ## 7. What became of each lead
 
-| Lead | Answer |
-|---|---|
-| L1 `MediaSlide` does too much | Yes: A2 |
-| L2 The player has no clear owner | Yes: A2 |
-| L3 The feed's source logic is spread out | Yes: B2 |
-| L4 Folders don't match layers | Only really for channels: S1 |
-| L5 Import cycles | **Mostly wrong.** The 51-module cycle counted imports used only for types. At runtime there's one, of two files (B2). Counting types it's 70 modules, which can slow or confuse type checking but not the app |
-| L6 The config store | Yes, and worse than expected: C1, C2 |
-| L7 The two thumbnail panels | The shared panel is right. The dragging isn't shared: E1 |
-| L8 Two hold menus | Your decision: D2 |
-| L9 Bundle size | Minify, and drop VR. It doesn't affect start-up time: H1 |
-| L10 Overlapping libraries | One can go: H6 |
-| L11 The Stash boundary | Sound, with a few leaks. The rule needs rewording: G1 |
-| L12 Conventions nothing enforces | A small lint set: H3 |
-| L13 Storybook | Broken. Remove it: H2 |
-| L14 Tests and docs | Tests protect behaviour and will survive a refactor, but rely on file paths and class names, so move files separately. `AGENTS.md` can be halved: H4 |
+| Lead                                     | Answer                                                                                                                                                                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L1 `MediaSlide` does too much            | Yes: A2                                                                                                                                                                                                       |
+| L2 The player has no clear owner         | Yes: A2                                                                                                                                                                                                       |
+| L3 The feed's source logic is spread out | Yes: B2                                                                                                                                                                                                       |
+| L4 Folders don't match layers            | Only really for channels: S1                                                                                                                                                                                  |
+| L5 Import cycles                         | **Mostly wrong.** The 51-module cycle counted imports used only for types. At runtime there's one, of two files (B2). Counting types it's 70 modules, which can slow or confuse type checking but not the app |
+| L6 The config store                      | Yes, and worse than expected: C1, C2                                                                                                                                                                          |
+| L7 The two thumbnail panels              | The shared panel is right. The dragging isn't shared: E1                                                                                                                                                      |
+| L8 Two hold menus                        | Your decision: D2                                                                                                                                                                                             |
+| L9 Bundle size                           | Minify, and drop VR. It doesn't affect start-up time: H1                                                                                                                                                      |
+| L10 Overlapping libraries                | One can go: H6                                                                                                                                                                                                |
+| L11 The Stash boundary                   | Sound, with a few leaks. The rule needs rewording: G1                                                                                                                                                         |
+| L12 Conventions nothing enforces         | A small lint set: H3                                                                                                                                                                                          |
+| L13 Storybook                            | Broken. Remove it: H2                                                                                                                                                                                         |
+| L14 Tests and docs                       | Tests protect behaviour and will survive a refactor, but rely on file paths and class names, so move files separately. `AGENTS.md` can be halved: H4                                                          |
 
 ## 8. Appendix
 
 ### Test baseline
 
-| Suite | Result |
-|---|---|
-| `yarn typecheck` | Passes |
-| tv-ui unit | 904 pass |
+| Suite                             | Result                                                                      |
+| --------------------------------- | --------------------------------------------------------------------------- |
+| `yarn typecheck`                  | Passes                                                                      |
+| tv-ui unit                        | 904 pass                                                                    |
 | tv-ui integration, latest release | 192 pass. The other 46 timed out in set-up, then passed when run alone (H5) |
-| mock-stash | 62 pass, after a first run that timed out (H5) |
-| tv-plugin, repo, website | 35, 7 and 50 pass (2 of the website's skipped) |
+| mock-stash                        | 62 pass, after a first run that timed out (H5)                              |
+| tv-plugin, repo, website          | 35, 7 and 50 pass (2 of the website's skipped)                              |
 
 ### How it was measured
 

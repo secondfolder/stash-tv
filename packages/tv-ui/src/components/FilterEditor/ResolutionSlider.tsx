@@ -4,9 +4,9 @@ import type { CriterionValue, ModifierCriterion } from "stash-ui/dist/src/models
 import Slider from "../controls/slider";
 
 type Props = {
-  criterion: ModifierCriterion<CriterionValue>
-  onValueChanged: (value: string) => void
-}
+  criterion: ModifierCriterion<CriterionValue>;
+  onValueChanged: (value: string) => void;
+};
 
 /**
  * A resolution as a slider along Stash's resolutions, smallest to largest (with the modifier, e.g. "greater than"), in
@@ -17,23 +17,25 @@ type Props = {
  * @see docs/channels.md § "Editing a channel's filter"
  */
 export function ResolutionSlider({ criterion, onValueChanged }: Props) {
-  const { options = [] } = criterion.modifierCriterionOption()
-  const resolutions = options.map(option => option.toString())
-  const set = !!criterion.value
-  const savedIndex = Math.max(0, resolutions.indexOf(String(criterion.value)))
+  const { options = [] } = criterion.modifierCriterionOption();
+  const resolutions = options.map((option) => option.toString());
+  const set = !!criterion.value;
+  const savedIndex = Math.max(0, resolutions.indexOf(String(criterion.value)));
   // Where it's being dragged to, until it's let go
-  const [draggedIndex, setDraggedIndex] = useState<number>()
+  const [draggedIndex, setDraggedIndex] = useState<number>();
   // Once the filter's changed (by letting go, or otherwise, e.g. reverted), it shows the filter's resolution again
-  useEffect(() => setDraggedIndex(undefined), [criterion.value])
-  const shownIndex = draggedIndex ?? savedIndex
+  useEffect(() => setDraggedIndex(undefined), [criterion.value]);
+  const shownIndex = draggedIndex ?? savedIndex;
   const commit = (index: number) => {
-    setDraggedIndex(undefined)
-    onValueChanged(resolutions[index])
-  }
-  const unset = !set && draggedIndex === undefined
+    setDraggedIndex(undefined);
+    onValueChanged(resolutions[index]);
+  };
+  const unset = !set && draggedIndex === undefined;
   return (
     <div className="resolution-slider">
-      <span className={cx("resolution-value", { "text-muted": unset })}>{set || draggedIndex !== undefined ? resolutions[shownIndex] : "any"}</span>
+      <span className={cx("resolution-value", { "text-muted": unset })}>
+        {set || draggedIndex !== undefined ? resolutions[shownIndex] : "any"}
+      </span>
       <Slider
         min={0}
         max={resolutions.length - 1}
@@ -47,9 +49,9 @@ export function ResolutionSlider({ criterion, onValueChanged }: Props) {
         onValueCommit={([next]) => commit(next)}
         // Let go where it was pressed, it's not committed (the value didn't change), but an unset field is set to it
         onPointerUp={() => {
-          if (!set) commit(shownIndex)
+          if (!set) commit(shownIndex);
         }}
       />
     </div>
-  )
+  );
 }

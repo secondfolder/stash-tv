@@ -10,15 +10,16 @@ import { fetchByIdsSkippingMissing } from "../../../helpers/fetch-by-ids";
  * @see docs/channels.md § "Lists of scenes or markers"
  */
 
-type ListVariables = { ids?: string[], filter?: GQL.FindFilterType }
+type ListVariables = { ids?: string[]; filter?: GQL.FindFilterType };
 
 export type ListScene = Pick<GQL.Scene, "id" | "title" | "date"> & {
-  studio?: Pick<GQL.Studio, "id" | "name"> | null
-  paths: Pick<GQL.ScenePathsType, "screenshot">
-  files: Pick<GQL.VideoFile, "basename" | "duration">[]
-}
+  studio?: Pick<GQL.Studio, "id" | "name"> | null;
+  paths: Pick<GQL.ScenePathsType, "screenshot">;
+  files: Pick<GQL.VideoFile, "basename" | "duration">[];
+};
 
-export const FindScenesForItemListDocument: TypedDocumentNode<{ findScenes: { scenes: ListScene[] } }, ListVariables> = gql`
+export const FindScenesForItemListDocument: TypedDocumentNode<{ findScenes: { scenes: ListScene[] } }, ListVariables> =
+  gql`
   query FindScenesForItemList($ids: [ID!], $filter: FindFilterType) {
     findScenes(ids: $ids, filter: $filter) {
       scenes {
@@ -42,9 +43,9 @@ export const FindScenesForItemListDocument: TypedDocumentNode<{ findScenes: { sc
 `;
 
 export type ListMarker = Pick<GQL.SceneMarker, "id" | "title" | "seconds" | "screenshot"> & {
-  primary_tag: Pick<GQL.Tag, "id" | "name">
-  scene: Pick<GQL.Scene, "id" | "title"> & { files: Pick<GQL.VideoFile, "basename">[] }
-}
+  primary_tag: Pick<GQL.Tag, "id" | "name">;
+  scene: Pick<GQL.Scene, "id" | "title"> & { files: Pick<GQL.VideoFile, "basename">[] };
+};
 
 export const FindMarkersForItemListDocument: TypedDocumentNode<
   { findSceneMarkers: { scene_markers: ListMarker[] } },
@@ -75,14 +76,14 @@ export const FindMarkersForItemListDocument: TypedDocumentNode<
 
 /** A scene or marker as the editor shows it */
 export type ListItemInfo = {
-  id: string
-  title: string
+  id: string;
+  title: string;
   /** What tells it apart: a scene's studio and date, a marker's scene */
-  details: string
+  details: string;
   /** A scene's length, or where a marker is in its scene */
-  time?: number
-  thumbnail?: string | null
-}
+  time?: number;
+  thumbnail?: string | null;
+};
 
 function sceneInfo(scene: ListScene): ListItemInfo {
   return {
@@ -91,7 +92,7 @@ function sceneInfo(scene: ListScene): ListItemInfo {
     details: [scene.studio?.name, scene.date].filter(Boolean).join(" · "),
     time: scene.files[0]?.duration,
     thumbnail: scene.paths.screenshot,
-  }
+  };
 }
 
 function markerInfo(marker: ListMarker): ListItemInfo {
@@ -101,40 +102,44 @@ function markerInfo(marker: ListMarker): ListItemInfo {
     details: marker.scene.title || marker.scene.files[0]?.basename || `Scene ${marker.scene.id}`,
     time: marker.seconds,
     thumbnail: marker.screenshot,
-  }
+  };
 }
 
 /** The scenes or markers with the ids, and those of them no longer in Stash */
 export async function fetchListItems(client: ApolloClient<object>, entityType: ChannelSourceEntityType, ids: string[]) {
   if (entityType === "scene") {
-    const { found, missing } = await fetchByIdsSkippingMissing(ids, async pageIds => {
-      const { data } = await client.query({ query: FindScenesForItemListDocument, variables: { ids: pageIds } })
-      return data.findScenes.scenes
-    })
-    return { found: new Map([...found].map(([id, scene]) => [id, sceneInfo(scene)])), missing }
+    const { found, missing } = await fetchByIdsSkippingMissing(ids, async (pageIds) => {
+      const { data } = await client.query({ query: FindScenesForItemListDocument, variables: { ids: pageIds } });
+      return data.findScenes.scenes;
+    });
+    return { found: new Map([...found].map(([id, scene]) => [id, sceneInfo(scene)])), missing };
   }
-  const { found, missing } = await fetchByIdsSkippingMissing(ids, async pageIds => {
-    const { data } = await client.query({ query: FindMarkersForItemListDocument, variables: { ids: pageIds } })
-    return data.findSceneMarkers.scene_markers
-  })
-  return { found: new Map([...found].map(([id, marker]) => [id, markerInfo(marker)])), missing }
+  const { found, missing } = await fetchByIdsSkippingMissing(ids, async (pageIds) => {
+    const { data } = await client.query({ query: FindMarkersForItemListDocument, variables: { ids: pageIds } });
+    return data.findSceneMarkers.scene_markers;
+  });
+  return { found: new Map([...found].map(([id, marker]) => [id, markerInfo(marker)])), missing };
 }
 
 /** How many are found for what's typed to add */
-const SEARCH_COUNT = 20
+const SEARCH_COUNT = 20;
 
 /** The variables finding the scenes or markers matching what's typed */
 export function listSearchVariables(query: string): ListVariables & { filter: GQL.FindFilterType } {
-  return { filter: { q: query, per_page: SEARCH_COUNT } }
+  return { filter: { q: query, per_page: SEARCH_COUNT } };
 }
 
 /** The scenes or markers matching what's typed, as Stash's own search box matches them */
-export async function searchListItems(client: ApolloClient<object>, entityType: ChannelSourceEntityType, query: string) {
-  const { filter } = listSearchVariables(query)
+export async function searchListItems(
+  client: ApolloClient<object>,
+  entityType: ChannelSourceEntityType,
+  query: string,
+) {
+  const { filter } = listSearchVariables(query);
   if (entityType === "scene") {
-    const { data } = await client.query({ query: FindScenesForItemListDocument, variables: { filter } })
-    return data.findScenes.scenes.map(sceneInfo)
+    const { data } = await client.query({ query: FindScenesForItemListDocument, variables: { filter } });
+    return data.findScenes.scenes.map(sceneInfo);
   }
-  const { data } = await client.query({ query: FindMarkersForItemListDocument, variables: { filter } })
-  return data.findSceneMarkers.scene_markers.map(markerInfo)
+  const { data } = await client.query({ query: FindMarkersForItemListDocument, variables: { filter } });
+  return data.findSceneMarkers.scene_markers.map(markerInfo);
 }

@@ -3,24 +3,24 @@ import { END_POSITION_OPTIONS, type PlaybackPositionLabelContext, START_POSITION
 import { formatDuration } from "../helpers";
 import { useTvConfig } from "../store/tvConfig";
 
-type LabelSource = string | ((context: PlaybackPositionLabelContext) => string)
+type LabelSource = string | ((context: PlaybackPositionLabelContext) => string);
 
-type WithResolvedLabels<Option> = Omit<Option, "label" | "shortLabel"> & { label: string, shortLabel: string }
+type WithResolvedLabels<Option> = Omit<Option, "label" | "shortLabel"> & { label: string; shortLabel: string };
 
 function resolveLabel(label: LabelSource, context: PlaybackPositionLabelContext) {
-  return typeof label === "function" ? label(context) : label
+  return typeof label === "function" ? label(context) : label;
 }
 
 /** Replaces any function `label`s and `shortLabel`s in `options` with the string they produce for `context`. */
-export function resolvePlaybackPositionLabels<Option extends { label: LabelSource, shortLabel: LabelSource }>(
+export function resolvePlaybackPositionLabels<Option extends { label: LabelSource; shortLabel: LabelSource }>(
   options: readonly Option[],
   context: PlaybackPositionLabelContext,
 ): WithResolvedLabels<Option>[] {
-  return options.map(option => ({
+  return options.map((option) => ({
     ...option,
     label: resolveLabel(option.label, context),
     shortLabel: resolveLabel(option.shortLabel, context),
-  }))
+  }));
 }
 
 /**
@@ -30,10 +30,10 @@ export function resolvePlaybackPositionLabels<Option extends { label: LabelSourc
 // The explicit return type stops a type cycle: tvConfig's types depend on the action button definitions,
 // whose titles use this hook.
 export function usePlaybackPositionOptions(): {
-  startPositionOptions: WithResolvedLabels<typeof START_POSITION_OPTIONS[number]>[],
-  endPositionOptions: WithResolvedLabels<typeof END_POSITION_OPTIONS[number]>[],
+  startPositionOptions: WithResolvedLabels<(typeof START_POSITION_OPTIONS)[number]>[];
+  endPositionOptions: WithResolvedLabels<(typeof END_POSITION_OPTIONS)[number]>[];
 } {
-  const playLength = useTvConfig(state => state.playLength);
+  const playLength = useTvConfig((state) => state.playLength);
 
   return useMemo(() => {
     const context: PlaybackPositionLabelContext = {

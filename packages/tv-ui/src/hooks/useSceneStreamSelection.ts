@@ -15,15 +15,15 @@ import { useTvConfig } from "../store/tvConfig";
  * covering every way the selection can change: manual selection via the plugin,
  * its error fallback, and new scenes.
  */
-export function useSceneStreamSelection({
-  playerRef,
-}: {
-  playerRef: React.RefObject<VideoJsPlayer | null>;
-}) {
-  const preferredStreamLabel = useTvConfig(state => state.preferredStreamLabel);
+export function useSceneStreamSelection({ playerRef }: { playerRef: React.RefObject<VideoJsPlayer | null> }) {
+  const preferredStreamLabel = useTvConfig((state) => state.preferredStreamLabel);
 
-  const [availableStreams, setAvailableStreams] = useState<VideoSource[]>(playerRef.current ? getDisplayableVideoSources(playerRef.current) : []);
-  const [selectedStream, setSelectedStream] = useState<VideoSource | null>(playerRef.current ? getSelectedVideoSource(playerRef.current) : null);
+  const [availableStreams, setAvailableStreams] = useState<VideoSource[]>(
+    playerRef.current ? getDisplayableVideoSources(playerRef.current) : [],
+  );
+  const [selectedStream, setSelectedStream] = useState<VideoSource | null>(
+    playerRef.current ? getSelectedVideoSource(playerRef.current) : null,
+  );
 
   // Update availableStreams & selectedStream if the player changes them
   useEffect(() => {
@@ -43,12 +43,12 @@ export function useSceneStreamSelection({
   }, [playerRef.current]);
 
   const selectedIsPreferred = useMemo<boolean>(
-    () => selectedStream ? isPreferredStream(selectedStream, preferredStreamLabel) : false,
-    [selectedStream, preferredStreamLabel]
+    () => (selectedStream ? isPreferredStream(selectedStream, preferredStreamLabel) : false),
+    [selectedStream, preferredStreamLabel],
   );
 
   const preferredStream = useMemo<VideoSource | null>(() => {
-    return availableStreams.find(stream => isPreferredStream(stream, preferredStreamLabel)) ?? null;
+    return availableStreams.find((stream) => isPreferredStream(stream, preferredStreamLabel)) ?? null;
   }, [availableStreams, preferredStreamLabel]);
 
   return {

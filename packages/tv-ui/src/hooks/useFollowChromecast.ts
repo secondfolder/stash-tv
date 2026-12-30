@@ -16,13 +16,19 @@ import { useCastDevices } from "./useCastMethods";
  *
  * @see docs/video-player.md § "Chromecast following the feed"
  */
-export function useFollowChromecast({ playerRef, isCurrentVideo, playerReady, autoplay, defaultStart }: {
-  playerRef: React.RefObject<VideoJsPlayer | null>,
-  isCurrentVideo: boolean,
-  playerReady: boolean,
-  autoplay: boolean,
+export function useFollowChromecast({
+  playerRef,
+  isCurrentVideo,
+  playerReady,
+  autoplay,
+  defaultStart,
+}: {
+  playerRef: React.RefObject<VideoJsPlayer | null>;
+  isCurrentVideo: boolean;
+  playerReady: boolean;
+  autoplay: boolean;
   /** Where the video starts, in seconds into the scene */
-  defaultStart: number,
+  defaultStart: number;
 }) {
   const player = playerRef.current;
   const latest = useRef({ autoplay, defaultStart });
@@ -52,7 +58,9 @@ export function useFollowChromecast({ playerRef, isCurrentVideo, playerReady, au
     takeOnceLoaded();
     if (!waiting) return;
     // A slide that's only just mounted: its player isn't ready, or has no source yet
-    const onLoadStart = () => { setTimeout(takeOnceLoaded); };
+    const onLoadStart = () => {
+      setTimeout(takeOnceLoaded);
+    };
     player.ready(takeOnceLoaded);
     player.on("loadstart", onLoadStart);
     return () => {

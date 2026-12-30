@@ -81,7 +81,9 @@ describe("Quick tag settings", () => {
 
   it("changes an existing quick tag button's tag", async () => {
     const app = await bootApp();
-    await setStackConfig([{ id: "quick", type: "button", buttonType: "quick-tag", pinned: false, iconId: "add-tag", tagId: "tag-alpha" }]);
+    await setStackConfig([
+      { id: "quick", type: "button", buttonType: "quick-tag", pinned: false, iconId: "add-tag", tagId: "tag-alpha" },
+    ]);
     await waitFor(() => expect(JSON.stringify(savedTvConfig(integration))).toContain("tag-alpha"));
     await openActionButtonSettings();
 
@@ -119,7 +121,11 @@ describe("Edit tags settings", () => {
   it("saves the pinned tags of the edit tags button, even inside a folder", async () => {
     const app = await bootApp();
     // The default stack has the edit tags button in a folder
-    expect((await stackConfig()).some((config) => config.type === "folder" && config.contents.some((button) => button.buttonType === "edit-tags"))).toBe(true);
+    expect(
+      (await stackConfig()).some(
+        (config) => config.type === "folder" && config.contents.some((button) => button.buttonType === "edit-tags"),
+      ),
+    ).toBe(true);
     await openActionButtonSettings();
 
     editButton("Edit scene/marker tags");
@@ -150,7 +156,9 @@ describe("Create marker settings", () => {
 
     await settingsModalClosed();
     expect((await stackButtons()).filter((button) => button.buttonType === "create-marker")).toEqual([
-      expect.objectContaining({ markerDefaults: expect.objectContaining({ primaryTagId: "tag-delta", tagIds: ["tag-epsilon"] }) }),
+      expect.objectContaining({
+        markerDefaults: expect.objectContaining({ primaryTagId: "tag-delta", tagIds: ["tag-epsilon"] }),
+      }),
     ]);
     expect(await slideButton(app, 'Add/edit "Delta" markers')).toBeInTheDocument();
     await waitFor(() => expect(JSON.stringify(savedTvConfig(integration))).toContain("tag-epsilon"));

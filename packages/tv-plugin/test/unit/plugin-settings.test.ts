@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { afterPatchArgs, flatten, } from "./plugin-api-mock";
+import { afterPatchArgs, flatten } from "./plugin-api-mock";
 import { importPlugin } from "./test-harness";
 
 const Original = () => "original";
@@ -35,7 +35,7 @@ async function flushAsyncWork() {
 function render(
   mock: Awaited<ReturnType<typeof importPlugin>>,
   patch: { implementation: (...args: unknown[]) => unknown },
-  props: unknown
+  props: unknown,
 ) {
   mock.react.beginRender();
   return patch.implementation(props, undefined, Original);
@@ -69,9 +69,7 @@ describe("PluginSettings patch", () => {
     mock.mutate.mockClear();
 
     const result = render(mock, patch, ownProps);
-    const buttons = flatten(result).filter(
-      (element) => element.type === mock.pluginApi.libraries.Bootstrap.Button
-    );
+    const buttons = flatten(result).filter((element) => element.type === mock.pluginApi.libraries.Bootstrap.Button);
     expect(buttons.length).toBeGreaterThan(0);
 
     const onClick = buttons[0].props.onClick as () => Promise<void>;
@@ -82,7 +80,7 @@ describe("PluginSettings patch", () => {
       expect.objectContaining({
         mutation: "ConfigurePluginDocument",
         variables: expect.objectContaining({ plugin_id: "stash-tv", input: {} }),
-      })
+      }),
     );
   });
 
@@ -116,7 +114,8 @@ describe("Resetting all Stash TV settings", () => {
     const mock = await importPlugin({ plugins });
     const patch = mock.patchFor("PluginSettings");
     const renderNow = () => render(mock, patch, ownProps);
-    const button = () => flatten(renderNow()).find((element) => element.type === mock.pluginApi.libraries.Bootstrap.Button)!;
+    const button = () =>
+      flatten(renderNow()).find((element) => element.type === mock.pluginApi.libraries.Bootstrap.Button)!;
     return { mock, renderNow, reset: () => (button().props.onClick as () => Promise<void>)() };
   }
   const saysDone = (tree: unknown) => JSON.stringify(tree).includes('"iconName":"check"');
@@ -124,7 +123,12 @@ describe("Resetting all Stash TV settings", () => {
   it("says it's done only once Stash has saved it", async () => {
     const { mock, renderNow, reset } = await renderReset();
     let save = () => {};
-    mock.mutate.mockImplementation(() => new Promise<object>((resolve) => { save = () => resolve({}) }));
+    mock.mutate.mockImplementation(
+      () =>
+        new Promise<object>((resolve) => {
+          save = () => resolve({});
+        }),
+    );
 
     const resetting = reset();
     await flushAsyncWork();
@@ -147,7 +151,9 @@ describe("Resetting all Stash TV settings", () => {
 
   /** The app sends people here when its saved settings can't be read. @see docs/state-and-config.md § "When the settings can't be loaded" */
   it("can still be done when the saved settings can't be read", async () => {
-    const { mock, renderNow } = await renderReset({ "stash-tv": { initialSetupComplete: true, "app-state": "not JSON" } });
+    const { mock, renderNow } = await renderReset({
+      "stash-tv": { initialSetupComplete: true, "app-state": "not JSON" },
+    });
     renderNow();
     mock.react.runEffects();
     await flushAsyncWork();

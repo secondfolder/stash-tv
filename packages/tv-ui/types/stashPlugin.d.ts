@@ -1,4 +1,4 @@
-import { PluginApi } from "stash-ui/dist/src/pluginApi.js"
+import { PluginApi } from "stash-ui/dist/src/pluginApi.js";
 import type { CheckboxGroup } from "stash-ui/dist/src/components/Settings/SettingsInterfacePanel/CheckboxGroup";
 import type { ListFilterModel } from "stash-ui/dist/src/models/list-filter/filter";
 
@@ -18,17 +18,12 @@ type PatchRender = React.ReactElement | null;
  */
 type InsteadArgs = [...unknown[], React.JSX];
 
-
-
 declare global {
   interface Window {
     PluginApi: Omit<typeof PluginApi, "patch"> & {
       patch: Omit<typeof PluginApi.patch, "instead"> & {
         instead: {
-          (
-            component: "CheckboxGroup",
-            fn: CheckboxGroup
-          ): void,
+          (component: "CheckboxGroup", fn: CheckboxGroup): void;
           (
             component: "PluginSettings",
             fn: (
@@ -38,7 +33,7 @@ declare global {
               }>,
               ...args: InsteadArgs
             ) => PatchRender,
-          ): void,
+          ): void;
           (
             component: "SceneList",
             fn: (
@@ -48,16 +43,10 @@ declare global {
               }>,
               ...args: InsteadArgs
             ) => PatchRender,
-          ): void,
-          (
-            component: string,
-            fn: (
-              props: React.PropsWithChildren<{}>,
-              ...args: InsteadArgs
-            ) => PatchRender
-          ): void,
-        }
-      }
-    }
+          ): void;
+          (component: string, fn: (props: React.PropsWithChildren<{}>, ...args: InsteadArgs) => PatchRender): void;
+        };
+      };
+    };
   }
 }

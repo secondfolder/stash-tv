@@ -45,16 +45,21 @@ describe("a marker channel's scene filter", () => {
 
   it("has a draft of its own, shown in its place, as the marker filter's is in its", () => {
     const channel = { id: "c", sources: [source] };
-    expect(getEffectiveSource(channel, undefined, { filter: sceneFilter, baseline: sceneFilter }))
-      .toEqual({ ...source, scenes: { type: "temporary-filter", filter: sceneFilter } });
-    expect(getEffectiveSource(channel, { filter: markerFilter, baseline: markerFilter }, undefined))
-      .toEqual({ ...source, markers: { type: "temporary-filter", filter: markerFilter } });
+    expect(getEffectiveSource(channel, undefined, { filter: sceneFilter, baseline: sceneFilter })).toEqual({
+      ...source,
+      scenes: { type: "temporary-filter", filter: sceneFilter },
+    });
+    expect(getEffectiveSource(channel, { filter: markerFilter, baseline: markerFilter }, undefined)).toEqual({
+      ...source,
+      markers: { type: "temporary-filter", filter: markerFilter },
+    });
   });
 
   it("changes what the channel's keyed by", () => {
     expect(getSourceTargetKey(source)).not.toBe(getSourceTargetKey(source.markers));
-    expect(getSourceTargetKey({ ...source, scenes: { type: "stash-saved-filter", savedFilterId: "9" } }))
-      .not.toBe(getSourceTargetKey(source));
+    expect(getSourceTargetKey({ ...source, scenes: { type: "stash-saved-filter", savedFilterId: "9" } })).not.toBe(
+      getSourceTargetKey(source),
+    );
   });
 
   it("is named after the channel's marker filter", () => {

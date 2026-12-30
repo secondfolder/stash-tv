@@ -12,60 +12,64 @@ import "./ThumbnailPanelTab.scss";
  * and 14px either side. Its sides curve out over longer than that, so its corners are gentle. The buttons share all of
  * it, curves and all, but the grip's
  */
-export const TAB_WIDTH = 28
-const TAB_BUTTON_LENGTH = 44
-const TAB_GRIP_LENGTH = 24
-const TAB_CURVE_LENGTH = 22
+export const TAB_WIDTH = 28;
+const TAB_BUTTON_LENGTH = 44;
+const TAB_GRIP_LENGTH = 24;
+const TAB_CURVE_LENGTH = 22;
 /** How long its sides take to turn in, or back out, as it's detached from the panel or comes back to it */
-const DETACH_DURATION = 160
+const DETACH_DURATION = 160;
 /** How see-through it is detached: it goes when it's let go */
-const DETACHED_OPACITY = 0.5
-const tabLength = (buttons: number) => buttons * TAB_BUTTON_LENGTH + (buttons > 1 ? TAB_GRIP_LENGTH : 0) + 2 * 14
+const DETACHED_OPACITY = 0.5;
+const tabLength = (buttons: number) => buttons * TAB_BUTTON_LENGTH + (buttons > 1 ? TAB_GRIP_LENGTH : 0) + 2 * 14;
 /** How long the tab is inside the panel, with only the half closing it */
-export const INSIDE_TAB_LENGTH = tabLength(1)
+export const INSIDE_TAB_LENGTH = tabLength(1);
 
 /** A tab button's own props: its label, test id and the feature's pointer handlers (it pulls the panel when dragged) */
-export type ThumbnailPanelTabButton = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children" | "type"> & { "data-testid"?: string }
+export type ThumbnailPanelTabButton = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children" | "type"> & {
+  "data-testid"?: string;
+};
 /** The grip's: the feature's pointer handlers (it pulls the panel when dragged, and does nothing tapped) */
-export type ThumbnailPanelTabGrip = Omit<React.HTMLAttributes<HTMLSpanElement>, "children"> & { "data-testid"?: string }
+export type ThumbnailPanelTabGrip = Omit<React.HTMLAttributes<HTMLSpanElement>, "children"> & {
+  "data-testid"?: string;
+};
 
 export type ThumbnailPanelTabProps = {
   /** The edge the panel comes out of */
-  edge: ThumbnailPanelEdge
+  edge: ThumbnailPanelEdge;
   /** The panel fills the screen: the tab's inside it, against the screen's other edge, with only the half closing it */
-  inside: boolean
+  inside: boolean;
   /** Opens the panel right out to the grid */
-  expand: ThumbnailPanelTabButton
+  expand: ThumbnailPanelTabButton;
   /** Closes it */
-  collapse: ThumbnailPanelTabButton
+  collapse: ThumbnailPanelTabButton;
   /** Between the halves, a grip, to show the tab can be dragged */
-  grip?: ThumbnailPanelTabGrip
+  grip?: ThumbnailPanelTabGrip;
   /**
    * The panel's closed under it while it's dragged: there's no panel for it to come out of, so its sides turn in to
    * the edge as they do to its outer side, a shape of its own, and it's see-through, as it goes when it's let go
    */
-  detached?: boolean
+  detached?: boolean;
   /**
    * The panel comes out of the screen's own edge (the feed overview's, with no safe area there): detached, the tab's
    * against it, looking as if it comes out of the screen, so it keeps its shape, only see-through
    */
-  atScreenEdge?: boolean
+  atScreenEdge?: boolean;
   /** Let go detached: it fades out the rest of the way, quickly, and takes no presses */
-  fadingOut?: boolean
-  className?: string
-  style?: React.CSSProperties
-  "data-testid"?: string
-}
+  fadingOut?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+  "data-testid"?: string;
+};
 
 /** The edge on the far side of the screen from `edge` */
-const opposite = { left: "right", right: "left", bottom: "top" } as const
+const opposite = { left: "right", right: "left", bottom: "top" } as const;
 
 /** A chevron pointing into the screen from `edge`, or back out to it */
 const chevrons = {
   right: { in: ChevronLeft, out: ChevronRight },
   left: { in: ChevronRight, out: ChevronLeft },
   bottom: { in: ChevronUp, out: ChevronDown },
-}
+};
 
 /**
  * The tab on a thumbnail panel's inner edge, in the middle, sticking out of it in the shape of the feed overview
@@ -75,7 +79,19 @@ const chevrons = {
  *
  * @see docs/thumbnail-panels.md § "The tab"
  */
-const ThumbnailPanelTab: React.FC<ThumbnailPanelTabProps> = ({ edge, inside, expand, collapse, grip, detached = false, atScreenEdge = false, fadingOut = false, className, style, ...props }) => {
+const ThumbnailPanelTab: React.FC<ThumbnailPanelTabProps> = ({
+  edge,
+  inside,
+  expand,
+  collapse,
+  grip,
+  detached = false,
+  atScreenEdge = false,
+  fadingOut = false,
+  className,
+  style,
+  ...props
+}) => {
   const length = tabLength(inside ? 1 : 2);
   const detachedAmount = useEasedValue(detached, DETACH_DURATION);
   const { in: ChevronIn, out: ChevronOut } = chevrons[edge];
@@ -98,7 +114,7 @@ const ThumbnailPanelTab: React.FC<ThumbnailPanelTabProps> = ({ edge, inside, exp
       data-detached={detached || undefined}
       style={{
         ...style,
-        ...{ "--tab-curve": `${TAB_CURVE_LENGTH}px` } as React.CSSProperties,
+        ...({ "--tab-curve": `${TAB_CURVE_LENGTH}px` } as React.CSSProperties),
         opacity: fadingOut ? 0 : 1 - (1 - DETACHED_OPACITY) * detachedAmount,
         transition: fadingOut ? `opacity ${TAB_FADE_OUT_DURATION}ms ease-out` : undefined,
       }}

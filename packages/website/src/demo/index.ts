@@ -18,8 +18,10 @@ const mock = startBrowserMockStash({
   store: saved.load(),
   baseUrl: location.origin,
   onOperation: ({ document, operationName }) => {
-    const operation = document.definitions.find((definition) =>
-      definition.kind === "OperationDefinition" && (!operationName || definition.name?.value === operationName));
+    const operation = document.definitions.find(
+      (definition) =>
+        definition.kind === "OperationDefinition" && (!operationName || definition.name?.value === operationName),
+    );
     // Runs before the mutation: saving soon catches what it changes
     if (operation?.kind === "OperationDefinition" && operation.operation === "mutation") saved.saveSoon(mock.store);
   },

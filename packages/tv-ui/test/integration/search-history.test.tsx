@@ -20,7 +20,10 @@ setupIntegrationTest();
 // The feed starts on the newest scene, "Grotto Glow" (fixture scene-7)
 const FIRST_SCENE = "Grotto Glow";
 
-const cascadeSource: ChannelSource = { type: "temporary-filter", filter: makeSearchFilter(GQL.FilterMode.Scenes, "Cascade") };
+const cascadeSource: ChannelSource = {
+  type: "temporary-filter",
+  filter: makeSearchFilter(GQL.FilterMode.Scenes, "Cascade"),
+};
 
 /** Open the palette with its shortcut, as the feed may be reloading for the last pick, with no search button to click */
 async function openWithShortcut() {
@@ -56,7 +59,10 @@ describe("Recent searches", () => {
   });
 
   it("shows one picked again", async () => {
-    const app = await bootWithTvConfig((config) => config.set("recentSearches", [{ source: cascadeSource }]), FIRST_SCENE);
+    const app = await bootWithTvConfig(
+      (config) => config.set("recentSearches", [{ source: cascadeSource }]),
+      FIRST_SCENE,
+    );
     await openSearch(app);
 
     click(screen.getByRole("option", { name: /Cascade/ }));
@@ -68,7 +74,10 @@ describe("Recent searches", () => {
   });
 
   it("makes way for the results as soon as something's typed, coming back once it's cleared", async () => {
-    const app = await bootWithTvConfig((config) => config.set("recentSearches", [{ source: cascadeSource }]), FIRST_SCENE);
+    const app = await bootWithTvConfig(
+      (config) => config.set("recentSearches", [{ source: cascadeSource }]),
+      FIRST_SCENE,
+    );
     await openSearch(app);
     expect(rows(recentSearches())).toEqual(["Scenes: “Cascade”Search"]);
 
@@ -84,7 +93,10 @@ describe("Recent searches", () => {
   });
 
   it("forgets them all when cleared, ready to type a new search", async () => {
-    const app = await bootWithTvConfig((config) => config.set("recentSearches", [{ source: cascadeSource }]), FIRST_SCENE);
+    const app = await bootWithTvConfig(
+      (config) => config.set("recentSearches", [{ source: cascadeSource }]),
+      FIRST_SCENE,
+    );
     await openSearch(app);
 
     const clear = screen.getByRole("button", { name: "Clear" });
@@ -112,7 +124,9 @@ describe("Recent searches", () => {
     }, FIRST_SCENE);
     await openSearch(app);
 
-    await waitFor(() => expect(rows(recentSearches())).toEqual(["All scenesChannel", "Scenes: Alpha ScenesSaved filter"]));
+    await waitFor(() =>
+      expect(rows(recentSearches())).toEqual(["All scenesChannel", "Scenes: Alpha ScenesSaved filter"]),
+    );
 
     await app.unmount();
   });

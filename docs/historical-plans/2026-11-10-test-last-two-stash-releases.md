@@ -5,14 +5,17 @@
 ## Context
 
 Stash TV's tests check it against two Stash versions today (see `docs/stash-compatibility.md`):
+
 - **Pinned:** the Stash develop commit stash-ui is built from (`STASH_VERSION` in `packages/stash-ui/scripts/setup.sh`).
 - **Latest release:** `STASH_RELEASE_VERSION` in the same file. Nothing is built from it. `setup.sh` copies its GraphQL schema files out of its git tag into `packages/stash-ui/release-schema/`, so mock-stash can serve that version's schema.
 
 Each version is tested two ways:
+
 - **tv-ui's integration suite** runs the built app against mock-stash serving that version's schema: the `integration-stash-develop` and `integration-stash-stable` Vitest projects, one CI job each.
 - **mock-stash's conformance suite** checks the mock answers like the real Stash of that version, started in Docker: the `conformance-stash-develop` and `conformance-stash-stable` projects. ⚠️ CI never runs these. They only run by hand.
 
 The single release is wired in at fixed names in several places:
+
 - `setup.sh`, `fingerprint.sh` (`RELEASE_SCHEMA_DIR`) and `ensure-ready.sh`.
 - mock-stash's `MockStashVersion = "pinned" | "latest-stable-release"` and its schema directories (`src/schema.ts`).
 - Each Docker image in `STASH_IMAGES` (`test/conformance/real-stash.ts`).
@@ -32,12 +35,14 @@ Stash TV supports **the two latest Stash releases**, and aims to support **Stash
 ## Decisions
 
 From the user:
+
 - **Support policy:** the two latest releases are supported (today v0.32.0 and v0.31.1). Develop is supported on a best-effort basis, with no guarantee.
 - **Nothing is built from a release.** Only its schema is extracted, for mock-stash to serve. The app is built once, from the develop commit.
 - **Develop stays**, but its tests only run when the develop commit isn't one of the releases. Otherwise a release's tests already cover it.
 - **The plugin's injected UI is tested in a real Stash of each version** (§5). It was previously only checked by hand.
 
 Made in this plan:
+
 - **"Isn't one of the releases" means a different commit,** not a different schema. When the develop commit is a release tag's commit, its tests are skipped. When develop is a few commits past a release with the same schema (as with v0.32.0), they still run. That's cheap, and the real develop image can behave differently even with the same schema. Comparing schemas instead would also be possible, if the user prefers.
 - **Versions are named by role, not tag:** `develop`, `latest-release` and `previous-release`. Project names, CI job names and schema directories then stay the same from one release to the next. Only the tags change.
 - **One file holds every version:** `packages/stash-ui/stash-versions.json`. It replaces `STASH_VERSION` and `STASH_RELEASE_VERSION` in `setup.sh` and `STASH_IMAGES` in `real-stash.ts`. Shell scripts read it with `jq` (already used by `import-stash-ui-deps.sh`), and TypeScript imports it. Each release records its **commit** as well as its tag, so whether develop is a release can be worked out without git. The CI job choosing which versions to test then only needs a checkout.
@@ -119,11 +124,13 @@ The integration tests check the app against each version's schema, but not the p
 **Where:** `packages/tv-plugin/test/real-stash/`, with Playwright Test, so failures come with a trace and screenshots as the E2E tests' do. A Playwright config there has one project per tested version (`stash-<role>`), generated from `testedStashVersions()`.
 
 **Starting Stash:** move `startRealStash()` and its helpers out of mock-stash's `test/conformance/real-stash.ts` into a module both tiers import (e.g. exported from mock-stash as `mock-stash/real-stash`). Give it an option to install plugins: bind-mount a directory at `/root/.stash/plugins/<id>`. A worker-scoped fixture then:
+
 - Starts the project's version with `packages/tv-plugin/dist` installed. The tests fail with a clear message if it hasn't been built.
 - Runs Stash's setup and a scan, as conformance does.
 - Adds `tv` to the menu items (`configureInterface`), since the nav link is only shown when it's there.
 
 **Tests**, one per piece of injected UI:
+
 - Stash loads the plugin (the `plugins` query lists `stash-tv`, enabled).
 - The nav bar has the TV link, pointing at the app.
 - Settings → Interface offers "TV" among the menu items.
@@ -134,6 +141,7 @@ The integration tests check the app against each version's schema, but not the p
 - Across all of these, no page errors, and no console errors except an allowlist: the Screen Wake Lock being denied (headless Chromium), and 404s for sprite and VTT files the scan doesn't generate.
 
 Gotchas found doing this by hand:
+
 - A new Stash shows a "Release Notes" modal over every page until it's closed. The fixture should close it (or mark it seen) before the tests run.
 - The queue only appears on a scene page opened with queue params (e.g. `/scenes/1?qfp=1&qsort=title&qsortd=asc`), and its tab may need opening first.
 
@@ -160,6 +168,7 @@ In `.github/workflows/verify-and-publish-if-needed.yml`, every per-version suite
 ### 7. Updating the versions
 
 When Stash publishes a release:
+
 1. Move `latest-release` to `previous-release`.
 2. Set `latest-release` to the new tag, its commit and its image.
 3. Run setup and the tests.

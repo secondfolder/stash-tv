@@ -17,86 +17,86 @@ import { addVideoJsHook } from "./global-additions";
  */
 
 export function allowPluginRemoval() {
-    addVideoJsHook('allow-plugin-removal:clear', 'beforesetup', function(videoEl: Element, options: any) {
+  addVideoJsHook("allow-plugin-removal:clear", "beforesetup", function (videoEl: Element, options: any) {
+    return {
+      _originalPlugins: options.plugins,
+      plugins: "clear",
+    };
+  });
+
+  addVideoJsHook("allow-plugin-removal:rebuild", "beforesetup", function (videoEl: Element, options: any) {
+    const pluginsToKeep: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(options._originalPlugins)) {
+      if (value) {
+        pluginsToKeep[key] = value;
+      }
+    }
+    return {
+      plugins: pluginsToKeep,
+    };
+  });
+
+  // Add plugin stubs so that ScenePlayer doesn't error when trying to use them
+  addVideoJsHook("allow-plugin-removal:stubs", "setup", (player: VideoJsPlayer) => {
+    const plugins = player.toJSON().plugins || {};
+
+    if (!("vrMenu" in plugins)) {
+      player.vrMenu = (() => {
         return {
-            _originalPlugins: options.plugins,
-            plugins: "clear"
+          setShowButton: () => {},
         };
-    });
+      }) as unknown as VideoJsPlayer["vrMenu"];
+    }
 
-    addVideoJsHook('allow-plugin-removal:rebuild', 'beforesetup', function(videoEl: Element, options: any) {
-        const pluginsToKeep: Record<string, unknown> = {}
-        for (const [key, value] of Object.entries(options._originalPlugins)) {
-            if (value) {
-                pluginsToKeep[key] = value;
-            }
-        }
+    if (!("skipButtons" in plugins)) {
+      player.skipButtons = (() => {
         return {
-            plugins: pluginsToKeep
+          setForwardHandler: () => {},
+          setBackwardHandler: () => {},
         };
-    });
+      }) as unknown as VideoJsPlayer["skipButtons"];
+    }
 
-    // Add plugin stubs so that ScenePlayer doesn't error when trying to use them
-    addVideoJsHook('allow-plugin-removal:stubs', 'setup', (player: VideoJsPlayer) => {
-        const plugins = player.toJSON().plugins || {};
+    if (!("autostartButton" in plugins)) {
+      player.autostartButton = (() => {
+        return {
+          // ScenePlayer autoplays if the button is on, so it's always off (our autoplay prop decides)
+          getEnabled: () => false,
+          isEnabled: () => false,
+          setEnabled: () => {},
+          syncWithConfig: () => {},
+          updateAutoStart: () => Promise.resolve(),
+        };
+      }) as unknown as VideoJsPlayer["autostartButton"];
+    }
 
-        if (!('vrMenu' in plugins)) {
-            player.vrMenu = (() => {
-                return {
-                    setShowButton: () => {}
-                }
-            }) as unknown as VideoJsPlayer["vrMenu"];
-        }
+    if (!("mediaSession" in plugins)) {
+      player.mediaSession = (() => {
+        return {
+          setMetadata: () => {},
+        };
+      }) as unknown as VideoJsPlayer["mediaSession"];
+    }
 
-        if (!('skipButtons' in plugins)) {
-            player.skipButtons = (() => {
-                return {
-                    setForwardHandler: () => {},
-                    setBackwardHandler: () => {}
-                }
-            }) as unknown as VideoJsPlayer["skipButtons"];
-        }
+    if (!("trackActivity" in plugins)) {
+      player.trackActivity = (() => {
+        return {
+          reset: () => {},
+          setEnabled: () => {},
+        };
+      }) as unknown as VideoJsPlayer["trackActivity"];
+    }
 
-        if (!('autostartButton' in plugins)) {
-            player.autostartButton = (() => {
-                return {
-                    // ScenePlayer autoplays if the button is on, so it's always off (our autoplay prop decides)
-                    getEnabled: () => false,
-                    isEnabled: () => false,
-                    setEnabled: () => {},
-                    syncWithConfig: () => {},
-                    updateAutoStart: () => Promise.resolve(),
-                }
-            }) as unknown as VideoJsPlayer["autostartButton"];
-        }
-
-        if (!('mediaSession' in plugins)) {
-            player.mediaSession = (() => {
-                return {
-                    setMetadata: () => {},
-                }
-            }) as unknown as VideoJsPlayer["mediaSession"];
-        }
-
-        if (!('trackActivity' in plugins)) {
-            player.trackActivity = (() => {
-                return {
-                    reset: () => {},
-                    setEnabled: () => {}
-                }
-            }) as unknown as VideoJsPlayer["trackActivity"];
-        }
-
-        if (!('vttThumbnails' in plugins)) {
-            player.vttThumbnails = (() => {
-                return {
-                    src: () => {},
-                    // Gesture seeking shows the thumbnail preview while seeking fast (see useGestureControls)
-                    showThumbnailHolder: () => {},
-                    hideThumbnailHolder: () => {},
-                    updateThumbnailStyle: () => {},
-                }
-            }) as unknown as VideoJsPlayer["vttThumbnails"];
-        }
-    });
+    if (!("vttThumbnails" in plugins)) {
+      player.vttThumbnails = (() => {
+        return {
+          src: () => {},
+          // Gesture seeking shows the thumbnail preview while seeking fast (see useGestureControls)
+          showThumbnailHolder: () => {},
+          hideThumbnailHolder: () => {},
+          updateThumbnailStyle: () => {},
+        };
+      }) as unknown as VideoJsPlayer["vttThumbnails"];
+    }
+  });
 }

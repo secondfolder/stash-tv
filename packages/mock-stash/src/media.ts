@@ -19,11 +19,7 @@ const MIME_TYPES: Record<string, string> = {
  * (`/scene/{id}/stream.mp4`, `/scene/{id}/preview`, `/scene/{id}/scene_marker/{markerId}/stream`,
  * `/scene/{oshash}_thumbs.vtt`, ...) with HTTP Range support so video players can seek.
  */
-export function handleMediaRoute(
-  req: IncomingMessage,
-  res: ServerResponse,
-  store: MockStore,
-): boolean {
+export function handleMediaRoute(req: IncomingMessage, res: ServerResponse, store: MockStore): boolean {
   const url = new URL(req.url ?? "/", "http://mock-stash.local");
   const segments = url.pathname.split("/").filter(Boolean);
 
@@ -45,11 +41,14 @@ export function handleMediaRoute(
         return true;
       }
       const spec = mediaFileFor(sceneId);
-      filePath = path.join(MEDIA_DIR, {
-        stream: `${spec.name}${spec.ext}`,
-        preview: `${spec.name}-preview.webm`,
-        screenshot: `${spec.name}.jpg`,
-      }[markerMatch[2] as "stream" | "preview" | "screenshot"]);
+      filePath = path.join(
+        MEDIA_DIR,
+        {
+          stream: `${spec.name}${spec.ext}`,
+          preview: `${spec.name}-preview.webm`,
+          screenshot: `${spec.name}.jpg`,
+        }[markerMatch[2] as "stream" | "preview" | "screenshot"],
+      );
     } else if (rest === "stream.mp4" || rest === "stream" || rest === "stream.webm") {
       const spec = mediaFileFor(sceneId);
       filePath = path.join(MEDIA_DIR, `${spec.name}${spec.ext}`);
@@ -68,8 +67,13 @@ export function handleMediaRoute(
   } else if (segments[0] === "scene" && segments.length === 2) {
     // `/scene/{oshash}_thumbs.vtt` and `/scene/{oshash}_sprite.jpg`, named by the scene's file as Stash's are
     const match = segments[1].match(/^(.*)_(thumbs\.vtt|sprite\.jpg)$/);
-    const scene = match && [...store.scenes.values()].find((candidate) =>
-      candidate.files[0]?.fingerprints.some((fingerprint) => fingerprint.type === "oshash" && fingerprint.value === match[1]));
+    const scene =
+      match &&
+      [...store.scenes.values()].find((candidate) =>
+        candidate.files[0]?.fingerprints.some(
+          (fingerprint) => fingerprint.type === "oshash" && fingerprint.value === match[1],
+        ),
+      );
     if (!match || !scene) {
       res.writeHead(404).end();
       return true;
@@ -103,8 +107,10 @@ export function handleMediaRoute(
 function thumbnailsVtt(sceneId: string, oshash: string): string {
   const { duration, width, height } = mediaFileFor(sceneId);
   const timestamp = (seconds: number) => `${new Date(seconds * 1000).toISOString().slice(11, 23)}`;
-  const cues = Array.from({ length: Math.ceil(duration) }, (_, second) =>
-    `${timestamp(second)} --> ${timestamp(Math.min(second + 1, duration))}\n${oshash}_sprite.jpg#xywh=0,0,${width},${height}`
+  const cues = Array.from(
+    { length: Math.ceil(duration) },
+    (_, second) =>
+      `${timestamp(second)} --> ${timestamp(Math.min(second + 1, duration))}\n${oshash}_sprite.jpg#xywh=0,0,${width},${height}`,
   );
   return `WEBVTT\n\n${cues.join("\n\n")}\n`;
 }
@@ -127,8 +133,7 @@ function serveFileWithRange(req: IncomingMessage, res: ServerResponse, filePath:
     return;
   }
 
-  const contentType =
-    MIME_TYPES[path.extname(filePath)] ?? "application/octet-stream";
+  const contentType = MIME_TYPES[path.extname(filePath)] ?? "application/octet-stream";
   const headers = {
     ...corsHeaders(),
     "content-type": contentType,

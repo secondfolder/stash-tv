@@ -44,9 +44,7 @@ export type DropTarget =
   | { type: "remove" };
 
 /** Which line a dragged item will go on, or the new line it will go on, before working out where along it */
-export type LineDropTarget =
-  | { type: "same-line"; line: number }
-  | Extract<DropTarget, { type: "new-line" }>;
+export type LineDropTarget = { type: "same-line"; line: number } | Extract<DropTarget, { type: "new-line" }>;
 
 /**
  * Put `item` at `target`, taking it from `from` if it's already in the layout. Lines left empty are removed, unless
@@ -72,18 +70,22 @@ export function placeItem<T>(
   if (target.type === "same-line") lines[target.line]?.splice(target.index, 0, placed);
   else if (target.type === "new-line") lines.splice(target.line, 0, [placed]);
   return lines
-    .map(line => line.filter(entry => !entry.moving))
-    .filter(line => keepEmptyLines || line.length)
-    .map(line => makeLine(
-      line.filter(entry => !entry.right).map(entry => entry.item),
-      line.filter(entry => entry.right).map(entry => entry.item),
-    ));
+    .map((line) => line.filter((entry) => !entry.moving))
+    .filter((line) => keepEmptyLines || line.length)
+    .map((line) =>
+      makeLine(
+        line.filter((entry) => !entry.right).map((entry) => entry.item),
+        line.filter((entry) => entry.right).map((entry) => entry.item),
+      ),
+    );
 }
 
 /** `layout` with the item whose key (`getKey`) is `key` replaced by `item`, e.g. one with new options */
 export function replaceItem<T>(layout: Layout<T>, getKey: (item: T) => string, key: string, item: T): Layout<T> {
-  const replace = (items: T[]) => items.map(other => getKey(other) === key ? item : other);
-  return layout.map(line => Array.isArray(line) ? replace(line) : { left: replace(line.left), right: replace(line.right) });
+  const replace = (items: T[]) => items.map((other) => (getKey(other) === key ? item : other));
+  return layout.map((line) =>
+    Array.isArray(line) ? replace(line) : { left: replace(line.left), right: replace(line.right) },
+  );
 }
 
 /**
@@ -91,7 +93,11 @@ export function replaceItem<T>(layout: Layout<T>, getKey: (item: T) => string, k
  * item already was, so it goes back on its own line instead of adding one. `layout` is without the dragged item, with
  * empty lines kept.
  */
-export function preferVacatedLine<T>(target: LineDropTarget, layout: Layout<T>, from: LayoutPosition | null): LineDropTarget {
+export function preferVacatedLine<T>(
+  target: LineDropTarget,
+  layout: Layout<T>,
+  from: LayoutPosition | null,
+): LineDropTarget {
   if (!from || target.type !== "new-line" || !layout[from.line] || lineItems(layout[from.line]).length) return target;
   if (target.line !== from.line && target.line !== from.line + 1) return target;
   return { type: "same-line", line: from.line };

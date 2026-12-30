@@ -20,7 +20,9 @@ export function rootFields(document: DocumentNode): string[] {
   return document.definitions
     .filter((definition): definition is OperationDefinitionNode => definition.kind === Kind.OPERATION_DEFINITION)
     .flatMap((operation) => operation.selectionSet.selections)
-    .flatMap((selection) => (selection.kind === Kind.FIELD && !selection.name.value.startsWith("__") ? [selection.name.value] : []));
+    .flatMap((selection) =>
+      selection.kind === Kind.FIELD && !selection.name.value.startsWith("__") ? [selection.name.value] : [],
+    );
 }
 
 const implemented = [
@@ -50,26 +52,36 @@ describe("conformance coverage", () => {
 
 describe("the check of the operations a test run sent", () => {
   it("accepts the app's operations that have a case", () => {
-    expect(operationsWithoutCases([
-      { name: "FindFullScenesForTv", named: true, type: "query", rootFields: ["findScenes"] },
-      { name: "SceneAddPlay", named: true, type: "mutation", rootFields: ["sceneAddPlay"] },
-    ])).toEqual([]);
+    expect(
+      operationsWithoutCases([
+        { name: "FindFullScenesForTv", named: true, type: "query", rootFields: ["findScenes"] },
+        { name: "SceneAddPlay", named: true, type: "mutation", rootFields: ["sceneAddPlay"] },
+      ]),
+    ).toEqual([]);
   });
 
   it("rejects an operation of the app's with no case of its own, though another case covers its root field", () => {
-    expect(operationsWithoutCases([{ name: "FindScenesSomeNewWay", named: true, type: "query", rootFields: ["findScenes"] }]))
-      .toEqual(["query FindScenesSomeNewWay (findScenes)"]);
+    expect(
+      operationsWithoutCases([
+        { name: "FindScenesSomeNewWay", named: true, type: "query", rootFields: ["findScenes"] },
+      ]),
+    ).toEqual(["query FindScenesSomeNewWay (findScenes)"]);
   });
 
   it("accepts an unnamed operation whose root fields are covered, and one asking only about the schema", () => {
-    expect(operationsWithoutCases([
-      { name: "tagCreate,tagCreate", named: false, type: "mutation", rootFields: ["tagCreate", "tagCreate"] },
-      { name: "IntrospectionQuery", named: true, type: "query", rootFields: [] },
-    ])).toEqual([]);
+    expect(
+      operationsWithoutCases([
+        { name: "tagCreate,tagCreate", named: false, type: "mutation", rootFields: ["tagCreate", "tagCreate"] },
+        { name: "IntrospectionQuery", named: true, type: "query", rootFields: [] },
+      ]),
+    ).toEqual([]);
   });
 
   it("rejects an unnamed operation with a root field no case covers", () => {
-    expect(operationsWithoutCases([{ name: "performerCreate", named: false, type: "mutation", rootFields: ["performerCreate"] }]))
-      .toEqual(["mutation performerCreate (performerCreate)"]);
+    expect(
+      operationsWithoutCases([
+        { name: "performerCreate", named: false, type: "mutation", rootFields: ["performerCreate"] },
+      ]),
+    ).toEqual(["mutation performerCreate (performerCreate)"]);
   });
 });

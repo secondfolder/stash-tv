@@ -6,7 +6,7 @@
  */
 
 export const VIDEO_ZOOM_LEVELS = [1, 2, 3, 4, 5] as const;
-export type VideoZoomLevel = typeof VIDEO_ZOOM_LEVELS[number];
+export type VideoZoomLevel = (typeof VIDEO_ZOOM_LEVELS)[number];
 
 export const DEFAULT_VIDEO_ZOOM_LEVEL: VideoZoomLevel = 5;
 
@@ -42,7 +42,11 @@ export type VideoZoomOption = {
  * The five zoom levels for a video of `video`'s size (in video pixels) shown in `frame` (the player, in CSS pixels).
  * "Actual size" is one video pixel to one device pixel, hence `devicePixelRatio`.
  */
-export function getVideoZoomOptions({ video, frame, devicePixelRatio }: {
+export function getVideoZoomOptions({
+  video,
+  frame,
+  devicePixelRatio,
+}: {
   video: Size;
   frame: Size;
   devicePixelRatio: number;

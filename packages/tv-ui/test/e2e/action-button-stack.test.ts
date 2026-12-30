@@ -1,8 +1,8 @@
-import type { Page } from '@playwright/test';
-import { test, expect } from './helpers/test';
-import { setActionButtons } from './helpers/stash';
-import { currentSlide } from './helpers/feed';
-import { stoppedMoving } from './helpers/layout';
+import type { Page } from "@playwright/test";
+import { test, expect } from "./helpers/test";
+import { setActionButtons } from "./helpers/stash";
+import { currentSlide } from "./helpers/feed";
+import { stoppedMoving } from "./helpers/layout";
 
 /**
  * E2E tests: a closed folder previews the icons of its first 4 shown buttons, and opening or closing it animates each
@@ -12,8 +12,8 @@ import { stoppedMoving } from './helpers/layout';
  * @see docs/action-buttons.md § "Rendering (`ActionButtonStack`)"
  */
 
-type Box = { x: number, y: number, width: number, height: number };
-type Frame = { time: number, preview: Box[], open: Box[], stackScrollable: boolean, arrowOpacity: number };
+type Box = { x: number; y: number; width: number; height: number };
+type Frame = { time: number; preview: Box[]; open: Box[]; stackScrollable: boolean; arrowOpacity: number };
 
 declare global {
   interface Window {
@@ -32,8 +32,8 @@ function found<T>(value: T | undefined, what: string): T {
 
 /** Open the current slide's folder, waiting for it to finish opening */
 async function openFolder(page: Page) {
-  await currentSlide(page).getByRole('button', { name: 'Open folder' }).click();
-  await stoppedMoving(page.locator('.folder-contents-popover'));
+  await currentSlide(page).getByRole("button", { name: "Open folder" }).click();
+  await stoppedMoving(page.locator(".folder-contents-popover"));
 }
 
 /**
@@ -44,10 +44,11 @@ async function openFolder(page: Page) {
  */
 async function iconFramesDuring(page: Page, action: () => Promise<void>): Promise<Frame[]> {
   await page.evaluate((recordedFrames) => {
-    const boxes = (selector: string) => [...document.querySelectorAll(selector)].map((el) => {
-      const { x, y, width, height } = el.getBoundingClientRect();
-      return { x, y, width, height };
-    });
+    const boxes = (selector: string) =>
+      [...document.querySelectorAll(selector)].map((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return { x, y, width, height };
+      });
     const frames: Frame[] = [];
     const start = performance.now();
     window.iconFrames = frames;
@@ -58,7 +59,7 @@ async function iconFramesDuring(page: Page, action: () => Promise<void>): Promis
         time: performance.now() - start,
         arrowOpacity: arrow ? Number(getComputedStyle(arrow).opacity) : 0,
         preview: boxes('[data-current-video="true"] .folder-contents .folder-icon'),
-        open: boxes('.folder-contents-popover .folder-icon'),
+        open: boxes(".folder-contents-popover .folder-icon"),
         stackScrollable: !!stack && (stack.scrollHeight > stack.clientHeight || stack.scrollWidth > stack.clientWidth),
       });
       if (frames.length < recordedFrames) requestAnimationFrame(record);
@@ -76,8 +77,8 @@ async function iconFramesDuring(page: Page, action: () => Promise<void>): Promis
  */
 async function slowAnimations(page: Page) {
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Animation.enable');
-  await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.25 });
+  await cdp.send("Animation.enable");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.25 });
 }
 
 const centre = (box: Box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
@@ -89,7 +90,7 @@ const distance = (a: Box, b: Box) => Math.hypot(centre(a).x - centre(b).x, centr
  */
 function expectStartedFrom(first: Box, start: Box, end: Box) {
   const journey = distance(start, end);
-  expect(journey, 'distance the icon animates').toBeGreaterThan(50);
+  expect(journey, "distance the icon animates").toBeGreaterThan(50);
   expect(distance(first, start)).toBeLessThan(journey * 0.1);
   expect(Math.abs(first.width - start.width)).toBeLessThan(Math.abs(end.width - start.width) * 0.1);
 }
@@ -102,77 +103,92 @@ function expectStartedFrom(first: Box, start: Box, end: Box) {
 const isPartWay = (startWidth: number, endWidth: number) => (frame: Frame) => {
   const margin = Math.abs(endWidth - startWidth) * 0.1;
   const width = frame.open[0]?.width;
-  return width !== undefined && width > Math.min(startWidth, endWidth) + margin && width < Math.max(startWidth, endWidth) - margin;
+  return (
+    width !== undefined &&
+    width > Math.min(startWidth, endWidth) + margin &&
+    width < Math.max(startWidth, endWidth) - margin
+  );
 };
 
 /** Whether the open folder's arrow is part way through fading in or out, given how visible it is when shown */
 const isFading = (shownOpacity: number) => (frame: Frame) =>
   frame.arrowOpacity > 0.05 && frame.arrowOpacity < shownOpacity - 0.05;
 
-test.describe('Action button folder preview', () => {
+test.describe("Action button folder preview", () => {
   test.afterEach(async ({ request }) => {
     await setActionButtons(request, null);
   });
 
-  test('previews the icons of only its first 4 shown buttons', async ({ page, request }) => {
+  test("previews the icons of only its first 4 shown buttons", async ({ page, request }) => {
     // Fixture scenes have no captions, so the subtitles button isn't shown and mustn't take one of the 4 places
-    const buttonTypes = ['subtitles', 'loop', 'zoom', 'rotate', 'show-scene-info', 'rate-scene'];
-    await setActionButtons(request, [{
-      id: 'folder',
-      type: 'folder',
-      pinned: false,
-      contents: buttonTypes.map((buttonType) => ({ id: buttonType, type: 'button', buttonType, pinned: false })),
-    }]);
+    const buttonTypes = ["subtitles", "loop", "zoom", "rotate", "show-scene-info", "rate-scene"];
+    await setActionButtons(request, [
+      {
+        id: "folder",
+        type: "folder",
+        pinned: false,
+        contents: buttonTypes.map((buttonType) => ({ id: buttonType, type: "button", buttonType, pinned: false })),
+      },
+    ]);
 
-    await page.goto('/');
+    await page.goto("/");
     const slide = currentSlide(page);
-    const icons = slide.getByRole('button', { name: 'Open folder' }).locator('.ActionButtonIcon');
+    const icons = slide.getByRole("button", { name: "Open folder" }).locator(".ActionButtonIcon");
 
     await expect(icons).toHaveCount(5);
-    await expect(icons.locator('visible=true')).toHaveCount(4);
+    await expect(icons.locator("visible=true")).toHaveCount(4);
     await expect(icons.nth(4)).toBeHidden();
   });
 
-  test.describe('animation', () => {
+  test.describe("animation", () => {
     test.beforeEach(async ({ page, request }) => {
-      await setActionButtons(request, [{
-        id: 'folder',
-        type: 'folder',
-        pinned: false,
-        contents: ['loop', 'zoom', 'rotate', 'show-scene-info']
-          .map((buttonType) => ({ id: buttonType, type: 'button', buttonType, pinned: false })),
-      }]);
-      await page.goto('/');
-      await expect(currentSlide(page).locator('.folder-contents .folder-icon')).toHaveCount(4);
+      await setActionButtons(request, [
+        {
+          id: "folder",
+          type: "folder",
+          pinned: false,
+          contents: ["loop", "zoom", "rotate", "show-scene-info"].map((buttonType) => ({
+            id: buttonType,
+            type: "button",
+            buttonType,
+            pinned: false,
+          })),
+        },
+      ]);
+      await page.goto("/");
+      await expect(currentSlide(page).locator(".folder-contents .folder-icon")).toHaveCount(4);
     });
 
-    test('moves each icon from the preview into the open folder', async ({ page }) => {
+    test("moves each icon from the preview into the open folder", async ({ page }) => {
       const frames = await iconFramesDuring(page, () =>
-        currentSlide(page).getByRole('button', { name: 'Open folder' }).click()
+        currentSlide(page).getByRole("button", { name: "Open folder" }).click(),
       );
 
       const before = frames[0].preview;
-      const firstOpen = found(frames.find((frame) => frame.open.length > 0), 'frame with the folder open');
+      const firstOpen = found(
+        frames.find((frame) => frame.open.length > 0),
+        "frame with the folder open",
+      );
       const last = frames[frames.length - 1];
       firstOpen.open.forEach((box, i) => expectStartedFrom(box, before[i], last.open[i]));
       // It ends up somewhere else, at full size
       expect(last.open[0].width).toBeGreaterThan(before[0].width * 2);
-      expect(frames.some(isPartWay(before[0].width, last.open[0].width)), 'icon seen part way').toBe(true);
+      expect(frames.some(isPartWay(before[0].width, last.open[0].width)), "icon seen part way").toBe(true);
     });
 
-    test('moves each icon from the open folder back into the preview', async ({ page }) => {
+    test("moves each icon from the open folder back into the preview", async ({ page }) => {
       await openFolder(page);
 
       const frames = await iconFramesDuring(page, () =>
-        currentSlide(page).getByRole('button', { name: 'Close folder' }).click()
+        currentSlide(page).getByRole("button", { name: "Close folder" }).click(),
       );
 
       const before = frames[0].open;
-      const lastOpen = found(frames.filter((frame) => frame.open.length > 0).at(-1), 'frame with the folder open');
+      const lastOpen = found(frames.filter((frame) => frame.open.length > 0).at(-1), "frame with the folder open");
       // The open folder's icons are the ones that move, and the open folder goes once they're in the preview
       lastOpen.open.forEach((box, i) => expectStartedFrom(box, lastOpen.preview[i], before[i]));
-      expect(frames.some(isPartWay(before[0].width, lastOpen.preview[0].width)), 'icon seen part way').toBe(true);
-      expect(found(frames.at(-1), 'frame').open).toEqual([]);
+      expect(frames.some(isPartWay(before[0].width, lastOpen.preview[0].width)), "icon seen part way").toBe(true);
+      expect(found(frames.at(-1), "frame").open).toEqual([]);
     });
 
     // The preview is in the stack, which scrolls, so icons moving across it would make it scrollable (and Firefox
@@ -181,73 +197,81 @@ test.describe('Action button folder preview', () => {
       await openFolder(page);
 
       const frames = await iconFramesDuring(page, () =>
-        currentSlide(page).getByRole('button', { name: 'Close folder' }).click()
+        currentSlide(page).getByRole("button", { name: "Close folder" }).click(),
       );
 
       expect(frames.filter((frame) => frame.stackScrollable)).toEqual([]);
     });
 
-    test('fades in the open folder\'s arrow once the icons are on their way', async ({ page }) => {
+    test("fades in the open folder's arrow once the icons are on their way", async ({ page }) => {
       await slowAnimations(page);
       const frames = await iconFramesDuring(page, () =>
-        currentSlide(page).getByRole('button', { name: 'Open folder' }).click()
+        currentSlide(page).getByRole("button", { name: "Open folder" }).click(),
       );
 
-      const iconsMoving = found(frames.find((frame) => frame.open.length > 0), 'frame with the icons moving');
-      const last = found(frames.at(-1), 'frame');
+      const iconsMoving = found(
+        frames.find((frame) => frame.open.length > 0),
+        "frame with the icons moving",
+      );
+      const last = found(frames.at(-1), "frame");
       const iconsArrived = found(
         frames.find((frame) => frame.time > iconsMoving.time && frame.open[0]?.width === last.open[0].width),
-        'frame with the icons arrived',
+        "frame with the icons arrived",
       );
-      expect(iconsMoving.arrowOpacity, 'as the icons start moving').toBe(0);
+      expect(iconsMoving.arrowOpacity, "as the icons start moving").toBe(0);
       expect(iconsArrived.arrowOpacity).toBeGreaterThan(0);
       const shown = last.arrowOpacity;
       expect(shown).toBeGreaterThan(0);
-      expect(frames.some(isFading(shown)), 'fades rather than appearing').toBe(true);
+      expect(frames.some(isFading(shown)), "fades rather than appearing").toBe(true);
     });
 
-    test('fades out the open folder\'s arrow before the icons are back', async ({ page }) => {
+    test("fades out the open folder's arrow before the icons are back", async ({ page }) => {
       await openFolder(page);
       await slowAnimations(page);
 
       const frames = await iconFramesDuring(page, () =>
-        currentSlide(page).getByRole('button', { name: 'Close folder' }).click()
+        currentSlide(page).getByRole("button", { name: "Close folder" }).click(),
       );
 
       const closing = frames.filter((frame) => frame.open.length > 0 && frame.open[0].width < frames[0].open[0].width);
       const shown = frames[0].arrowOpacity;
-      expect(closing[0].arrowOpacity, 'fading out from the start').toBeLessThan(shown);
-      expect(found(frames.filter((frame) => frame.open.length > 0).at(-1), 'frame with the folder open').arrowOpacity, 'when the icons are back')
-        .toBeLessThan(0.1);
-      expect(frames.some(isFading(shown)), 'fades rather than disappearing').toBe(true);
+      expect(closing[0].arrowOpacity, "fading out from the start").toBeLessThan(shown);
+      expect(
+        found(frames.filter((frame) => frame.open.length > 0).at(-1), "frame with the folder open").arrowOpacity,
+        "when the icons are back",
+      ).toBeLessThan(0.1);
+      expect(frames.some(isFading(shown)), "fades rather than disappearing").toBe(true);
     });
 
-    test.describe('when the user prefers reduced motion', () => {
+    test.describe("when the user prefers reduced motion", () => {
       test.beforeEach(async ({ page }) => {
-        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.emulateMedia({ reducedMotion: "reduce" });
       });
 
-      test('opens the folder without animating', async ({ page }) => {
+      test("opens the folder without animating", async ({ page }) => {
         const frames = await iconFramesDuring(page, () =>
-          currentSlide(page).getByRole('button', { name: 'Open folder' }).click()
+          currentSlide(page).getByRole("button", { name: "Open folder" }).click(),
         );
 
         const opened = frames.filter((frame) => frame.open.length > 0);
-        const last = found(frames.at(-1), 'frame');
+        const last = found(frames.at(-1), "frame");
         expect(opened[0].open).toEqual(last.open);
         expect(opened[0].arrowOpacity).toBe(last.arrowOpacity);
       });
 
-      test('closes the folder without animating', async ({ page }) => {
+      test("closes the folder without animating", async ({ page }) => {
         await openFolder(page);
 
         const frames = await iconFramesDuring(page, () =>
-          currentSlide(page).getByRole('button', { name: 'Close folder' }).click()
+          currentSlide(page).getByRole("button", { name: "Close folder" }).click(),
         );
 
         // Each frame shows the open folder as it was, or none at all
-        expect(frames.filter((frame) => frame.open.length > 0).every((frame) =>
-          JSON.stringify(frame.open) === JSON.stringify(frames[0].open))).toBe(true);
+        expect(
+          frames
+            .filter((frame) => frame.open.length > 0)
+            .every((frame) => JSON.stringify(frame.open) === JSON.stringify(frames[0].open)),
+        ).toBe(true);
         const closed = frames.findIndex((frame) => frame.open.length === 0);
         expect(frames.slice(closed).every((frame) => frame.arrowOpacity === 0)).toBe(true);
       });

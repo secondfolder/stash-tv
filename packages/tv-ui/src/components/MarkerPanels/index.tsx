@@ -26,7 +26,7 @@ export function CreateMarkerPanel({ scene, close }: { scene: GQL.SceneDataFragme
         label: `Edit ${markerLabel(marker)}`,
       })),
     ],
-    [scene.scene_markers]
+    [scene.scene_markers],
   );
 
   return (

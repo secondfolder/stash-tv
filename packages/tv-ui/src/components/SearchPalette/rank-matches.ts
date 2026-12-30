@@ -106,16 +106,22 @@ function getAlternatives(query: string): string[][] {
 
 /** Points for what a result is, whatever was typed */
 function scoreFields({ kind, isFileName, sceneCount = 0, favorite }: RankedFields) {
-  return (kind === "scene" ? POINTS.scene : 0)
-    + (isFileName ? POINTS.fileName : 0)
-    + (kind === "channel" ? POINTS.channel : 0)
-    + (favorite ? POINTS.favorite : 0)
+  return (
+    (kind === "scene" ? POINTS.scene : 0) +
+    (isFileName ? POINTS.fileName : 0) +
+    (kind === "channel" ? POINTS.channel : 0) +
+    (favorite ? POINTS.favorite : 0) +
     // On a logarithmic scale, as 10 scenes rather than 1 says more than 210 rather than 201
-    + POINTS.popularity * Math.min(1, Math.log1p(sceneCount) / Math.log1p(MANY_SCENES));
+    POINTS.popularity * Math.min(1, Math.log1p(sceneCount) / Math.log1p(MANY_SCENES))
+  );
 }
 
 /** The results, the best matches for what's typed first. None are left out: those whose name doesn't match go last */
-export function rankMatches<Item>(query: string, items: Item[], getFields: (item: Item) => RankedFields): RankedMatch<Item>[] {
+export function rankMatches<Item>(
+  query: string,
+  items: Item[],
+  getFields: (item: Item) => RankedFields,
+): RankedMatch<Item>[] {
   const lastWordFinished = /\s$/.test(query);
   const candidates = items.map((item) => ({ item, fields: getFields(item) }));
   const texts = candidates.flatMap((candidate) => [
@@ -132,7 +138,11 @@ export function rankMatches<Item>(query: string, items: Item[], getFields: (item
     const matchedTexts: uFuzzy.HaystackIdxs | undefined = info?.idx;
     if (!info || !matchedTexts) continue;
     matchedTexts.forEach((textIndex, matchIndex) => {
-      const { candidate: { item, fields }, text, isAlias } = texts[textIndex];
+      const {
+        candidate: { item, fields },
+        text,
+        isAlias,
+      } = texts[textIndex];
       const wholeWords = info.terms[matchIndex];
       const wordStarts = Math.max(0, Math.min(words.length, info.interLft2[matchIndex]) - wholeWords);
       const insideWords = words.length - wholeWords - wordStarts;
@@ -141,17 +151,17 @@ export function rankMatches<Item>(query: string, items: Item[], getFields: (item
       const textWords = getWords(text);
       const isExact = textWords.join("") === words.join("");
 
-      const score = (
-        wholeWords * POINTS.wholeWord
-        + wordStarts * POINTS.wordStart
-        + insideWords * POINTS.insideWord
-        + (startsName ? (allWhole ? POINTS.firstWordWhole : POINTS.firstWordStart) : 0)
-        + (lastWordFinished && !allWhole ? POINTS.unfinishedWord : 0)
-      ) / words.length
-        + (isExact ? (isAlias ? POINTS.exactAlias : POINTS.exactName) : 0)
-        + POINTS.coverage * Math.min(1, words.join(" ").length / textWords.join(" ").length)
-        + (isAlias ? POINTS.alias : 0)
-        + scoreFields(fields);
+      const score =
+        (wholeWords * POINTS.wholeWord +
+          wordStarts * POINTS.wordStart +
+          insideWords * POINTS.insideWord +
+          (startsName ? (allWhole ? POINTS.firstWordWhole : POINTS.firstWordStart) : 0) +
+          (lastWordFinished && !allWhole ? POINTS.unfinishedWord : 0)) /
+          words.length +
+        (isExact ? (isAlias ? POINTS.exactAlias : POINTS.exactName) : 0) +
+        POINTS.coverage * Math.min(1, words.join(" ").length / textWords.join(" ").length) +
+        (isAlias ? POINTS.alias : 0) +
+        scoreFields(fields);
 
       const previous = best.get(item);
       if (!previous || score > previous.score) {
@@ -160,10 +170,12 @@ export function rankMatches<Item>(query: string, items: Item[], getFields: (item
     });
   }
 
-  return items
-    .map((item) => best.get(item) ?? { item, score: 0, matchesName: false })
-    // Ties stay in the order given
-    .sort((a, b) => b.score - a.score);
+  return (
+    items
+      .map((item) => best.get(item) ?? { item, score: 0, matchesName: false })
+      // Ties stay in the order given
+      .sort((a, b) => b.score - a.score)
+  );
 }
 
 /**

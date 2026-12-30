@@ -13,7 +13,7 @@ import userEvent from "@testing-library/user-event";
 
 // A window of 4 positions, so the default fixtures' 8 scenes don't fit in one
 vi.mock("../../src/helpers/feed-window", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../../src/helpers/feed-window")>(),
+  ...(await importOriginal<typeof import("../../src/helpers/feed-window")>()),
   FEED_WINDOW_SIZE: 4,
   FEED_WINDOW_MARGIN: 1,
 }));

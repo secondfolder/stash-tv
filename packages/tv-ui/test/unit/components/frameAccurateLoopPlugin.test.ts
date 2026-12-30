@@ -26,9 +26,23 @@ beforeEach(async () => {
   Object.defineProperties(element, {
     duration: { value: 20 },
     paused: { get: () => paused },
-    currentTime: { get: () => currentTime, set: (time: number) => { currentTime = time; } },
-    requestVideoFrameCallback: { value: (callback: () => void) => { frameCallback = callback; return 1; } },
-    cancelVideoFrameCallback: { value: () => { frameCallback = undefined; } },
+    currentTime: {
+      get: () => currentTime,
+      set: (time: number) => {
+        currentTime = time;
+      },
+    },
+    requestVideoFrameCallback: {
+      value: (callback: () => void) => {
+        frameCallback = callback;
+        return 1;
+      },
+    },
+    cancelVideoFrameCallback: {
+      value: () => {
+        frameCallback = undefined;
+      },
+    },
   });
   document.body.append(element);
   player = videojs(element, { plugins: { abLoopPlugin: { createButtons: false }, frameAccurateLoop: {} } });
@@ -47,8 +61,13 @@ afterEach(() => player.dispose());
 
 function setLoop(enabled: boolean) {
   player.abLoopPlugin.setOptions({
-    start: 5, end: 8, enabled,
-    loopIfBeforeStart: false, loopIfAfterEnd: false, pauseBeforeLooping: false, pauseAfterLooping: false,
+    start: 5,
+    end: 8,
+    enabled,
+    loopIfBeforeStart: false,
+    loopIfAfterEnd: false,
+    pauseBeforeLooping: false,
+    pauseAfterLooping: false,
   });
 }
 

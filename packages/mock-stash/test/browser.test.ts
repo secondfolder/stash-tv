@@ -17,22 +17,32 @@ import { createStore, restoreStore, serializeStore } from "../src/store";
 /** Every type in a schema, with its fields' names and types (not `printSchema()`: it can't take a schema built with
  * the other copy of graphql, ESM or CommonJS, that the test loads) */
 const describeSchema = (schema: GraphQLSchema) =>
-  Object.fromEntries(Object.entries(schema.getTypeMap()).map(([name, type]) => [
-    name,
-    "getFields" in type ? Object.fromEntries(Object.entries(type.getFields()).map(([field, { type }]) => [field, String(type)])) : {},
-  ]));
+  Object.fromEntries(
+    Object.entries(schema.getTypeMap()).map(([name, type]) => [
+      name,
+      "getFields" in type
+        ? Object.fromEntries(Object.entries(type.getFields()).map(([field, { type }]) => [field, String(type)]))
+        : {},
+    ]),
+  );
 
 const BASE_URL = "https://demo.example";
 
 const operationNameOf = (doc: DocumentNode) =>
   doc.definitions[0]?.kind === "OperationDefinition" ? doc.definitions[0].name?.value : undefined;
 
-async function gql<T>(mock: { fetch(request: Request): Promise<Response> }, doc: DocumentNode, variables?: Record<string, unknown>) {
-  const response = await mock.fetch(new Request(`${BASE_URL}/graphql`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ query: print(doc), variables, operationName: operationNameOf(doc) }),
-  }));
+async function gql<T>(
+  mock: { fetch(request: Request): Promise<Response> },
+  doc: DocumentNode,
+  variables?: Record<string, unknown>,
+) {
+  const response = await mock.fetch(
+    new Request(`${BASE_URL}/graphql`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ query: print(doc), variables, operationName: operationNameOf(doc) }),
+    }),
+  );
   const body = (await response.json()) as { data?: T; errors?: unknown[] };
   expect(body.errors).toBeUndefined();
   return body.data!;
@@ -42,13 +52,17 @@ describe("the browser entry", () => {
   it("builds the same schema as the Node entry", () => {
     expect(browserStashTypeDefinitions().length).toBeGreaterThan(1000);
     expect(browserStashTypeDefinitions().length).toBe(loadStashTypeDefinitions("develop").length);
-    expect(describeSchema(buildStashSchema(browserStashTypeDefinitions(), "develop"))).toEqual(describeSchema(getStashSchema("develop")));
+    expect(describeSchema(buildStashSchema(browserStashTypeDefinitions(), "develop"))).toEqual(
+      describeSchema(getStashSchema("develop")),
+    );
   });
 
   it("answers the app's queries over fetch, with media URLs at the base URL", async () => {
     const mock = startBrowserMockStash({ fixtures: createDefaultFixtures(), baseUrl: BASE_URL });
     const data = await gql<{ findScenes: { count: number; scenes: { paths: { stream: string } }[] } }>(
-      mock, GQL.FindFullScenesForTvDocument, { filter: { per_page: 2 } },
+      mock,
+      GQL.FindFullScenesForTvDocument,
+      { filter: { per_page: 2 } },
     );
     expect(data.findScenes.count).toBe(8);
     expect(data.findScenes.scenes[0].paths.stream).toMatch(new RegExp(`^${BASE_URL}/scene/[^/]+/stream$`));
@@ -90,10 +104,12 @@ describe("the browser entry", () => {
       );
       await subscribed;
       // Gives the subscription a moment to start on the server
-      await expect.poll(() => {
-        mock.store.scanComplete.emit();
-        return received.length;
-      }).toBeGreaterThan(0);
+      await expect
+        .poll(() => {
+          mock.store.scanComplete.emit();
+          return received.length;
+        })
+        .toBeGreaterThan(0);
       expect(received[0]).toEqual({ data: { scanCompleteSubscribe: true } });
 
       // Queries go over it too, while the subscription stays open (graphql-ws's handler for it doesn't return)
@@ -110,7 +126,9 @@ describe("the browser entry", () => {
     const store = createStore(createDefaultFixtures());
     store.scenes.delete("scene-1");
     const mock = startBrowserMockStash({ fixtures: createDefaultFixtures(), store, baseUrl: BASE_URL });
-    const data = await gql<{ findScenes: { count: number } }>(mock, GQL.FindFullScenesForTvDocument, { filter: { per_page: 1 } });
+    const data = await gql<{ findScenes: { count: number } }>(mock, GQL.FindFullScenesForTvDocument, {
+      filter: { per_page: 1 },
+    });
     expect(data.findScenes.count).toBe(7);
   });
 });
@@ -119,7 +137,13 @@ describe("serializeStore and restoreStore", () => {
   it("round-trip a changed store, its id counters included", async () => {
     const store = createStore(createDefaultFixtures());
     const mock = startBrowserMockStash({ fixtures: createDefaultFixtures(), store, baseUrl: BASE_URL });
-    await gql(mock, GQL.SceneMarkerCreateDocument, { scene_id: "scene-4", title: "Made", seconds: 2, primary_tag_id: "tag-alpha", tag_ids: [] });
+    await gql(mock, GQL.SceneMarkerCreateDocument, {
+      scene_id: "scene-4",
+      title: "Made",
+      seconds: 2,
+      primary_tag_id: "tag-alpha",
+      tag_ids: [],
+    });
     store.interfaceConfig = { soundOnPreview: true };
     store.pluginConfig = { "stash-tv": { channels: "[]" } };
     store.nextJobId();

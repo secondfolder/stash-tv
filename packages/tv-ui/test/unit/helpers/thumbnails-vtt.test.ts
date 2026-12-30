@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { everyNthFrame, frameIndexAt, frameStepFor, frameSteps, parseThumbnailsVtt, loadSpriteFrames, spriteSize } from "../../../src/helpers/thumbnails-vtt";
+import {
+  everyNthFrame,
+  frameIndexAt,
+  frameStepFor,
+  frameSteps,
+  parseThumbnailsVtt,
+  loadSpriteFrames,
+  spriteSize,
+} from "../../../src/helpers/thumbnails-vtt";
 
 const vtt = `WEBVTT
 
@@ -19,8 +27,24 @@ describe("parseThumbnailsVtt", () => {
     const frames = parseThumbnailsVtt(vtt, "http://stash:9999/scene/abc_thumbs.vtt?apikey=1");
     expect(frames).toEqual([
       { start: 0, end: 18.15, image: "http://stash:9999/scene/abc_sprite.jpg", x: 0, y: 0, width: 160, height: 90 },
-      { start: 18.15, end: 36.3, image: "http://stash:9999/scene/abc_sprite.jpg", x: 160, y: 0, width: 160, height: 90 },
-      { start: 3600, end: 3618.15, image: "http://stash:9999/scene/abc_sprite.jpg", x: 0, y: 90, width: 160, height: 90 },
+      {
+        start: 18.15,
+        end: 36.3,
+        image: "http://stash:9999/scene/abc_sprite.jpg",
+        x: 160,
+        y: 0,
+        width: 160,
+        height: 90,
+      },
+      {
+        start: 3600,
+        end: 3618.15,
+        image: "http://stash:9999/scene/abc_sprite.jpg",
+        x: 0,
+        y: 90,
+        width: 160,
+        height: 90,
+      },
     ]);
   });
 
@@ -29,7 +53,9 @@ describe("parseThumbnailsVtt", () => {
   });
 
   it("reads timestamps without hours", () => {
-    expect(parseThumbnailsVtt("WEBVTT\n\n00:05.000 --> 00:10.000\ns.jpg#xywh=0,0,1,1\n", "http://stash/x.vtt")[0]).toMatchObject({ start: 5, end: 10 });
+    expect(
+      parseThumbnailsVtt("WEBVTT\n\n00:05.000 --> 00:10.000\ns.jpg#xywh=0,0,1,1\n", "http://stash/x.vtt")[0],
+    ).toMatchObject({ start: 5, end: 10 });
   });
 });
 
@@ -71,10 +97,22 @@ describe("frameStepFor", () => {
 });
 
 describe("everyNthFrame", () => {
-  const frames = [0, 1, 2, 3, 4].map(start => ({ start, end: start + 1, image: "sprite.jpg", x: start * 10, y: 0, width: 10, height: 10 }));
+  const frames = [0, 1, 2, 3, 4].map((start) => ({
+    start,
+    end: start + 1,
+    image: "sprite.jpg",
+    x: start * 10,
+    y: 0,
+    width: 10,
+    height: 10,
+  }));
 
   it("keeps every step'th frame, each lasting until the last one it skips ends", () => {
-    expect(everyNthFrame(frames, 2).map(frame => [frame.start, frame.end, frame.x])).toEqual([[0, 2, 0], [2, 4, 20], [4, 5, 40]]);
+    expect(everyNthFrame(frames, 2).map((frame) => [frame.start, frame.end, frame.x])).toEqual([
+      [0, 2, 0],
+      [2, 4, 20],
+      [4, 5, 40],
+    ]);
   });
 
   it("keeps them all with a step of one", () => {

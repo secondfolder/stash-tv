@@ -17,5 +17,9 @@ export interface ContextHolder {
 }
 
 export function createContextFactory(holder: ContextHolder) {
-  return (tenant: string | undefined): MockContext => ({ store: holder.storeFor(tenant), baseUrl: holder.baseUrl, stashVersion: holder.stashVersion });
+  return (tenant: string | undefined): MockContext => ({
+    store: holder.storeFor(tenant),
+    baseUrl: holder.baseUrl,
+    stashVersion: holder.stashVersion,
+  });
 }

@@ -12,9 +12,7 @@ export async function reloadFromServer() {
   const startUrl = new URL(".", window.location.href).href;
   const pageUrls = new Set([window.location.href.split("#")[0], startUrl]);
   try {
-    await Promise.all(
-      [...pageUrls].map(url => fetch(url, { cache: "reload", credentials: "include" }))
-    );
+    await Promise.all([...pageUrls].map((url) => fetch(url, { cache: "reload", credentials: "include" })));
   } catch (error) {
     logger.warn("Couldn't refresh the cached page before reloading: {error}", { error });
   }

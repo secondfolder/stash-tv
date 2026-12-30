@@ -14,11 +14,15 @@ import type { Seeking } from "./useSeeking";
  *
  * @see docs/gamepad.md § "Playback rates with a stick"
  */
-export function useStickSkimming({ enabled, jumps, seeking }: {
+export function useStickSkimming({
+  enabled,
+  jumps,
+  seeking,
+}: {
   /** Whether it's the current slide's, and what the stick's for */
-  enabled: boolean,
-  jumps: Jumps,
-  seeking: Seeking,
+  enabled: boolean;
+  jumps: Jumps;
+  seeking: Seeking;
 }) {
   const latest = useLatest({ jumps, seeking });
 
@@ -40,7 +44,8 @@ export function useStickSkimming({ enabled, jumps, seeking }: {
         // Something else is seeking, or being chosen from
         const { list, holdList } = useJumpListState.getState();
         const listInUse = list && !((list.leftOpen || list.keptOpen) && !list.heldDirection);
-        if (seeking.isSeeking() || listInUse || holdList?.kind === "speeds" || useGlobalState.getState().thumbnailPanel) return;
+        if (seeking.isSeeking() || listInUse || holdList?.kind === "speeds" || useGlobalState.getState().thumbnailPanel)
+          return;
       }
       const rates = jumps.rates();
       const next = stickSkim(skim, { x, y }, rates.length);

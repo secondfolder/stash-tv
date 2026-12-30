@@ -72,13 +72,19 @@ export const CASES: ConformanceCase[] = [
     group: "seeded data",
     name: "scenes by id, in the order given, ignoring the filter",
     document: GQL.FindFullScenesForTvDocument,
-    variables: (id) => ({ ids: [id("Scene", "scene-5"), id("Scene", "scene-2"), id("Scene", "scene-7")], filter: { ...ALL, per_page: 1 } }),
+    variables: (id) => ({
+      ids: [id("Scene", "scene-5"), id("Scene", "scene-2"), id("Scene", "scene-7")],
+      filter: { ...ALL, per_page: 1 },
+    }),
   },
   {
     group: "seeded data",
     name: "markers by id, in the order given, ignoring the filter",
     document: GQL.FindSceneMarkersForTvDocument,
-    variables: (id) => ({ ids: [id("SceneMarker", "marker-3"), id("SceneMarker", "marker-1")], filter: { ...ALL, per_page: 1 } }),
+    variables: (id) => ({
+      ids: [id("SceneMarker", "marker-3"), id("SceneMarker", "marker-1")],
+      filter: { ...ALL, per_page: 1 },
+    }),
   },
   // What the list editor shows of a list's scenes or markers, and of those found to add to it
   {
@@ -142,7 +148,10 @@ export const CASES: ConformanceCase[] = [
     group: "queries",
     name: "findScenes, filtered by a tag",
     document: GQL.FindFullScenesForTvDocument,
-    variables: (id) => ({ filter: ALL, scene_filter: { tags: { value: [id("Tag", "tag-alpha")], modifier: "INCLUDES" } } }),
+    variables: (id) => ({
+      filter: ALL,
+      scene_filter: { tags: { value: [id("Tag", "tag-alpha")], modifier: "INCLUDES" } },
+    }),
   },
   {
     group: "queries",
@@ -172,7 +181,10 @@ export const CASES: ConformanceCase[] = [
     group: "queries",
     name: "findGalleries, as Stash's gallery picker lists them (a scene filter's Galleries field)",
     document: GQL.FindGalleriesForSelectDocument,
-    variables: () => ({ filter: { q: "", page: 1, per_page: 200, sort: "title", direction: "ASC" }, gallery_filter: {} }),
+    variables: () => ({
+      filter: { q: "", page: 1, per_page: 200, sort: "title", direction: "ASC" },
+      gallery_filter: {},
+    }),
   },
   {
     group: "queries",
@@ -314,12 +326,15 @@ export const CASES: ConformanceCase[] = [
     document: GQL.MarkerStringsDocument,
     variables: () => ({ q: "o", sort: "title" }),
     // Each result's id is just a key Stash makes up for it
-    project: (data) => data.markerStrings.map(({ title, count }: { title: string, count: number }) => ({ title, count })),
+    project: (data) =>
+      data.markerStrings.map(({ title, count }: { title: string; count: number }) => ({ title, count })),
   },
   {
     group: "queries",
     name: "sceneMarkerTags",
-    document: gql(`query($scene_id: ID!) { sceneMarkerTags(scene_id: $scene_id) { tag { id name } scene_markers { id title seconds } } }`),
+    document: gql(
+      `query($scene_id: ID!) { sceneMarkerTags(scene_id: $scene_id) { tag { id name } scene_markers { id title seconds } } }`,
+    ),
     variables: (id) => ({ scene_id: id("Scene", "scene-1") }),
   },
   {
@@ -374,12 +389,25 @@ export const CASES: ConformanceCase[] = [
     group: "scene edits",
     name: "the scene, as the app then reads it",
     ...readScene("scene-3"),
-    after: [updateScene("scene-3", {
-      rating100: null, organized: false, title: "Cascade Calm", studio_id: null, performer_ids: [],
-    }), {
-      document: GQL.SceneUpdateDocument,
-      variables: (id) => ({ input: { id: id("Scene", "scene-3"), tag_ids: [id("Tag", "tag-gamma")], performer_ids: [id("Performer", "performer-carol")] } }),
-    }],
+    after: [
+      updateScene("scene-3", {
+        rating100: null,
+        organized: false,
+        title: "Cascade Calm",
+        studio_id: null,
+        performer_ids: [],
+      }),
+      {
+        document: GQL.SceneUpdateDocument,
+        variables: (id) => ({
+          input: {
+            id: id("Scene", "scene-3"),
+            tag_ids: [id("Tag", "tag-gamma")],
+            performer_ids: [id("Performer", "performer-carol")],
+          },
+        }),
+      },
+    ],
   },
 
   // ---------------------------------------------------------------------------------------------------------------
@@ -464,8 +492,12 @@ export const CASES: ConformanceCase[] = [
     name: "sceneMarkerCreate",
     document: GQL.SceneMarkerCreateDocument,
     variables: (id) => ({
-      title: "Conformance", seconds: 5, end_seconds: 6, scene_id: id("Scene", "scene-4"),
-      primary_tag_id: id("Tag", "tag-delta"), tag_ids: [id("Tag", "tag-alpha")],
+      title: "Conformance",
+      seconds: 5,
+      end_seconds: 6,
+      scene_id: id("Scene", "scene-4"),
+      primary_tag_id: id("Tag", "tag-delta"),
+      tag_ids: [id("Tag", "tag-alpha")],
     }),
     creates: (data) => [{ type: "SceneMarker", alias: "created-marker", id: data.sceneMarkerCreate.id }],
   },
@@ -474,8 +506,13 @@ export const CASES: ConformanceCase[] = [
     name: "sceneMarkerUpdate",
     document: GQL.SceneMarkerUpdateDocument,
     variables: (id) => ({
-      id: id("SceneMarker", "created-marker"), title: "Conformance, updated", seconds: 3, end_seconds: null,
-      scene_id: id("Scene", "scene-4"), primary_tag_id: id("Tag", "tag-epsilon"), tag_ids: [],
+      id: id("SceneMarker", "created-marker"),
+      title: "Conformance, updated",
+      seconds: 3,
+      end_seconds: null,
+      scene_id: id("Scene", "scene-4"),
+      primary_tag_id: id("Tag", "tag-epsilon"),
+      tag_ids: [],
     }),
   },
   {
@@ -488,7 +525,12 @@ export const CASES: ConformanceCase[] = [
     group: "markers and tags",
     name: "sceneMarkerCreate, without an end or tags",
     document: GQL.SceneMarkerCreateDocument,
-    variables: (id) => ({ title: "Conformance 2", seconds: 1, scene_id: id("Scene", "scene-5"), primary_tag_id: id("Tag", "tag-beta") }),
+    variables: (id) => ({
+      title: "Conformance 2",
+      seconds: 1,
+      scene_id: id("Scene", "scene-5"),
+      primary_tag_id: id("Tag", "tag-beta"),
+    }),
     creates: (data) => [{ type: "SceneMarker", alias: "created-marker-2", id: data.sceneMarkerCreate.id }],
   },
   {
@@ -508,7 +550,9 @@ export const CASES: ConformanceCase[] = [
     group: "markers and tags",
     name: "tagUpdate",
     document: GQL.TagUpdateDocument,
-    variables: (id) => ({ input: { id: id("Tag", "created-tag"), name: "Conformance, updated", parent_ids: [id("Tag", "tag-alpha")] } }),
+    variables: (id) => ({
+      input: { id: id("Tag", "created-tag"), name: "Conformance, updated", parent_ids: [id("Tag", "tag-alpha")] },
+    }),
   },
   {
     group: "markers and tags",
@@ -541,9 +585,7 @@ export const CASES: ConformanceCase[] = [
     name: "the plugin and UI config, as the app then reads it",
     document: GQL.ConfigurationDocument,
     project: (data) => ({ ui: data.configuration.ui, plugins: data.configuration.plugins }),
-    after: [
-      { document: GQL.ConfigurePluginDocument, variables: () => ({ plugin_id: "conformance", input: {} }) },
-    ],
+    after: [{ document: GQL.ConfigurePluginDocument, variables: () => ({ plugin_id: "conformance", input: {} }) }],
   },
   {
     group: "config and saved filters",
@@ -558,8 +600,15 @@ export const CASES: ConformanceCase[] = [
     document: GQL.SaveFilterDocument,
     variables: (id) => ({
       input: {
-        mode: "SCENES", name: "Conformance", find_filter: { q: "", sort: "date", direction: "DESC" },
-        object_filter: { tags: { value: { items: [{ id: id("Tag", "tag-beta"), label: "Beta" }], excluded: [], depth: -1 }, modifier: "INCLUDES" } },
+        mode: "SCENES",
+        name: "Conformance",
+        find_filter: { q: "", sort: "date", direction: "DESC" },
+        object_filter: {
+          tags: {
+            value: { items: [{ id: id("Tag", "tag-beta"), label: "Beta" }], excluded: [], depth: -1 },
+            modifier: "INCLUDES",
+          },
+        },
         ui_options: null,
       },
     }),
@@ -598,7 +647,10 @@ export const CASES: ConformanceCase[] = [
     document: GQL.JobsSubscribeDocument,
     trigger: [{ document: GQL.MetadataScanDocument, variables: () => ({ input: {} }) }],
     waitMs: 5_000,
-    project: (events) => events.some((event: { data?: { jobsSubscribe?: { type?: string } } }) => event.data?.jobsSubscribe?.type === "ADD"),
+    project: (events) =>
+      events.some(
+        (event: { data?: { jobsSubscribe?: { type?: string } } }) => event.data?.jobsSubscribe?.type === "ADD",
+      ),
   },
   {
     group: "jobs",

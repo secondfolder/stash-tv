@@ -55,7 +55,10 @@
     .vjs-progress-control {
       .vjs-marker-range,
       .vjs-marker {
-        transition: bottom 0.3s ease, margin-bottom 0.3s ease, opacity 0.3s ease;
+        transition:
+          bottom 0.3s ease,
+          margin-bottom 0.3s ease,
+          opacity 0.3s ease;
         // How far the hitboxes below reach down: past the layers underneath, and the gap between them and the progress
         // bar. --marker-layer and --marker-layer-height are set by our markers plugin (video.js/markers-plugin.ts)
         --hitbox-bottom-offset: calc(var(--marker-layer-height) * (var(--marker-layer) + 2));
@@ -71,17 +74,17 @@
          */
         &::before {
           position: absolute;
-          content: '';
+          content: "";
           --hitbox-top-offset: calc(2 * var(--marker-layer-height));
           top: calc(-1 * var(--hitbox-top-offset));
           left: 0;
           width: 100%;
           height: calc(100% + var(--hitbox-top-offset) + var(--hitbox-bottom-offset));
-          z-index: -1000
+          z-index: -1000;
         }
         &::after {
           position: absolute;
-          content: '';
+          content: "";
           top: 0;
           left: 0;
           width: 100%;
@@ -135,7 +138,8 @@
         }
       }
     }
-    .vjs-current-time, .vjs-duration {
+    .vjs-current-time,
+    .vjs-duration {
       margin-right: unset;
       margin-left: unset;
     }

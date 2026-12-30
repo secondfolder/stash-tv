@@ -15,9 +15,7 @@ export function useSceneUpdate(scene: GQL.SceneDataFragment | null) {
     },
   });
 
-  const wrappedMutation = (
-    options: Parameters<typeof mutation>[0] | undefined
-  ) => {
+  const wrappedMutation = (options: Parameters<typeof mutation>[0] | undefined) => {
     const finalOptions = options || {};
     if (!scene) return mutation(finalOptions);
 

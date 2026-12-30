@@ -17,7 +17,16 @@ function PlayCountField({ scene, options: { label } }: SceneInfoFieldProps<Optio
   const playCount = scene.play_count ?? 0;
   // With its icon, shown before the scene's been played too, its outline saying so
   if (!playCount && label === "text") return null;
-  return <Field field={fieldDefinition} {...labelProps(schema.label, label, playCount > 0)}>{playCount}</Field>
+  return (
+    <Field field={fieldDefinition} {...labelProps(schema.label, label, playCount > 0)}>
+      {playCount}
+    </Field>
+  );
 }
 
-export const fieldDefinition = defineField({ id: "play-count", label: "Play count", component: PlayCountField, options: schema });
+export const fieldDefinition = defineField({
+  id: "play-count",
+  label: "Play count",
+  component: PlayCountField,
+  options: schema,
+});

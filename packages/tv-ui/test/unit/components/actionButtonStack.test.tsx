@@ -10,7 +10,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import React from "react";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ActionButtonStack, type ActionButtonStackConfig } from "../../../src/components/action-buttons/ActionButtonStack";
+import {
+  ActionButtonStack,
+  type ActionButtonStackConfig,
+} from "../../../src/components/action-buttons/ActionButtonStack";
 import { getActionButtonDefinition } from "../../../src/components/action-buttons/buttons";
 import { MediaItemStateContextProvider } from "../../../src/store/mediaItemState";
 import { useTvConfig } from "../../../src/store/tvConfig";
@@ -34,19 +37,27 @@ function renderStack(config: ActionButtonStackConfig[]) {
         playerRef={{ current: null }}
         player={null}
       />
-    </MediaItemStateContextProvider>
+    </MediaItemStateContextProvider>,
   );
 }
 
 describe("Action button folders", () => {
   const twoFolders: ActionButtonStackConfig[] = [
-    { id: "a", type: "folder", pinned: false, contents: [
-      { id: "a.1", type: "button", buttonType: "loop", pinned: false },
-      { id: "a.2", type: "button", buttonType: "zoom", pinned: false },
-    ] },
-    { id: "b", type: "folder", pinned: false, contents: [
-      { id: "b.1", type: "button", buttonType: "rotate", pinned: false },
-    ] },
+    {
+      id: "a",
+      type: "folder",
+      pinned: false,
+      contents: [
+        { id: "a.1", type: "button", buttonType: "loop", pinned: false },
+        { id: "a.2", type: "button", buttonType: "zoom", pinned: false },
+      ],
+    },
+    {
+      id: "b",
+      type: "folder",
+      pinned: false,
+      contents: [{ id: "b.1", type: "button", buttonType: "rotate", pinned: false }],
+    },
   ];
 
   function folderButtons() {
@@ -56,7 +67,11 @@ describe("Action button folders", () => {
   /** Buttons of an open folder. Its popover is portalled to the document body. */
   function openFolderButtonNames() {
     const popover = document.querySelector<HTMLElement>(".folder-contents-popover");
-    return popover ? within(popover).getAllByRole("button").map((button) => button.textContent) : [];
+    return popover
+      ? within(popover)
+          .getAllByRole("button")
+          .map((button) => button.textContent)
+      : [];
   }
 
   it("shows a folder's buttons only once it's opened", async () => {
@@ -92,7 +107,12 @@ describe("Action button folders", () => {
 
   it("previews a button's current state", async () => {
     renderStack([
-      { id: "a", type: "folder", pinned: false, contents: [{ id: "a.1", type: "button", buttonType: "loop", pinned: false }] },
+      {
+        id: "a",
+        type: "folder",
+        pinned: false,
+        contents: [{ id: "a.1", type: "button", buttonType: "loop", pinned: false }],
+      },
     ]);
     const folder = screen.getByRole("button", { name: "Open folder" });
 
@@ -102,14 +122,15 @@ describe("Action button folders", () => {
     act(() => useTvConfig.getState().set("looping", false));
     expect(await displayedIconState(folder, getActionButtonDefinition("loop").icon)).toBe("inactive");
   });
-
 });
 
 describe("Unknown action buttons", () => {
   // A button saved by a newer version of Stash TV sharing the same Stash server
   it("shows a warning naming the unknown button type instead of a button", async () => {
     // Saved config isn't checked against the button types, which is what this simulates
-    renderStack([{ id: "teleport-0", type: "button", buttonType: "teleport", pinned: true } as unknown as ActionButtonStackConfig]);
+    renderStack([
+      { id: "teleport-0", type: "button", buttonType: "teleport", pinned: true } as unknown as ActionButtonStackConfig,
+    ]);
 
     await waitFor(() => expect(document.body).toHaveTextContent('Unknown button type "teleport"'));
     expect(document.querySelector(".unknown-action-button")).toHaveTextContent('Unknown button: "teleport"');

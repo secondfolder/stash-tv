@@ -30,9 +30,7 @@ import { PLUGIN_NAMESPACE, TV_CONFIG_STORAGE_KEY } from "../../../src/constants"
 // The Apollo client must be mocked: hydration reads the Stash-side config
 // through it, and unit tests must never make real network requests.
 const { apolloQuery } = vi.hoisted(() => ({
-  apolloQuery: vi.fn((): Promise<unknown> =>
-    Promise.resolve({ data: { configuration: { plugins: {} } } })
-  ),
+  apolloQuery: vi.fn((): Promise<unknown> => Promise.resolve({ data: { configuration: { plugins: {} } } })),
 }));
 
 vi.mock("../../../src/hooks/getApolloClient", () => ({
@@ -54,7 +52,9 @@ function seedPersistedState(version: number, state: Record<string, unknown>) {
 function seedStashState(version: number, state: Record<string, unknown>) {
   const persisted = JSON.stringify({ state, version });
   apolloQuery.mockImplementation(() =>
-    Promise.resolve({ data: { configuration: { plugins: { [PLUGIN_NAMESPACE]: { [TV_CONFIG_STORAGE_KEY]: persisted } } } } })
+    Promise.resolve({
+      data: { configuration: { plugins: { [PLUGIN_NAMESPACE]: { [TV_CONFIG_STORAGE_KEY]: persisted } } } },
+    }),
   );
 }
 
@@ -73,7 +73,7 @@ async function reimportStore() {
 function buttonsIn(config: { actionButtonStackConfig: { type: string; buttonType?: string }[] }) {
   return config.actionButtonStackConfig.filter(
     (item): item is { type: string; buttonType: string } =>
-      item.type === "button" && typeof item.buttonType === "string"
+      item.type === "button" && typeof item.buttonType === "string",
   );
 }
 
@@ -118,9 +118,7 @@ describe("tvConfig migration", () => {
 
       // The v1 → v2 step also runs, so the buttons land in the stack config
       const buttons = buttonsIn(config);
-      expect(buttons.map((button) => button.buttonType)).toEqual(
-        expect.arrayContaining(["volume", "settings"])
-      );
+      expect(buttons.map((button) => button.buttonType)).toEqual(expect.arrayContaining(["volume", "settings"]));
     });
 
     it("falls back to the default volume when audioMuted is absent", async () => {
@@ -182,7 +180,7 @@ describe("tvConfig migration", () => {
       // v1 → v2 results
       expect("actionButtonsConfig" in config).toBe(false);
       expect(buttonsIn(config).map((button) => button.buttonType)).toEqual(
-        expect.arrayContaining(["volume", "settings"])
+        expect.arrayContaining(["volume", "settings"]),
       );
     });
   });
@@ -202,14 +200,12 @@ describe("tvConfig migration", () => {
       expect("isRandomised" in config).toBe(false);
     });
 
-    it("gives the default \"All scenes\" channel when no filter was selected", async () => {
+    it('gives the default "All scenes" channel when no filter was selected', async () => {
       seedPersistedState(2, { isRandomised: true });
 
       const config = await reimportStore();
 
-      expect(config.channels).toEqual([
-        { id: "all-scenes", sources: [{ type: "all", entityType: "scene" }] },
-      ]);
+      expect(config.channels).toEqual([{ id: "all-scenes", sources: [{ type: "all", entityType: "scene" }] }]);
       expect(config.lastViewedChannelId).toBeUndefined();
       expect("isRandomised" in config).toBe(false);
     });
@@ -237,9 +233,12 @@ describe("tvConfig migration", () => {
       seedPersistedState(3, {
         actionButtonStackConfig: [
           { id: "1", type: "button", buttonType: "letterboxing", pinned: false },
-          { id: "2", type: "folder", pinned: false, contents: [
-            { id: "2.1", type: "button", buttonType: "letterboxing", pinned: false },
-          ] },
+          {
+            id: "2",
+            type: "folder",
+            pinned: false,
+            contents: [{ id: "2.1", type: "button", buttonType: "letterboxing", pinned: false }],
+          },
         ],
       });
 
@@ -247,9 +246,12 @@ describe("tvConfig migration", () => {
 
       expect(config.actionButtonStackConfig).toEqual([
         { id: "1", type: "button", buttonType: "zoom", pinned: false },
-        { id: "2", type: "folder", pinned: false, contents: [
-          { id: "2.1", type: "button", buttonType: "zoom", pinned: false },
-        ] },
+        {
+          id: "2",
+          type: "folder",
+          pinned: false,
+          contents: [{ id: "2.1", type: "button", buttonType: "zoom", pinned: false }],
+        },
       ]);
     });
   });
@@ -260,7 +262,9 @@ describe("tvConfig migration", () => {
 
       const config = await reimportStore();
 
-      expect(config.feedOverviewThumbnailWidth).toBe(Math.round(0.25 * Math.min(window.innerWidth, window.innerHeight)));
+      expect(config.feedOverviewThumbnailWidth).toBe(
+        Math.round(0.25 * Math.min(window.innerWidth, window.innerHeight)),
+      );
       expect("feedOverviewThumbnailSize" in config).toBe(false);
     });
 
@@ -295,9 +299,12 @@ describe("tvConfig migration", () => {
       seedPersistedState(5, {
         actionButtonStackConfig: [
           { id: "1", type: "button", buttonType: "force-landscape", pinned: false },
-          { id: "2", type: "folder", pinned: false, contents: [
-            { id: "2.1", type: "button", buttonType: "force-landscape", pinned: false },
-          ] },
+          {
+            id: "2",
+            type: "folder",
+            pinned: false,
+            contents: [{ id: "2.1", type: "button", buttonType: "force-landscape", pinned: false }],
+          },
         ],
       });
 
@@ -305,16 +312,22 @@ describe("tvConfig migration", () => {
 
       expect(config.actionButtonStackConfig).toEqual([
         { id: "1", type: "button", buttonType: "rotate", pinned: false },
-        { id: "2", type: "folder", pinned: false, contents: [
-          { id: "2.1", type: "button", buttonType: "rotate", pinned: false },
-        ] },
+        {
+          id: "2",
+          type: "folder",
+          pinned: false,
+          contents: [{ id: "2.1", type: "button", buttonType: "rotate", pinned: false }],
+        },
       ]);
     });
 
     it("keeps the keys and gamepad controls the user gave the landscape shortcut", async () => {
       seedPersistedState(5, {
         keyboardShortcuts: { "toggle-landscape": ["l"], "toggle-mute": ["n"] },
-        gamepadMapping: { preset: "custom", custom: { buttons: { a: ["toggle-landscape"], b: ["toggle-mute"] }, analog: {} } },
+        gamepadMapping: {
+          preset: "custom",
+          custom: { buttons: { a: ["toggle-landscape"], b: ["toggle-mute"] }, analog: {} },
+        },
       });
 
       const config = await reimportStore();
@@ -343,7 +356,7 @@ describe("tvConfig migration", () => {
   });
 
   describe("v7 → v8 migration", () => {
-    it("turns a randomised \"all\" source into one sorted randomly, and drops randomise from the rest", async () => {
+    it('turns a randomised "all" source into one sorted randomly, and drops randomise from the rest', async () => {
       seedPersistedState(7, {
         channels: [
           { id: "all-random", sources: [{ type: "all", entityType: "scene", randomise: true }] },
@@ -355,7 +368,10 @@ describe("tvConfig migration", () => {
       const config = await reimportStore();
 
       expect(config.channels).toEqual([
-        { id: "all-random", sources: [{ type: "all", entityType: "scene", filterOverride: { find_filter: { sort: "random" } } }] },
+        {
+          id: "all-random",
+          sources: [{ type: "all", entityType: "scene", filterOverride: { find_filter: { sort: "random" } } }],
+        },
         { id: "all-ordered", sources: [{ type: "all", entityType: "marker" }] },
         // In the filter's own order: keeping it random would mean changing the filter in Stash
         { id: "saved-random", sources: [{ type: "stash-saved-filter", savedFilterId: "7" }] },
@@ -364,7 +380,7 @@ describe("tvConfig migration", () => {
   });
 
   describe("v8 → v9 migration", () => {
-    it("drops whether \"Add channel from filter\" was expanded, as it became a dialog", async () => {
+    it('drops whether "Add channel from filter" was expanded, as it became a dialog', async () => {
       seedPersistedState(8, { otherFiltersExpanded: true, volume: 0.5 });
 
       const config = await reimportStore();
@@ -408,9 +424,7 @@ describe("tvConfig migration", () => {
         autoPlay: false,
         channels,
         lastViewedChannelId: "c1",
-        actionButtonStackConfig: [
-          { id: "test-1", type: "button", buttonType: "volume", pinned: false },
-        ],
+        actionButtonStackConfig: [{ id: "test-1", type: "button", buttonType: "volume", pinned: false }],
       });
 
       const config = await reimportStore();

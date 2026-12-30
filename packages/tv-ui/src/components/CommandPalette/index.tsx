@@ -107,54 +107,77 @@ const layoutHeight = (element: HTMLElement) => parseFloat(getComputedStyle(eleme
  * the way (e.g. more results arriving) the panel carries on from where it is to the new height, at the same speed,
  * rather than slowing down and starting again. It has its first height at once.
  */
-function useAnimatedHeight(panelRef: React.RefObject<HTMLElement>, contentRef: React.RefObject<HTMLElement>, shown: boolean) {
-  useResizeObserver(() => contentRef.current, () => {
-    const panel = panelRef.current;
-    const target = contentRef.current && layoutHeight(contentRef.current);
-    if (!panel || !target) return;
-    // Part way through a change, how far it's got
-    const current = panel.style.height ? layoutHeight(panel) ?? target : target;
-    panel.style.transitionDuration = `${Math.abs(target - current) / RESIZE_SPEED}s`;
-    panel.style.height = `${target}px`;
-  }, { enabled: shown });
+function useAnimatedHeight(
+  panelRef: React.RefObject<HTMLElement>,
+  contentRef: React.RefObject<HTMLElement>,
+  shown: boolean,
+) {
+  useResizeObserver(
+    () => contentRef.current,
+    () => {
+      const panel = panelRef.current;
+      const target = contentRef.current && layoutHeight(contentRef.current);
+      if (!panel || !target) return;
+      // Part way through a change, how far it's got
+      const current = panel.style.height ? (layoutHeight(panel) ?? target) : target;
+      panel.style.transitionDuration = `${Math.abs(target - current) / RESIZE_SPEED}s`;
+      panel.style.height = `${target}px`;
+    },
+    { enabled: shown },
+  );
 }
 
 const isEmpty = (content: ReactNode) =>
-  content === null || content === undefined || content === false || content === "" || (Array.isArray(content) && content.length === 0);
+  content === null ||
+  content === undefined ||
+  content === false ||
+  content === "" ||
+  (Array.isArray(content) && content.length === 0);
 
 /**
  * A token in a palette's custom input (e.g. a key typed). Given `onRemove`, it's removed by clicking it: hovering over
  * it darkens it and shows an ×. Clicking it leaves focus in the input, to carry on typing, and Tab skips it. Without
  * `onRemove` it's fixed: just an outline, with nothing on hover, so it's clear it can't be changed.
  */
-export function CommandPaletteToken({ children, removeLabel, onRemove, className }: {
+export function CommandPaletteToken({
+  children,
+  removeLabel,
+  onRemove,
+  className,
+}: {
   children: ReactNode;
   className?: string;
 } & (
   | {
-    /** The accessible name of clicking it, e.g. "Remove g" */
-    removeLabel: string;
-    onRemove: () => void;
-  }
-  | { removeLabel?: undefined, onRemove?: undefined }
+      /** The accessible name of clicking it, e.g. "Remove g" */
+      removeLabel: string;
+      onRemove: () => void;
+    }
+  | { removeLabel?: undefined; onRemove?: undefined }
 )) {
   if (!onRemove) {
-    return <span className={cx("command-palette-token", "fixed", "badge", className)}>
-      <span className="command-palette-token-label">{children}</span>
-    </span>;
+    return (
+      <span className={cx("command-palette-token", "fixed", "badge", className)}>
+        <span className="command-palette-token-label">{children}</span>
+      </span>
+    );
   }
-  return <button
-    type="button"
-    className={cx("command-palette-token", "badge", "badge-secondary", "tag-item", className)}
-    aria-label={removeLabel}
-    tabIndex={-1}
-    // Focus stays in the input
-    onMouseDown={(event) => event.preventDefault()}
-    onClick={onRemove}
-  >
-    <span className="command-palette-token-label">{children}</span>
-    <span className="command-palette-token-remove" aria-hidden><XLg /></span>
-  </button>;
+  return (
+    <button
+      type="button"
+      className={cx("command-palette-token", "badge", "badge-secondary", "tag-item", className)}
+      aria-label={removeLabel}
+      tabIndex={-1}
+      // Focus stays in the input
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onRemove}
+    >
+      <span className="command-palette-token-label">{children}</span>
+      <span className="command-palette-token-remove" aria-hidden>
+        <XLg />
+      </span>
+    </button>
+  );
 }
 
 /**
@@ -235,9 +258,9 @@ export function CommandPalette({
    * it never reaches the page behind. (react-bootstrap's `enforceFocus` only brings focus back once it's left.)
    */
   const trapFocus = (event: React.KeyboardEvent<HTMLElement>) => {
-    const focusable = [...event.currentTarget.querySelectorAll<HTMLElement>(
-      "input, button, textarea, select, [tabindex]"
-    )].filter((element) => element.tabIndex >= 0 && !element.matches(":disabled"));
+    const focusable = [
+      ...event.currentTarget.querySelectorAll<HTMLElement>("input, button, textarea, select, [tabindex]"),
+    ].filter((element) => element.tabIndex >= 0 && !element.matches(":disabled"));
     if (!focusable.length) return;
     const index = focusable.findIndex((element) => element === document.activeElement);
     // Within the palette, Tab moves as usual until it would leave it
@@ -248,20 +271,22 @@ export function CommandPalette({
 
   const renderItem = (item: CommandPaletteItem, covered = false) => {
     const clickable = !item.disabled && !covered;
-    return <li
-      key={item.id}
-      id={optionId(item)}
-      role="option"
-      aria-selected={item === highlightedItem}
-      aria-disabled={item.disabled || undefined}
-      className={cx("command-palette-item", { highlighted: item === highlightedItem, disabled: item.disabled })}
-      onMouseMove={() => clickable && setHighlightedId(item.id)}
-      onClick={() => clickable && item.onSelect()}
-    >
-      {item.icon && <span className="command-palette-item-icon">{item.icon}</span>}
-      <span className="command-palette-item-label">{item.label}</span>
-      {item.description && <span className="command-palette-item-description text-muted">{item.description}</span>}
-    </li>;
+    return (
+      <li
+        key={item.id}
+        id={optionId(item)}
+        role="option"
+        aria-selected={item === highlightedItem}
+        aria-disabled={item.disabled || undefined}
+        className={cx("command-palette-item", { highlighted: item === highlightedItem, disabled: item.disabled })}
+        onMouseMove={() => clickable && setHighlightedId(item.id)}
+        onClick={() => clickable && item.onSelect()}
+      >
+        {item.icon && <span className="command-palette-item-icon">{item.icon}</span>}
+        <span className="command-palette-item-label">{item.label}</span>
+        {item.description && <span className="command-palette-item-description text-muted">{item.description}</span>}
+      </li>
+    );
   };
 
   const renderAction = (action: CommandPaletteAction) => (
@@ -291,102 +316,131 @@ export function CommandPalette({
     onKeyUp: onInputKeyUp,
   };
 
-  return <Modal
-    show={show}
-    onHide={onClose}
-    // As soon as the modal's displayed, while still handling the tap or key that opened it: iOS may not bring up its
-    // on-screen keyboard for a field focused any later (as `onEntered` is). `autoFocus` is too early, as react-bootstrap
-    // hides the modal (`display: none`) until now
-    onEnter={() => inputRef.current?.focus()}
-    aria-label={label}
-    className={cx("CommandPalette", className)}
-    // Without its backdrop it still has one, but unseen, as that's what closes it on a click outside
-    backdropClassName={cx("CommandPalette-backdrop", { "unseen": !backdrop })}
-    // Escape is handled below, by its `key`: react-bootstrap only knows it by the legacy `keyCode`
-    keyboard={false}
-  >
-    <div
-      ref={stopTransitionEndsLeaving}
-      className="command-palette"
-      onKeyDown={(event) => {
-        if (event.defaultPrevented) return;
-        if (event.key === "Escape") {
-          event.preventDefault();
-          onClose();
-        } else if (event.key === "Tab") {
-          trapFocus(event);
-        }
-      }}
+  return (
+    <Modal
+      show={show}
+      onHide={onClose}
+      // As soon as the modal's displayed, while still handling the tap or key that opened it: iOS may not bring up its
+      // on-screen keyboard for a field focused any later (as `onEntered` is). `autoFocus` is too early, as react-bootstrap
+      // hides the modal (`display: none`) until now
+      onEnter={() => inputRef.current?.focus()}
+      aria-label={label}
+      className={cx("CommandPalette", className)}
+      // Without its backdrop it still has one, but unseen, as that's what closes it on a click outside
+      backdropClassName={cx("CommandPalette-backdrop", { unseen: !backdrop })}
+      // Escape is handled below, by its `key`: react-bootstrap only knows it by the legacy `keyCode`
+      keyboard={false}
     >
-      <div className="command-palette-bar form-control">
-        {!isEmpty(inputPrefix) && <span className="command-palette-input-prefix">{inputPrefix}</span>}
-        {customInput
-          ? <div
-            id={`${id}-content`}
-            className="command-palette-input-field"
-            // A click anywhere in it focuses its text field, as it would in one
-            onMouseDown={(event) => {
-              if (event.target === inputRef.current) return;
-              event.preventDefault();
-              inputRef.current?.focus();
-            }}
-          >
-            {inputContentBefore}
-            {inputContent}
-            <span className={cx("command-palette-key-input", { empty: isEmpty(inputContent) })}>
-              {/* Not the field's own placeholder, as that can't wrap */}
-              {isEmpty(inputContent) && <span className="command-palette-placeholder">{placeholder}</span>}
-              <input
-                {...inputProps}
-                type="text"
-                aria-describedby={`${id}-content`}
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                // Always empty: what's typed is up to the caller, from its key presses
-                value=""
-                onChange={() => {}}
-              />
-            </span>
-            {inputContentAfter}
+      <div
+        ref={stopTransitionEndsLeaving}
+        className="command-palette"
+        onKeyDown={(event) => {
+          if (event.defaultPrevented) return;
+          if (event.key === "Escape") {
+            event.preventDefault();
+            onClose();
+          } else if (event.key === "Tab") {
+            trapFocus(event);
+          }
+        }}
+      >
+        <div className="command-palette-bar form-control">
+          {!isEmpty(inputPrefix) && <span className="command-palette-input-prefix">{inputPrefix}</span>}
+          {customInput ? (
+            <div
+              id={`${id}-content`}
+              className="command-palette-input-field"
+              // A click anywhere in it focuses its text field, as it would in one
+              onMouseDown={(event) => {
+                if (event.target === inputRef.current) return;
+                event.preventDefault();
+                inputRef.current?.focus();
+              }}
+            >
+              {inputContentBefore}
+              {inputContent}
+              <span className={cx("command-palette-key-input", { empty: isEmpty(inputContent) })}>
+                {/* Not the field's own placeholder, as that can't wrap */}
+                {isEmpty(inputContent) && <span className="command-palette-placeholder">{placeholder}</span>}
+                <input
+                  {...inputProps}
+                  type="text"
+                  aria-describedby={`${id}-content`}
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  // Always empty: what's typed is up to the caller, from its key presses
+                  value=""
+                  onChange={() => {}}
+                />
+              </span>
+              {inputContentAfter}
+            </div>
+          ) : (
+            <input
+              {...inputProps}
+              className="command-palette-input-field"
+              type="text"
+              role={items ? "combobox" : undefined}
+              aria-expanded={items ? true : undefined}
+              placeholder={placeholder}
+              value={query}
+              onChange={(event) => onQueryChange?.(event.target.value)}
+            />
+          )}
+          {!isEmpty(inputSuffix) && <span className="command-palette-input-suffix">{inputSuffix}</span>}
+          {actions?.map(renderAction)}
+        </div>
+        {showPanel && (
+          <div ref={panelRef} className="command-palette-panel">
+            <div ref={panelContentRef} className="command-palette-panel-content">
+              {!isEmpty(itemsHeading) && !!items?.length && (
+                <div className="command-palette-heading">
+                  <span className="text-muted">{itemsHeading}</span>
+                  {itemsHeadingAction && renderAction(itemsHeadingAction)}
+                </div>
+              )}
+              {items &&
+                (hasResults ? (
+                  <ul
+                    className="command-palette-items"
+                    role="listbox"
+                    id={`${id}-listbox`}
+                    aria-label={label}
+                    aria-busy={loading}
+                  >
+                    {pinnedItems.map((item) => renderItem(item))}
+                    <li role="presentation" className={cx("command-palette-ranked-items", { loading })}>
+                      <ul role="presentation">{items.map((item) => renderItem(item, loading))}</ul>
+                      {loading && (
+                        <div
+                          className="command-palette-loading"
+                          aria-hidden
+                          // Clicking it leaves focus in the input
+                          onMouseDown={(event) => event.preventDefault()}
+                        >
+                          <Spinner animation="border" />
+                        </div>
+                      )}
+                    </li>
+                  </ul>
+                ) : (
+                  !isEmpty(emptyText) && <div className="command-palette-empty text-muted">{emptyText}</div>
+                ))}
+              {loading && (
+                <div className="sr-only" role="status">
+                  Searching…
+                </div>
+              )}
+              {!isEmpty(status) && (
+                <div className="command-palette-status" role="status">
+                  {status}
+                </div>
+              )}
+            </div>
           </div>
-          : <input
-            {...inputProps}
-            className="command-palette-input-field"
-            type="text"
-            role={items ? "combobox" : undefined}
-            aria-expanded={items ? true : undefined}
-            placeholder={placeholder}
-            value={query}
-            onChange={(event) => onQueryChange?.(event.target.value)}
-          />}
-        {!isEmpty(inputSuffix) && <span className="command-palette-input-suffix">{inputSuffix}</span>}
-        {actions?.map(renderAction)}
+        )}
       </div>
-      {showPanel && <div ref={panelRef} className="command-palette-panel"><div ref={panelContentRef} className="command-palette-panel-content">
-        {!isEmpty(itemsHeading) && !!items?.length && <div className="command-palette-heading">
-          <span className="text-muted">{itemsHeading}</span>
-          {itemsHeadingAction && renderAction(itemsHeadingAction)}
-        </div>}
-        {items && (hasResults
-          ? <ul className="command-palette-items" role="listbox" id={`${id}-listbox`} aria-label={label} aria-busy={loading}>
-            {pinnedItems.map((item) => renderItem(item))}
-            <li role="presentation" className={cx("command-palette-ranked-items", { loading })}>
-              <ul role="presentation">{items.map((item) => renderItem(item, loading))}</ul>
-              {loading && <div
-                className="command-palette-loading"
-                aria-hidden
-                // Clicking it leaves focus in the input
-                onMouseDown={(event) => event.preventDefault()}
-              >
-                <Spinner animation="border" />
-              </div>}
-            </li>
-          </ul>
-          : !isEmpty(emptyText) && <div className="command-palette-empty text-muted">{emptyText}</div>)}
-        {loading && <div className="sr-only" role="status">Searching…</div>}
-        {!isEmpty(status) && <div className="command-palette-status" role="status">{status}</div>}
-      </div></div>}
-    </div>
-  </Modal>;
+    </Modal>
+  );
 }

@@ -14,9 +14,31 @@
 import { describe, expect, it } from "vitest";
 import { waitFor, within } from "@testing-library/react";
 import { bootApp } from "./helpers/harness";
-import { bootWithTvConfig, currentSlide, pinActionButtons, pinUncheckedActionButton, sceneIdOf, setChannel, click } from "./helpers/feed";
+import {
+  bootWithTvConfig,
+  currentSlide,
+  pinActionButtons,
+  pinUncheckedActionButton,
+  sceneIdOf,
+  setChannel,
+  click,
+} from "./helpers/feed";
 import { isSidePanelOpen, sidePanel } from "../helpers/actionButtons";
-import { setupCreateMarkerButtonTest, firstScene, seedMarker, serverMarkersOf, displayedPlayingMarker, markerForm, chooseOption, markerFormStartTime, markerFormTitle, selectedMarkerChoice, openMarkerChoiceMenu, chooseMarker, openNewMarkerForm } from "./helpers/create-marker-button";
+import {
+  setupCreateMarkerButtonTest,
+  firstScene,
+  seedMarker,
+  serverMarkersOf,
+  displayedPlayingMarker,
+  markerForm,
+  chooseOption,
+  markerFormStartTime,
+  markerFormTitle,
+  selectedMarkerChoice,
+  openMarkerChoiceMenu,
+  chooseMarker,
+  openNewMarkerForm,
+} from "./helpers/create-marker-button";
 
 const integration = setupCreateMarkerButtonTest();
 
@@ -32,7 +54,7 @@ describe("Create-marker button without defaults", () => {
 
     await waitFor(() => expect(serverMarkersOf(sceneId)).toHaveLength(markerCountBefore + 1));
     expect(serverMarkersOf(sceneId)).toContainEqual(
-      expect.objectContaining({ primary_tag_id: "tag-delta", seconds: 0 })
+      expect.objectContaining({ primary_tag_id: "tag-delta", seconds: 0 }),
     );
     await waitFor(() => expect(displayedPlayingMarker(app)).toBe("Delta"));
 
@@ -48,7 +70,9 @@ describe("Create-marker button without defaults", () => {
     await openNewMarkerForm(app);
 
     const listbox = await openMarkerChoiceMenu();
-    const options = within(listbox).getAllByRole("option").map((option) => option.textContent);
+    const options = within(listbox)
+      .getAllByRole("option")
+      .map((option) => option.textContent);
     expect(options).toEqual(["Add new marker", "Edit 0:01 Intro", "Edit 0:04 Middle", "Edit 0:08 Finale"]);
 
     await app.unmount();

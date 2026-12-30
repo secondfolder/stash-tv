@@ -1,30 +1,39 @@
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { ListFilterModel } from "stash-ui/dist/src/models/list-filter/filter";
 import { useGlobalState } from "../../store/globalState";
-import { type ChannelConfig, type ChannelDraft, type ChannelFilterPart, type ChannelSource, getEditableSource, isRandomSort, type TemporaryFilter, withEditableSource } from "./channel-config";
+import {
+  type ChannelConfig,
+  type ChannelDraft,
+  type ChannelFilterPart,
+  type ChannelSource,
+  getEditableSource,
+  isRandomSort,
+  type TemporaryFilter,
+  withEditableSource,
+} from "./channel-config";
 
-export type { ChannelDraft } from "./channel-config"
+export type { ChannelDraft } from "./channel-config";
 
 /**
  * What a channel's draft of a part of its filter is kept under in `modifiedChannels`: the channel's id for its filter,
  * and a key of its own for the scene filter for a marker channel's scenes (see `SceneMarkersSource`)
  */
 export function draftKey(channelId: string, part: ChannelFilterPart = "filter") {
-  return part === "scenes" ? `${channelId}:scenes` : channelId
+  return part === "scenes" ? `${channelId}:scenes` : channelId;
 }
 
 /** The channel's unsaved draft, if it has one */
 export function useChannelDraft(channelId: string | null | undefined): ChannelDraft | undefined {
-  return useGlobalState(state => channelId ? state.modifiedChannels[channelId] : undefined)
+  return useGlobalState((state) => (channelId ? state.modifiedChannels[channelId] : undefined));
 }
 
 /** Every channel's unsaved draft, by channel id */
 export function useChannelDrafts(): Record<string, ChannelDraft> {
-  return useGlobalState(state => state.modifiedChannels)
+  return useGlobalState((state) => state.modifiedChannels);
 }
 
 export function getChannelDraft(channelId: string | null | undefined): ChannelDraft | undefined {
-  return channelId ? useGlobalState.getState().modifiedChannels[channelId] : undefined
+  return channelId ? useGlobalState.getState().modifiedChannels[channelId] : undefined;
 }
 
 /**
@@ -32,18 +41,18 @@ export function getChannelDraft(channelId: string | null | undefined): ChannelDr
  * so undoing every change leaves the channel unchanged.
  */
 export function setChannelDraft(channelId: string, draft: ChannelDraft) {
-  useGlobalState.getState().set("modifiedChannels", drafts => {
-    const { [channelId]: _previous, ...others } = drafts
-    return isSameFilter(draft.filter, draft.baseline) ? others : { ...others, [channelId]: draft }
-  })
+  useGlobalState.getState().set("modifiedChannels", (drafts) => {
+    const { [channelId]: _previous, ...others } = drafts;
+    return isSameFilter(draft.filter, draft.baseline) ? others : { ...others, [channelId]: draft };
+  });
 }
 
 /** Drop the channels' unsaved changes */
 export function discardChannelDraft(...channelIds: string[]) {
-  useGlobalState.getState().set("modifiedChannels", drafts => {
-    if (!channelIds.some(id => id in drafts)) return drafts
-    return Object.fromEntries(Object.entries(drafts).filter(([id]) => !channelIds.includes(id)))
-  })
+  useGlobalState.getState().set("modifiedChannels", (drafts) => {
+    if (!channelIds.some((id) => id in drafts)) return drafts;
+    return Object.fromEntries(Object.entries(drafts).filter(([id]) => !channelIds.includes(id)));
+  });
 }
 
 /**
@@ -58,13 +67,13 @@ export function getEffectiveSource(
   sceneDraft: ChannelDraft | undefined = channel && getChannelDraft(draftKey(channel.id, "scenes")),
 ): ChannelSource | undefined {
   // Channels have a single source for now
-  let source = channel?.sources[0]
-  if (!source) return source
-  if (draft) source = withEditableSource(source, { type: "temporary-filter", filter: draft.filter })
+  let source = channel?.sources[0];
+  if (!source) return source;
+  if (draft) source = withEditableSource(source, { type: "temporary-filter", filter: draft.filter });
   if (sceneDraft && getEditableSource(source, "scenes")) {
-    source = withEditableSource(source, { type: "temporary-filter", filter: sceneDraft.filter }, "scenes")
+    source = withEditableSource(source, { type: "temporary-filter", filter: sceneDraft.filter }, "scenes");
   }
-  return source
+  return source;
 }
 
 /** A filter model, as Stash's filter controls edit, of a filter in the shape Stash saves them in */
@@ -73,9 +82,14 @@ export function makeFilterModel(
   config?: GQL.ConfigDataFragment,
   uiOptions?: GQL.SavedFilterDataFragment["ui_options"],
 ): ListFilterModel {
-  const model = new ListFilterModel(filter.mode, config)
-  model.configureFromSavedFilter({ ...filter, ui_options: uiOptions, id: "", filter: "" } as GQL.SavedFilterDataFragment)
-  return model
+  const model = new ListFilterModel(filter.mode, config);
+  model.configureFromSavedFilter({
+    ...filter,
+    ui_options: uiOptions,
+    id: "",
+    filter: "",
+  } as GQL.SavedFilterDataFragment);
+  return model;
 }
 
 /**
@@ -85,7 +99,7 @@ export function makeFilterModel(
  * with a seed of its own.
  */
 export function filterFromModel(model: ListFilterModel, name: string): TemporaryFilter {
-  const findFilter = model.makeFindFilter()
+  const findFilter = model.makeFindFilter();
   return {
     mode: model.mode,
     name,
@@ -96,7 +110,7 @@ export function filterFromModel(model: ListFilterModel, name: string): Temporary
       per_page: findFilter.per_page,
     },
     object_filter: model.makeSavedFilter(),
-  }
+  };
 }
 
 /**
@@ -105,35 +119,40 @@ export function filterFromModel(model: ListFilterModel, name: string): Temporary
  * changed.
  */
 export function normalizeFilter(filter: TemporaryFilter, config?: GQL.ConfigDataFragment): TemporaryFilter {
-  return filterFromModel(makeFilterModel(filter, config), filter.name)
+  return filterFromModel(makeFilterModel(filter, config), filter.name);
 }
 
 export function isSameFilter(a: TemporaryFilter, b: TemporaryFilter) {
-  return a.mode === b.mode && a.name === b.name
-    && stableStringify(a.find_filter) === stableStringify(b.find_filter)
-    && stableStringify(a.object_filter) === stableStringify(b.object_filter)
+  return (
+    a.mode === b.mode &&
+    a.name === b.name &&
+    stableStringify(a.find_filter) === stableStringify(b.find_filter) &&
+    stableStringify(a.object_filter) === stableStringify(b.object_filter)
+  );
 }
 
 /** The criteria (by type, e.g. "rating100") whose values differ between the two filters */
 export function getChangedCriteria(filter: TemporaryFilter, baseline: TemporaryFilter): Set<string> {
-  const a = (filter.object_filter ?? {}) as Record<string, unknown>
-  const b = (baseline.object_filter ?? {}) as Record<string, unknown>
-  const changed = new Set<string>()
+  const a = (filter.object_filter ?? {}) as Record<string, unknown>;
+  const b = (baseline.object_filter ?? {}) as Record<string, unknown>;
+  const changed = new Set<string>();
   for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
-    if (stableStringify(a[key]) !== stableStringify(b[key])) changed.add(key)
+    if (stableStringify(a[key]) !== stableStringify(b[key])) changed.add(key);
   }
-  return changed
+  return changed;
 }
 
 function stableStringify(value: unknown): string {
-  return JSON.stringify(value, (_key, inner) => {
-    if (inner && typeof inner === "object" && !Array.isArray(inner)) {
-      return Object.fromEntries(
-        Object.entries(inner as Record<string, unknown>)
-          .filter(([, v]) => v !== undefined)
-          .sort(([x], [y]) => x.localeCompare(y)),
-      )
-    }
-    return inner
-  }) ?? "undefined"
+  return (
+    JSON.stringify(value, (_key, inner) => {
+      if (inner && typeof inner === "object" && !Array.isArray(inner)) {
+        return Object.fromEntries(
+          Object.entries(inner as Record<string, unknown>)
+            .filter(([, v]) => v !== undefined)
+            .sort(([x], [y]) => x.localeCompare(y)),
+        );
+      }
+      return inner;
+    }) ?? "undefined"
+  );
 }

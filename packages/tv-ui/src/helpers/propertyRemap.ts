@@ -26,8 +26,14 @@ function readDescriptor(descriptor: PropertyDescriptor | undefined, receiver: ob
  */
 export function propertyRemap<ObjectToModify extends object, ParentObject extends ObjectToModify>(
   parentObject: ParentObject,
-  propertyMap: Partial<Record<keyof ObjectToModify, keyof ObjectToModify | ((originalValue: ObjectToModify[keyof ObjectToModify]) => ObjectToModify[keyof ObjectToModify])>>,
-  objectToModify: ObjectToModify = parentObject
+  propertyMap: Partial<
+    Record<
+      keyof ObjectToModify,
+      | keyof ObjectToModify
+      | ((originalValue: ObjectToModify[keyof ObjectToModify]) => ObjectToModify[keyof ObjectToModify])
+    >
+  >,
+  objectToModify: ObjectToModify = parentObject,
 ) {
   const propNames = Object.keys(propertyMap) as (keyof ObjectToModify)[];
 
@@ -47,10 +53,10 @@ export function propertyRemap<ObjectToModify extends object, ParentObject extend
   // We also need the descriptors as they are right before this remap (they may already be remapped) so that remaps
   // chain correctly. This includes the properties remapped to by name, so they're read as they were before the remap.
   const mappedToNames = Object.values(propertyMap).filter(
-    (mapping): mapping is keyof ObjectToModify => typeof mapping !== "function"
+    (mapping): mapping is keyof ObjectToModify => typeof mapping !== "function",
   );
   const beforeRemapDescriptors = new Map<PropertyKey, PropertyDescriptor | undefined>(
-    [...propNames, ...mappedToNames].map((propName) => [propName, findDescriptor(objectToModify, propName)])
+    [...propNames, ...mappedToNames].map((propName) => [propName, findDescriptor(objectToModify, propName)]),
   );
 
   for (const propName of propNames) {
@@ -70,9 +76,7 @@ export function propertyRemap<ObjectToModify extends object, ParentObject extend
           if (typeof originalValue === "function") originalValue = originalValue.bind(parentObject);
           return mapping.call(parentObject, originalValue as ObjectToModify[keyof ObjectToModify]);
         }
-        return mapping === undefined
-          ? undefined
-          : readDescriptor(beforeRemapDescriptors.get(mapping), parentObject);
+        return mapping === undefined ? undefined : readDescriptor(beforeRemapDescriptors.get(mapping), parentObject);
       },
     });
   }
@@ -88,5 +92,5 @@ export function propertyRemap<ObjectToModify extends object, ParentObject extend
         Reflect.deleteProperty(objectToModify, propName);
       }
     }
-  }
+  };
 }

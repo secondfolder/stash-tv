@@ -14,7 +14,7 @@ export function useSyncPlayerWithPreferredStream({
   playerRef: React.RefObject<VideoJsPlayer | null>;
   enabled?: boolean | (() => boolean);
 }) {
-  const preferredStreamLabel = useTvConfig(state => state.preferredStreamLabel);
+  const preferredStreamLabel = useTvConfig((state) => state.preferredStreamLabel);
 
   // We need to reference this when the source selection changes but we don't want
   // the current slide changing (and thus possibly applyPreferredOnChange changing) to

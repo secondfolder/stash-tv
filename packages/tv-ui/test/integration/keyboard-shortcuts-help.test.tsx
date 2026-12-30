@@ -22,7 +22,9 @@ describe("Keyboard shortcuts help", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Show Keyboard Shortcuts" }));
 
     // The guide's beside <body>, which `screen` is only the inside of
-    expect(await within(document.documentElement).findByRole("region", { name: "Keyboard Shortcuts" })).toBeInTheDocument();
+    expect(
+      await within(document.documentElement).findByRole("region", { name: "Keyboard Shortcuts" }),
+    ).toBeInTheDocument();
 
     await app.unmount();
   });

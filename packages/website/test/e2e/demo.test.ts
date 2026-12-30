@@ -47,11 +47,14 @@ function sceneOneRating(page: Page) {
 }
 
 async function currentVideo(page: Page) {
-  return currentSlide(page).locator("video").first().evaluate((video: HTMLVideoElement) => ({
-    paused: video.paused,
-    currentTime: video.currentTime,
-    src: video.currentSrc,
-  }));
+  return currentSlide(page)
+    .locator("video")
+    .first()
+    .evaluate((video: HTMLVideoElement) => ({
+      paused: video.paused,
+      currentTime: video.currentTime,
+      src: video.currentSrc,
+    }));
 }
 
 test("sends visitors from / to the demo", async ({ page }) => {
@@ -76,10 +79,13 @@ test("seeks, the site answering ranges of a video", async ({ page, request }) =>
 
   await openDemo(page);
   await expect.poll(async () => (await currentVideo(page)).currentTime, { timeout: 15_000 }).toBeGreaterThan(0.2);
-  await currentSlide(page).locator("video").first().evaluate((video: HTMLVideoElement) => {
-    video.currentTime = video.duration - 5;
-    return new Promise((resolve) => video.addEventListener("seeked", resolve, { once: true }));
-  });
+  await currentSlide(page)
+    .locator("video")
+    .first()
+    .evaluate((video: HTMLVideoElement) => {
+      video.currentTime = video.duration - 5;
+      return new Promise((resolve) => video.addEventListener("seeked", resolve, { once: true }));
+    });
   await expect.poll(async () => (await currentVideo(page)).paused).toBe(false);
 });
 
@@ -103,7 +109,8 @@ test("keeps a visitor's changes, until they reset the demo", async ({ page }) =>
       body: JSON.stringify({ query: 'mutation { sceneUpdate(input: { id: "scene-1", rating100: 20 }) { id } }' }),
     });
   });
-  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith("stash-tv-demo-store:"))))
+  await expect
+    .poll(() => page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith("stash-tv-demo-store:"))))
     .toBe(true);
 
   await page.reload();

@@ -9,16 +9,24 @@ import "./FeedPlaceholder.scss";
  *
  * @see docs/media-loading.md § "A feed with gaps"
  */
-const FeedPlaceholder: React.FC<{ index: number; style: React.CSSProperties; onRetry: () => void }> = ({ index, style, onRetry }) => {
+const FeedPlaceholder: React.FC<{ index: number; style: React.CSSProperties; onRetry: () => void }> = ({
+  index,
+  style,
+  onRetry,
+}) => {
   const failed = useFeedPositionFailed(index);
   return (
     <div className="FeedPlaceholder" data-index={index} data-testid="FeedPlaceholder" style={style}>
-      {failed
-        ? <div className="load-failed">
+      {failed ? (
+        <div className="load-failed">
           <p>Couldn't load this part of the feed.</p>
-          <Button variant="secondary" onClick={onRetry}>Try again</Button>
+          <Button variant="secondary" onClick={onRetry}>
+            Try again
+          </Button>
         </div>
-        : <LoadingIndicator message="" />}
+      ) : (
+        <LoadingIndicator message="" />
+      )}
     </div>
   );
 };

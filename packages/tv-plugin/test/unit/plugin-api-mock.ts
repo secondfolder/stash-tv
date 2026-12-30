@@ -50,15 +50,14 @@ export function createReactMock() {
         ...(props ?? {}),
         ...(children.length > 0 ? { children: children.length === 1 ? children[0] : children } : {}),
       },
-    })
+    }),
   );
 
-  const useState = vi.fn(<T,>(initial: T | (() => T)) => {
+  const useState = vi.fn(<T>(initial: T | (() => T)) => {
     const index = hookCursor++;
     stateSlots[index] ??= typeof initial === "function" ? (initial as () => T)() : initial;
     const setState = (value: unknown) => {
-      stateSlots[index] =
-        typeof value === "function" ? (value as (prev: T) => T)(stateSlots[index] as T) : value;
+      stateSlots[index] = typeof value === "function" ? (value as (prev: T) => T)(stateSlots[index] as T) : value;
     };
     return [stateSlots[index], setState] as const;
   });
@@ -68,7 +67,7 @@ export function createReactMock() {
     effects.push(effect);
   });
 
-  const useMemo = vi.fn(<T,>(fn: () => T) => fn());
+  const useMemo = vi.fn(<T>(fn: () => T) => fn());
 
   return {
     createElement,
@@ -126,7 +125,7 @@ export function createPluginApiMock() {
   };
 
   const useConfigurationQuery = vi.fn<(data?: unknown, loading?: boolean) => { data: unknown; loading: boolean }>(
-    () => ({ data: undefined, loading: true })
+    () => ({ data: undefined, loading: true }),
   );
 
   const pluginApi = {
@@ -165,9 +164,7 @@ export function createPluginApiMock() {
     patchFor: (target: string) => {
       const registered = patches.filter((p) => p.target === target);
       if (registered.length !== 1) {
-        throw new Error(
-          `Expected exactly one patch registered for ${target}, found ${registered.length}`
-        );
+        throw new Error(`Expected exactly one patch registered for ${target}, found ${registered.length}`);
       }
       return registered[0];
     },

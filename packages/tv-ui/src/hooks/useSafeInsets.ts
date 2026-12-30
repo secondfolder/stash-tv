@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from "react";
 
-export type SafeInsets = { top: number, right: number, bottom: number, left: number }
+export type SafeInsets = { top: number; right: number; bottom: number; left: number };
 
-const NO_INSETS: SafeInsets = { top: 0, right: 0, bottom: 0, left: 0 }
-let current = NO_INSETS
-const listeners = new Set<() => void>()
-let stop: (() => void) | undefined
+const NO_INSETS: SafeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+let current = NO_INSETS;
+const listeners = new Set<() => void>();
+let stop: (() => void) | undefined;
 
 /**
  * Reads the `--safe-inset-*` properties from an element padded by them, so they're in px. They're CSS, from `env()`,
@@ -18,16 +18,28 @@ let stop: (() => void) | undefined
 function start() {
   const probe = document.createElement("div");
   probe.setAttribute("aria-hidden", "true");
-  probe.style.cssText = "position: fixed; visibility: hidden; pointer-events: none; width: 0; height: 0; "
-    + "padding: var(--safe-inset-top) var(--safe-inset-right) var(--safe-inset-bottom) var(--safe-inset-left);";
+  probe.style.cssText =
+    "position: fixed; visibility: hidden; pointer-events: none; width: 0; height: 0; " +
+    "padding: var(--safe-inset-top) var(--safe-inset-right) var(--safe-inset-bottom) var(--safe-inset-left);";
   document.body.appendChild(probe);
   const read = () => {
     const style = getComputedStyle(probe);
     const px = (value: string) => parseFloat(value) || 0;
-    const insets = { top: px(style.paddingTop), right: px(style.paddingRight), bottom: px(style.paddingBottom), left: px(style.paddingLeft) };
-    if (insets.top === current.top && insets.right === current.right && insets.bottom === current.bottom && insets.left === current.left) return;
+    const insets = {
+      top: px(style.paddingTop),
+      right: px(style.paddingRight),
+      bottom: px(style.paddingBottom),
+      left: px(style.paddingLeft),
+    };
+    if (
+      insets.top === current.top &&
+      insets.right === current.right &&
+      insets.bottom === current.bottom &&
+      insets.left === current.left
+    )
+      return;
     current = insets;
-    listeners.forEach(listener => listener());
+    listeners.forEach((listener) => listener());
   };
   read();
   window.addEventListener("resize", read);

@@ -13,20 +13,28 @@ declare global {
 }
 
 export function useDevConsoleHelpers() {
-  const { showDevOptions, get: getAppState, set: setTvConfig } = useTvConfig(useShallow(state => ({
-    showDevOptions: state.showDevOptions,
-    get: state.get,
-    set: state.set,
-  })))
-  const setGlobalState = useGlobalState(state => state.set)
+  const {
+    showDevOptions,
+    get: getAppState,
+    set: setTvConfig,
+  } = useTvConfig(
+    useShallow((state) => ({
+      showDevOptions: state.showDevOptions,
+      get: state.get,
+      set: state.set,
+    })),
+  );
+  const setGlobalState = useGlobalState((state) => state.set);
   useEffect(() => {
     if (showDevOptions) {
       window.freeze = (countdown = 2) => {
-        setTimeout(() => {debugger}, countdown * 1000);
+        setTimeout(() => {
+          debugger;
+        }, countdown * 1000);
       };
       window.showSettings = () => setGlobalState("showSettings", true);
-      window.setTvConfig = setTvConfig
-      window.getAppState = getAppState
+      window.setTvConfig = setTvConfig;
+      window.getAppState = getAppState;
     } else {
       delete window.freeze;
       delete window.showSettings;

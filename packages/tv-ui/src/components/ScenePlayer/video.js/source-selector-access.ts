@@ -1,7 +1,7 @@
 import type videojs from "video.js";
 import type { VideoJsPlayer } from "video.js";
-import type {ISource as LiveISource} from "stash-ui/dist/src/components/ScenePlayer/live";
-import type {ISource as SourceSelectorISource} from "stash-ui/dist/src/components/ScenePlayer/source-selector";
+import type { ISource as LiveISource } from "stash-ui/dist/src/components/ScenePlayer/live";
+import type { ISource as SourceSelectorISource } from "stash-ui/dist/src/components/ScenePlayer/source-selector";
 import type { MediaItem } from "../../../hooks/useMediaItems";
 import { getLogger } from "@logtape/logtape";
 
@@ -23,13 +23,13 @@ export type StashVideoSource = LiveISource & SourceSelectorISource;
 export type StashSourceMenuItem = typeof videojs.MenuItem.prototype & {
   source: StashVideoSource;
   trigger: (event: string) => void;
-}
+};
 
 type StashSourceSelectorMenu = typeof videojs.MenuButton.prototype & {
   items: readonly StashSourceMenuItem[];
   selectedSource: StashVideoSource | null;
   setSelectedSource: (source: StashVideoSource) => void;
-}
+};
 
 type ParsedStreamLabel = {
   fullStashLabel: string;
@@ -40,40 +40,40 @@ type ParsedStreamLabel = {
    */
   resolutionNumericalName?: string;
   height?: number;
-}
+};
 
 // Label is omited becasue ParsedStreamLabel includes the same value in the more descriptively named `fullStashLabel` property.
-export type VideoSource = Omit<StashVideoSource, "label"> & ParsedStreamLabel & {
-  id: string,
-}
+export type VideoSource = Omit<StashVideoSource, "label"> &
+  ParsedStreamLabel & {
+    id: string;
+  };
 
 const DIRECT_STREAM_LABEL = "Direct stream";
 export const ORIGINAL_RESOLUTION_LABEL = "Original";
 export const DEFAULT_STREAM_LABEL = DIRECT_STREAM_LABEL;
 
 export const getOriginalVideoDetails = (mediaItem: MediaItem) => {
-  const originalFile = mediaItem.entityType === "scene"
-    ? mediaItem.entity.files?.[0]
-    : mediaItem.entity.scene?.files?.[0]
+  const originalFile =
+    mediaItem.entityType === "scene" ? mediaItem.entity.files?.[0] : mediaItem.entity.scene?.files?.[0];
   if (!originalFile) return null;
   return {
     height: originalFile.height,
     width: originalFile.width,
     path: originalFile.path,
-    fileExtension: originalFile.path.match(/\/[^./]+\.([^./]+)$/)?.[1] ?? null
-  }
-}
+    fileExtension: originalFile.path.match(/\/[^./]+\.([^./]+)$/)?.[1] ?? null,
+  };
+};
 
 const getVideoSourceFromStashVideoSource = (source: StashVideoSource, mediaItem: MediaItem): VideoSource => {
-  const {height: originalVideoHeight} = getOriginalVideoDetails(mediaItem) ?? {height: 0};;
-  const parsedLabel = parseStreamLabel(source.label ?? "", {originalVideoHeight});
-  const {label, ...sourceWithoutLabel} = source;
+  const { height: originalVideoHeight } = getOriginalVideoDetails(mediaItem) ?? { height: 0 };
+  const parsedLabel = parseStreamLabel(source.label ?? "", { originalVideoHeight });
+  const { label, ...sourceWithoutLabel } = source;
   return {
     ...sourceWithoutLabel,
     ...parsedLabel,
     id: `${mediaItem.id}:${parsedLabel.fullStashLabel}`,
   };
-}
+};
 
 /**
  * The streams available for the player's current scene, as built by Stash's ScenePlayer.
@@ -83,7 +83,7 @@ const getVideoSourceFromStashVideoSource = (source: StashVideoSource, mediaItem:
 export function getVideoSources(player: VideoJsPlayer): VideoSource[] {
   const menu = getSourceSelectorMenu(player);
   if (!menu) return [];
-  return menu.items.map(item => getVideoSourceFromStashVideoSource(item.source, player.mediaItem));
+  return menu.items.map((item) => getVideoSourceFromStashVideoSource(item.source, player.mediaItem));
 }
 
 /**
@@ -92,27 +92,24 @@ export function getVideoSources(player: VideoJsPlayer): VideoSource[] {
  */
 export function getDisplayableVideoSources(player: VideoJsPlayer): VideoSource[] {
   const sources = getVideoSources(player);
-  const {
-    height: originalVideoHeight,
-    fileExtension: originalVideoFileExtension,
-  } = getOriginalVideoDetails(player.mediaItem) ?? {};
+  const { height: originalVideoHeight, fileExtension: originalVideoFileExtension } =
+    getOriginalVideoDetails(player.mediaItem) ?? {};
   const videoHasDirectStream = sources.some(isDirectStream);
   const filteredSources = sources
     // Stash will not list sources that are transcoded to a specific resolution if that resolution is greater than
     // the original video resolution but it will list them if they're the same. Since this is essentially a duplicate
     // of the list of sources with the "original" resolution they don't really add any practical value so we filter them
     // out to reduce noise.
-    .filter(
-      source => source.resolutionName === ORIGINAL_RESOLUTION_LABEL || source.height !== originalVideoHeight
-    )
+    .filter((source) => source.resolutionName === ORIGINAL_RESOLUTION_LABEL || source.height !== originalVideoHeight)
     // Also it's not likely the user would want to pick a transcoded source if there's a direct stream that has
     // the same resolution and format. So we filter those out too.
     .filter(
-      source => isDirectStream(source)
-        || !videoHasDirectStream
-        || source.height !== originalVideoHeight
-        || source.format?.toLowerCase() !== originalVideoFileExtension?.toLowerCase()
-    )
+      (source) =>
+        isDirectStream(source) ||
+        !videoHasDirectStream ||
+        source.height !== originalVideoHeight ||
+        source.format?.toLowerCase() !== originalVideoFileExtension?.toLowerCase(),
+    );
   return filteredSources;
 }
 
@@ -122,16 +119,15 @@ export function getDisplayableVideoSources(player: VideoJsPlayer): VideoSource[]
  */
 export function getBestMatchingVideoSource(sourceLabel: string, player: VideoJsPlayer): VideoSource | null {
   const sources = getVideoSources(player);
-  const matchingSource = sources.find(source => source.fullStashLabel === sourceLabel);
-  const directSource = sources.find(source => isDirectStream(source));
-  const {
-    fileExtension: originalVideoFileExtension,
-    height: originalVideoHeight,
-  } = getOriginalVideoDetails(player.mediaItem) ?? {};
+  const matchingSource = sources.find((source) => source.fullStashLabel === sourceLabel);
+  const directSource = sources.find((source) => isDirectStream(source));
+  const { fileExtension: originalVideoFileExtension, height: originalVideoHeight } =
+    getOriginalVideoDetails(player.mediaItem) ?? {};
   if (
-    matchingSource && directSource
-    && (matchingSource.resolutionName === ORIGINAL_RESOLUTION_LABEL || matchingSource.height === originalVideoHeight)
-    && matchingSource.format?.toLowerCase() === originalVideoFileExtension?.toLowerCase()
+    matchingSource &&
+    directSource &&
+    (matchingSource.resolutionName === ORIGINAL_RESOLUTION_LABEL || matchingSource.height === originalVideoHeight) &&
+    matchingSource.format?.toLowerCase() === originalVideoFileExtension?.toLowerCase()
   ) {
     return directSource;
   }
@@ -140,7 +136,7 @@ export function getBestMatchingVideoSource(sourceLabel: string, player: VideoJsP
 
 /** The stream currently loaded in the player, or null before sources have been set. */
 export function getSelectedVideoSource(player: VideoJsPlayer): VideoSource | null {
-  return getVideoSourceFromStashVideoSource(player.currentSource(), player.mediaItem)
+  return getVideoSourceFromStashVideoSource(player.currentSource(), player.mediaItem);
 }
 
 function getSourceSelectorMenu(player: VideoJsPlayer): StashSourceSelectorMenu | undefined {
@@ -161,34 +157,41 @@ function getSourceSelectorMenu(player: VideoJsPlayer): StashSourceSelectorMenu |
 export function switchSceneStream(player: VideoJsPlayer, source: VideoSource): boolean {
   const menu = getSourceSelectorMenu(player);
   if (!menu) {
-    logger.warn(`Attempted to switch to "${source.fullStashLabel}" source but the source selector menu isn't available`);
-    return false;
-  };
-
-  // Already selected in the source selector menu
-  if (menu.selectedSource === source) {
-    logger.info(`Attempted to switch to "${source.fullStashLabel}" source but it is already selected in the source selector menu`);
-    return false;
-  };
-
-  const item = menu.items.find(item => item.source.label === source.fullStashLabel);
-  if (!item) {
-    logger.warn(`Attempted to switch to "${source.fullStashLabel}" but it isn't in the source selector menu`, {source, menuItems: menu.items.map(i => i.source.label)});
+    logger.warn(
+      `Attempted to switch to "${source.fullStashLabel}" source but the source selector menu isn't available`,
+    );
     return false;
   }
 
-  const itemEl = item.el()
+  // Already selected in the source selector menu
+  if (menu.selectedSource === source) {
+    logger.info(
+      `Attempted to switch to "${source.fullStashLabel}" source but it is already selected in the source selector menu`,
+    );
+    return false;
+  }
+
+  const item = menu.items.find((item) => item.source.label === source.fullStashLabel);
+  if (!item) {
+    logger.warn(`Attempted to switch to "${source.fullStashLabel}" but it isn't in the source selector menu`, {
+      source,
+      menuItems: menu.items.map((i) => i.source.label),
+    });
+    return false;
+  }
+
+  const itemEl = item.el();
   if (!itemEl || !(itemEl instanceof HTMLElement)) {
-    logger.warn(`Attempted to switch to "${source.fullStashLabel}" but the menu item has no html element`, {item});
+    logger.warn(`Attempted to switch to "${source.fullStashLabel}" but the menu item has no html element`, { item });
     return false;
   }
   // Video.js will try to focus on the source selector menu button when we click a source so we temporarily disable
   // focus for the button.
-  const originalFocus = menu.focus.bind(menu)
+  const originalFocus = menu.focus.bind(menu);
   menu.focus = () => {
-    menu.focus = originalFocus
-  }
-  itemEl.click()
+    menu.focus = originalFocus;
+  };
+  itemEl.click();
 
   return true;
 }
@@ -214,15 +217,12 @@ export function isPreferredStream(source: VideoSource, preferredStreamLabel: str
  * "Direct stream", "MKV", "{MP4|WEBM|HLS|DASH}" (original resolution) or
  * "{MP4|WEBM|HLS|DASH} {4K (2160p)|Full HD (1080p)|…}".
  */
-function parseStreamLabel(
-  label: string,
-  {originalVideoHeight}: {originalVideoHeight: number}
-): ParsedStreamLabel {
-  const parsedLabel: ParsedStreamLabel = { fullStashLabel: label }
+function parseStreamLabel(label: string, { originalVideoHeight }: { originalVideoHeight: number }): ParsedStreamLabel {
+  const parsedLabel: ParsedStreamLabel = { fullStashLabel: label };
   const matchFormat = label.match(/^(Direct stream|[^\s]+)\s*(.*)$/);
   const [, format, labelRemainder] = matchFormat || [];
   if (format) {
-    parsedLabel.format = format
+    parsedLabel.format = format;
   }
   if (labelRemainder) {
     const matchResolution = labelRemainder.match(/^([^(]+?)\s+\((\d+p)\)$/);
@@ -237,7 +237,7 @@ function parseStreamLabel(
       }
     }
   } else {
-    parsedLabel.resolutionName = ORIGINAL_RESOLUTION_LABEL
+    parsedLabel.resolutionName = ORIGINAL_RESOLUTION_LABEL;
     parsedLabel.height = originalVideoHeight;
   }
   if (parsedLabel.height) {
@@ -246,7 +246,7 @@ function parseStreamLabel(
   return parsedLabel;
 }
 
-export function heightToResolutionNumericalName(height: number): string {;
+export function heightToResolutionNumericalName(height: number): string {
   if (height === 8640) return "16K";
   if (height === 4320) return "8K";
   if (height === 2880) return "5K";
@@ -276,17 +276,16 @@ function formatDisplayRank(format: string): number {
  * list, which would otherwise leak into the display order.
  */
 export function groupVideoSourcesByResolution(sources: VideoSource[]): VideoSource[][] {
-  const groupMap = Map.groupBy(
-    sources,
-    source => source.resolutionName === ORIGINAL_RESOLUTION_LABEL ? Infinity : (source.height ?? 0)
-  )
+  const groupMap = Map.groupBy(sources, (source) =>
+    source.resolutionName === ORIGINAL_RESOLUTION_LABEL ? Infinity : (source.height ?? 0),
+  );
   const sorted = [...groupMap.entries()]
     // The keys in groupMap are heights as numbers but Object.entries() converts them to strings
     .toSorted(([aHeight], [bHeight]) => bHeight - aHeight)
     // Return just the sources arrays but with each array sorted by format
-    .map(([,sources]) => sources
-      .toSorted((a, b) => formatDisplayRank(a.format ?? "") - formatDisplayRank(b.format ?? ""))
-    )
+    .map(([, sources]) =>
+      sources.toSorted((a, b) => formatDisplayRank(a.format ?? "") - formatDisplayRank(b.format ?? "")),
+    );
   return sorted;
 }
 
@@ -298,7 +297,7 @@ export function groupVideoSourcesByResolution(sources: VideoSource[]): VideoSour
  * already first.
  */
 export function moveStreamToFront<T extends StashVideoSource>(sources: T[], label: string): T[] {
-  const index = sources.findIndex(source => source.label === label);
+  const index = sources.findIndex((source) => source.label === label);
   if (index <= 0) return sources;
   return [sources[index], ...sources.slice(0, index), ...sources.slice(index + 1)];
 }

@@ -5,6 +5,7 @@ How Stash TV's keyboard shortcuts are wired, how users change them, and the rule
 ## The registry
 
 Every shortcut is an **action** in `SHORTCUT_ACTIONS` (`src/helpers/shortcut-actions/actions.ts`), shared by the keyboard and gamepads (see [gamepad](gamepad.md)). An action has:
+
 - a title, shown in the settings
 - a short title, for the gamepad diagram's labels
 - a group (General, Media Control, Channel Navigation, Scene/Marker Management, Display), the same groups as the help
@@ -19,6 +20,7 @@ Its default keys are in `KEYBOARD_DEFAULTS` (`src/helpers/keyboard-shortcuts/def
 The user's keys are tvConfig's `keyboardShortcuts`, which is synced through Stash's config like most settings. It holds **only the actions the user has changed**: an action left out has its defaults. So a new action, or a new default, reaches users who never touched it. Resetting an action deletes its entry (`withActionBindings()` does this whenever an action is given its defaults). An empty list turns a shortcut off.
 
 To add a shortcut:
+
 1. Add an action to `SHORTCUT_ACTIONS`, and its default keys to `KEYBOARD_DEFAULTS`.
 2. Add a row for it to `HELP_ENTRIES` (see [Help text](#help-text)).
 3. Handle it in a listener with `onShortcut()` and `trigger.match([actionId])` (see [Where shortcuts live](#where-shortcuts-live)).
@@ -39,11 +41,12 @@ A combo is a normalised string of modifiers (`Ctrl`, `Alt`, `Meta`, `Shift`, in 
 - A modifier pressed on its own isn't a combo; it's the start of one. A few actions are the exception (see [Modifiers on their own](#modifiers-on-their-own)).
 - ⚠️ On macOS, Alt (⌥) changes the character typed, so ⌥D is recorded as `Alt+∂`. That works where it was recorded, but may not on a computer with another OS or layout, since bindings sync.
 - Labels show letters in lower case, like Stash's own shortcut list, and macOS's modifier symbols (⌃⌥⌘⇧) on a Mac.
-- In plain text (warnings, accessible names) a combo's parts are joined with ` + ` (`g + m`). Anywhere else keys are shown with `ShortcutKeys` (see [Showing keys](#showing-keys)).
+- In plain text (warnings, accessible names) a combo's parts are joined with `+` (`g + m`). Anywhere else keys are shown with `ShortcutKeys` (see [Showing keys](#showing-keys)).
 
 ### Showing keys
 
 Keys look the same everywhere they're shown (the settings, the guide's notes and its shortcut list), as they're all made from `src/components/ShortcutKeys/`. Use it for any others rather than a `<kbd>` or `<code>`:
+
 - `ShortcutKeys` is one of an action's shortcuts in full: its keys, the ones held or pressed with them (`⇧+←/→`), and the rating's digits (`r then 1-5`). With `plain` its keys are only text, for inside something that's a box itself, like the settings' chips.
 - `SequenceKeys` is only the keys of a sequence, for where the words around it say the rest ("Hold ⇧ then tap →").
 - `Key` is a single key that isn't one of the user's shortcuts (`Enter`).
@@ -53,6 +56,7 @@ Each key is a box (unless `plain`), with a faint `+` between those pressed toget
 ### Held keys
 
 `trackHeldKeys()` (via `useHeldKeyTracking()`, called by `FeedPage`) keeps track of the keys held down, so a key pressed while holding another is matched as a chord.
+
 - **Falling back:** if no shortcut has the chord, the key is matched on its own. When typing quickly, a sequence's next key often goes down before the one before it comes up, and that mustn't break it.
 - **Stuck keys:** held keys are forgotten when the page loses focus (their release never comes), and when ⌘ is let go of (on macOS no other key's release comes while ⌘ is held).
 - **`heldWith`:** a definition can say its keys are pressed while holding another action's keys. Its own binding is just the key pressed (↑), and the held part follows those actions' keys:
@@ -66,6 +70,7 @@ Each key is a box (unless `plain`), with a faint `+` between those pressed toget
 ### Modifiers on their own
 
 The jump list is shown while Shift is held, and the skim list while Ctrl (⌥ on a Mac) is too. Only an action with `held` can have a modifier as its key: for any other it would fire on the way to every combo with it.
+
 - `modifierComboFromEvent()` gives the combo for a modifier's own key press. Modifiers held together are always written in the same order (`Ctrl+Shift`), so it doesn't matter which was pressed first.
 - The tracker matches it only against `held` actions, and otherwise ignores it, so it never interrupts a sequence being typed.
 - `heldWith` an action whose key's a modifier gives a combo with that modifier, rather than a chord (`Ctrl+Shift`, `Shift+k`).
@@ -78,12 +83,14 @@ The jump list is shown while Shift is held, and the skim list while Ctrl (⌥ on
 ## Matching
 
 `src/hooks/useKeyboardShortcuts.ts`:
+
 - `matchShortcut(event, actionIds)` gives which of the actions a key press is for.
 - `shortcutDigits(event)` gives the digits typed into the rating's sequence.
 - `matchShortcutKey(event, actionIds)` is for key releases. It compares only the key with the last key of each sequence, so a held shortcut still ends if a modifier is let go of first.
 - `useShortcutBindings()` gives the resolved bindings for rendering.
 
 **The sequence tracker** (module state) works out what each key press is for:
+
 - The first `matchShortcut` call for an event resolves it, and the result is cached for that event. Every listener asking about the same press gets the same answer, whatever order they run in.
 - It reads the bindings, the viewport rotation and the rating system from the stores when called, so listeners never need re-adding when the user changes a binding.
 - The press's combo is added to the combos typed so far, then:
@@ -96,6 +103,7 @@ The jump list is shown while Shift is held, and the skim list while Ctrl (⌥ on
 - A **key repeat** of the key that completed the last match gives the same match, so a held shortcut (a seek key) keeps matching. Its repeats never reach Video.js.
 
 Rules:
+
 - **Viewport rotation:** with the page turned, arrow keys are matched as the arrow they point along on the turned page (`rotateArrowKey()`), at every step of a sequence: turned 90° anticlockwise, → is ↓, ← is ↑, ↑ is →, ↓ is ←, and the other way turned clockwise; upside down each is its opposite. Bindings are always stored for the unturned page; the settings record a key pressed on a turned one the same way (see [state & config](state-and-config.md) § "Viewport rotation").
 - **Clashes:** `findClashingBindings()` (`definitions.ts`) compares what's typed step by step, with the rating's digits as slots (see [Rating shortcuts](#rating-shortcuts)) and `heldWith` bindings in each of their chords. Two bindings clash if they're **the same**, or one **starts** the other.
 - **Not while recording:** nothing matches while a key is being recorded in the settings (`globalState.recordingShortcut`), or while the guide has the app hidden (`globalState.appHidden`, see [guide](guide.md) § "Shortcuts page").
@@ -105,6 +113,7 @@ Rules:
 ## Where shortcuts live
 
 Listeners don't listen for keys themselves. `onShortcut(phase, handler, { capture })` (`src/helpers/shortcut-actions/input.ts`) calls them for every press (or release) of a key or a gamepad control, with a `ShortcutTrigger`:
+
 - `trigger.match(actionIds)` gives which of the actions it's for. For a key press that's `matchShortcut()`, for a release `matchShortcutKey()`, and for a gamepad the actions it sent (see [gamepad](gamepad.md)).
 - `source` (`"keyboard"` or `"gamepad"`), `repeat`, and `digits()` (the rating's, keyboard only).
 - `isEnter`, for pressing the button selected in a list (the jump list's close button). It isn't an action, so can't be changed.
@@ -139,6 +148,7 @@ So every shortcut works from a gamepad with no code of its own. The listeners:
 The **Settings → Keyboard Shortcuts** section (`src/components/settings/sections/KeyboardShortcutSettings/`) lists every action by group. Each binding is a chip (Stash's `.tag-item` badge) showing its sequence, with a × to remove it. Keys pressed one after another are joined by a faint "then" (`g then i`), as those pressed together are by a faint `+`. The rating's chips end in its digits (`r then {1-5}` or `r then {0-9} then {0-9}`), shown like the rest of the keys, so it's clear a number is typed after them.
 
 Keys are typed into a **command palette**: `ShortcutRecorder` (`src/components/settings/ShortcutRecorder/`), built on the generic `CommandPalette` (`src/components/CommandPalette/`).
+
 - **+** opens it to add a binding. Clicking a chip's keys opens it with them filled in, to change that binding.
 - It shows `Type shortcut for "…"` with the action's title until a key is typed. Every key typed (with its modifiers) is added to the sequence, shown as key badges with "then" between them. A modifier pressed on its own isn't a key, except for the lists (see [Modifiers on their own](#modifiers-on-their-own)).
 - Clicking a key typed removes it (hovering over it darkens it and shows an ×), and typing carries on.
@@ -151,6 +161,7 @@ Keys are typed into a **command palette**: `ShortcutRecorder` (`src/components/s
 - While it's open, `globalState.recordingShortcut` is set, so no shortcut fires (see [Matching](#matching)). The keys it takes are `preventDefault`ed, so Space doesn't scroll and Enter doesn't press anything.
 
 **Clashes** (see [Matching](#matching)):
+
 - **As keys are typed**, the palette lists the bindings that clash with them and would be taken away, e.g. 'The "g m" shortcut for "Mute/unmute" will be removed as it starts with the same key' (or 'keys', for as many as they share; 'as it uses the same key' for exactly the same keys). Nothing changes until Done, which turns the warnings' colour while there are any.
 - **On Done**, those bindings are taken from their actions, and a note under the action says so.
 - Clashes can still come about without the settings, e.g. when Stash's rating system changes and a stars `r 0` now starts a decimal `r 0 0`. A row whose bindings clash shows a warning under it (`describeClashes()`).
@@ -162,6 +173,7 @@ The settings panel's open section is `globalState.settingsSection` (Channels by 
 ### The command palette
 
 `CommandPalette` is generic, for anything that wants a palette: the shortcut recorder, the [search](search.md)…
+
 - It's a react-bootstrap modal (our `containers/Modal`) dropping down from near the top of the screen. It's **just a bar**, not a window: any `inputPrefix` (e.g. an icon), the input, then any `inputSuffix`, then the `actions` as buttons. Results (`items`) and then notes (`status`) go in a panel hanging from the bottom of the bar with no gap, a little narrower than it, and only shown when there's something in it. The bar keeps its rounded corners. The bar and panel have Stash's card background (`$card-bg`). Only the bar is outlined while the input has focus. The palette appears at once, without Bootstrap's fade and slide down; only the backdrop is animated.
 - **Text mode** (the default): a text field (`query`/`onQueryChange`) with results under it (`items`, filtered by the caller). ↑ and ↓ move between the results, and Enter or a click picks one.
   - An item can have an `icon` before its label (e.g. a thumbnail) and a `description` after it. One that's `disabled` can't be picked, and ↑ and ↓ skip it.
@@ -182,6 +194,7 @@ The settings panel's open section is `globalState.settingsSection` (Channels by 
 ## Help text
 
 The shortcut list, a page of the [guide](guide.md) (its Shortcuts page, which Settings → Help / Info → "Show Keyboard Shortcuts" opens), is generated from the user's bindings. `shortcutHelp()` (`src/components/KeyboardShortcutsList/help-text.tsx`) gives the rows of a table per group, like those of Stash's own `KeyboardShortcuts.md` manual page:
+
 - It works from `HELP_ENTRIES`, each about one or more actions.
 - An entry is left out if one of its actions has no keys.
 - Entries describing more than a key press write it with the user's keys: holding a seek key, or the rating's keys then its digits for the rating system.
@@ -193,6 +206,7 @@ The shortcut list, a page of the [guide](guide.md) (its Shortcuts page, which Se
 ## Rating shortcuts
 
 The rating action's keys (`r` by default) then digits set the rating of the current slide's scene. A marker slide rates its parent scene, matching the rate action button.
+
 - **Stars:** one digit, `{1-5}`.
 - **Decimal:** two digits, `{0-9} {0-9}`, with `00` for 10.0.
 
@@ -201,11 +215,13 @@ Which applies follows Stash's configured rating system. The digits are slots in 
 **Unset rating** is an action of its own, an ordinary sequence: `r 0` for stars and ``r ` `` for decimal by default.
 
 `useRatingShortcuts(scene, { enabled })` (`src/hooks/rating/`) listens for both actions, turning the digits (`trigger.digits()`, from `shortcutDigits()`) into a rating100 as Stash's own shortcuts do:
+
 - A gamepad's unset works the same, but a gamepad can't type digits, so it can't rate (see [gamepad](gamepad.md) § "Rating").
 - It's safe to call from every slide: only an `enabled` instance listens. `MediaSlide` passes `enabled: isCurrentVideo`.
 - ⚠️ Callers must keep at most one instance enabled at a time. Hand-over between slides relies on both slides' `isCurrentVideo` changing in the same React commit (React runs all of a commit's effect cleanups before any of its new effects), which `VideoScroller` guarantees by deriving it from a single `currentIndex`.
 
 How this differs from Stash's own `useRatingKeybinds`, which Stash TV used to use:
+
 - Stash's hardcodes its keys and binds them with Mousetrap. Ours go through the tracker like every other shortcut.
 - **A rating's sequence ends once it's complete.** Stash's keeps the digits live for a second after `r`, so a further `5` rates again; ours needs the rating key again.
 - Stash's started a fresh 1s timeout on every `r` without cancelling the previous one, so a second rating started ~0.8–1s after the first was silently dropped. The tracker has only one timeout, restarted on every key. (Our stash-ui patch fixes the same bug in Stash's copy, which is worth upstreaming.)

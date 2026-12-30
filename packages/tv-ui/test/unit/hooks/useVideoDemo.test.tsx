@@ -7,21 +7,39 @@ import React from "react";
 
 /** The video while the guide shows a gesture. @see docs/guide.md § "Demonstrations" */
 
-function setup({ time = 10, paused = true, trackActivity = true, start, end }: { time?: number, paused?: boolean, trackActivity?: boolean, start?: number, end?: number } = {}) {
+function setup({
+  time = 10,
+  paused = true,
+  trackActivity = true,
+  start,
+  end,
+}: {
+  time?: number;
+  paused?: boolean;
+  trackActivity?: boolean;
+  start?: number;
+  end?: number;
+} = {}) {
   const state = { time, paused };
   const setEnabled = vi.fn();
   const player = {
     isDisposed: () => false,
     duration: () => 100,
-    currentTime: (to?: number) => to === undefined ? state.time : (state.time = to),
+    currentTime: (to?: number) => (to === undefined ? state.time : (state.time = to)),
     paused: () => state.paused,
-    play: () => { state.paused = false; },
-    pause: () => { state.paused = true; },
+    play: () => {
+      state.paused = false;
+    },
+    pause: () => {
+      state.paused = true;
+    },
     trackActivity: () => ({ setEnabled }),
   } as unknown as VideoJsPlayer;
   const configuration = { ...freshStashConfiguration, ui: { ...freshStashConfiguration.ui, trackActivity } };
   const { result } = renderHook(() => useVideoDemo({ playerRef: { current: player }, start, end }), {
-    wrapper: ({ children }) => <WithStashConfiguration configuration={configuration}>{children}</WithStashConfiguration>,
+    wrapper: ({ children }) => (
+      <WithStashConfiguration configuration={configuration}>{children}</WithStashConfiguration>
+    ),
   });
   return { state, setEnabled, demo: result.current };
 }
@@ -37,13 +55,16 @@ describe("useVideoDemo", () => {
     expect(demo.isRunning()).toBe(false);
   });
 
-  it.each([true, false])("doesn't count as watching it, then goes by the user's setting (%s) again", (trackActivity) => {
-    const { setEnabled, demo } = setup({ trackActivity });
-    demo.begin();
-    expect(setEnabled).toHaveBeenLastCalledWith(false);
-    demo.end();
-    expect(setEnabled).toHaveBeenLastCalledWith(trackActivity);
-  });
+  it.each([true, false])(
+    "doesn't count as watching it, then goes by the user's setting (%s) again",
+    (trackActivity) => {
+      const { setEnabled, demo } = setup({ trackActivity });
+      demo.begin();
+      expect(setEnabled).toHaveBeenLastCalledWith(false);
+      demo.end();
+      expect(setEnabled).toHaveBeenLastCalledWith(trackActivity);
+    },
+  );
 
   it("leaves the video alone if nothing was shown with it", () => {
     const { state, setEnabled, demo } = setup({ paused: false });

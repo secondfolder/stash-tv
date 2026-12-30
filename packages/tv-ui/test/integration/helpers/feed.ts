@@ -37,7 +37,7 @@ export async function temporaryChannels() {
  */
 export async function bootWithTvConfig(
   configure: (tvConfig: ReturnType<typeof useTvConfig.getState>) => void,
-  readyText?: string
+  readyText?: string,
 ) {
   vi.resetModules();
   const { useTvConfig } = await import("../../../src/store/tvConfig");
@@ -54,9 +54,8 @@ export async function bootWithTvConfig(
  * filter id as shorthand for a channel showing that Stash filter.
  */
 export function setChannel(tvConfig: ReturnType<typeof useTvConfig.getState>, source: string | ChannelSource) {
-  const channelSource: ChannelSource = typeof source === "string"
-    ? { type: "stash-saved-filter", savedFilterId: source }
-    : source
+  const channelSource: ChannelSource =
+    typeof source === "string" ? { type: "stash-saved-filter", savedFilterId: source } : source;
   tvConfig.set("channels", [{ id: "test-channel", sources: [channelSource] }]);
   tvConfig.set("lastViewedChannelId", "test-channel");
 }
@@ -126,12 +125,18 @@ export async function goToSlide(app: BootedApp, index: number) {
 
 /** A button's config without the stack fields `pinActionButtons` fills in */
 type ButtonOptions = ActionButtonConfig extends infer Config
-  ? Config extends ActionButtonConfig ? Omit<Config, "id" | "type" | "pinned"> : never
+  ? Config extends ActionButtonConfig
+    ? Omit<Config, "id" | "type" | "pinned">
+    : never
   : never;
 
 /** Types of the buttons that need no options of their own */
 type OptionlessButtonType = ButtonOptions extends infer Options
-  ? Options extends ButtonOptions ? ({ buttonType: Options["buttonType"] } extends Options ? Options["buttonType"] : never) : never
+  ? Options extends ButtonOptions
+    ? { buttonType: Options["buttonType"] } extends Options
+      ? Options["buttonType"]
+      : never
+    : never
   : never;
 
 /**
@@ -147,7 +152,7 @@ export async function pinActionButtons(buttons: (OptionlessButtonType | ButtonOp
       buttons.map((button, index) => {
         const options = typeof button === "string" ? { buttonType: button } : button;
         return { ...options, id: `${options.buttonType}-${index}`, type: "button" as const, pinned: true };
-      })
+      }),
     );
   });
 }

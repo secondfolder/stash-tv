@@ -25,8 +25,9 @@ import { GAMEPAD_PRESETS, type GamepadPresetId } from "./presets";
 const KEYBOARD_ONLY_ACTION_IDS: readonly ShortcutActionId[] = ["rate", ...LIST_CHOICE_ACTION_IDS];
 
 /** The shortcut actions a control can be given */
-export const GAMEPAD_ACTION_IDS: readonly ShortcutActionId[] =
-  SHORTCUT_ACTION_IDS.filter((actionId) => !KEYBOARD_ONLY_ACTION_IDS.includes(actionId));
+export const GAMEPAD_ACTION_IDS: readonly ShortcutActionId[] = SHORTCUT_ACTION_IDS.filter(
+  (actionId) => !KEYBOARD_ONLY_ACTION_IDS.includes(actionId),
+);
 
 /** What a control whose range can be read can do with it */
 export type AnalogAction = "analog-seek-forwards" | "analog-seek-backwards";
@@ -34,9 +35,9 @@ export const ANALOG_ACTIONS: readonly AnalogAction[] = ["analog-seek-forwards", 
 
 /** What a stick or the d-pad can do used as a whole: play or rewind at a rate, work the jump list, or change media */
 export type GroupAction = "playback-rate" | "jump" | "next-previous";
-export const GROUP_ACTIONS: Record<GroupAction, { title: string, shortTitle: string }> = {
+export const GROUP_ACTIONS: Record<GroupAction, { title: string; shortTitle: string }> = {
   "playback-rate": { title: "Playback rate", shortTitle: "Speed" },
-  "jump": { title: "Jump", shortTitle: "Jump" },
+  jump: { title: "Jump", shortTitle: "Jump" },
   "next-previous": { title: "Next/previous video", shortTitle: "Next/prev" },
 };
 
@@ -75,9 +76,10 @@ export type GamepadMapping = {
  * as the mapping is synced), is left out.
  */
 export function resolveGamepadBindings(mapping: GamepadMapping): GamepadBindings {
-  const bindings: GamepadBindings = mapping.preset === "custom"
-    ? mapping.custom ?? GAMEPAD_PRESETS.standard.bindings
-    : (GAMEPAD_PRESETS[mapping.preset] ?? GAMEPAD_PRESETS.standard).bindings;
+  const bindings: GamepadBindings =
+    mapping.preset === "custom"
+      ? (mapping.custom ?? GAMEPAD_PRESETS.standard.bindings)
+      : (GAMEPAD_PRESETS[mapping.preset] ?? GAMEPAD_PRESETS.standard).bindings;
   const buttons: GamepadBindings["buttons"] = {};
   const analog: GamepadBindings["analog"] = {};
   for (const controlId of CONTROL_IDS) {
@@ -121,9 +123,12 @@ function actionsOf(bindings: GamepadBindings, controlId: ControlId): readonly Sh
 }
 
 /** A control's plain action, and the one it has for while a `heldWith` action's control is held */
-export function controlActions(bindings: GamepadBindings, controlId: ControlId): {
-  plain: ShortcutActionId | null,
-  heldWith: ShortcutActionId | null,
+export function controlActions(
+  bindings: GamepadBindings,
+  controlId: ControlId,
+): {
+  plain: ShortcutActionId | null;
+  heldWith: ShortcutActionId | null;
 } {
   const actions = actionsOf(bindings, controlId);
   return {
@@ -144,7 +149,11 @@ export function withControlAction(
 }
 
 /** The bindings with a control (one whose range can be read) seeking, in place of whatever it had */
-export function withAnalogAction(bindings: GamepadBindings, controlId: ControlId, action: AnalogAction): GamepadBindings {
+export function withAnalogAction(
+  bindings: GamepadBindings,
+  controlId: ControlId,
+  action: AnalogAction,
+): GamepadBindings {
   const { [controlId]: _previous, ...buttons } = bindings.buttons;
   return { ...bindings, buttons, analog: { ...bindings.analog, [controlId]: action } };
 }

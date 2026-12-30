@@ -40,7 +40,10 @@ const MEDIA_ROUTES: MediaRoute[] = [
   { pattern: /^\/scene\/([^/]+)\/scene_marker\/[^/]+\/screenshot$/, asset: sceneFile("screenshot.jpg") },
   // Named by the scene's file's oshash, as Stash names them. The VTT's image paths are relative to it, so reach the
   // sprite through this route too.
-  { pattern: /^\/scene\/([0-9a-f]+_(?:thumbs\.vtt|sprite\.jpg))$/, asset: (match) => ({ path: `/media/sprites/${match[1]}` }) },
+  {
+    pattern: /^\/scene\/([0-9a-f]+_(?:thumbs\.vtt|sprite\.jpg))$/,
+    asset: (match) => ({ path: `/media/sprites/${match[1]}` }),
+  },
   {
     pattern: /^\/(tag|performer|studio)\/([^/]+)\/image$/,
     asset: (match) => ({ path: `/media/${match[1]}s/${match[2]}.jpg`, fallback: `/media/defaults/${match[1]}.svg` }),

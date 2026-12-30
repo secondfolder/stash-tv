@@ -7,7 +7,8 @@
 import { describe, expect, it } from "vitest";
 import { frameJumpTime, jumpOptions, markerToJumpTo, skimRates } from "../../../src/helpers/jump-options";
 
-const labels = (duration: number, hasMarkers = false) => jumpOptions(duration, { hasMarkers }).map(({ label }) => label);
+const labels = (duration: number, hasMarkers = false) =>
+  jumpOptions(duration, { hasMarkers }).map(({ label }) => label);
 
 describe("jumpOptions", () => {
   it.each([
@@ -56,7 +57,10 @@ describe("frameJumpTime", () => {
   });
 
   it("goes one frame at a time when repeated", () => {
-    const frames = [0, 1, 2, 3].reduce<number[]>((times) => [...times, frameJumpTime(times.at(-1) ?? 0, 30, "forwards")], []);
+    const frames = [0, 1, 2, 3].reduce<number[]>(
+      (times) => [...times, frameJumpTime(times.at(-1) ?? 0, 30, "forwards")],
+      [],
+    );
     expect(frames.map((time) => Math.floor(time * 30))).toEqual([1, 2, 3, 4]);
   });
 

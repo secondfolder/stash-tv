@@ -82,9 +82,7 @@ describe("tvConfig store", () => {
       });
 
       expect(get("volume")).toBe(0.7); // Should remain unchanged
-      expect(consoleSpy).toHaveBeenCalledWith(
-        expect.stringContaining("before store was loaded")
-      );
+      expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining("before store was loaded"));
 
       consoleSpy.mockRestore();
     });
@@ -113,7 +111,11 @@ describe("tvConfig store", () => {
       });
 
       const parsed = JSON.parse(localStorage.getItem("app-state-local") ?? "null");
-      expect(parsed?.state).toMatchObject({ feedOverviewThumbnailWidth: 150, timelineFrameWidth: 140, timelineFrameStep: 3 });
+      expect(parsed?.state).toMatchObject({
+        feedOverviewThumbnailWidth: 150,
+        timelineFrameWidth: 140,
+        timelineFrameStep: 3,
+      });
       await waitFor(() => expect(apolloMutate).toHaveBeenCalled());
       for (const call of apolloMutate.mock.calls) {
         const stashState = call[0].variables.input["app-state"] ?? "";
@@ -138,7 +140,7 @@ describe("tvConfig store", () => {
                 "app-state": expect.stringContaining('"volume":0.5'),
               }),
             }),
-          })
+          }),
         );
       });
       const localParsed = JSON.parse(localStorage.getItem("app-state-local") ?? "null");
@@ -151,7 +153,7 @@ describe("tvConfig store", () => {
       vi.useFakeTimers();
       try {
         const reloadSpy = vi.fn();
-          Object.defineProperty(window, "location", {
+        Object.defineProperty(window, "location", {
           value: { ...window.location, reload: reloadSpy },
           writable: true,
         });

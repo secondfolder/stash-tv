@@ -17,7 +17,7 @@ type Props<Values extends FormikValues> = {
   onClose: () => void;
   onSave: (values: Values) => void;
   children: (formik: ReturnType<typeof useFormik<Values>>) => ReactNode;
-}
+};
 
 /** A modal for adding or editing an item in a list of config items, such as an action button or a channel */
 export function ConfigItemModal<Values extends FormikValues>({
@@ -39,13 +39,9 @@ export function ConfigItemModal<Values extends FormikValues>({
 
   return (
     <Modal show onHide={() => onClose()} title="" className={cx("ConfigItemModal", className)}>
-      <Modal.Header>
-        {header}
-      </Modal.Header>
+      <Modal.Header>{header}</Modal.Header>
       <Modal.Body>
-        <div className="dialog-content">
-          {children(formik)}
-        </div>
+        <div className="dialog-content">{children(formik)}</div>
       </Modal.Body>
       <Modal.Footer>
         <Button variant="secondary" onClick={() => onClose()}>
@@ -56,5 +52,5 @@ export function ConfigItemModal<Values extends FormikValues>({
         </Button>
       </Modal.Footer>
     </Modal>
-  )
+  );
 }

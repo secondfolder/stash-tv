@@ -12,17 +12,17 @@ import { useGlobalState } from "../store/globalState";
 
 type Press = {
   /** The third of the video it's in, for a tap */
-  area: GestureArea,
-  pointerId: number,
-  pointerType: string,
+  area: GestureArea;
+  pointerId: number;
+  pointerType: string;
   /** Where it started on the page, and where the pointer is now */
-  start: Point,
-  point: Point,
+  start: Point;
+  point: Point;
   /** Whether it's on the hold list left open by the last one, rather than the video */
-  onList: boolean,
+  onList: boolean;
   /** Whether it's been held long enough to open the hold list, or to work the one left open */
-  held: boolean,
-  holdTimer?: ReturnType<typeof setTimeout>,
+  held: boolean;
+  holdTimer?: ReturnType<typeof setTimeout>;
 };
 
 /**
@@ -36,13 +36,13 @@ type Press = {
  * stay on the video itself so right-clicking it still gives the browser's video menu.
  */
 export function useGestureControls(options: {
-  isCurrentVideo: boolean,
-  videoRef: React.RefObject<HTMLElement | null>,
-  playerRef: React.RefObject<VideoJsPlayer | null>,
-  jumps: Jumps,
+  isCurrentVideo: boolean;
+  videoRef: React.RefObject<HTMLElement | null>;
+  playerRef: React.RefObject<VideoJsPlayer | null>;
+  jumps: Jumps;
   /** The list a hold opens */
-  holdList: HoldListControls,
-  logger: Logger,
+  holdList: HoldListControls;
+  logger: Logger;
 }) {
   const { isCurrentVideo, videoRef } = options;
   // Handlers read the latest options rather than the ones from when the press started
@@ -133,7 +133,11 @@ export function useGestureControls(options: {
       press.holdTimer = setTimeout(() => {
         // Dragged off the video (over the action buttons, say), it still works the list
         if (target.isConnected && !target.hasPointerCapture(pointerId)) {
-          try { target.setPointerCapture(pointerId); } catch { /* It's been let go of since */ }
+          try {
+            target.setPointerCapture(pointerId);
+          } catch {
+            /* It's been let go of since */
+          }
         }
         hold(press);
       }, holdDelay);
@@ -196,7 +200,7 @@ export function useGestureControls(options: {
   // Removed on unmount so listeners don't pile up as slides are virtualised in and out
   useEffect(() => {
     const handleClick = (event: MouseEvent) => {
-      Object.defineProperty(event, 'detail', { value: 0, writable: true });
+      Object.defineProperty(event, "detail", { value: 0, writable: true });
     };
     window.addEventListener("click", handleClick, { capture: true });
     return () => window.removeEventListener("click", handleClick, { capture: true });
@@ -214,9 +218,12 @@ export function useGestureControls(options: {
       const sideways = Math.abs(point.x - start.x) >= Math.abs(point.y - start.y);
       if (press.held || sideways) event.preventDefault();
     };
-    const targets = [videoRef.current, iosTargetRef.current, backdropRef.current]
-      .filter((element): element is HTMLElement => element !== null);
-    targets.forEach((element: HTMLElement) => element.addEventListener("touchmove", handleTouchMove, { passive: false }));
+    const targets = [videoRef.current, iosTargetRef.current, backdropRef.current].filter(
+      (element): element is HTMLElement => element !== null,
+    );
+    targets.forEach((element: HTMLElement) =>
+      element.addEventListener("touchmove", handleTouchMove, { passive: false }),
+    );
     return () => targets.forEach((element: HTMLElement) => element.removeEventListener("touchmove", handleTouchMove));
   }, [isCurrentVideo, videoRef.current]);
 
@@ -266,9 +273,11 @@ export function useGestureControls(options: {
   useEffect(() => () => clearTimeout(pressRef.current?.holdTimer), []);
 
   return {
-    gestureTargetElement: isIos
-      ? <div ref={iosTargetRef} className="text-selection-on-gesture-workaround" />
-      : <div ref={backdropRef} className="gesture-backdrop" />,
+    gestureTargetElement: isIos ? (
+      <div ref={iosTargetRef} className="text-selection-on-gesture-workaround" />
+    ) : (
+      <div ref={backdropRef} className="gesture-backdrop" />
+    ),
   };
 }
 
@@ -276,14 +285,14 @@ export function useGestureControls(options: {
  * Where a press at `offsetX`, `offsetY` on `target` (in its own coordinates) is across the player, and the player's
  * width. The video element is turned by `--video-rotation` and scaled by `--video-zoom` about its middle.
  */
-function pressAcrossPlayer(target: HTMLElement, offsetX: number, offsetY: number): { x: number, width: number } {
+function pressAcrossPlayer(target: HTMLElement, offsetX: number, offsetY: number): { x: number; width: number } {
   const width = target.clientWidth;
   const height = target.clientHeight;
   if (!(target instanceof HTMLVideoElement)) return { x: offsetX, width };
   const style = getComputedStyle(target);
   const zoom = parseFloat(style.getPropertyValue("--video-zoom")) || 1;
   const rotation = parseFloat(style.getPropertyValue("--video-rotation")) || 0;
-  const angle = rotation * Math.PI / 180;
+  const angle = (rotation * Math.PI) / 180;
   // (A test's synthetic press may have no offsetY)
   const fromMiddle = { x: (offsetX - width / 2) * zoom, y: ((offsetY || 0) - height / 2) * zoom };
   // Turned clockwise on the screen (whose y points down)

@@ -12,47 +12,47 @@ type Props = {
   infoText?: string;
 };
 
-export default function CrtEffect({strength = 1, infoText = "AV-1", ...props}: Props) {
+export default function CrtEffect({ strength = 1, infoText = "AV-1", ...props }: Props) {
   const strengthDiscreet = Math.round(strength * 5);
   const enabled = props.enabled ?? true;
-  const [tvState, setTvState] = useState<"off" | "on" | "turning-off" | "turning-on">("off")
+  const [tvState, setTvState] = useState<"off" | "on" | "turning-off" | "turning-on">("off");
   useEffect(() => {
     if (enabled) {
       if (tvState !== "on") {
-        const transitionTime = 1000 * strength
+        const transitionTime = 1000 * strength;
         if (transitionTime) {
-          setTvState("turning-on")
-          const timeoutId = setTimeout(() => setTvState("on"), transitionTime)
-          return () => clearTimeout(timeoutId)
+          setTvState("turning-on");
+          const timeoutId = setTimeout(() => setTvState("on"), transitionTime);
+          return () => clearTimeout(timeoutId);
         } else {
-          setTvState("on")
+          setTvState("on");
         }
       }
     } else {
       if (tvState !== "off") {
-        const transitionTime = 750 * strength
+        const transitionTime = 750 * strength;
         if (transitionTime) {
-          setTvState("turning-off")
-          const timeoutId = setTimeout(() => setTvState("off"), transitionTime)
-          return () => clearTimeout(timeoutId)
+          setTvState("turning-off");
+          const timeoutId = setTimeout(() => setTvState("off"), transitionTime);
+          return () => clearTimeout(timeoutId);
         } else {
-          setTvState("off")
+          setTvState("off");
         }
       }
     }
-  }, [props.enabled])
+  }, [props.enabled]);
 
   // The animations below run every frame, so only run them while the effect can be seen: a disabled effect would
   // otherwise keep repainting the noise and rewriting the glitch filter on every slide for nothing
-  const animating = tvState !== "off"
+  const animating = tvState !== "off";
 
-  const rootElmRef = useRef<HTMLDivElement | null>(null)
+  const rootElmRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!animating) return
-    const rootElm = rootElmRef.current
-    const canvasElm = rootElm?.querySelector('canvas')
-    if (!canvasElm) return
+    if (!animating) return;
+    const rootElm = rootElmRef.current;
+    const canvasElm = rootElm?.querySelector("canvas");
+    if (!canvasElm) return;
     const windowWidth = window.innerWidth;
     let frame: number;
 
@@ -62,8 +62,8 @@ export default function CrtEffect({strength = 1, infoText = "AV-1", ...props}: P
 
     // Generate CRT noise
     function snow(canvasElm: HTMLCanvasElement) {
-      const canvasContext = canvasElm.getContext('2d')
-      if (!canvasContext) return
+      const canvasContext = canvasElm.getContext("2d");
+      if (!canvasContext) return;
 
       var w = canvasContext.canvas.width,
         h = canvasContext.canvas.height,
@@ -92,49 +92,48 @@ export default function CrtEffect({strength = 1, infoText = "AV-1", ...props}: P
     };
   }, [animating]);
 
-
   useEffect(() => {
-    const rootElm = rootElmRef.current
-    if (!rootElm) return
+    const rootElm = rootElmRef.current;
+    if (!rootElm) return;
 
-    rootElm.style.setProperty('--strength', strength.toString());
-    rootElm.style.setProperty('--strength-discreet', strengthDiscreet.toString());
-  }, [strength])
+    rootElm.style.setProperty("--strength", strength.toString());
+    rootElm.style.setProperty("--strength-discreet", strengthDiscreet.toString());
+  }, [strength]);
 
-  const smoothInsetX = useSpring(0)
-  const smoothInsetY = useSpring(0)
+  const smoothInsetX = useSpring(0);
+  const smoothInsetY = useSpring(0);
 
   useEffect(() => {
     const unsubscribeX = smoothInsetX.on("change", (insetX) => {
-      const rootElm = rootElmRef.current
-      if (!rootElm) return
-      rootElm.style.setProperty('--crt-inset-right', `${insetX}px`);
-      rootElm.style.setProperty('--crt-inset-left', `${insetX}px`);
-      rootElm.style.setProperty('--crt-inset-x', `${insetX}px`);
-    })
+      const rootElm = rootElmRef.current;
+      if (!rootElm) return;
+      rootElm.style.setProperty("--crt-inset-right", `${insetX}px`);
+      rootElm.style.setProperty("--crt-inset-left", `${insetX}px`);
+      rootElm.style.setProperty("--crt-inset-x", `${insetX}px`);
+    });
     const unsubscribeY = smoothInsetY.on("change", (insetY) => {
-      const rootElm = rootElmRef.current
-      if (!rootElm) return
-      rootElm.style.setProperty('--crt-inset-top', `${insetY}px`);
-      rootElm.style.setProperty('--crt-inset-bottom', `${insetY}px`);
-      rootElm.style.setProperty('--crt-inset-y', `${insetY}px`);
-    })
+      const rootElm = rootElmRef.current;
+      if (!rootElm) return;
+      rootElm.style.setProperty("--crt-inset-top", `${insetY}px`);
+      rootElm.style.setProperty("--crt-inset-bottom", `${insetY}px`);
+      rootElm.style.setProperty("--crt-inset-y", `${insetY}px`);
+    });
     return () => {
-      unsubscribeX()
-      unsubscribeY()
-    }
-  }, [smoothInsetX, smoothInsetY])
+      unsubscribeX();
+      unsubscribeY();
+    };
+  }, [smoothInsetX, smoothInsetY]);
 
   useEffect(() => {
-    const rootElm = rootElmRef.current
-    if (!rootElm) return
+    const rootElm = rootElmRef.current;
+    if (!rootElm) return;
 
     // Observe root element resize to set custom properties
     const rootResizeObserver = new ResizeObserver((entries) => {
       for (let entry of entries) {
         const width = entry.contentRect.width;
         const height = entry.contentRect.height;
-        const insetPercent = enabled ? 0.01 + (0.01 * strength) : 0; // 2% inset on each side
+        const insetPercent = enabled ? 0.01 + 0.01 * strength : 0; // 2% inset on each side
         const insetY = height * insetPercent;
         const insetX = width * insetPercent;
 
@@ -144,7 +143,7 @@ export default function CrtEffect({strength = 1, infoText = "AV-1", ...props}: P
     });
     rootResizeObserver.observe(rootElm);
 
-    const contentElm = rootElm?.querySelector('.content')
+    const contentElm = rootElm?.querySelector(".content");
 
     // Observe content element resize
     let contentResizeObserver: ResizeObserver | undefined;
@@ -160,15 +159,15 @@ export default function CrtEffect({strength = 1, infoText = "AV-1", ...props}: P
     return () => {
       rootResizeObserver.disconnect();
       contentResizeObserver?.disconnect();
-    }
-  }, [enabled, strength, smoothInsetX, smoothInsetY])
+    };
+  }, [enabled, strength, smoothInsetX, smoothInsetY]);
 
-  const [contentHeight, setContentHeight] = useState(0)
-  const glitchTravelSpeed = 20 // px/s
-  const glitchedBandsYOffset = useMotionValue(-glitchHeight)
+  const [contentHeight, setContentHeight] = useState(0);
+  const glitchTravelSpeed = 20; // px/s
+  const glitchedBandsYOffset = useMotionValue(-glitchHeight);
 
   useEffect(() => {
-    if (!animating) return
+    if (!animating) return;
     const animation = animate(-glitchHeight, contentHeight, {
       duration: (contentHeight + glitchHeight) / glitchTravelSpeed,
       repeat: Infinity,
@@ -182,17 +181,18 @@ export default function CrtEffect({strength = 1, infoText = "AV-1", ...props}: P
   }, [contentHeight, animating]);
 
   return (
-    <div className={cx("CrtEffect", `strength-${strengthDiscreet}`, `tv-${tvState}`, { "disabled": !enabled && tvState !== "turning-off" })} ref={rootElmRef}>
+    <div
+      className={cx("CrtEffect", `strength-${strengthDiscreet}`, `tv-${tvState}`, {
+        disabled: !enabled && tvState !== "turning-off",
+      })}
+      ref={rootElmRef}
+    >
       <div className="pixel-matrix">
         <div className="signal">
-          <div className="content">
-            {props.children}
-          </div>
+          <div className="content">{props.children}</div>
           <div className="text">
             {Array.from({ length: 6 }, (_, i) => (
-              <span key={i}>
-                {infoText}
-              </span>
+              <span key={i}>{infoText}</span>
             ))}
           </div>
           <canvas className="noise"></canvas>
@@ -204,10 +204,10 @@ export default function CrtEffect({strength = 1, infoText = "AV-1", ...props}: P
   );
 }
 
-const glitchedBandsCount = 14
-const glitchedBandsHeight = 2
-const glitchSpikePoint = 0.2
-const glitchHeight = glitchedBandsCount * glitchedBandsHeight
+const glitchedBandsCount = 14;
+const glitchedBandsHeight = 2;
+const glitchSpikePoint = 0.2;
+const glitchHeight = glitchedBandsCount * glitchedBandsHeight;
 
 /**
  * Glitch-style spike-dip-decay function
@@ -241,76 +241,90 @@ function glitchSpike(t: number, amplitude = 1, spikeDuration = 0.05, tEnd = 15, 
  * The filter shifting bands of the picture sideways, at the higher strengths. Memoised as it's about 60 elements in every
  * slide, whether or not the effect's on, and the slide redraws often
  */
-const GlitchFilter = React.memo(function GlitchFilter({ strength, bandsTop }: { strength: number, bandsTop: MotionValue<number> }) {
-  const glitchedBandsMaxXOffset = 20 * (strength - 0.76) * (1/(1 - 0.76))
+const GlitchFilter = React.memo(function GlitchFilter({
+  strength,
+  bandsTop,
+}: {
+  strength: number;
+  bandsTop: MotionValue<number>;
+}) {
+  const glitchedBandsMaxXOffset = 20 * (strength - 0.76) * (1 / (1 - 0.76));
   return (
-    <svg width="0" height="0" style={{position: "absolute"}}>
+    <svg width="0" height="0" style={{ position: "absolute" }}>
       <filter id="lineShift" x="0" y="0" width="100%" height="100%">
-        {strength >= 0.8 && <>
-          {/* Create masks for each scan line we're going to offset*/}
-          <feFlood floodColor="black" result="black" />
-          <feFlood floodColor="white" result="white" />
-          {new Array(glitchedBandsCount).fill(null).map((_, i) => (
-            <GlitchBandMask
-              bandsTop={bandsTop}
-              offset={i * glitchedBandsHeight}
-              height={glitchedBandsHeight}
-              result={`bandMask${i + 1}`}
-              key={i}
-            />
-          ))}
-          {/* Hide the section in the signal where the bands are so that where they are offset is transparent */}
-          <GlitchBandMask bandsTop={bandsTop} offset={0} height={glitchHeight} result="allBandsMask" />
-          <feComposite
-            in="SourceGraphic"
-            in2="allBandsMask"
-            operator="out"
-            result="maskedSource"
-          />
-          {/* Create scan line from mask */}
-          {new Array(glitchedBandsCount).fill(null).map((_, i) => (
-            <feComposite
-            in={`SourceGraphic`}
-            in2={`bandMask${glitchedBandsCount - i}`}
-            operator="in"
-            result={`scanline${i + 1}`}
-            key={i}
-            />
-          ))}
-          {/* Offset scanlines horizontally */}
-          {new Array(glitchedBandsCount).fill(null).map((_, i) => (
-            <feOffset
-              in={`scanline${i + 1}`}
-              dx={glitchSpike(glitchedBandsCount - i, glitchedBandsMaxXOffset, glitchedBandsCount * glitchSpikePoint, glitchedBandsCount, 0.9)}
-              dy="0"
-              key={i}
-              result={`scanline${i + 1}`}
-            />
-          ))}
-          {/* Composite the shifted band back over original */}
-          {new Array(glitchedBandsCount).fill(null).map((_, i) => (
-            <feComposite
-              in={`scanline${i + 1}`}
-              in2={i === 0 ? "maskedSource" : `output`}
-              operator="over"
-              result="output"
-              key={i}
-            />
-          ))}
-        </>}
+        {strength >= 0.8 && (
+          <>
+            {/* Create masks for each scan line we're going to offset*/}
+            <feFlood floodColor="black" result="black" />
+            <feFlood floodColor="white" result="white" />
+            {new Array(glitchedBandsCount).fill(null).map((_, i) => (
+              <GlitchBandMask
+                bandsTop={bandsTop}
+                offset={i * glitchedBandsHeight}
+                height={glitchedBandsHeight}
+                result={`bandMask${i + 1}`}
+                key={i}
+              />
+            ))}
+            {/* Hide the section in the signal where the bands are so that where they are offset is transparent */}
+            <GlitchBandMask bandsTop={bandsTop} offset={0} height={glitchHeight} result="allBandsMask" />
+            <feComposite in="SourceGraphic" in2="allBandsMask" operator="out" result="maskedSource" />
+            {/* Create scan line from mask */}
+            {new Array(glitchedBandsCount).fill(null).map((_, i) => (
+              <feComposite
+                in={`SourceGraphic`}
+                in2={`bandMask${glitchedBandsCount - i}`}
+                operator="in"
+                result={`scanline${i + 1}`}
+                key={i}
+              />
+            ))}
+            {/* Offset scanlines horizontally */}
+            {new Array(glitchedBandsCount).fill(null).map((_, i) => (
+              <feOffset
+                in={`scanline${i + 1}`}
+                dx={glitchSpike(
+                  glitchedBandsCount - i,
+                  glitchedBandsMaxXOffset,
+                  glitchedBandsCount * glitchSpikePoint,
+                  glitchedBandsCount,
+                  0.9,
+                )}
+                dy="0"
+                key={i}
+                result={`scanline${i + 1}`}
+              />
+            ))}
+            {/* Composite the shifted band back over original */}
+            {new Array(glitchedBandsCount).fill(null).map((_, i) => (
+              <feComposite
+                in={`scanline${i + 1}`}
+                in2={i === 0 ? "maskedSource" : `output`}
+                operator="over"
+                result="output"
+                key={i}
+              />
+            ))}
+          </>
+        )}
       </filter>
     </svg>
   );
 });
 
 /** A mask of the area `offset` below the top of the glitched bands, moving down the screen with them */
-function GlitchBandMask({ bandsTop, offset, height, result }: {
-  bandsTop: MotionValue<number>,
-  offset: number,
-  height: number,
-  result: string,
+function GlitchBandMask({
+  bandsTop,
+  offset,
+  height,
+  result,
+}: {
+  bandsTop: MotionValue<number>;
+  offset: number;
+  height: number;
+  result: string;
 }) {
-  const y = useTransform(bandsTop, (top) => Math.floor(top) + offset)
+  const y = useTransform(bandsTop, (top) => Math.floor(top) + offset);
   return (
     <motion.feComposite
       in="white"
@@ -323,5 +337,5 @@ function GlitchBandMask({ bandsTop, offset, height, result }: {
       height={height}
       result={result}
     />
-  )
+  );
 }

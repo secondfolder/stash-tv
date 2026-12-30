@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { closeButtonDistance, holdListLayout, holdListScale, optionsThatFit, pressHit, rowY, skipButtonsY, slideHit, tapHit } from "../../../src/helpers/hold-list-geometry";
+import {
+  closeButtonDistance,
+  holdListLayout,
+  holdListScale,
+  optionsThatFit,
+  pressHit,
+  rowY,
+  skipButtonsY,
+  slideHit,
+  tapHit,
+} from "../../../src/helpers/hold-list-geometry";
 
 /**
  * Where the rows of the list opened by holding the video go, and what a pointer on it is over.
@@ -106,8 +116,16 @@ describe("slideHit()", () => {
 
   it("is on the row it's level with, and the way it's to the side", () => {
     expect(slideHit(layout, { x: 195, y: rowY(layout, 3) }, null)).toEqual({ on: "row", index: 3, direction: null });
-    expect(slideHit(layout, { x: 240, y: rowY(layout, 3) }, null)).toEqual({ on: "row", index: 3, direction: "forwards" });
-    expect(slideHit(layout, { x: 20, y: rowY(layout, 3) }, null)).toEqual({ on: "row", index: 3, direction: "backwards" });
+    expect(slideHit(layout, { x: 240, y: rowY(layout, 3) }, null)).toEqual({
+      on: "row",
+      index: 3,
+      direction: "forwards",
+    });
+    expect(slideHit(layout, { x: 20, y: rowY(layout, 3) }, null)).toEqual({
+      on: "row",
+      index: 3,
+      direction: "backwards",
+    });
   });
 
   it("stays on the last row past it", () => {
@@ -122,7 +140,9 @@ describe("slideHit()", () => {
   it("points to a side until most of the way back to the middle", () => {
     const point = { x: 195 + 9, y: 400 };
     expect(slideHit(layout, point, null)).toMatchObject({ direction: null });
-    expect(slideHit(layout, point, { on: "row", index: 1, direction: "forwards" })).toMatchObject({ direction: "forwards" });
+    expect(slideHit(layout, point, { on: "row", index: 1, direction: "forwards" })).toMatchObject({
+      direction: "forwards",
+    });
     expect(slideHit(layout, point, { on: "row", index: 1, direction: "backwards" })).toMatchObject({ direction: null });
   });
 
@@ -166,8 +186,16 @@ describe("pressHit()", () => {
 
   it("is as a tap until it's swiped to a side, then that way however far", () => {
     expect(pressHit(layout, start, { x: 205, y: start.y }, pressed)).toEqual(pressed);
-    expect(pressHit(layout, start, { x: 165, y: start.y }, pressed)).toEqual({ on: "row", index: 2, direction: "backwards" });
-    expect(pressHit(layout, start, { x: 380, y: start.y }, pressed)).toEqual({ on: "row", index: 2, direction: "forwards" });
+    expect(pressHit(layout, start, { x: 165, y: start.y }, pressed)).toEqual({
+      on: "row",
+      index: 2,
+      direction: "backwards",
+    });
+    expect(pressHit(layout, start, { x: 380, y: start.y }, pressed)).toEqual({
+      on: "row",
+      index: 2,
+      direction: "forwards",
+    });
   });
 
   it("keeps to its row as a swipe drifts, but not once it's well off the list", () => {
@@ -198,7 +226,8 @@ describe("scaled up, for the guide", () => {
   it("is pressed where it's drawn", () => {
     const layout = holdListLayout(middle, phone, 4, { scale: 1.5 });
     const x = layout.labelsX;
-    for (let index = 0; index < 4; index++) expect(tapHit(layout, { x, y: rowY(layout, index) })).toMatchObject({ on: "row", index });
+    for (let index = 0; index < 4; index++)
+      expect(tapHit(layout, { x, y: rowY(layout, index) })).toMatchObject({ on: "row", index });
     expect(tapHit(layout, { x: x + 28 * 1.5, y: skipButtonsY(layout) })).toEqual({ on: "skip", direction: "forwards" });
     expect(tapHit(layout, { x, y: skipButtonsY(layout, closeButtonDistance * 1.5) })).toEqual({ on: "close" });
     // What takes its place is as big

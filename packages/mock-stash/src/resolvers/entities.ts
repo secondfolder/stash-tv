@@ -27,7 +27,10 @@ const oshashOf = (scene: SceneRecord) =>
 export function sceneStreamEndpoints(scene: SceneRecord, baseUrl: string) {
   const file = scene.files[0];
   const smallerSide = file ? Math.min(file.width, file.height) : 0;
-  const resolutions = [{ resolution: "ORIGINAL", label: "" }, ...(smallerSide >= 240 ? [{ resolution: "LOW", label: " Low (240p)" }] : [])];
+  const resolutions = [
+    { resolution: "ORIGINAL", label: "" },
+    ...(smallerSide >= 240 ? [{ resolution: "LOW", label: " Low (240p)" }] : []),
+  ];
   const transcodes = [
     { extension: ".mp4", mime_type: "video/mp4", label: "MP4" },
     { extension: ".webm", mime_type: "video/webm", label: "WEBM" },
@@ -36,11 +39,13 @@ export function sceneStreamEndpoints(scene: SceneRecord, baseUrl: string) {
   ];
   return [
     { url: `${baseUrl}/scene/${scene.id}/stream`, mime_type: "video/mp4", label: "Direct stream" },
-    ...transcodes.flatMap((transcode) => resolutions.map(({ resolution, label }) => ({
-      url: `${baseUrl}/scene/${scene.id}/stream${transcode.extension}?resolution=${resolution}`,
-      mime_type: transcode.mime_type,
-      label: `${transcode.label}${label}`,
-    }))),
+    ...transcodes.flatMap((transcode) =>
+      resolutions.map(({ resolution, label }) => ({
+        url: `${baseUrl}/scene/${scene.id}/stream${transcode.extension}?resolution=${resolution}`,
+        mime_type: transcode.mime_type,
+        label: `${transcode.label}${label}`,
+      })),
+    ),
   ];
 }
 
@@ -65,19 +70,16 @@ export const entityResolvers = {
       interactive_heatmap: `${ctx.baseUrl}/scene/${scene.id}/interactive_heatmap`,
       caption: `${ctx.baseUrl}/scene/${scene.id}/caption`,
     }),
-    sceneStreams: (scene: SceneRecord, _args: unknown, ctx: MockContext) =>
-      sceneStreamEndpoints(scene, ctx.baseUrl),
+    sceneStreams: (scene: SceneRecord, _args: unknown, ctx: MockContext) => sceneStreamEndpoints(scene, ctx.baseUrl),
     scene_markers: (scene: SceneRecord, _args: unknown, ctx: MockContext) =>
-      [...ctx.store.markers.values()]
-        .filter((m) => m.scene_id === scene.id)
-        .sort((a, b) => a.seconds - b.seconds),
+      [...ctx.store.markers.values()].filter((m) => m.scene_id === scene.id).sort((a, b) => a.seconds - b.seconds),
     // As Stash's, by name
     tags: (scene: SceneRecord, _args: unknown, ctx: MockContext) =>
       byName(scene.tag_ids.map((id) => ctx.store.tags.get(id)).filter((t) => t != null)),
     performers: (scene: SceneRecord, _args: unknown, ctx: MockContext) =>
       byName(scene.performer_ids.map((id) => ctx.store.performers.get(id)).filter((p) => p != null)),
     studio: (scene: SceneRecord, _args: unknown, ctx: MockContext) =>
-      scene.studio_id ? ctx.store.studios.get(scene.studio_id) ?? null : null,
+      scene.studio_id ? (ctx.store.studios.get(scene.studio_id) ?? null) : null,
     galleries: () => [],
     groups: () => [],
     movies: () => [],
@@ -114,9 +116,7 @@ export const entityResolvers = {
     scene_count: (tag: { id: string }, _args: unknown, ctx: MockContext) =>
       [...ctx.store.scenes.values()].filter((s) => s.tag_ids.includes(tag.id)).length,
     scene_marker_count: (tag: { id: string }, _args: unknown, ctx: MockContext) =>
-      [...ctx.store.markers.values()].filter(
-        (m) => m.primary_tag_id === tag.id || m.tag_ids.includes(tag.id),
-      ).length,
+      [...ctx.store.markers.values()].filter((m) => m.primary_tag_id === tag.id || m.tag_ids.includes(tag.id)).length,
     image_count: () => 0,
     gallery_count: () => 0,
     performer_count: () => 0,
@@ -163,12 +163,13 @@ export const entityResolvers = {
     group_count: () => 0,
     movie_count: () => 0,
     // As Stash's, how many other performers they appear with
-    performer_count: (performer: { id: string }, _args: unknown, ctx: MockContext) => new Set(
-      [...ctx.store.scenes.values()]
-        .filter((s) => s.performer_ids.includes(performer.id))
-        .flatMap((s) => s.performer_ids)
-        .filter((id) => id !== performer.id),
-    ).size,
+    performer_count: (performer: { id: string }, _args: unknown, ctx: MockContext) =>
+      new Set(
+        [...ctx.store.scenes.values()]
+          .filter((s) => s.performer_ids.includes(performer.id))
+          .flatMap((s) => s.performer_ids)
+          .filter((id) => id !== performer.id),
+      ).size,
     custom_fields: () => ({}),
   },
 
@@ -176,7 +177,7 @@ export const entityResolvers = {
     child_studios: (studio: StudioRecord, _args: unknown, ctx: MockContext) =>
       [...ctx.store.studios.values()].filter((s) => s.parent_studio_id === studio.id),
     parent_studio: (studio: StudioRecord, _args: unknown, ctx: MockContext) =>
-      studio.parent_studio_id ? ctx.store.studios.get(studio.parent_studio_id) ?? null : null,
+      studio.parent_studio_id ? (ctx.store.studios.get(studio.parent_studio_id) ?? null) : null,
     aliases: () => [],
     // Stash replaced url with urls, still giving the first as url
     urls: (studio: StudioRecord) => (studio.url ? [studio.url] : []),
@@ -201,9 +202,9 @@ export const entityResolvers = {
     image_count: () => 0,
     gallery_count: () => 0,
     // As Stash's, the performers in the studio's scenes
-    performer_count: (studio: { id: string }, _args: unknown, ctx: MockContext) => new Set(
-      [...ctx.store.scenes.values()].filter((s) => s.studio_id === studio.id).flatMap((s) => s.performer_ids),
-    ).size,
+    performer_count: (studio: { id: string }, _args: unknown, ctx: MockContext) =>
+      new Set([...ctx.store.scenes.values()].filter((s) => s.studio_id === studio.id).flatMap((s) => s.performer_ids))
+        .size,
     group_count: () => 0,
     details: text("details"),
     // As Stash's, markers on the studio's scenes

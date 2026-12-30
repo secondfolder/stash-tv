@@ -7,16 +7,9 @@ export default defineConfig({
     // Most of the machine but not all of it (see docs/testing.md § "Parallelism")
     maxWorkers: vitestWorkers(),
     include: ["test/**/*.test.ts"],
-    exclude: [
-      "node_modules",
-      "dist",
-      ".idea",
-      ".git",
-      ".cache",
-      "**/*.bench.ts",
-    ],
+    exclude: ["node_modules", "dist", ".idea", ".git", ".cache", "**/*.bench.ts"],
     // Suppress console logs unless the test fails
-    silent: 'passed-only',
+    silent: "passed-only",
     // Filesystem-based tests don't need heavy instrumentation
     coverage: {
       provider: "v8",

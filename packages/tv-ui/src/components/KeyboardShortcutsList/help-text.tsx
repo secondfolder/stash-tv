@@ -30,7 +30,12 @@ type HelpEntry = {
 
 /** Each way of doing something, separated by "or" */
 const oneOf = (ways: React.ReactNode[]) =>
-  ways.map((way, index) => <React.Fragment key={index}>{index > 0 && " or "}{way}</React.Fragment>);
+  ways.map((way, index) => (
+    <React.Fragment key={index}>
+      {index > 0 && " or "}
+      {way}
+    </React.Fragment>
+  ));
 
 /** An entry for one action: its keys, and what it does */
 const single = (group: ShortcutGroup, actionId: ShortcutActionId, description: React.ReactNode): HelpEntry => ({
@@ -51,57 +56,91 @@ const HELP_ENTRIES: HelpEntry[] = [
     actions: ["seek-backwards", "seek-forwards"],
     rows: ({ keys }) => [
       [
-        <>{keys("seek-backwards")} or {keys("seek-forwards")}</>,
+        <>
+          {keys("seek-backwards")} or {keys("seek-forwards")}
+        </>,
         "Jump backwards/forwards. The jump amount is dependent on the length of the video and it will try to align jumps with nearby markers if there are any.",
       ],
-      [<>Hold down {keys("seek-backwards")} or {keys("seek-forwards")}</>, "Rewind/play at 2x speed"],
+      [
+        <>
+          Hold down {keys("seek-backwards")} or {keys("seek-forwards")}
+        </>,
+        "Rewind/play at 2x speed",
+      ],
     ],
   },
   {
     group: "Media Control",
     actions: ["jump-list", "seek-backwards", "seek-forwards"],
-    rows: ({ keys }) => [[
-      <>Hold down {keys("jump-list")} then tap {keys("seek-backwards")} or {keys("seek-forwards")}</>,
-      "Jump backwards/forwards by a specific amount, chosen from the list shown",
-    ]],
+    rows: ({ keys }) => [
+      [
+        <>
+          Hold down {keys("jump-list")} then tap {keys("seek-backwards")} or {keys("seek-forwards")}
+        </>,
+        "Jump backwards/forwards by a specific amount, chosen from the list shown",
+      ],
+    ],
   },
   {
     group: "Media Control",
     actions: ["jump-list", "skim-list", "seek-backwards", "seek-forwards"],
-    rows: ({ keys }) => [[
-      <>Hold down {keys("jump-list")} and {keys("skim-list")} then hold down {keys("seek-backwards")} or {keys("seek-forwards")}</>,
-      "Rewind/fast forward at a specific speed, chosen from the list shown",
-    ]],
+    rows: ({ keys }) => [
+      [
+        <>
+          Hold down {keys("jump-list")} and {keys("skim-list")} then hold down {keys("seek-backwards")} or{" "}
+          {keys("seek-forwards")}
+        </>,
+        "Rewind/fast forward at a specific speed, chosen from the list shown",
+      ],
+    ],
   },
   {
     group: "Media Control",
     actions: ["jump-list", "list-increase", "list-decrease"],
-    rows: ({ keys }) => [[
-      <>{keys("list-increase")} or {keys("list-decrease")} with either list showing</>,
-      "Increase/decrease the jump amount or playback rate",
-    ]],
+    rows: ({ keys }) => [
+      [
+        <>
+          {keys("list-increase")} or {keys("list-decrease")} with either list showing
+        </>,
+        "Increase/decrease the jump amount or playback rate",
+      ],
+    ],
   },
   {
     group: "Media Control",
     actions: ["jump-list", "list-decrease"],
-    rows: ({ keys }) => [[
-      <>Double tap {keys("jump-list")}</>,
-      <>Keep the list of jumps open, or close it again (as does choosing its close button with {keys("list-decrease")} then pressing <Key>Enter</Key>, or pressing <Key>Esc</Key>)</>,
-    ]],
+    rows: ({ keys }) => [
+      [
+        <>Double tap {keys("jump-list")}</>,
+        <>
+          Keep the list of jumps open, or close it again (as does choosing its close button with {keys("list-decrease")}{" "}
+          then pressing <Key>Enter</Key>, or pressing <Key>Esc</Key>)
+        </>,
+      ],
+    ],
   },
   {
     group: "Media Control",
     actions: ["jump-list", "skim-list"],
-    rows: ({ keys }) => [[
-      <>Tap {keys("skim-list")} with the list kept open</>,
-      "Switch between the jump amounts and playback rates, or hold it down to switch only while it's held",
-    ]],
+    rows: ({ keys }) => [
+      [
+        <>Tap {keys("skim-list")} with the list kept open</>,
+        "Switch between the jump amounts and playback rates, or hold it down to switch only while it's held",
+      ],
+    ],
   },
 
   {
     group: "Channel Navigation",
     actions: ["next", "previous"],
-    rows: ({ keys }) => [[<>{keys("next")} or {keys("previous")}</>, "Go to next/previous media in the channel"]],
+    rows: ({ keys }) => [
+      [
+        <>
+          {keys("next")} or {keys("previous")}
+        </>,
+        "Go to next/previous media in the channel",
+      ],
+    ],
   },
   single("Channel Navigation", "first", "Go to the first media in the channel"),
   single("Channel Navigation", "last", "Go to the last media in the channel"),
@@ -109,9 +148,14 @@ const HELP_ENTRIES: HelpEntry[] = [
     group: "Channel Navigation",
     actions: ["feed-overview", "next", "previous", "seek-backwards", "seek-forwards", "play-pause"],
     rows: ({ keys }) => [
-      [keys("feed-overview"), "Show a list of the media in the channel, again for a grid of them, and again to close it"],
       [
-        <>{keys("previous")} {keys("next")} {keys("seek-backwards")} {keys("seek-forwards")} with the list showing</>,
+        keys("feed-overview"),
+        "Show a list of the media in the channel, again for a grid of them, and again to close it",
+      ],
+      [
+        <>
+          {keys("previous")} {keys("next")} {keys("seek-backwards")} {keys("seek-forwards")} with the list showing
+        </>,
         <>Move between the media, then {keys("play-pause")} to play the one picked</>,
       ],
     ],
@@ -119,7 +163,14 @@ const HELP_ENTRIES: HelpEntry[] = [
   {
     group: "Channel Navigation",
     actions: ["next-channel", "previous-channel"],
-    rows: ({ keys }) => [[<>{keys("next-channel")} or {keys("previous-channel")}</>, "Go to next/previous channel"]],
+    rows: ({ keys }) => [
+      [
+        <>
+          {keys("next-channel")} or {keys("previous-channel")}
+        </>,
+        "Go to next/previous channel",
+      ],
+    ],
   },
 
   {
@@ -127,24 +178,41 @@ const HELP_ENTRIES: HelpEntry[] = [
     actions: ["rate"],
     rows: ({ bindings, ratingSystem }) => {
       const [first] = bindings.rate;
-      return [[
-        oneOf(bindings.rate.map(sequence =>
-          <ShortcutKeys actionId="rate" sequence={sequence} ratingSystem={ratingSystem} bindings={bindings} />)),
-        ratingSystem === RatingSystemType.Decimal
-          ? <>
-            Set decimal rating (e.g. <SequenceKeys sequence={`${first} 3 6`} /> for 3.6,
-            use <SequenceKeys sequence={`${first} 0 0`} /> for 10.0)
-          </>
-          : "Set star rating",
-      ]];
+      return [
+        [
+          oneOf(
+            bindings.rate.map((sequence) => (
+              <ShortcutKeys actionId="rate" sequence={sequence} ratingSystem={ratingSystem} bindings={bindings} />
+            )),
+          ),
+          ratingSystem === RatingSystemType.Decimal ? (
+            <>
+              Set decimal rating (e.g. <SequenceKeys sequence={`${first} 3 6`} /> for 3.6, use{" "}
+              <SequenceKeys sequence={`${first} 0 0`} /> for 10.0)
+            </>
+          ) : (
+            "Set star rating"
+          ),
+        ],
+      ];
     },
   },
   single("Scene/Marker Management", "unset-rating", "Unset rating"),
-  single("Scene/Marker Management", "delete", <>Delete the current scene/marker (opens the confirmation dialog with Delete focused, so <Key>Enter</Key> confirms)</>),
+  single(
+    "Scene/Marker Management",
+    "delete",
+    <>
+      Delete the current scene/marker (opens the confirmation dialog with Delete focused, so <Key>Enter</Key> confirms)
+    </>,
+  ),
   single("Scene/Marker Management", "edit-tags", "Edit scene/marker tags"),
   single("Scene/Marker Management", "toggle-scene-info", "Toggle scene info"),
 
-  single("Display", "cycle-zoom", "Change to the next zoom level this video offers, after the largest going back to the smallest"),
+  single(
+    "Display",
+    "cycle-zoom",
+    "Change to the next zoom level this video offers, after the largest going back to the smallest",
+  ),
   single("Display", "toggle-crt", "Toggle CRT effect"),
   single("Display", "toggle-fullscreen", "Toggle fullscreen"),
   single("Display", "toggle-viewport-rotation", "Rotate the screen 90° anticlockwise, or back if it's rotated"),
@@ -156,7 +224,7 @@ const GROUP_NOTES: Partial<Record<ShortcutGroup, string>> = {
   "Scene/Marker Management": "Ratings set on a marker apply to the marker's scene.",
 };
 
-export type ShortcutHelpGroup = { group: ShortcutGroup, note?: string, rows: HelpRow[] };
+export type ShortcutHelpGroup = { group: ShortcutGroup; note?: string; rows: HelpRow[] };
 
 /** The keyboard shortcut list: each group of shortcuts with any keys, leaving out shortcuts without */
 export function shortcutHelp(bindings: ShortcutBindings, ratingSystem: RatingSystemType): ShortcutHelpGroup[] {
@@ -168,8 +236,8 @@ export function shortcutHelp(bindings: ShortcutBindings, ratingSystem: RatingSys
   return SHORTCUT_GROUPS.map((group) => ({
     group,
     note: GROUP_NOTES[group],
-    rows: HELP_ENTRIES
-      .filter((entry) => entry.group === group && entry.actions.every((actionId) => bindings[actionId].length > 0))
-      .flatMap((entry) => entry.rows(context)),
+    rows: HELP_ENTRIES.filter(
+      (entry) => entry.group === group && entry.actions.every((actionId) => bindings[actionId].length > 0),
+    ).flatMap((entry) => entry.rows(context)),
   })).filter(({ rows }) => rows.length > 0);
 }

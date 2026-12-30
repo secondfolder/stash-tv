@@ -24,10 +24,14 @@ const MAX_LEAN = 25;
  *
  * @see docs/video-player.md § "Looping part of a video"
  */
-export function LoopPins({ range, duration, onChange }: {
-  range: LoopRange,
-  duration: number,
-  onChange: (range: LoopRange) => void,
+export function LoopPins({
+  range,
+  duration,
+  onChange,
+}: {
+  range: LoopRange;
+  duration: number;
+  onChange: (range: LoopRange) => void;
 }) {
   const [draft, setDraft] = useState<LoopRange | null>(null);
   // Read by a drag's next move, which can come before the last has rendered
@@ -60,9 +64,11 @@ export function LoopPins({ range, duration, onChange }: {
     max: edge === "start" ? duration - minLength : duration,
     onDrag: (time: number) => {
       const { start, end } = draftRef.current ?? range;
-      updateDraft(edge === "start"
-        ? { start: time, end: Math.max(end, time + minLength) }
-        : { start: Math.min(start, time - minLength), end: time });
+      updateDraft(
+        edge === "start"
+          ? { start: time, end: Math.max(end, time + minLength) }
+          : { start: Math.min(start, time - minLength), end: time },
+      );
     },
     onDragEnd: (cancelled: boolean) => {
       const dragged = draftRef.current;
@@ -72,15 +78,20 @@ export function LoopPins({ range, duration, onChange }: {
   });
 
   if (!duration) return null;
-  return <>
-    <div
-      ref={rangeRef}
-      className="loop-pins-range"
-      style={{ left: `${(shown.start / duration) * 100}%`, width: `${((shown.end - shown.start) / duration) * 100}%` }}
-    />
-    <LoopPin {...pinProps("start")} />
-    <LoopPin {...pinProps("end")} />
-  </>;
+  return (
+    <>
+      <div
+        ref={rangeRef}
+        className="loop-pins-range"
+        style={{
+          left: `${(shown.start / duration) * 100}%`,
+          width: `${((shown.end - shown.start) / duration) * 100}%`,
+        }}
+      />
+      <LoopPin {...pinProps("start")} />
+      <LoopPin {...pinProps("end")} />
+    </>
+  );
 }
 
 /** e.g. "1:05.3" */
@@ -90,15 +101,15 @@ function timestampWithTenths(seconds: number) {
 }
 
 function LoopPin(props: {
-  edge: keyof LoopRange,
-  time: number,
-  duration: number,
+  edge: keyof LoopRange;
+  time: number;
+  duration: number;
   /** In degrees, clockwise */
-  lean: number,
-  min: number,
-  max: number,
-  onDrag: (time: number) => void,
-  onDragEnd: (cancelled: boolean) => void,
+  lean: number;
+  min: number;
+  max: number;
+  onDrag: (time: number) => void;
+  onDragEnd: (cancelled: boolean) => void;
 }) {
   const { edge, time, duration, lean, min, max } = props;
   const pinRef = useRef<HTMLDivElement>(null);
@@ -111,22 +122,28 @@ function LoopPin(props: {
     const pin = pinRef.current;
     const bar = pin?.parentElement;
     if (!pin || !bar) return;
-    let drag: { pointerId: number, x: number, y: number, from: number, moved: boolean } | null = null;
+    let drag: { pointerId: number; x: number; y: number; from: number; moved: boolean } | null = null;
 
     const onPointerDown = (event: PointerEvent) => {
       event.stopPropagation();
       if (drag || event.button !== 0) return;
-      drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, from: latest.current.time, moved: false };
+      drag = {
+        pointerId: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        from: latest.current.time,
+        moved: false,
+      };
       pin.setPointerCapture(event.pointerId);
       setDragging(true);
     };
     const onPointerMove = (event: PointerEvent) => {
       if (drag?.pointerId !== event.pointerId) return;
       const { duration, min, max, onDrag } = latest.current;
-      const moved = rotateMovement(
-        useTvConfig.getState().viewportRotation,
-        { x: event.clientX - drag.x, y: event.clientY - drag.y },
-      );
+      const moved = rotateMovement(useTvConfig.getState().viewportRotation, {
+        x: event.clientX - drag.x,
+        y: event.clientY - drag.y,
+      });
       if (!drag.moved && moved.x === 0) return;
       drag.moved = true;
       onDrag(clamp(min, drag.from + (moved.x / bar.offsetWidth) * duration, max));

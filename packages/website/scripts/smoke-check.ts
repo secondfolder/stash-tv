@@ -28,7 +28,7 @@ const RETRY_DELAY_MS = 3000;
 
 async function check(description: string, run: () => Promise<string | undefined>) {
   for (;;) {
-    const problem = await run().catch((error) => error instanceof Error ? error.message : String(error));
+    const problem = await run().catch((error) => (error instanceof Error ? error.message : String(error)));
     if (!problem) {
       console.log(`✓ ${description}`);
       return;

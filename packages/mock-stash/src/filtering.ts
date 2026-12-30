@@ -71,10 +71,7 @@ function sceneSearchTexts(store: MockStore, scene: SceneRecord): string[] {
   ];
 }
 
-function matchesCriterion(
-  value: number,
-  criterion: IntCriterion,
-): boolean {
+function matchesCriterion(value: number, criterion: IntCriterion): boolean {
   const [a, b] = criterion.value;
   switch (criterion.modifier) {
     case "EQUALS":
@@ -94,10 +91,7 @@ function matchesCriterion(
   }
 }
 
-function matchesIdList(
-  actual: string[],
-  criterion: { value: string[]; modifier: string },
-): boolean {
+function matchesIdList(actual: string[], criterion: { value: string[]; modifier: string }): boolean {
   switch (criterion.modifier) {
     case "INCLUDES":
       return actual.some((id) => criterion.value.includes(id));
@@ -151,7 +145,12 @@ export function sceneMatchesFilter(
   if (sceneFilter.studios) {
     // With their sub-studios. A scene without a studio isn't from any of them.
     const expanded = expandStudioIds(store, sceneFilter.studios.value);
-    if (!matchesIdList(scene.studio_id ? [scene.studio_id] : [], { value: [...expanded], modifier: sceneFilter.studios.modifier })) {
+    if (
+      !matchesIdList(scene.studio_id ? [scene.studio_id] : [], {
+        value: [...expanded],
+        modifier: sceneFilter.studios.modifier,
+      })
+    ) {
       return false;
     }
   }
@@ -185,7 +184,11 @@ export function sceneMatchesFilter(
  * order given, whatever the filter and its paging say, or an error naming the first that doesn't exist, as Stash's does
  * ("scene with id 5 not found").
  */
-export function findManyByIds<Record>(records: Map<string, Record>, ids: string[], kind: "scene" | "scene marker"): Record[] {
+export function findManyByIds<Record>(
+  records: Map<string, Record>,
+  ids: string[],
+  kind: "scene" | "scene marker",
+): Record[] {
   return ids.map((id) => {
     const record = records.get(String(id));
     if (!record) throw new Error(`${kind} with id ${id} not found`);
@@ -331,11 +334,13 @@ export function filterMarkers(
   }
 
   // What Stash's marker search looks in: of its tags, only the primary one
-  markers = markers.filter((m) => matchesSearch(args.filter?.q, [
-    m.title,
-    store.scenes.get(m.scene_id)?.title ?? "",
-    store.tags.get(m.primary_tag_id)?.name ?? "",
-  ]));
+  markers = markers.filter((m) =>
+    matchesSearch(args.filter?.q, [
+      m.title,
+      store.scenes.get(m.scene_id)?.title ?? "",
+      store.tags.get(m.primary_tag_id)?.name ?? "",
+    ]),
+  );
 
   const markerFilter = args.scene_marker_filter;
   if (markerFilter) {
@@ -365,15 +370,11 @@ export function filterMarkers(
     if (markerFilter.performers) {
       markers = markers.filter((m) => {
         const scene = store.scenes.get(m.scene_id);
-        return scene
-          ? matchesIdList(scene.performer_ids, markerFilter.performers!)
-          : true;
+        return scene ? matchesIdList(scene.performer_ids, markerFilter.performers!) : true;
       });
     }
     if (markerFilter.scenes) {
-      markers = markers.filter((m) =>
-        matchesIdList([m.scene_id], markerFilter.scenes!),
-      );
+      markers = markers.filter((m) => matchesIdList([m.scene_id], markerFilter.scenes!));
     }
     if (markerFilter.scene_filter) {
       const sceneFilter = markerFilter.scene_filter;
@@ -405,9 +406,7 @@ export function sortMarkers(
   switch (sort) {
     case "scenes_updated_at":
       comparator = (a, b) =>
-        (store.scenes.get(a.scene_id)?.updated_at ?? "").localeCompare(
-          store.scenes.get(b.scene_id)?.updated_at ?? "",
-        );
+        (store.scenes.get(a.scene_id)?.updated_at ?? "").localeCompare(store.scenes.get(b.scene_id)?.updated_at ?? "");
       break;
     case "title":
     case "name":

@@ -10,13 +10,12 @@
     black calc(100% - var(--bottom-fade-height, 0)),
     transparent 100%
   );
-  mask-size: 100% calc(100% + ( var(--fade-height) * 2 ));
+  mask-size: 100% calc(100% + (var(--fade-height) * 2));
   mask-position: center;
   --overflow-indicators-transition:
     mask-position var(--overflow-indicators-transition-duration) ease,
     mask-size var(--overflow-indicators-transition-duration) ease;
   transition: var(--overflow-indicators-transition);
-
 
   &.top-overflowing {
     mask-position: top;

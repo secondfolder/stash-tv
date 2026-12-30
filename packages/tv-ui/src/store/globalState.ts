@@ -1,7 +1,11 @@
-import { create } from 'zustand';
-import { RatingSystemType } from 'stash-ui/dist/src/utils/rating';
-import type { ChannelConfig, ChannelDraft } from '../components/channels/channel-config';
-import type { SceneInfoEditorPillContent, SceneInfoFieldOptionsConfig, SceneInfoLayout } from '../components/slide/SceneInfo/scene-info-config';
+import { create } from "zustand";
+import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
+import type { ChannelConfig, ChannelDraft } from "../components/channels/channel-config";
+import type {
+  SceneInfoEditorPillContent,
+  SceneInfoFieldOptionsConfig,
+  SceneInfoLayout,
+} from "../components/slide/SceneInfo/scene-info-config";
 
 /** The sections of the settings panel, each a tab (see `SETTINGS_SECTIONS`) */
 export type SettingsSection =
@@ -103,7 +107,7 @@ type GlobalState = {
   tvConfigLoaded: boolean;
   /** Why tvConfig couldn't be loaded, if it couldn't: it stays unloaded, so nothing's saved over what's in Stash */
   tvConfigError: TvConfigError | null;
-}
+};
 
 export type GuideScreenId = "watching" | "gestures" | "channels" | "overview" | "settings" | "shortcuts";
 
@@ -130,11 +134,14 @@ export type TvConfigError = {
 export type ThumbnailPanelState = { kind: "feed"; columns: number | "grid" } | { kind: "timeline" } | null;
 
 type GlobalStateActions = {
-  set: <PropName extends keyof GlobalState>(propName: PropName, value: GlobalState[PropName] | ((prev: GlobalState[PropName]) => GlobalState[PropName])) => void;
+  set: <PropName extends keyof GlobalState>(
+    propName: PropName,
+    value: GlobalState[PropName] | ((prev: GlobalState[PropName]) => GlobalState[PropName]),
+  ) => void;
   get: <PropName extends keyof GlobalState>(propName: PropName) => GlobalState[PropName];
   setToDefault: <PropName extends keyof typeof defaults>(propName: PropName) => void;
-  getDefault: <PropName extends keyof typeof defaults>(propName: PropName) => typeof defaults[PropName];
-}
+  getDefault: <PropName extends keyof typeof defaults>(propName: PropName) => (typeof defaults)[PropName];
+};
 
 const defaults = {
   showSettings: false,
@@ -164,37 +171,38 @@ const defaults = {
   tvConfigError: null,
 } satisfies GlobalState;
 
-export const useGlobalState = create<GlobalState & GlobalStateActions>()(
-  (set, get) => ({
-    ...defaults,
-    set: <PropName extends keyof GlobalState>(propName: PropName, value: GlobalState[PropName] | ((prev: GlobalState[PropName]) => GlobalState[PropName])) => {
-      if (!get().tvConfigLoaded && propName !== "tvConfigLoaded") {
-        console.warn(`Tried to set ${propName} to "${value}" before store was loaded`);
-        return;
-      }
-      set((state) => {
-        const resolvedValue = typeof value === "function" ? value(state[propName]) : value
-        return {
-          [propName]: resolvedValue,
-        };
-      });
-    },
-    setToDefault: <PropName extends keyof typeof defaults>(propName: PropName) => {
-      if (!get().tvConfigLoaded) {
-        console.warn(`Tried to set ${propName} to default before store was loaded`);
-        return;
-      }
-      set((state) => {
-        return {
-          [propName]: defaults[propName],
-        };
-      });
-    },
-    getDefault: <PropName extends keyof typeof defaults>(propName: PropName) => {
-      return defaults[propName];
-    },
-    get: <PropName extends keyof GlobalState>(propName: PropName) => {
-      return get()[propName];
-    },
-  })
-);
+export const useGlobalState = create<GlobalState & GlobalStateActions>()((set, get) => ({
+  ...defaults,
+  set: <PropName extends keyof GlobalState>(
+    propName: PropName,
+    value: GlobalState[PropName] | ((prev: GlobalState[PropName]) => GlobalState[PropName]),
+  ) => {
+    if (!get().tvConfigLoaded && propName !== "tvConfigLoaded") {
+      console.warn(`Tried to set ${propName} to "${value}" before store was loaded`);
+      return;
+    }
+    set((state) => {
+      const resolvedValue = typeof value === "function" ? value(state[propName]) : value;
+      return {
+        [propName]: resolvedValue,
+      };
+    });
+  },
+  setToDefault: <PropName extends keyof typeof defaults>(propName: PropName) => {
+    if (!get().tvConfigLoaded) {
+      console.warn(`Tried to set ${propName} to default before store was loaded`);
+      return;
+    }
+    set((state) => {
+      return {
+        [propName]: defaults[propName],
+      };
+    });
+  },
+  getDefault: <PropName extends keyof typeof defaults>(propName: PropName) => {
+    return defaults[propName];
+  },
+  get: <PropName extends keyof GlobalState>(propName: PropName) => {
+    return get()[propName];
+  },
+}));

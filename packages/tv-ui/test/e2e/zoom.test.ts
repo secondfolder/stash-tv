@@ -1,8 +1,8 @@
-import type { Page } from '@playwright/test';
-import { setTvConfig } from './helpers/stash';
-import { areaPoint, bootFeed, changeSlideWithKeyboard, mousePointer, tap, videoState } from './helpers/gestures';
-import { expect, test } from './helpers/test';
-import { currentSlide } from './helpers/feed';
+import type { Page } from "@playwright/test";
+import { setTvConfig } from "./helpers/stash";
+import { areaPoint, bootFeed, changeSlideWithKeyboard, mousePointer, tap, videoState } from "./helpers/gestures";
+import { expect, test } from "./helpers/test";
+import { currentSlide } from "./helpers/feed";
 
 /**
  * E2E: the zoom levels show the video at its actual size, fitted or covering the player, as chosen by tapping or
@@ -21,7 +21,7 @@ test.afterEach(async ({ request }) => setTvConfig(request, null));
  */
 function shownVideo(page: Page) {
   return currentSlide(page).evaluate((slide) => {
-    const video = slide.querySelector('video');
+    const video = slide.querySelector("video");
     if (!video?.videoWidth) return null;
     const box = video.getBoundingClientRect();
     const fitted = Math.min(box.width / video.videoWidth, box.height / video.videoHeight);
@@ -33,7 +33,7 @@ function shownVideo(page: Page) {
   });
 }
 
-type Fit = 'actual' | 'fit' | 'cover';
+type Fit = "actual" | "fit" | "cover";
 
 /** How the current video's shown: at its actual size, fitting the player or covering it */
 async function shownAs(page: Page): Promise<Fit | null> {
@@ -45,8 +45,10 @@ async function shownAs(page: Page): Promise<Fit | null> {
     fit: Math.min(player.width / video.width, player.height / video.height),
     cover: Math.max(player.width / video.width, player.height / video.height),
   };
-  const match = (Object.keys(scales) as Fit[]).find((fit) =>
-    Math.abs(shown.width - video.width * scales[fit]) <= 1 && Math.abs(shown.height - video.height * scales[fit]) <= 1
+  const match = (Object.keys(scales) as Fit[]).find(
+    (fit) =>
+      Math.abs(shown.width - video.width * scales[fit]) <= 1 &&
+      Math.abs(shown.height - video.height * scales[fit]) <= 1,
   );
   return match ?? null;
 }
@@ -61,56 +63,62 @@ async function expectFirstFixtureVideo(page: Page) {
   await expect.poll(async () => (await shownVideo(page))?.video).toEqual({ width: 180, height: 320 });
 }
 
-test('shows the video at the saved level', async ({ page, request }) => {
+test("shows the video at the saved level", async ({ page, request }) => {
   await bootFeed(page, request, { videoZoomLevel: 1 });
   await expectFirstFixtureVideo(page);
 
-  await expect.poll(() => shownAs(page)).toBe('actual');
+  await expect.poll(() => shownAs(page)).toBe("actual");
 });
 
-test("shows the video at the nearest level it offers when it doesn't offer the saved one", async ({ page, request }) => {
+test("shows the video at the nearest level it offers when it doesn't offer the saved one", async ({
+  page,
+  request,
+}) => {
   await bootFeed(page, request, { videoZoomLevel: 3 });
   await expectFirstFixtureVideo(page);
 
-  await expect.poll(() => shownAs(page)).toBe('cover');
-  await expect(currentSlide(page)).toHaveAttribute('data-zoom-level', '5');
+  await expect.poll(() => shownAs(page)).toBe("cover");
+  await expect(currentSlide(page)).toHaveAttribute("data-zoom-level", "5");
 });
 
-test('changes to the level chosen from the zoom button', async ({ page, request }) => {
+test("changes to the level chosen from the zoom button", async ({ page, request }) => {
   await bootFeed(page, request, { videoZoomLevel: 5 });
   await expectFirstFixtureVideo(page);
-  await expect.poll(() => shownAs(page)).toBe('cover');
+  await expect.poll(() => shownAs(page)).toBe("cover");
 
   // Holding the button opens its panel
-  const button = await currentSlide(page).getByRole('button', { name: 'Zoom' }).boundingBox();
+  const button = await currentSlide(page).getByRole("button", { name: "Zoom" }).boundingBox();
   await page.mouse.move(button!.x + button!.width / 2, button!.y + button!.height / 2);
   await page.mouse.down();
-  await expect(page.locator('.PopoverPanel')).toBeVisible();
+  await expect(page.locator(".PopoverPanel")).toBeVisible();
   await page.mouse.up();
-  await page.locator('.PopoverPanel').getByRole('button', { name: /Level 1/ }).click();
+  await page
+    .locator(".PopoverPanel")
+    .getByRole("button", { name: /Level 1/ })
+    .click();
 
-  await expect.poll(() => shownAs(page)).toBe('actual');
+  await expect.poll(() => shownAs(page)).toBe("actual");
 });
 
-test('changes to the next level the video offers when the zoom button is tapped', async ({ page, request }) => {
+test("changes to the next level the video offers when the zoom button is tapped", async ({ page, request }) => {
   await bootFeed(page, request, { videoZoomLevel: 5 });
   await expectFirstFixtureVideo(page);
 
-  await currentSlide(page).getByRole('button', { name: 'Zoom' }).click();
+  await currentSlide(page).getByRole("button", { name: "Zoom" }).click();
 
-  await expect.poll(() => shownAs(page)).toBe('actual');
-  await expect(page.locator('.PopoverPanel')).toHaveCount(0);
+  await expect.poll(() => shownAs(page)).toBe("actual");
+  await expect(page.locator(".PopoverPanel")).toHaveCount(0);
 });
 
 // Stash's style leaves room for its nav bar below a portrait video's player, so the player was shorter than the slide
 // and covering it left a black bar at the bottom
-test('covers the whole slide with a portrait video', async ({ page, request }) => {
+test("covers the whole slide with a portrait video", async ({ page, request }) => {
   await bootFeed(page, request, { videoZoomLevel: 5 });
   await expectFirstFixtureVideo(page);
-  await expect.poll(() => shownAs(page)).toBe('cover');
+  await expect.poll(() => shownAs(page)).toBe("cover");
 
   const { player, slide } = await currentSlide(page).evaluate((slide: HTMLElement) => {
-    const player = slide.querySelector<HTMLElement>('.video-js')!;
+    const player = slide.querySelector<HTMLElement>(".video-js")!;
     return {
       player: { width: player.offsetWidth, height: player.offsetHeight },
       slide: { width: slide.offsetWidth, height: slide.offsetHeight },
@@ -121,7 +129,7 @@ test('covers the whole slide with a portrait video', async ({ page, request }) =
 
 test("doesn't let a video scaled beyond its slide make the page scroll sideways", async ({ page, request }) => {
   await bootFeed(page, request, { videoZoomLevel: 5 });
-  await expect.poll(() => shownAs(page)).toBe('cover');
+  await expect.poll(() => shownAs(page)).toBe("cover");
 
   const { scrollWidth, clientWidth } = await page.evaluate(() => {
     const { scrollWidth, clientWidth } = document.scrollingElement!;
@@ -132,7 +140,7 @@ test("doesn't let a video scaled beyond its slide make the page scroll sideways"
 
 test("doesn't let a zoomed slide make the page scroll sideways while the feed moves", async ({ page, request }) => {
   await bootFeed(page, request, { videoZoomLevel: 5 });
-  await expect.poll(() => shownAs(page)).toBe('cover');
+  await expect.poll(() => shownAs(page)).toBe("cover");
 
   // Slides coming into range while the feed scrolls show a screenshot in place of their player, outside the player's
   // own clipping, so the page is measured on every frame while it moves
@@ -146,7 +154,7 @@ test("doesn't let a zoomed slide make the page scroll sideways while the feed mo
     };
     measure();
   });
-  for (let i = 0; i < 3; i++) await changeSlideWithKeyboard(page, 'next');
+  for (let i = 0; i < 3; i++) await changeSlideWithKeyboard(page, "next");
   await page.waitForTimeout(500);
 
   expect(await page.evaluate(() => (window as Window & { widestOverflow?: number }).widestOverflow)).toBe(0);
@@ -161,36 +169,43 @@ async function transitionsOnZoomChange(page: Page, act: () => Promise<void>): Pr
   // Watching starts before `act`, so the change can't be missed
   await currentSlide(page).evaluate((slide) => {
     (window as Watched).zoomChangeTransitions = new Promise<string[]>((resolve) => {
-      const zoom = () => slide.style.getPropertyValue('--video-zoom');
+      const zoom = () => slide.style.getPropertyValue("--video-zoom");
       const before = zoom();
       const observer = new MutationObserver(() => {
         if (zoom() === before) return;
         observer.disconnect();
-        const video = slide.querySelector('video')!;
-        resolve(video.getAnimations().map((animation) => animation instanceof CSSTransition ? animation.transitionProperty : 'other'));
+        const video = slide.querySelector("video")!;
+        resolve(
+          video
+            .getAnimations()
+            .map((animation) => (animation instanceof CSSTransition ? animation.transitionProperty : "other")),
+        );
       });
-      observer.observe(slide, { attributes: true, attributeFilter: ['style'] });
+      observer.observe(slide, { attributes: true, attributeFilter: ["style"] });
     });
   });
   await act();
   return page.evaluate(() => (window as Watched).zoomChangeTransitions!);
 }
 
-test('follows the window being resized straight away rather than easing into the new size', async ({ page, request }) => {
+test("follows the window being resized straight away rather than easing into the new size", async ({
+  page,
+  request,
+}) => {
   await bootFeed(page, request, { videoZoomLevel: 5 });
   await expectFirstFixtureVideo(page);
-  await expect.poll(() => shownAs(page)).toBe('cover');
+  await expect.poll(() => shownAs(page)).toBe("cover");
 
   expect(await transitionsOnZoomChange(page, () => page.setViewportSize({ width: 600, height: 800 }))).toEqual([]);
 });
 
 // Its scale was rendered after the frame with the player's new size was painted, so as the window was dragged narrower,
 // the video showed at the scale for a size it no longer was until the scale caught up
-test('shows the video at the new size\'s scale in the frame the window is resized in', async ({ page, request }) => {
+test("shows the video at the new size's scale in the frame the window is resized in", async ({ page, request }) => {
   await page.setViewportSize({ width: 2400, height: 800 });
   await bootFeed(page, request, { videoZoomLevel: 5 });
   await expectFirstFixtureVideo(page);
-  await expect.poll(() => shownAs(page)).toBe('cover');
+  await expect.poll(() => shownAs(page)).toBe("cover");
 
   // How far short of covering the player the video is (0 when it covers it) at each width, as it's about to be painted:
   // an observer created after the app's runs after it. (Resizes close together can be observed as one.)
@@ -198,12 +213,15 @@ test('shows the video at the new size\'s scale in the frame the window is resize
   await currentSlide(page).evaluate((slide) => {
     const record = window as unknown as Watched;
     record.shortOfCovering = [];
-    const video = slide.querySelector('video')!;
-    const player = slide.querySelector<HTMLElement>('.video-js')!;
+    const video = slide.querySelector("video")!;
+    const player = slide.querySelector<HTMLElement>(".video-js")!;
     new ResizeObserver(() => {
       const box = video.getBoundingClientRect();
       const fitted = Math.min(box.width / video.videoWidth, box.height / video.videoHeight);
-      const covering = Math.min(video.videoWidth * fitted / player.offsetWidth, video.videoHeight * fitted / player.offsetHeight);
+      const covering = Math.min(
+        (video.videoWidth * fitted) / player.offsetWidth,
+        (video.videoHeight * fitted) / player.offsetHeight,
+      );
       record.shortOfCovering.push([player.offsetWidth, Math.round((1 - covering) * 100) / 100]);
     }).observe(player);
   });
@@ -216,46 +234,48 @@ test('shows the video at the new size\'s scale in the frame the window is resize
   expect(recorded.filter(([, short]) => short !== 0)).toEqual([]);
 });
 
-test('eases into a level the user picks', async ({ page, request }) => {
+test("eases into a level the user picks", async ({ page, request }) => {
   await bootFeed(page, request, { videoZoomLevel: 5 });
   await expectFirstFixtureVideo(page);
-  await expect.poll(() => shownAs(page)).toBe('cover');
+  await expect.poll(() => shownAs(page)).toBe("cover");
 
-  expect(await transitionsOnZoomChange(page, () => page.keyboard.press('z'))).toContain('transform');
+  expect(await transitionsOnZoomChange(page, () => page.keyboard.press("z"))).toContain("transform");
 });
 
-test('changes to the next level the video offers with the zoom shortcut', async ({ page, request }) => {
+test("changes to the next level the video offers with the zoom shortcut", async ({ page, request }) => {
   await bootFeed(page, request, { videoZoomLevel: 2 });
   await expectFirstFixtureVideo(page);
-  await expect(currentSlide(page)).toHaveAttribute('data-zoom-level', '2');
+  await expect(currentSlide(page)).toHaveAttribute("data-zoom-level", "2");
 
   // Levels 3 and 4 aren't offered, so it skips to covering
-  await page.keyboard.press('z');
-  await expect.poll(() => shownAs(page)).toBe('cover');
+  await page.keyboard.press("z");
+  await expect.poll(() => shownAs(page)).toBe("cover");
 });
 
 /** @see docs/video-player.md § "Gestures" */
-test.describe('Gestures on a zoomed video', () => {
+test.describe("Gestures on a zoomed video", () => {
   /** Tapping the right third of the player skips forwards, wherever the video's picture is */
   async function expectTapOnRightSkipsForwards(page: Page) {
     const before = (await videoState(currentSlide(page))).currentTime;
-    await tap(mousePointer(page), await areaPoint(page, 'right'));
+    await tap(mousePointer(page), await areaPoint(page, "right"));
     await expect.poll(async () => (await videoState(currentSlide(page))).currentTime - before).toBeGreaterThan(3);
   }
 
   test("go by where they are across the player when the video's scaled beyond it", async ({ page, request }) => {
     // Covering, the picture's middle third spreads over most of the player
     await bootFeed(page, request, { videoZoomLevel: 5 });
-    await expect.poll(() => shownAs(page)).toBe('cover');
+    await expect.poll(() => shownAs(page)).toBe("cover");
 
     await expectTapOnRightSkipsForwards(page);
   });
 
-  test('work around a video smaller than the player', async ({ page, request }) => {
+  test("work around a video smaller than the player", async ({ page, request }) => {
     await bootFeed(page, request, { videoZoomLevel: 1 });
-    await expect.poll(() => shownAs(page)).toBe('actual');
-    const right = await areaPoint(page, 'right');
-    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.matches('.gesture-backdrop'), right)).toBe(true);
+    await expect.poll(() => shownAs(page)).toBe("actual");
+    const right = await areaPoint(page, "right");
+    expect(
+      await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.matches(".gesture-backdrop"), right),
+    ).toBe(true);
 
     await expectTapOnRightSkipsForwards(page);
   });

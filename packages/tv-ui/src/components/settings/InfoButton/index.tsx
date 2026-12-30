@@ -11,26 +11,32 @@ import "./InfoButton.css";
  *
  * @see docs/action-buttons.md § "Button info"
  */
-export function InfoButton({ label, children, className }: {
+export function InfoButton({
+  label,
+  children,
+  className,
+}: {
   /** The button's name for screen readers, e.g. "About the zoom button" */
-  label: string,
+  label: string;
   /** The explanation */
-  children: ReactNode,
-  className?: string,
+  children: ReactNode;
+  className?: string;
 }) {
-  const id = `info-${useId()}`
-  return <OverlayTrigger
-    trigger="click"
-    rootClose
-    placement="auto"
-    overlay={
-      <Popover id={id} className="InfoButton-popover">
-        <Popover.Content>{children}</Popover.Content>
-      </Popover>
-    }
-  >
-    <Button variant="link" className={cx("InfoButton", "muted", className)} aria-label={label}>
-      <InfoCircle />
-    </Button>
-  </OverlayTrigger>
+  const id = `info-${useId()}`;
+  return (
+    <OverlayTrigger
+      trigger="click"
+      rootClose
+      placement="auto"
+      overlay={
+        <Popover id={id} className="InfoButton-popover">
+          <Popover.Content>{children}</Popover.Content>
+        </Popover>
+      }
+    >
+      <Button variant="link" className={cx("InfoButton", "muted", className)} aria-label={label}>
+        <InfoCircle />
+      </Button>
+    </OverlayTrigger>
+  );
 }

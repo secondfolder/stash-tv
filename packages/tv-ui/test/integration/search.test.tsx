@@ -14,7 +14,15 @@ import userEvent from "@testing-library/user-event";
 import { setupIntegrationTest, bootApp } from "./helpers/harness";
 import { bootWithTvConfig, click, feedDoesNotShow, feedShows, temporaryChannels, tvConfig } from "./helpers/feed";
 import { showTemporaryEntityFilter, temporaryChannelFilter } from "./helpers/entity-popovers";
-import { openSearch, rows, searchField, suggestion, suggestionsOf, tagMarkersSuggestion, typeSearch } from "./helpers/search";
+import {
+  openSearch,
+  rows,
+  searchField,
+  suggestion,
+  suggestionsOf,
+  tagMarkersSuggestion,
+  typeSearch,
+} from "./helpers/search";
 import type { ChannelConfig } from "../../src/components/channels/channel-config";
 import { allScenesChannel } from "../helpers/all-media";
 import { SEARCH_DEBOUNCE_MS } from "../../src/components/SearchPalette/useSearchResults";
@@ -93,10 +101,25 @@ describe("Search", () => {
 
   // A test each, as each is two searches: together they were slow enough to time out on a busy machine
   it.each([
-    { kind: "performer", text: "carol", find: (listbox: HTMLElement) => suggestion(listbox, "Performer", "Carol Chase"), name: "Carol Chase" },
+    {
+      kind: "performer",
+      text: "carol",
+      find: (listbox: HTMLElement) => suggestion(listbox, "Performer", "Carol Chase"),
+      name: "Carol Chase",
+    },
     { kind: "tag", text: "gamma", find: (listbox: HTMLElement) => suggestion(listbox, "Tag", "Gamma"), name: "Gamma" },
-    { kind: "tag's markers", text: "gamma", find: (listbox: HTMLElement) => tagMarkersSuggestion(listbox, "Gamma"), name: "Gamma" },
-    { kind: "studio", text: "prism", find: (listbox: HTMLElement) => suggestion(listbox, "Studio", "Prism Pictures"), name: "Prism Pictures" },
+    {
+      kind: "tag's markers",
+      text: "gamma",
+      find: (listbox: HTMLElement) => tagMarkersSuggestion(listbox, "Gamma"),
+      name: "Gamma",
+    },
+    {
+      kind: "studio",
+      text: "prism",
+      find: (listbox: HTMLElement) => suggestion(listbox, "Studio", "Prism Pictures"),
+      name: "Prism Pictures",
+    },
   ])("shows a $kind picked in random order, but not a search for text after it", async ({ text, find, name }) => {
     const app = await bootApp(FIRST_SCENE);
 
@@ -118,10 +141,12 @@ describe("Search", () => {
   });
 
   it("shuffles a performer's scenes afresh when they're picked again while showing", async () => {
-    const seedsSent = () => integration.server.getRequests()
-      .filter((request) => request.operationName === "FindFullScenesForTv")
-      .map((request) => (request.variables.filter as { sort?: string } | undefined)?.sort)
-      .filter((sort) => sort?.startsWith("random_"));
+    const seedsSent = () =>
+      integration.server
+        .getRequests()
+        .filter((request) => request.operationName === "FindFullScenesForTv")
+        .map((request) => (request.variables.filter as { sort?: string } | undefined)?.sort)
+        .filter((sort) => sort?.startsWith("random_"));
     const app = await bootApp(FIRST_SCENE);
 
     await openSearch(app);
@@ -151,7 +176,9 @@ describe("Search", () => {
     listbox = await typeSearch("gamma");
     // Right under the tag
     const names = rows(listbox);
-    expect(names[names.indexOf(suggestion(listbox, "Tag", "Gamma").textContent ?? "") + 1]).toMatch(/^Markers tagged Gamma/);
+    expect(names[names.indexOf(suggestion(listbox, "Tag", "Gamma").textContent ?? "") + 1]).toMatch(
+      /^Markers tagged Gamma/,
+    );
     click(tagMarkersSuggestion(listbox, "Gamma"));
 
     // The markers with "Gamma": "Finale" (one of its tags) and "Highlight" (its primary tag)
@@ -205,7 +232,9 @@ describe("Search", () => {
     await openSearch(app);
 
     const listbox = await typeSearch("scenes");
-    await waitFor(() => expect(suggestionsOf(listbox, "Saved filter")).toEqual([expect.stringContaining("Scenes: All Scenes")]));
+    await waitFor(() =>
+      expect(suggestionsOf(listbox, "Saved filter")).toEqual([expect.stringContaining("Scenes: All Scenes")]),
+    );
     expect(suggestionsOf(listbox, "Channel")).toEqual([expect.stringContaining("Scenes: Alpha Scenes")]);
 
     click(suggestion(listbox, "Saved filter", "Scenes: All Scenes"));
@@ -221,7 +250,9 @@ describe("Search", () => {
     // Suggested as the temporary channel it is now, as the channel settings list it, not as another filter as well
     await openSearch(app);
     const nextListbox = await typeSearch("scenes");
-    await waitFor(() => expect(suggestionsOf(nextListbox, "Temporary channel")).toEqual([expect.stringContaining("Scenes: All Scenes")]));
+    await waitFor(() =>
+      expect(suggestionsOf(nextListbox, "Temporary channel")).toEqual([expect.stringContaining("Scenes: All Scenes")]),
+    );
     expect(suggestion(nextListbox, "Temporary channel", "Scenes: All Scenes")).toHaveTextContent("Showing");
     expect(suggestionsOf(nextListbox, "Channel")).toEqual([expect.stringContaining("Scenes: Alpha Scenes")]);
     expect(suggestionsOf(nextListbox, "Saved filter")).toEqual([]);
@@ -241,8 +272,11 @@ describe("Search", () => {
     await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe("“Foothill”"));
     expect((await temporaryChannelFilter())?.object_filter).toEqual({});
     // The performer's still there, to go back to
-    expect((await temporaryChannels()).map((channel) => channel.sources[0]?.type === "temporary-filter" && channel.sources[0].filter.name))
-      .toEqual(["Carol Chase", "“Foothill”"]);
+    expect(
+      (await temporaryChannels()).map(
+        (channel) => channel.sources[0]?.type === "temporary-filter" && channel.sources[0].filter.name,
+      ),
+    ).toEqual(["Carol Chase", "“Foothill”"]);
 
     await app.unmount();
   });
@@ -298,10 +332,12 @@ describe("Search", () => {
     // The scene called "Cascade Calm", and its two markers
     const listbox = await typeSearch("cascade");
 
-    await waitFor(() => expect(rows(listbox).slice(0, 2)).toEqual([
-      "Scenes matching “cascade”1 scene",
-      "Markers matching “cascade”2 markers",
-    ]));
+    await waitFor(() =>
+      expect(rows(listbox).slice(0, 2)).toEqual([
+        "Scenes matching “cascade”1 scene",
+        "Markers matching “cascade”2 markers",
+      ]),
+    );
 
     await app.unmount();
   });
@@ -327,7 +363,9 @@ describe("Search", () => {
     // Matches a performer, but no scenes or markers
     const listbox = await typeSearch("carol");
     await waitFor(() => expect(rows(listbox)[0]).toBe("No scenes or markers match “carol”"));
-    const releases = ["SearchScenesForTv", "SearchMarkerCountForTv"].map((name) => integration.server.holdOperation(name));
+    const releases = ["SearchScenesForTv", "SearchMarkerCountForTv"].map((name) =>
+      integration.server.holdOperation(name),
+    );
 
     act(() => (searchField() as HTMLInputElement).select());
     await userEvent.keyboard("cascade");
@@ -372,7 +410,8 @@ describe("Search", () => {
     await openSearch(app);
     const listbox = await typeSearch("ca");
     // Bar the searches for the text itself, which are for what's typed at once
-    const suggestions = () => rows(listbox).filter((row) => !/^(Scenes matching|Markers matching|No .* match) /.test(row));
+    const suggestions = () =>
+      rows(listbox).filter((row) => !/^(Scenes matching|Markers matching|No .* match) /.test(row));
     const before = suggestions();
     expect(before.length).toBeGreaterThan(1);
     const operations = ["SearchPerformersForTv", "SearchTagsForTv", "SearchStudiosForTv", "SearchScenesForTv"];
@@ -420,7 +459,9 @@ describe("Search", () => {
     await userEvent.keyboard("zzqx");
 
     // In place of any rows
-    expect(await screen.findByText("No channels, filters, performers, tags, studios, scenes or markers match.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("No channels, filters, performers, tags, studios, scenes or markers match."),
+    ).toBeInTheDocument();
     expect(screen.queryAllByRole("option")).toEqual([]);
 
     // Nor do any come back while more is searched for

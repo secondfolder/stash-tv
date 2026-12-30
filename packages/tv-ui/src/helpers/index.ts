@@ -60,8 +60,8 @@ function isEnumerableIncludingInherited(obj: any, prop: string) {
 export function getMediaItemIdForVideoJsPlayer(videoElm: Element): string {
   let node: Element | null = videoElm;
   while (node !== null) {
-    if (node instanceof HTMLElement && 'sceneId' in node.dataset && node.dataset.sceneId) {
-      return node.id.replace(/^scene-player-/, '');
+    if (node instanceof HTMLElement && "sceneId" in node.dataset && node.dataset.sceneId) {
+      return node.id.replace(/^scene-player-/, "");
     }
     node = node.parentElement;
   }
@@ -80,7 +80,7 @@ export function getNextOption<Option extends { value: unknown }>(
   current: Option["value"],
   step: 1 | -1 = 1,
 ): Option | undefined {
-  const currentIndex = options.findIndex(option => option.value === current);
+  const currentIndex = options.findIndex((option) => option.value === current);
   const from = currentIndex === -1 ? (step > 0 ? -1 : options.length) : currentIndex;
   return options[(from + step + options.length) % options.length];
 }

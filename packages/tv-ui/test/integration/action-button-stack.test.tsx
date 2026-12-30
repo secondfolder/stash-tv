@@ -32,8 +32,17 @@ describe("Action button folders", () => {
     const app = await bootApp();
     // Fixture scenes have no captions, so the subtitles button isn't shown
     await setStackConfig([
-      { id: "a", type: "folder", pinned: false, contents: (["subtitles", "loop"] as const)
-        .map((buttonType) => ({ id: buttonType, type: "button", buttonType, pinned: false })) },
+      {
+        id: "a",
+        type: "folder",
+        pinned: false,
+        contents: (["subtitles", "loop"] as const).map((buttonType) => ({
+          id: buttonType,
+          type: "button",
+          buttonType,
+          pinned: false,
+        })),
+      },
     ]);
 
     const folder = within(currentSlide(app)).getByRole("button", { name: "Open folder" });
@@ -48,9 +57,14 @@ describe("Action button folders", () => {
   it("previews the icon chosen in a button's settings", async () => {
     const app = await bootApp();
     await setStackConfig([
-      { id: "a", type: "folder", pinned: false, contents: [
-        { id: "a.1", type: "button", buttonType: "quick-tag", pinned: false, tagId: "tag-delta", iconId: "star" },
-      ] },
+      {
+        id: "a",
+        type: "folder",
+        pinned: false,
+        contents: [
+          { id: "a.1", type: "button", buttonType: "quick-tag", pinned: false, tagId: "tag-delta", iconId: "star" },
+        ],
+      },
     ]);
 
     const folder = within(currentSlide(app)).getByRole("button", { name: "Open folder" });
@@ -104,8 +118,17 @@ describe("Opening the scene info panel", () => {
   it("closes the open folder, even when the button opening it is in that folder", async () => {
     const app = await bootApp();
     await setStackConfig([
-      { id: "a", type: "folder", pinned: false, contents: (["show-scene-info", "loop"] as const)
-        .map((buttonType) => ({ id: buttonType, type: "button", buttonType, pinned: false })) },
+      {
+        id: "a",
+        type: "folder",
+        pinned: false,
+        contents: (["show-scene-info", "loop"] as const).map((buttonType) => ({
+          id: buttonType,
+          type: "button",
+          buttonType,
+          pinned: false,
+        })),
+      },
     ]);
     click(within(currentSlide(app)).getByRole("button", { name: "Open folder" }));
     const folderPopover = await waitFor(() => {

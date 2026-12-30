@@ -13,14 +13,17 @@ const pushed = (angle: number, amount = 1) => ({
   y: -amount * Math.sin((angle * Math.PI) / 180),
 });
 const rateCount = 6;
-const from = (angle: number, previous: StickSkim | null = null, amount = 1) => stickSkim(previous, pushed(angle, amount), rateCount);
+const from = (angle: number, previous: StickSkim | null = null, amount = 1) =>
+  stickSkim(previous, pushed(angle, amount), rateCount);
 
 describe("stickSkim()", () => {
   it("plays to the right and rewinds to the left, faster the higher up it points", () => {
     expect([80, 50, 20, -20, -50, -80].map((angle) => from(angle))).toEqual(
-      [0, 1, 2, 3, 4, 5].map((index) => ({ direction: "forwards", index })));
+      [0, 1, 2, 3, 4, 5].map((index) => ({ direction: "forwards", index })),
+    );
     expect([100, 160, 200, 260].map((angle) => from(angle))).toEqual(
-      [0, 2, 3, 5].map((index) => ({ direction: "backwards", index })));
+      [0, 2, 3, 5].map((index) => ({ direction: "backwards", index })),
+    );
   });
 
   it("does nothing until it's pushed half way, then carries on until it's nearly back", () => {

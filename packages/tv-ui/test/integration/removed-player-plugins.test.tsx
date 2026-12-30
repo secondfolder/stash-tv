@@ -21,7 +21,7 @@ async function allPlayersReady(app: BootedApp) {
     expect(playerIds.length).toBe(slides(app).length);
   });
   await Promise.all(
-    playerIds.map((id) => new Promise<void>((resolve) => videojs.getPlayer(id)?.ready(() => resolve())))
+    playerIds.map((id) => new Promise<void>((resolve) => videojs.getPlayer(id)?.ready(() => resolve()))),
   );
 }
 
@@ -42,11 +42,14 @@ describe("Media session", () => {
       configurable: true,
       value: { setActionHandler, metadata: null, playbackState: "none" },
     });
-    vi.stubGlobal("MediaMetadata", class {
-      constructor(init: MediaMetadataInit) {
-        Object.assign(this, init);
-      }
-    });
+    vi.stubGlobal(
+      "MediaMetadata",
+      class {
+        constructor(init: MediaMetadataInit) {
+          Object.assign(this, init);
+        }
+      },
+    );
   });
 
   afterEach(() => {

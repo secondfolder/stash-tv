@@ -32,11 +32,16 @@ export function usePictureInPictureActive() {
  *
  * @see docs/video-player.md § "Picture-in-picture"
  */
-export function useFollowPictureInPicture({ playerRef, isCurrentVideo, playerReady, goToItem }: {
-  playerRef: React.RefObject<VideoJsPlayer | null>,
-  isCurrentVideo: boolean,
-  playerReady: boolean,
-  goToItem: (direction: "next" | "previous") => void,
+export function useFollowPictureInPicture({
+  playerRef,
+  isCurrentVideo,
+  playerReady,
+  goToItem,
+}: {
+  playerRef: React.RefObject<VideoJsPlayer | null>;
+  isCurrentVideo: boolean;
+  playerReady: boolean;
+  goToItem: (direction: "next" | "previous") => void;
 }) {
   useEffect(() => {
     const player = playerRef.current;

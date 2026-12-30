@@ -31,7 +31,7 @@ export async function openActionButtonSettings() {
 /** Click the Settings tab's control for adding the button with the given title */
 export function addButton(title: string) {
   const control = [...document.querySelectorAll<HTMLElement>(".add-action-button")].find(
-    (element) => element.textContent === title
+    (element) => element.textContent === title,
   );
   if (!control) throw new Error(`No control for adding "${title}"`);
   fireEvent.click(control);
@@ -40,7 +40,7 @@ export function addButton(title: string) {
 /** Open the settings of the button with the given title in the Settings tab's list of buttons */
 export function editButton(title: string) {
   const item = [...document.querySelectorAll<HTMLElement>(".config-list-item")].find(
-    (element) => !element.classList.contains("folder") && element.textContent === title
+    (element) => !element.classList.contains("folder") && element.textContent === title,
   );
   if (!item) throw new Error(`No "${title}" button in the Settings tab's list`);
   fireEvent.click(within(item).getByRole("button", { name: "Edit button settings" }));

@@ -45,6 +45,7 @@ It's a `TitlePicker` (`src/components/TitlePicker/`), which is how it behaves an
 ### What was tried before
 
 A row of tabs along the top, scrolling sideways (dragged by mouse or pen, with no scroll bar), the open tab centred in it. Two lessons from it, should tabs come back:
+
 - Shrinking the other tabs with a transform leaves each one's full width in the layout, so the gaps between them grew with the length of their titles.
 - A graphics tablet's pen (e.g. a Wacom) scrolls nothing itself, unlike touch, so a drag-to-scroll for mice is needed for pens too.
 

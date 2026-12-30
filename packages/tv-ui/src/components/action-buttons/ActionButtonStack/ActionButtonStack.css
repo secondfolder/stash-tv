@@ -1,6 +1,6 @@
 .ActionButtonStack {
   --bottom-offset: 1.1em;
-  --side-offset: calc(0.8em + (var(--crt-inset-right) / 2) );
+  --side-offset: calc(0.8em + (var(--crt-inset-right) / 2));
   position: absolute;
   bottom: calc(var(--y-dynamic-diff) + var(--crt-inset-bottom) + var(--bottom-offset));
   padding-top: calc(var(--safe-inset-top) + var(--crt-inset-top));
@@ -19,7 +19,8 @@
   take clicks from. Scrolling it by touch or wheel over its buttons still works, as their events bubble to it. */
   pointer-events: none;
 
-  .ActionButton, .folder {
+  .ActionButton,
+  .folder {
     pointer-events: auto;
   }
 
@@ -48,7 +49,8 @@ overflow-x to visible. So we hide it instead to avoid horizontal scrollbars appe
     --additional-transitions: var(--overflow-indicators-transition);
   }
 
-  .stack, .pinned {
+  .stack,
+  .pinned {
     display: flex;
     /* We reverse the order so that we start from the bottom when scrollable */
     flex-direction: column-reverse;
@@ -78,7 +80,7 @@ overflow-x to visible. So we hide it instead to avoid horizontal scrollbars appe
         /* Every button is rendered so that ones which aren't shown (e.g. subtitles without captions) render nothing
         and so don't take a place. Only the first 4 that are shown fit, so the rest wait unseen in the middle of the
         folder, which is where they move out from when it opens. */
-        > :nth-child(n+5) {
+        > :nth-child(n + 5) {
           position: absolute;
           inset: 0;
           width: 0.8em;
@@ -171,7 +173,7 @@ overflow-x to visible. So we hide it instead to avoid horizontal scrollbars appe
   .stream-group-options {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 .3em;
+    gap: 0 0.3em;
 
     .btn {
       /* Counteract the link variant's default padding so rows stay compact */
@@ -261,7 +263,8 @@ overflow-x to visible. So we hide it instead to avoid horizontal scrollbars appe
     visibility: hidden;
     transition:
       opacity var(--ui-toggle-transition-duration) ease-in-out,
-      visibility 0s linear var(--ui-toggle-transition-duration), /* delay visibility change until after opacity fades */
+      visibility 0s linear var(--ui-toggle-transition-duration),
+      /* delay visibility change until after opacity fades */
       var(--overflow-indicators-transition, --dummy-fallback-var-to-stop-it-braking);
   }
   &.ui-idle {
@@ -368,7 +371,8 @@ overflow-x to visible. So we hide it instead to avoid horizontal scrollbars appe
     }
 
     /* Only the level's name is underlined on hover, not its description */
-    &:hover, &:focus {
+    &:hover,
+    &:focus {
       text-decoration: none;
 
       .zoom-level-name {

@@ -74,6 +74,12 @@ export function startBrowserMockStash(options: StartBrowserMockStashOptions): Br
 }
 
 export { createStore, serializeStore, restoreStore, type MockStore, type SerializedStore } from "./store";
-export { createDefaultFixtureRecords, MEDIA_SPECS, mediaFileFor, type MediaFileFacts, type MediaFactsLookup } from "./fixture-records";
+export {
+  createDefaultFixtureRecords,
+  MEDIA_SPECS,
+  mediaFileFor,
+  type MediaFileFacts,
+  type MediaFactsLookup,
+} from "./fixture-records";
 export type { MockOperation } from "./yoga";
 export type * from "./types";

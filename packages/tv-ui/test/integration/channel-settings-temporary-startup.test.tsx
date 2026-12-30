@@ -23,22 +23,28 @@ describe("Temporary channels", () => {
   const DELTA_SCENE = "Ember Evening";
   const deltaChannel: ChannelConfig = {
     id: "temporary-delta",
-    sources: [{
-      type: "temporary-filter",
-      filter: {
-        mode: GQL.FilterMode.Scenes,
-        name: "Tagged Delta",
-        object_filter: {
-          tags: { modifier: GQL.CriterionModifier.IncludesAll, value: { items: [{ id: "tag-delta", label: "Delta" }], excluded: [], depth: 0 } },
+    sources: [
+      {
+        type: "temporary-filter",
+        filter: {
+          mode: GQL.FilterMode.Scenes,
+          name: "Tagged Delta",
+          object_filter: {
+            tags: {
+              modifier: GQL.CriterionModifier.IncludesAll,
+              value: { items: [{ id: "tag-delta", label: "Delta" }], excluded: [], depth: 0 },
+            },
+          },
         },
       },
-      
-    }],
+    ],
   };
 
   async function addTemporaryChannel() {
     const { useGlobalState } = await import("../../src/store/globalState");
-    await act(async () => useGlobalState.getState().set("temporaryChannels", channels => [...channels, deltaChannel]));
+    await act(async () =>
+      useGlobalState.getState().set("temporaryChannels", (channels) => [...channels, deltaChannel]),
+    );
   }
 
   it("show their filter's media, without becoming the last viewed channel or being saved", async () => {
@@ -77,17 +83,15 @@ describe("Temporary channels", () => {
 
     await app.unmount();
   });
-
 });
 
 describe("Channel on startup", () => {
   /** @see docs/channels.md § "Startup channel" */
-  const twoChannels = (startupChannel: "last-viewed" | "first") =>
-    (config: Awaited<ReturnType<typeof tvConfig>>) => {
-      config.set("channels", [alphaChannel, allMarkersChannel]);
-      config.set("lastViewedChannelId", "all-markers");
-      config.set("startupChannel", startupChannel);
-    };
+  const twoChannels = (startupChannel: "last-viewed" | "first") => (config: Awaited<ReturnType<typeof tvConfig>>) => {
+    config.set("channels", [alphaChannel, allMarkersChannel]);
+    config.set("lastViewedChannelId", "all-markers");
+    config.set("startupChannel", startupChannel);
+  };
 
   it("shows the last viewed channel by default", async () => {
     const app = await bootWithTvConfig(twoChannels("last-viewed"), MARKER);
@@ -99,5 +103,4 @@ describe("Channel on startup", () => {
     expect((await tvConfig()).lastViewedChannelId).toBe("all-markers");
     await app.unmount();
   });
-
 });

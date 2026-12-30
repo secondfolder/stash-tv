@@ -5,6 +5,7 @@
 ## Context
 
 Every keyboard shortcut is hardcoded today, spread across five places:
+
 - `VideoScroller`: next/previous (↓/↑) and CRT (`c`)
 - `MediaSlide`: a `switch (e.key)` for d/i/e/m/o/l/s/f/p
 - `useKeyboardSeeking`: ←/→ skip/hold-seek, ↑/↓ faster/slower while seeking, Space
@@ -16,6 +17,7 @@ The help modal reads a static `KeyboardShortcutsInfo.md`.
 Goal: users can rebind every shortcut from one new **Settings → Keyboard Shortcuts** section. Each action can have zero or more key combos, and a combo can include modifiers. Bindings are saved in the Stash config, so they sync across devices. The help modal (`?`) is generated from the same bindings, so it always shows the user's own keys.
 
 Decisions made with the user:
+
 - **Scope:** everything is configurable, including rating.
 - **Bindings:** several combos per action, modifiers allowed. An empty list turns the shortcut off.
 - **Storage:** Stash config (synced).
@@ -27,6 +29,7 @@ Decisions made with the user:
 ### 1. Shortcut registry: `src/helpers/keyboard-shortcuts/`
 
 **`definitions.ts`** is the single source of truth.
+
 - It defines a `ShortcutActionId` union and `SHORTCUT_DEFINITIONS`, ordered for display. Each definition has:
   - `id`
   - `group`: General / Playback / Navigation / Scene-Marker Actions / Display (the help's existing groups) _(Deviation, 2026-10-09, Claude: the help's existing groups are General, Playback, Scene/Marker Actions and Display, with no Navigation, so next/previous are in Playback as in the old help.)_
@@ -44,6 +47,7 @@ Decisions made with the user:
 - Help rows that describe a sequence get a `helpSequence(bindings)` function. _(Deviation, 2026-10-09, Claude: the help rows are `HELP_ENTRIES` in `KeyboardShortcutsInfo/help-text.ts` rather than functions on the definitions: some rows cover several actions, and the definitions stay about settings and matching.)_ These are the rating rows (`r {1-5}`, `r 0`, `r {0-9} {0-9}`, ``r ` ``) and the hold-to-seek rows ("Hold ← or → then tap ↑ or ↓"), so their text follows the user's keys. The digits after the rating prefix stay fixed.
 
 **`key-combos.ts`** holds pure helpers.
+
 - `KeyCombo` is a normalised string such as `"d"`, `"Shift+d"`, `"Ctrl+Alt+k"`, `"Space"`, `"ArrowUp"`, `"?"`.
 - `comboFromEvent(event)` normalises an event:
   - Letters are lowercased, with Shift kept explicit.
@@ -56,6 +60,7 @@ Decisions made with the user:
 - `isTypingTarget(event)` replaces the four copies of the input/textarea/`role="slider"` check.
 
 **`src/hooks/useKeyboardShortcuts.ts`**
+
 - It merges `tvConfig.keyboardShortcuts` over the defaults.
 - It returns `bindings` and `matchAction(event, actionIds)`. _(Deviation, 2026-10-09, Claude: `matchShortcut()` and `matchShortcutKey()` are plain functions reading the store when called, rather than returned by a hook, since the listeners must never re-subscribe. `useShortcutBindings()` is the hook, for rendering.)_ `matchAction` gives the first action whose binding equals `comboFromEvent(event)`, after landscape rotation.
 - It also exports a non-hook `getShortcutBindings()` that reads the store, for listeners that read the latest config without re-subscribing.
@@ -108,7 +113,7 @@ Keep each listener's current structure: capture phase, keyup handling, the `isCu
   - Presses of a modifier alone are ignored.
   - `Escape` cancels, so Escape can't be bound; Stash's modals use it.
   - Blur or click-away also cancels.
-- If the recorded combo is already used by another action in the same context, it moves to the new action. An inline note says so ("Removed from *Mute*").
+- If the recorded combo is already used by another action in the same context, it moves to the new action. An inline note says so ("Removed from _Mute_").
 - Each action that differs from its defaults gets a "Reset" link. At the bottom are a **"Reset all to default"** button (`outline-warning`, matching the action-buttons section) and a "Show keyboard shortcuts" button. _(Deviation, 2026-10-09, Claude: no "Show keyboard shortcuts" button here: Help / Info already has one, and the list links back to these settings.)_
 - Use react-bootstrap components and `react-bootstrap-icons`, not FontAwesome.
 

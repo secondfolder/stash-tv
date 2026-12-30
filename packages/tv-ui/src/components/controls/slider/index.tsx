@@ -11,7 +11,7 @@ type props = RadixSlider.SliderProps & {
   thumbLabel?: string;
   /** Whether it's unset (e.g. a filter's field that isn't): nothing filled, and its thumb faded */
   unset?: boolean;
-}
+};
 
 const Slider = (props: props) => {
   const { marks, onThumbMouseDown, onThumbMouseUp, thumbLabel = "Volume", unset, ...sliderProps } = props;
@@ -25,13 +25,15 @@ const Slider = (props: props) => {
       <div className="slider-body">
         <RadixSlider.Track className="track">
           <RadixSlider.Range className="range" />
-          {marks && <div className="marks">
-            {new Array(numMarks).fill(0).map((_, i) => (
-              // Guard the divisor: a single mark (min === max) has no span to
-              // divide by, and would otherwise render at left: NaN%
-              <div className="mark" key={i} style={{ left: `${(i / Math.max(numMarks - 1, 1)) * 100}%` }} />
-            ))}
-          </div>}
+          {marks && (
+            <div className="marks">
+              {new Array(numMarks).fill(0).map((_, i) => (
+                // Guard the divisor: a single mark (min === max) has no span to
+                // divide by, and would otherwise render at left: NaN%
+                <div className="mark" key={i} style={{ left: `${(i / Math.max(numMarks - 1, 1)) * 100}%` }} />
+              ))}
+            </div>
+          )}
         </RadixSlider.Track>
         <RadixSlider.Thumb
           className="thumb"
@@ -41,7 +43,7 @@ const Slider = (props: props) => {
         />
       </div>
     </RadixSlider.Root>
-  )
-}
+  );
+};
 
 export default Slider;

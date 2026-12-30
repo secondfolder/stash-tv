@@ -56,7 +56,9 @@ describe("Feed overview", () => {
     await app.rendered.findByTestId("ThumbnailPanel");
 
     const { showTemporarySource } = await import("../../src/hooks/useMediaItemFilters");
-    act(() => { showTemporarySource({ type: "item-list", entityType: "scene", name: "Queue", ids: ["scene-5"] }) });
+    act(() => {
+      showTemporarySource({ type: "item-list", entityType: "scene", name: "Queue", ids: ["scene-5"] });
+    });
     await waitFor(() => expect(sceneIdOf(currentSlide(app))).toBe("scene-5"));
 
     await waitFor(() => expect(globalState.getState().thumbnailPanel).toBeNull());

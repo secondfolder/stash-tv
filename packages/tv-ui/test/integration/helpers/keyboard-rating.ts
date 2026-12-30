@@ -18,9 +18,7 @@ export function setupKeyboardRatingTest() {
   let realTimers: ReturnType<typeof holdRatingWindows>;
   beforeEach(() => {
     realTimers = holdRatingWindows();
-    initialRatings = new Map(
-      [...integration.server.store.scenes.values()].map((scene) => [scene.id, scene.rating100])
-    );
+    initialRatings = new Map([...integration.server.store.scenes.values()].map((scene) => [scene.id, scene.rating100]));
   });
   afterEach(async () => {
     // Before anything below waits on a timer
@@ -101,8 +99,10 @@ export function ratingsSent(sceneId: string) {
     .getRequests()
     .filter((request) => request.operationName === "SceneUpdate")
     .map((request) => request.variables.input)
-    .filter((input): input is { id: string; rating100: number | null } =>
-      typeof input === "object" && input !== null && "id" in input && input.id === sceneId)
+    .filter(
+      (input): input is { id: string; rating100: number | null } =>
+        typeof input === "object" && input !== null && "id" in input && input.id === sceneId,
+    )
     .map((input) => input.rating100);
 }
 

@@ -1,5 +1,8 @@
 <p align="center">
-  <img alt="Stash TV Logo - A cardboard box with antennas sticking out from it." src="https://raw.githubusercontent.com/secondfolder/stash-tv/main/packages/tv-ui/src/public/apple-touch-icon.png">
+  <img
+    alt="Stash TV Logo - A cardboard box with antennas sticking out from it."
+    src="https://raw.githubusercontent.com/secondfolder/stash-tv/main/packages/tv-ui/src/public/apple-touch-icon.png"
+  >
 </p>
 
 # Stash TV
@@ -8,12 +11,16 @@ Stash TV allows you to view your scenes and markers by swiping though them simil
 Reels](https://github.com/Valkyr-JS/StashReels) with some [performance improvements and additional features](https://github.com/Valkyr-JS/StashReels/issues/44#issue-3542931298).
 
 <p align="center">
-  <img alt="Screenshot of the main stash tv interface." src="https://raw.githubusercontent.com/secondfolder/stash-tv/main/docs/stash-tv-screenshot.png">
+  <img
+    alt="Screenshot of the main stash tv interface."
+    src="https://raw.githubusercontent.com/secondfolder/stash-tv/main/docs/stash-tv-screenshot.png"
+  >
 </p>
 
 **[Try the demo](https://stashtv.lewd.toys)** in your browser, with a small library of Creative Commons clips: no Stash needed.
 
 **Features:**
+
 - Filter scenes or markers using your saved filters in Stash.
 - Tap to jump forwards or back in the video.
 - Scrub though the video with a video thumbnail.
@@ -23,11 +30,10 @@ Reels](https://github.com/Valkyr-JS/StashReels) with some [performance improveme
 - Updates your play count in Stash for scenes you watch.
 - Optionally play just a scene's short preview.
 
-
 ## Installation
 
 1. Add the [lewd.toys plugins source](https://github.com/secondfolder/stash-plugins) to Stash if it hasn't been
-  added already.
+   added already.
 <ul>
 <li>
 <details>
@@ -38,14 +44,17 @@ Plugins can be installed and managed from the **Settings** > **Plugins** page.
 Under the **Available Plugins** section click **Add Source** and enter the following details:
 
 **Name:**
+
 ```
 lewd.toys (stable)
 ```
 **Source URL:**
+
 ```
 https://stashplugins.lewd.toys/stable/index.yml
 ```
 **Local Path:**
+
 ```
 lewd.toys/stable
 ```
@@ -61,21 +70,25 @@ lewd.toys/stable
 Click the new **TV** link in the nav bar at the top of Stash (this button can be disabled in the plugin settings if
 desired).
 
-
 ## Roadmap
+
 A very rough list of features I'd like to add at some point can be found in the [Stash TV thread in the Stash
 Forums](https://discourse.stashapp.cc/t/stash-tv/3627#p-7207-roadmap-6). You can make any feature ideas you have in
 either a GitHub ticket or a post in that forum.
 
 ## Contributing
+
 ### Run the dev server
+
 To run first copy the sample `.env` file
+
 ```shell
 cp packages/tv-ui/.env.sample packages/tv-ui/.env
 ```
 Then update the env vars in the new `packages/tv-ui/.env` file.
 
 Now you can install the required dependences and run the dev server
+
 ```shell
 yarn install
 yarn dev
@@ -88,6 +101,7 @@ open the settings and click the settings title at the bottom of the panel 5 time
 ![Screenshot of the Settings title](./docs/settings-title.png)
 
 ### Run the tests
+
 ```shell
 yarn test
 ```
@@ -97,18 +111,21 @@ in `packages/mock-stash/src/media` and are gitignored; run `yarn --cwd packages/
 them by hand.
 
 ### Commit info
+
 Commit messages should use the [Conventional Commits](https://www.conventionalcommits.org/) format as release notes are
 generated automatically from the commit history.
 
 ### Technical info
+
 The codebase is split into 3 packages.
+
 - `packages/tv-ui` is where the actual app code for the plugin lives.
 - `packages/tv-plugin` is responsible for taking that web app and bundling it into a form that Stash recognises as a
   plugin. It also includes any UI that is injected directly in Stash's existing UI.
 - `packages/stash-ui` includes a copy of the actual
-Stash app codebase along with some code to extract and the frontend code from that. This is so we can reuse various parts
-of Stash's frontend code such as react components, Stash API client and typescript types without needing to rewrite all that
-ourselves or try to manually keep a copies of any useful extracted code in sync.
+  Stash app codebase along with some code to extract and the frontend code from that. This is so we can reuse various parts
+  of Stash's frontend code such as react components, Stash API client and typescript types without needing to rewrite all that
+  ourselves or try to manually keep a copies of any useful extracted code in sync.
 
 We use the same Apollo client as the stash frontend with a small wrapper around it to make a few tweaks and some additions to the GraphQL
 schema so that we can optimise what data we fetch from the API. At first we load 20 scenes/makers but as the user approaches the

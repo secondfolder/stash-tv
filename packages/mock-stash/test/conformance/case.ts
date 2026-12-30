@@ -39,7 +39,7 @@ export interface OperationCase extends BaseCase {
    * server chooses its own)
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  creates?: (data: any) => { type: EntityType, alias: string, id: string }[];
+  creates?: (data: any) => { type: EntityType; alias: string; id: string }[];
 }
 
 export interface SubscriptionCase extends BaseCase {

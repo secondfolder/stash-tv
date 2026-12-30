@@ -22,7 +22,9 @@ $pressed-colour: var(--yellow, #ffc107);
     fill: #52616e;
     stroke: rgba(255, 255, 255, 0.55);
     stroke-width: 1.5;
-    transition: fill 0.1s, stroke 0.1s;
+    transition:
+      fill 0.1s,
+      stroke 0.1s;
 
     &.bound {
       fill: #1d6ea8;
@@ -46,7 +48,9 @@ $pressed-colour: var(--yellow, #ffc107);
     fill: transparent;
     stroke: transparent;
     stroke-width: 1.5;
-    transition: fill 0.1s, stroke 0.1s;
+    transition:
+      fill 0.1s,
+      stroke 0.1s;
 
     &.hovered {
       fill: $hover-colour;

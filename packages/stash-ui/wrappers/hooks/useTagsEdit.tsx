@@ -8,11 +8,7 @@ export const useTagsEdit: typeof originalUseTagsEdit = (...args) => {
   const history = useMemo(() => createBrowserHistory(), []);
   const { tagsControl, ...other } = originalUseTagsEdit(...args);
   return {
-    tagsControl: (...args) => (
-      <Router history={history}>
-        {tagsControl(...args)}
-      </Router>
-    ),
+    tagsControl: (...args) => <Router history={history}>{tagsControl(...args)}</Router>,
     ...other,
-  }
-}
+  };
+};

@@ -33,7 +33,7 @@ function intersect(a: Box, b: Box): Box | null {
 }
 
 /** The part of an element that's showing, in page coordinates, or null if it's hidden, scrolled away or covered */
-function shownBox(element: Element, page: { width: number, height: number }): Box | null {
+function shownBox(element: Element, page: { width: number; height: number }): Box | null {
   // Not in older browsers, where something faded out counts as showing
   if (element.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false) return null;
   const cover = document.querySelector(covers);
@@ -42,17 +42,23 @@ function shownBox(element: Element, page: { width: number, height: number }): Bo
   const { x, y, width, height } = element.getBoundingClientRect();
   // Things drawn around a point (the hold list's options) have no size of their own
   const listScale = parseFloat(getComputedStyle(element).getPropertyValue("--list-scale")) || 1;
-  const whole = width || height
-    ? { x, y, width, height }
-    : { x: x - 26 * listScale, y: y - 17 * listScale, width: 52 * listScale, height: 34 * listScale };
+  const whole =
+    width || height
+      ? { x, y, width, height }
+      : { x: x - 26 * listScale, y: y - 17 * listScale, width: 52 * listScale, height: 34 * listScale };
   let shown = intersect(whole, { x: 0, y: 0, ...page });
   let position = getComputedStyle(element).position;
-  for (let parent = element.parentElement; shown && parent && parent !== document.body && position !== "fixed"; parent = parent.parentElement) {
+  for (
+    let parent = element.parentElement;
+    shown && parent && parent !== document.body && position !== "fixed";
+    parent = parent.parentElement
+  ) {
     const style = getComputedStyle(parent);
     // Something absolute is only clipped from the ancestor it's placed against, up
     if (position === "absolute" && style.position === "static") continue;
     position = style.position;
-    if (style.overflowX !== "visible" || style.overflowY !== "visible") shown = intersect(shown, parent.getBoundingClientRect());
+    if (style.overflowX !== "visible" || style.overflowY !== "visible")
+      shown = intersect(shown, parent.getBoundingClientRect());
   }
   if (!shown) return null;
   const isEnough = (part: number, all: number) => !all || part / all >= MIN_SHOWN || part >= MIN_SHOWN_PX;
@@ -60,7 +66,11 @@ function shownBox(element: Element, page: { width: number, height: number }): Bo
 }
 
 /** How far a place in the app, as fractions of its size, is from the middle of an element */
-function distanceFrom([x, y]: readonly [x: number, y: number], element: Element, page: { width: number, height: number }) {
+function distanceFrom(
+  [x, y]: readonly [x: number, y: number],
+  element: Element,
+  page: { width: number; height: number },
+) {
   const box = element.getBoundingClientRect();
   return Math.hypot(x * page.width - box.x - box.width / 2, y * page.height - box.y - box.height / 2);
 }
@@ -71,14 +81,14 @@ function distanceFrom([x, y]: readonly [x: number, y: number], element: Element,
  */
 export function findShownElement(
   selectors: readonly string[],
-  page: { width: number, height: number },
+  page: { width: number; height: number },
   nearest?: readonly [x: number, y: number],
-): { element: Element, box: Box } | null {
+): { element: Element; box: Box } | null {
   const elements = nearest
     ? [...new Set(candidates(selectors))]
-      .map(element => ({ element, distance: distanceFrom(nearest, element, page) }))
-      .sort((a, b) => a.distance - b.distance)
-      .map(({ element }) => element)
+        .map((element) => ({ element, distance: distanceFrom(nearest, element, page) }))
+        .sort((a, b) => a.distance - b.distance)
+        .map(({ element }) => element)
     : candidates(selectors);
   for (const element of elements) {
     const box = shownBox(element, page);
@@ -87,13 +97,19 @@ export function findShownElement(
   return null;
 }
 
-export const findShown = (...args: Parameters<typeof findShownElement>): Box | null => findShownElement(...args)?.box ?? null;
+export const findShown = (...args: Parameters<typeof findShownElement>): Box | null =>
+  findShownElement(...args)?.box ?? null;
 
 /** Scrolls the first thing matching into view in whatever it scrolls in, never the feed itself */
 export function scrollToTarget(selectors: readonly string[]) {
   const element = candidates(selectors).next().value;
-  for (let parent = element?.parentElement; element && parent && parent !== document.body; parent = parent.parentElement) {
-    if (parent.scrollHeight <= parent.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(parent).overflowY)) continue;
+  for (
+    let parent = element?.parentElement;
+    element && parent && parent !== document.body;
+    parent = parent.parentElement
+  ) {
+    if (parent.scrollHeight <= parent.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(parent).overflowY))
+      continue;
     const box = element.getBoundingClientRect();
     const room = parent.getBoundingClientRect();
     parent.scrollTo({ top: parent.scrollTop + box.y + box.height / 2 - room.y - room.height / 2, behavior: "smooth" });

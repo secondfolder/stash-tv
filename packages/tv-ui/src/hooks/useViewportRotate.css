@@ -82,10 +82,9 @@ html {
     scroll-snap-type: unset; /* When the root is rotated scroll snapping doesn't seem to work on the root so we set it on a child instead */
     position: absolute;
     left: 50%;
-    top: calc(50% + (env(safe-area-inset-top)/2));
+    top: calc(50% + (env(safe-area-inset-top) / 2));
     transform-origin: center center 0px;
-    transform:
-      translate(-50%, -50%) var(--page-turn, rotate(0deg))
+    transform: translate(-50%, -50%) var(--page-turn, rotate(0deg))
       translate(var(--page-offset-x), var(--page-offset-y)) scale(var(--page-scale));
     overflow: hidden;
 
@@ -100,15 +99,21 @@ html {
     /* Eased the same at both ends, so shrinking and growing back are each other in reverse */
     transition: var(--page-transition-duration) ease-in-out;
     transition-property: --page-scale, --page-offset-x, --page-offset-y, --page-radius;
-    @media (prefers-reduced-motion: reduce) { transition: none; }
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
 
     /* Nothing in the app shows outside its frame (e.g. the closed settings drawer, off the page's edge). clip-path, as
     it clips position: fixed descendants without becoming what they're positioned by, which would scroll them. Nor below
     it: the body's as high as the screen is without a mobile browser's toolbars, which would otherwise cover the rest */
     body {
       clip-path: inset(0 0 max(0px, 100% - var(--page-height)) round var(--page-radius));
-      transition: opacity var(--page-transition-duration) ease-in-out, visibility var(--page-transition-duration);
-      @media (prefers-reduced-motion: reduce) { transition: none; }
+      transition:
+        opacity var(--page-transition-duration) ease-in-out,
+        visibility var(--page-transition-duration);
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
     }
 
     &.viewport-app-hidden body {

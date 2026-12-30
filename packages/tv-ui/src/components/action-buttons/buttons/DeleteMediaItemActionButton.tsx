@@ -1,4 +1,4 @@
-import React from "react"
+import React from "react";
 import * as yup from "yup";
 import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
@@ -26,22 +26,24 @@ export const buttonDefinition = {
 } as const satisfies ActionButtonDefinitionInput;
 
 export function DeleteMediaItemActionButton({
-    mediaItem,
-    onMediaItemDeleted,
+  mediaItem,
+  onMediaItemDeleted,
 }: {
-    mediaItem: MediaItem,
-    onMediaItemDeleted?: () => void,
+  mediaItem: MediaItem;
+  onMediaItemDeleted?: () => void;
 }) {
   const { open, dialog } = useDeleteMediaItemDialog(mediaItem, onMediaItemDeleted);
 
-  return <>
-    {dialog}
-    <ActionButtonBase
-      state="inactive"
-      icon={buttonDefinition.icon}
-      title={buttonDefinition.title}
-      className={cx(buttonDefinition.id, "hide-on-ui-hide")}
-      onClick={open}
-    />
-  </>
+  return (
+    <>
+      {dialog}
+      <ActionButtonBase
+        state="inactive"
+        icon={buttonDefinition.icon}
+        title={buttonDefinition.title}
+        className={cx(buttonDefinition.id, "hide-on-ui-hide")}
+        onClick={open}
+      />
+    </>
+  );
 }

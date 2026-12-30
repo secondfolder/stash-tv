@@ -35,12 +35,9 @@ describe("Filter loading integration", () => {
     await app.unmount();
   });
 
-  it("boots into every marker for an \"All markers\" channel", async () => {
+  it('boots into every marker for an "All markers" channel', async () => {
     // "Intro" is a fixture marker title, never a scene title
-    const app = await bootWithTvConfig(
-      (tvConfig) => setChannel(tvConfig, allMediaInFixedOrder("marker")),
-      "Intro"
-    );
+    const app = await bootWithTvConfig((tvConfig) => setChannel(tvConfig, allMediaInFixedOrder("marker")), "Intro");
 
     await app.unmount();
   });
@@ -48,7 +45,7 @@ describe("Filter loading integration", () => {
   it("explains that a channel's filter is missing when it's been deleted from Stash", async () => {
     const app = await bootWithTvConfig(
       (tvConfig) => setChannel(tvConfig, "deleted-filter"),
-      "no longer exists in Stash"
+      "no longer exists in Stash",
     );
 
     await app.unmount();

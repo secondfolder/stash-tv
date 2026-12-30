@@ -1,5 +1,5 @@
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import "./SceneInfo.css"
+import "./SceneInfo.css";
 import React, { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import cx from "classnames";
@@ -32,27 +32,32 @@ export type Props = {
   open: boolean;
   className?: string;
   onExternalLinkClick?: () => void;
-}
+};
 
-const SceneInfo = forwardRef(({scene, open, className, style, onExternalLinkClick}: Props, ref: React.ForwardedRef<HTMLDivElement>) => {
+const SceneInfo = forwardRef(
+  ({ scene, open, className, style, onExternalLinkClick }: Props, ref: React.ForwardedRef<HTMLDivElement>) => {
     const {
       sceneInfoLayout,
       sceneInfoFieldOptions,
       set: setTvConfig,
       getDefault: getTvConfigDefault,
-    } = useTvConfig(useShallow(state => ({
-      sceneInfoLayout: state.sceneInfoLayout,
-      sceneInfoFieldOptions: state.sceneInfoFieldOptions,
-      set: state.set,
-      getDefault: state.getDefault,
-    })));
+    } = useTvConfig(
+      useShallow((state) => ({
+        sceneInfoLayout: state.sceneInfoLayout,
+        sceneInfoFieldOptions: state.sceneInfoFieldOptions,
+        set: state.set,
+        getDefault: state.getDefault,
+      })),
+    );
     // The layout and field options being edited, which are only saved when the user chooses to. It's global state so
     // editing carries on if the feed moves to another slide (e.g. when a video ends). Every rendered slide's panel shows
     // it, so the next slide's is already the editor as it scrolls into view.
-    const { sceneInfoDraft: draft, set: setGlobalState } = useGlobalState(useShallow(state => ({
-      sceneInfoDraft: state.sceneInfoDraft,
-      set: state.set,
-    })));
+    const { sceneInfoDraft: draft, set: setGlobalState } = useGlobalState(
+      useShallow((state) => ({
+        sceneInfoDraft: state.sceneInfoDraft,
+        set: state.set,
+      })),
+    );
     const setDraft = (newDraft: typeof draft) => setGlobalState("sceneInfoDraft", newDraft);
     const editing = draft !== null;
     const fieldOptions = useMemo(() => resolveFieldOptions(sceneInfoFieldOptions), [sceneInfoFieldOptions]);
@@ -80,7 +85,7 @@ const SceneInfo = forwardRef(({scene, open, className, style, onExternalLinkClic
 
     return (
       <div
-        className={cx("SceneInfo", "hide-on-ui-hide", {active: open, editing}, className)}
+        className={cx("SceneInfo", "hide-on-ui-hide", { active: open, editing }, className)}
         data-testid="MediaSlide--sceneInfo"
         style={style}
         ref={setRefs}
@@ -94,59 +99,75 @@ const SceneInfo = forwardRef(({scene, open, className, style, onExternalLinkClic
           Motion elements only while editing, the only time anything's animated: they measure their layout every time
           they render, which every slide's panel otherwise paid for.
         */}
-        {editing
-          ? <motion.div layout className="panel-background" data-morph-key="panel-background" data-morph-frame aria-hidden />
-          : <div className="panel-background" data-morph-key="panel-background" data-morph-frame aria-hidden />}
+        {editing ? (
+          <motion.div
+            layout
+            className="panel-background"
+            data-morph-key="panel-background"
+            data-morph-frame
+            aria-hidden
+          />
+        ) : (
+          <div className="panel-background" data-morph-key="panel-background" data-morph-frame aria-hidden />
+        )}
         {/* A motion element (while editing) so the editor's pills, which framer-motion animates, allow for it scrolling */}
         <PanelContent editing={editing}>
-        {draft && draftFieldOptions
-          ? <SceneInfoEditor
-            scene={scene}
-            layout={draft.layout}
-            onChange={layout => setDraft({ ...draft, layout })}
-            fieldOptionsConfig={draft.fieldOptions}
-            onFieldOptionsChange={(field, options) => setDraft({ ...draft, fieldOptions: { ...draft.fieldOptions, [field]: { ...options } } })}
-            onReset={() => setDraft({ layout: getTvConfigDefault("sceneInfoLayout"), fieldOptions: getTvConfigDefault("sceneInfoFieldOptions") })}
-            isDefault={
-              JSON.stringify(draft.layout) === JSON.stringify(getTvConfigDefault("sceneInfoLayout"))
-              && JSON.stringify(draftFieldOptions) === JSON.stringify(defaultSceneInfoFieldOptions)
-            }
-            onSave={() => {
-              setTvConfig("sceneInfoLayout", draft.layout);
-              setTvConfig("sceneInfoFieldOptions", draft.fieldOptions);
-              setDraftMorphing(null);
-            }}
-            onCancel={() => setDraftMorphing(null)}
-            // Only the pills: framer-motion slides the rest (e.g. the unused fields' box) as they change size
-            beforePillsChange={() => morph(".field-pill")}
-          />
-          : <>
-            <Button
-              variant="link"
-              className="edit-toggle"
-              onClick={() => setDraftMorphing({ layout: sceneInfoLayout, fieldOptions: sceneInfoFieldOptions })}
-              data-morph-key="edit-toggle"
-              aria-label="Customise info panel"
-              title="Customise info panel"
-            >
-              <Pencil />
-            </Button>
-            <FieldLines
-              layout={sceneInfoLayout}
+          {draft && draftFieldOptions ? (
+            <SceneInfoEditor
               scene={scene}
-              fieldOptionsConfig={sceneInfoFieldOptions}
-              fieldOptions={fieldOptions}
-              onExternalLinkClick={onExternalLinkClick}
+              layout={draft.layout}
+              onChange={(layout) => setDraft({ ...draft, layout })}
+              fieldOptionsConfig={draft.fieldOptions}
+              onFieldOptionsChange={(field, options) =>
+                setDraft({ ...draft, fieldOptions: { ...draft.fieldOptions, [field]: { ...options } } })
+              }
+              onReset={() =>
+                setDraft({
+                  layout: getTvConfigDefault("sceneInfoLayout"),
+                  fieldOptions: getTvConfigDefault("sceneInfoFieldOptions"),
+                })
+              }
+              isDefault={
+                JSON.stringify(draft.layout) === JSON.stringify(getTvConfigDefault("sceneInfoLayout")) &&
+                JSON.stringify(draftFieldOptions) === JSON.stringify(defaultSceneInfoFieldOptions)
+              }
+              onSave={() => {
+                setTvConfig("sceneInfoLayout", draft.layout);
+                setTvConfig("sceneInfoFieldOptions", draft.fieldOptions);
+                setDraftMorphing(null);
+              }}
+              onCancel={() => setDraftMorphing(null)}
+              // Only the pills: framer-motion slides the rest (e.g. the unused fields' box) as they change size
+              beforePillsChange={() => morph(".field-pill")}
             />
-          </>
-        }
+          ) : (
+            <>
+              <Button
+                variant="link"
+                className="edit-toggle"
+                onClick={() => setDraftMorphing({ layout: sceneInfoLayout, fieldOptions: sceneInfoFieldOptions })}
+                data-morph-key="edit-toggle"
+                aria-label="Customise info panel"
+                title="Customise info panel"
+              >
+                <Pencil />
+              </Button>
+              <FieldLines
+                layout={sceneInfoLayout}
+                scene={scene}
+                fieldOptionsConfig={sceneInfoFieldOptions}
+                fieldOptions={fieldOptions}
+                onExternalLinkClick={onExternalLinkClick}
+              />
+            </>
+          )}
         </PanelContent>
       </div>
     );
-  }
+  },
 );
 
-export default React.memo(SceneInfo)
+export default React.memo(SceneInfo);
 
 const spacerSizes = ["small", "medium", "big"] as const;
 
@@ -157,11 +178,11 @@ const spacerSizes = ["small", "medium", "big"] as const;
  * out from what's been rendered, as whether a field shows anything is up to the field.
  */
 function collapseSpacers(lines: HTMLElement) {
-  let run: { line: Element, size: number }[] = [];
+  let run: { line: Element; size: number }[] = [];
   let shownBefore = false;
   /** Collapse the run of spacers so far, but for the biggest of them if `keepOne` */
   const collapseRun = (keepOne: boolean) => {
-    const biggest = keepOne ? run.reduce((best, spacer) => spacer.size > best.size ? spacer : best, run[0]) : null;
+    const biggest = keepOne ? run.reduce((best, spacer) => (spacer.size > best.size ? spacer : best), run[0]) : null;
     for (const { line } of run) line.classList.toggle("collapsed-spacer", line !== biggest?.line);
     run = [];
   };
@@ -171,8 +192,10 @@ function collapseSpacers(lines: HTMLElement) {
     // Shows nothing, so it doesn't come between spacers
     if (!fields.length) continue;
     // Only spacers: space between the lines (see SceneInfo.css)
-    if (fields.every(field => field.classList.contains("field-spacer"))) {
-      const size = Math.max(...fields.map(field => spacerSizes.findIndex(size => field.classList.contains(`spacer-${size}`))));
+    if (fields.every((field) => field.classList.contains("field-spacer"))) {
+      const size = Math.max(
+        ...fields.map((field) => spacerSizes.findIndex((size) => field.classList.contains(`spacer-${size}`))),
+      );
       run.push({ line, size });
       continue;
     }
@@ -184,44 +207,59 @@ function collapseSpacers(lines: HTMLElement) {
 }
 
 /** The panel's fields, on their lines */
-function FieldLines({ layout, scene, fieldOptionsConfig, fieldOptions, onExternalLinkClick }: {
-  layout: SceneInfoLayout,
-  scene: GQL.SceneDataFragment,
-  fieldOptionsConfig: SceneInfoFieldOptionsConfig,
-  fieldOptions: SceneInfoFieldOptions,
-  onExternalLinkClick?: () => void,
+function FieldLines({
+  layout,
+  scene,
+  fieldOptionsConfig,
+  fieldOptions,
+  onExternalLinkClick,
+}: {
+  layout: SceneInfoLayout;
+  scene: GQL.SceneDataFragment;
+  fieldOptionsConfig: SceneInfoFieldOptionsConfig;
+  fieldOptions: SceneInfoFieldOptions;
+  onExternalLinkClick?: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   // After every render, as any of them can change which fields show anything (e.g. the scene's details being cleared)
   useLayoutEffect(() => {
     if (ref.current) collapseSpacers(ref.current);
   });
-  return <div className="field-lines" ref={ref}>
-    {layout.map((line, lineIndex) => {
-      const { left, right } = lineSides(line);
-      const fields = (entries: SceneInfoLayoutEntry[], rightAligned: boolean) => entries.map(entry => {
-        const field = entryField(entry);
-        if (!isKnownField(field)) return null;
-        const key = entryKey(entry);
-        // Keyed, so it morphs into its pill in the editor and back
-        return <FieldMorphKeyContext.Provider key={key} value={key}>
-          <SceneInfoField
-            field={field}
-            scene={scene}
-            // An instance of a repeatable field (e.g. a spacer) has its own
-            fieldOptions={typeof entry === "string" ? fieldOptions : resolveFieldOptions(fieldOptionsConfig, entry)}
-            rightAligned={rightAligned}
-            onExternalLinkClick={onExternalLinkClick}
-          />
-        </FieldMorphKeyContext.Provider>;
-      });
-      // Each side in a box wrapping on its own
-      return <div className="field-line" key={lineIndex}>
-        <div className="line-fields">{fields(left, false)}</div>
-        {right.length > 0 && <div className="line-fields right-aligned-fields">{fields(right, true)}</div>}
-      </div>;
-    })}
-  </div>;
+  return (
+    <div className="field-lines" ref={ref}>
+      {layout.map((line, lineIndex) => {
+        const { left, right } = lineSides(line);
+        const fields = (entries: SceneInfoLayoutEntry[], rightAligned: boolean) =>
+          entries.map((entry) => {
+            const field = entryField(entry);
+            if (!isKnownField(field)) return null;
+            const key = entryKey(entry);
+            // Keyed, so it morphs into its pill in the editor and back
+            return (
+              <FieldMorphKeyContext.Provider key={key} value={key}>
+                <SceneInfoField
+                  field={field}
+                  scene={scene}
+                  // An instance of a repeatable field (e.g. a spacer) has its own
+                  fieldOptions={
+                    typeof entry === "string" ? fieldOptions : resolveFieldOptions(fieldOptionsConfig, entry)
+                  }
+                  rightAligned={rightAligned}
+                  onExternalLinkClick={onExternalLinkClick}
+                />
+              </FieldMorphKeyContext.Provider>
+            );
+          });
+        // Each side in a box wrapping on its own
+        return (
+          <div className="field-line" key={lineIndex}>
+            <div className="line-fields">{fields(left, false)}</div>
+            {right.length > 0 && <div className="line-fields right-aligned-fields">{fields(right, true)}</div>}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 /**
@@ -229,7 +267,7 @@ function FieldLines({ layout, scene, fieldOptionsConfig, fieldOptions, onExterna
  * what's outside them: otherwise, as the panel shrinks, what's at its top slides down from outside it (where it was),
  * clipped. Not editing, nothing slides, so they can always scroll, and every slide's panel needn't measure itself.
  */
-function PanelContent({ editing, children }: { editing: boolean, children: React.ReactNode }) {
+function PanelContent({ editing, children }: { editing: boolean; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [overflowing, setOverflowing] = useState(false);
   useResizeObserver(
@@ -242,7 +280,13 @@ function PanelContent({ editing, children }: { editing: boolean, children: React
     { enabled: editing },
   );
   const className = cx("panel-content", { scrollable: !editing || overflowing });
-  return editing
-    ? <motion.div layoutScroll ref={ref} className={className}>{children}</motion.div>
-    : <div ref={ref} className={className}>{children}</div>;
+  return editing ? (
+    <motion.div layoutScroll ref={ref} className={className}>
+      {children}
+    </motion.div>
+  ) : (
+    <div ref={ref} className={className}>
+      {children}
+    </div>
+  );
 }

@@ -8,7 +8,7 @@ runs:
       id: node
       uses: actions/setup-node@v7
       with:
-        node-version: 'lts/*'
+        node-version: "lts/*"
 
     # Stash's UI (packages/stash-ui/stash) installs its dependencies with pnpm. pnpm switches
     # itself to the exact version pinned in Stash's packageManager field.

@@ -1,6 +1,11 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { PLUGIN_NAMESPACE, STASH_QUEUE_PARAMS, STASH_QUEUE_SCENE_PARAM, TV_CONFIG_STORAGE_KEY } from "../tv-ui/src/constants";
-import type { StashTvConfig } from "../tv-ui/src/hooks/useStashTvConfig"
+import {
+  PLUGIN_NAMESPACE,
+  STASH_QUEUE_PARAMS,
+  STASH_QUEUE_SCENE_PARAM,
+  TV_CONFIG_STORAGE_KEY,
+} from "../tv-ui/src/constants";
+import type { StashTvConfig } from "../tv-ui/src/hooks/useStashTvConfig";
 import type { ConfigDataFragment, ConfigInterfaceResult } from "stash-ui/dist/src/core/generated-graphql.js";
 import type { CheckboxGroup } from "stash-ui/dist/src/components/Settings/SettingsInterfacePanel/CheckboxGroup";
 import type { ListFilterModel } from "stash-ui/dist/src/models/list-filter/filter";
@@ -9,7 +14,7 @@ import StashTvLogo from "../tv-ui/src/assets/stash-tv-logo.svg?react";
 const { PluginApi } = window;
 const { React } = PluginApi;
 
-const graphqlClient = PluginApi.utils.StashService.getClient()
+const graphqlClient = PluginApi.utils.StashService.getClient();
 
 const appLink = "/plugin/" + PLUGIN_NAMESPACE + "/assets/app/";
 
@@ -34,169 +39,156 @@ function originalFrom<T>(args: [...unknown[], T]): T {
 }
 
 // Run setup if first time the plugin is loaded
-updateTvConfig(
-  async (tvConfig) => {
-    if (tvConfig?.initialSetupComplete) return null;
-    await setupPlugin()
-    return {
-      ...tvConfig,
-      initialSetupComplete: true,
-    }
-  }
-).catch(error => console.error("Stash TV couldn't finish setting itself up, so will try again next time", error))
+updateTvConfig(async (tvConfig) => {
+  if (tvConfig?.initialSetupComplete) return null;
+  await setupPlugin();
+  return {
+    ...tvConfig,
+    initialSetupComplete: true,
+  };
+}).catch((error) => console.error("Stash TV couldn't finish setting itself up, so will try again next time", error));
 
 // Show Stash TV in the menu bar if it's been enabled in the plugin config
-patch.instead(
-  "PluginSettings",
-  function (props, ...args) {
-    const Original = originalFrom(args);
-    const [settingResetComplete, setSettingResetComplete] = React.useState(false);
-    const [settingResetError, setSettingResetError] = React.useState<string | null>(null);
-    const [stashTvConfig, setStashTvConfig] = PluginApi.React.useState<StashTvConfig | null>(null);
+patch.instead("PluginSettings", function (props, ...args) {
+  const Original = originalFrom(args);
+  const [settingResetComplete, setSettingResetComplete] = React.useState(false);
+  const [settingResetError, setSettingResetError] = React.useState<string | null>(null);
+  const [stashTvConfig, setStashTvConfig] = PluginApi.React.useState<StashTvConfig | null>(null);
 
-    const isStashTv = props.pluginID === PLUGIN_NAMESPACE;
+  const isStashTv = props.pluginID === PLUGIN_NAMESPACE;
 
-    const resetStashTvSettings = async () => {
-      setSettingResetComplete(false);
-      setSettingResetError(null);
-      try {
-        await updateTvConfig(() => ({}))
-      } catch (error) {
-        setSettingResetError(error instanceof Error ? error.message : String(error));
-        return;
-      }
-      setStashTvConfig(null);
-      setSettingResetComplete(true);
+  const resetStashTvSettings = async () => {
+    setSettingResetComplete(false);
+    setSettingResetError(null);
+    try {
+      await updateTvConfig(() => ({}));
+    } catch (error) {
+      setSettingResetError(error instanceof Error ? error.message : String(error));
+      return;
     }
+    setStashTvConfig(null);
+    setSettingResetComplete(true);
+  };
 
-    PluginApi.React.useEffect(() => {
-      if (!isStashTv) return;
-      getStashConfig().then(config => setStashTvConfig(config.plugins[PLUGIN_NAMESPACE]));
-    }, [isStashTv])
+  PluginApi.React.useEffect(() => {
+    if (!isStashTv) return;
+    getStashConfig().then((config) => setStashTvConfig(config.plugins[PLUGIN_NAMESPACE]));
+  }, [isStashTv]);
 
-    const isDevOptionsEnabled = PluginApi.React.useMemo(
-      () => {
-        const savedState = stashTvConfig && TV_CONFIG_STORAGE_KEY in stashTvConfig ? stashTvConfig[TV_CONFIG_STORAGE_KEY] : undefined;
-        if (typeof savedState !== "string") return false;
-        try {
-          return JSON.parse(savedState)?.state?.showDevOptions;
-        } catch {
-          // Settings that can't be read are what someone may be here to reset, so they mustn't take the page with them
-          return false;
-        }
-      },
-      [stashTvConfig]
-    );
+  const isDevOptionsEnabled = PluginApi.React.useMemo(() => {
+    const savedState =
+      stashTvConfig && TV_CONFIG_STORAGE_KEY in stashTvConfig ? stashTvConfig[TV_CONFIG_STORAGE_KEY] : undefined;
+    if (typeof savedState !== "string") return false;
+    try {
+      return JSON.parse(savedState)?.state?.showDevOptions;
+    } catch {
+      // Settings that can't be read are what someone may be here to reset, so they mustn't take the page with them
+      return false;
+    }
+  }, [stashTvConfig]);
 
-    if (!isStashTv) return <Original {...props} />;
+  if (!isStashTv) return <Original {...props} />;
 
-    // A single element rather than an array, as with the ScenePage patch below
-    return (
-      <>
-        <Original {...props} />
-        <div className="plugin-settings">
-          <div className="setting"></div> {/* Dummy setting to force line between settings */}
-          <div className="setting">
-            <div>
-              <h3>Reset all Stash TV settings</h3>
-              <div className="sub-heading">
-                Stash TV has its own settings which are configurable from the settings panel in the
-                Stash TV interface. This resets those settings to default.
-              </div>
-              {settingResetError && <div className="sub-heading text-danger" role="alert">
+  // A single element rather than an array, as with the ScenePage patch below
+  return (
+    <>
+      <Original {...props} />
+      <div className="plugin-settings">
+        <div className="setting"></div> {/* Dummy setting to force line between settings */}
+        <div className="setting">
+          <div>
+            <h3>Reset all Stash TV settings</h3>
+            <div className="sub-heading">
+              Stash TV has its own settings which are configurable from the settings panel in the Stash TV interface.
+              This resets those settings to default.
+            </div>
+            {settingResetError && (
+              <div className="sub-heading text-danger" role="alert">
                 Couldn't reset the settings: {settingResetError}
-              </div>}
-            </div>
-            <div>
-              <PluginApi.libraries.Bootstrap.Button onClick={resetStashTvSettings} variant="warning">
-                {settingResetComplete && <>
-                  <FontAwesomeIcon
-                    icon={PluginApi.libraries.FontAwesomeSolid.faCheck}
-                  />
-                  {" "}
-                </>}
-                Reset
-              </PluginApi.libraries.Bootstrap.Button>
-            </div>
+              </div>
+            )}
           </div>
-          {isDevOptionsEnabled && <div className="setting">
+          <div>
+            <PluginApi.libraries.Bootstrap.Button onClick={resetStashTvSettings} variant="warning">
+              {settingResetComplete && (
+                <>
+                  <FontAwesomeIcon icon={PluginApi.libraries.FontAwesomeSolid.faCheck} />{" "}
+                </>
+              )}
+              Reset
+            </PluginApi.libraries.Bootstrap.Button>
+          </div>
+        </div>
+        {isDevOptionsEnabled && (
+          <div className="setting">
             <div>
               <details>
                 <summary>
-                  <h3 style={{ display: 'inline' }}>Stash TV settings JSON</h3>
+                  <h3 style={{ display: "inline" }}>Stash TV settings JSON</h3>
                 </summary>
                 <pre>
                   {JSON.stringify(
-                    (stashTvConfig && TV_CONFIG_STORAGE_KEY in stashTvConfig && typeof stashTvConfig[TV_CONFIG_STORAGE_KEY] === "string")
-                      ? {...stashTvConfig, [TV_CONFIG_STORAGE_KEY]: '<app state data>'}
+                    stashTvConfig &&
+                      TV_CONFIG_STORAGE_KEY in stashTvConfig &&
+                      typeof stashTvConfig[TV_CONFIG_STORAGE_KEY] === "string"
+                      ? { ...stashTvConfig, [TV_CONFIG_STORAGE_KEY]: "<app state data>" }
                       : stashTvConfig,
                     null,
-                    2
+                    2,
                   )}
                 </pre>
-                {(stashTvConfig && TV_CONFIG_STORAGE_KEY in stashTvConfig && typeof stashTvConfig[TV_CONFIG_STORAGE_KEY] === "string") && <>
-                  App state stored in Stash TV config:
-                  <pre>
-                    {JSON.stringify(JSON.parse(stashTvConfig[TV_CONFIG_STORAGE_KEY]), null, 2)}
-                  </pre>
-                </>}
+                {stashTvConfig &&
+                  TV_CONFIG_STORAGE_KEY in stashTvConfig &&
+                  typeof stashTvConfig[TV_CONFIG_STORAGE_KEY] === "string" && (
+                    <>
+                      App state stored in Stash TV config:
+                      <pre>{JSON.stringify(JSON.parse(stashTvConfig[TV_CONFIG_STORAGE_KEY]), null, 2)}</pre>
+                    </>
+                  )}
               </details>
             </div>
             <div></div> {/* To stop :last-child style right-aligning this */}
-          </div>}
-        </div>
-      </>
-    );
-  }
-);
+          </div>
+        )}
+      </div>
+    </>
+  );
+});
 
 // Show Stash TV in the menu bar if it's been enabled in the plugin config
-patch.instead(
-  "MainNavBar.MenuItems",
-  function ({ children, ...props }, ...args) {
-    const Original = originalFrom(args);
-    const { data: stashConfig, loading: stashConfigLoading } = PluginApi.GQL.useConfigurationQuery();
-    const showNavButton = stashConfig?.configuration?.interface?.menuItems?.includes('tv')
+patch.instead("MainNavBar.MenuItems", function ({ children, ...props }, ...args) {
+  const Original = originalFrom(args);
+  const { data: stashConfig, loading: stashConfigLoading } = PluginApi.GQL.useConfigurationQuery();
+  const showNavButton = stashConfig?.configuration?.interface?.menuItems?.includes("tv");
 
-    // Add the button to the navbar
-    return (
-      <Original {...props}>
-        {children}
-        {(!stashConfigLoading && showNavButton) && <StashTVButtonInner />}
-      </Original>
-    );
-  }
-);
+  // Add the button to the navbar
+  return (
+    <Original {...props}>
+      {children}
+      {!stashConfigLoading && showNavButton && <StashTVButtonInner />}
+    </Original>
+  );
+});
 
-type CheckboxGroupProps = React.ComponentProps<typeof CheckboxGroup>
+type CheckboxGroupProps = React.ComponentProps<typeof CheckboxGroup>;
 
 // Include Stash TV in the settings under the list of possible menu bar items to show
-patch.before(
-  "CheckboxGroup",
-  function (...args: [CheckboxGroupProps]) {
-    const [props, ...otherArgs] = args;
-    if (props.groupId !== "menu-items") return [props, ...otherArgs];
+patch.before("CheckboxGroup", function (...args: [CheckboxGroupProps]) {
+  const [props, ...otherArgs] = args;
+  if (props.groupId !== "menu-items") return [props, ...otherArgs];
 
-    return [
-      {
-        ...props,
-        items: [
-          ...props.items,
-          { id: "tv", headingID: "TV" },
-        ],
-      },
-      ...otherArgs
-    ];
-  }
-);
+  return [
+    {
+      ...props,
+      items: [...props.items, { id: "tv", headingID: "TV" }],
+    },
+    ...otherArgs,
+  ];
+});
 
 const StashTVButtonInner = () => {
   return (
-    <div
-      data-rb-event-key={appLink}
-      className="col-4 col-sm-3 col-md-2 col-lg-auto nav-link"
-      id="StashTVButton"
-    >
+    <div data-rb-event-key={appLink} className="col-4 col-sm-3 col-md-2 col-lg-auto nav-link" id="StashTVButton">
       <a
         href={appLink}
         className="minimal p-4 p-xl-2 d-flex d-xl-inline-block flex-column justify-content-between align-items-center btn btn-primary"
@@ -212,20 +204,17 @@ const StashTVButtonInner = () => {
 
 // Add a button opening the scene page's queue in Stash TV to the queue's controls. The queue viewer isn't patchable
 // itself, so the button is put in its controls once they're rendered.
-patch.instead(
-  "ScenePage",
-  function (props, ...args) {
-    const Original = originalFrom(args);
-    // A single element rather than an array: Stash passes the result on to "after" patches with `args.concat(result)`,
-    // which spreads an array, so another plugin's after patch reading its last argument would get only the button.
-    return (
-      <>
-        <Original {...props} />
-        <QueueTvButton />
-      </>
-    );
-  }
-);
+patch.instead("ScenePage", function (props, ...args) {
+  const Original = originalFrom(args);
+  // A single element rather than an array: Stash passes the result on to "after" patches with `args.concat(result)`,
+  // which spreads an array, so another plugin's after patch reading its last argument would get only the button.
+  return (
+    <>
+      <Original {...props} />
+      <QueueTvButton />
+    </>
+  );
+});
 
 /**
  * Stash TV's link showing the queue described by the scene page URL's search params, starting at the scene the page is
@@ -245,7 +234,12 @@ export function getQueueTvLink({ pathname, search }: Pick<Location, "pathname" |
 const QueueTvButton = () => {
   // Our button goes first in the queue's controls on the right (Stash only adds its own buttons after or between each
   // other's, so it stays first)
-  const container = useContainerIn("#queue-viewer .queue-controls > div:last-child", "first", "span", "stash-tv-queue-button");
+  const container = useContainerIn(
+    "#queue-viewer .queue-controls > div:last-child",
+    "first",
+    "span",
+    "stash-tv-queue-button",
+  );
 
   if (!container) return null;
   return PluginApi.ReactDOM.createPortal(
@@ -257,27 +251,24 @@ const QueueTvButton = () => {
     >
       <StashTvLogo className="svg-inline--fa fa-icon" />
     </PluginApi.libraries.Bootstrap.Button>,
-    container
+    container,
   );
 };
 
-type SceneListProps = { filter: ListFilterModel, selectedIds: Set<string> }
+type SceneListProps = { filter: ListFilterModel; selectedIds: Set<string> };
 
 // Add an item opening the scene list in Stash TV to the list's operations menu (the "…" button). The menu isn't
 // patchable itself, so the scene list is patched to put the item in the menu once it's rendered.
-patch.instead(
-  "SceneList",
-  function (props, ...args) {
-    const Original = originalFrom(args);
-    // A single element rather than an array, as with the ScenePage patch above
-    return (
-      <>
-        <Original {...props} />
-        <SceneListTvMenuItem filter={props.filter} selectedIds={props.selectedIds} />
-      </>
-    );
-  }
-);
+patch.instead("SceneList", function (props, ...args) {
+  const Original = originalFrom(args);
+  // A single element rather than an array, as with the ScenePage patch above
+  return (
+    <>
+      <Original {...props} />
+      <SceneListTvMenuItem filter={props.filter} selectedIds={props.selectedIds} />
+    </>
+  );
+});
 
 /**
  * Stash TV's link showing a scene list as a queue, as Stash's own "Play" does: the scenes selected if there are any,
@@ -304,7 +295,12 @@ export function getSceneListTvLink(filter: Pick<ListFilterModel, "getEncodedPara
 const SceneListTvMenuItem = ({ filter, selectedIds }: SceneListProps) => {
   // Our item goes last in the menu, after Stash's own. The menu is put in the page's body, and is only rendered once
   // it's first opened.
-  const container = useContainerIn(".dropdown-menu.scene-list-operations-dropdown", "last", "div", "stash-tv-menu-item");
+  const container = useContainerIn(
+    ".dropdown-menu.scene-list-operations-dropdown",
+    "last",
+    "div",
+    "stash-tv-menu-item",
+  );
 
   if (!container) return null;
   return PluginApi.ReactDOM.createPortal(
@@ -320,7 +316,7 @@ const SceneListTvMenuItem = ({ filter, selectedIds }: SceneListProps) => {
     >
       Open in Stash TV
     </a>,
-    container
+    container,
   );
 };
 
@@ -340,7 +336,8 @@ function useContainerIn(selector: string, position: "first" | "last", tagName: s
       if (!parent) return;
       // Another copy of this component's container (see `isFirstScriptRun`) is already there: leave it, as moving ours
       // in front of it would have it move itself back in front of ours, and so on, forever
-      if (Array.from(parent.children).some((child) => child !== ourContainer && child.classList.contains(className))) return;
+      if (Array.from(parent.children).some((child) => child !== ourContainer && child.classList.contains(className)))
+        return;
       if (position === "first" && parent.firstChild !== ourContainer) parent.prepend(ourContainer);
       if (position === "last" && parent.lastChild !== ourContainer) parent.append(ourContainer);
     };
@@ -357,19 +354,20 @@ function useContainerIn(selector: string, position: "first" | "last", tagName: s
   return container;
 }
 
-type Config = ConfigDataFragment & { plugins: { [PLUGIN_NAMESPACE]: StashTvConfig } }
+type Config = ConfigDataFragment & { plugins: { [PLUGIN_NAMESPACE]: StashTvConfig } };
 
 async function updateTvConfig(
-  configUpdate: Partial<StashTvConfig> | (
-    (tvConfig: StashTvConfig, allStashConfig: Config) => StashTvConfig | null | Promise<StashTvConfig | null>
-  )
+  configUpdate:
+    | Partial<StashTvConfig>
+    | ((tvConfig: StashTvConfig, allStashConfig: Config) => StashTvConfig | null | Promise<StashTvConfig | null>),
 ) {
   return getStashConfig()
-    .then(async config => typeof configUpdate === "function"
-          ? await configUpdate(config.plugins[PLUGIN_NAMESPACE], config)
-          : {...config.plugins[PLUGIN_NAMESPACE], ...configUpdate}
+    .then(async (config) =>
+      typeof configUpdate === "function"
+        ? await configUpdate(config.plugins[PLUGIN_NAMESPACE], config)
+        : { ...config.plugins[PLUGIN_NAMESPACE], ...configUpdate },
     )
-    .then(newConfig => {
+    .then((newConfig) => {
       if (!newConfig) return;
       return graphqlClient.mutate({
         mutation: PluginApi.GQL.ConfigurePluginDocument,
@@ -378,27 +376,28 @@ async function updateTvConfig(
           input: newConfig,
         },
         update: evictConfiguration,
-      })
-    })
+      });
+    });
 }
 
-async function updateInterfaceConfig(configUpdate: Partial<ConfigInterfaceResult> | (
-  (interfaceConfig: ConfigInterfaceResult) => ConfigInterfaceResult
-)) {
+async function updateInterfaceConfig(
+  configUpdate: Partial<ConfigInterfaceResult> | ((interfaceConfig: ConfigInterfaceResult) => ConfigInterfaceResult),
+) {
   return getStashConfig()
-    .then(allStashConfig => typeof configUpdate === "function"
-      ? configUpdate(allStashConfig.interface)
-      : {...allStashConfig.interface, ...configUpdate}
+    .then((allStashConfig) =>
+      typeof configUpdate === "function"
+        ? configUpdate(allStashConfig.interface)
+        : { ...allStashConfig.interface, ...configUpdate },
     )
-    .then(newInterfaceConfig => {
+    .then((newInterfaceConfig) => {
       return graphqlClient.mutate({
         mutation: PluginApi.GQL.ConfigureInterfaceDocument,
         variables: {
           input: newInterfaceConfig,
         },
         update: evictConfiguration,
-      })
-    })
+      });
+    });
 }
 
 /**
@@ -419,10 +418,8 @@ async function getStashConfig() {
 
 export async function setupPlugin() {
   // Add Stash TV to nav bar menu items
-  await updateInterfaceConfig(
-    (interfaceConfig) => ({
-      ...interfaceConfig,
-      menuItems: Array.from(new Set([...(interfaceConfig.menuItems || []), 'tv'])),
-    })
-  )
+  await updateInterfaceConfig((interfaceConfig) => ({
+    ...interfaceConfig,
+    menuItems: Array.from(new Set([...(interfaceConfig.menuItems || []), "tv"])),
+  }));
 }

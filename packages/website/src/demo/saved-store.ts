@@ -1,4 +1,10 @@
-import { restoreStore, serializeStore, type Fixtures, type MockStore, type SerializedStore } from "mock-stash/src/browser";
+import {
+  restoreStore,
+  serializeStore,
+  type Fixtures,
+  type MockStore,
+  type SerializedStore,
+} from "mock-stash/src/browser";
 import { DEMO_RESET_EVENT } from "tv-ui/src/constants";
 
 /**
@@ -35,7 +41,11 @@ export interface SavedStore {
   flush(): void;
 }
 
-export function savedStore(fixtures: Fixtures, storage: Storage = localStorage, events: EventTarget = window): SavedStore {
+export function savedStore(
+  fixtures: Fixtures,
+  storage: Storage = localStorage,
+  events: EventTarget = window,
+): SavedStore {
   const key = `${KEY_PREFIX}${fixturesHash(fixtures)}`;
   let pending: MockStore | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;

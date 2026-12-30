@@ -9,7 +9,10 @@ import type { BrowserMockStash } from "mock-stash/src/browser";
  *
  * @see docs/website.md § "How the demo works"
  */
-export function installMockStashShims(mock: Pick<BrowserMockStash, "fetch" | "makeSocket">, target: Window & typeof globalThis = window) {
+export function installMockStashShims(
+  mock: Pick<BrowserMockStash, "fetch" | "makeSocket">,
+  target: Window & typeof globalThis = window,
+) {
   const isMockStash = (url: string | URL) => {
     const parsed = new URL(url, target.location.href);
     return parsed.host === target.location.host && parsed.pathname === "/graphql";
@@ -19,7 +22,9 @@ export function installMockStashShims(mock: Pick<BrowserMockStash, "fetch" | "ma
   target.fetch = (input, init) => {
     const url = input instanceof Request ? input.url : input;
     if (isMockStash(url)) {
-      return mock.fetch(input instanceof Request ? new Request(input, init) : new Request(new URL(url, target.location.href), init));
+      return mock.fetch(
+        input instanceof Request ? new Request(input, init) : new Request(new URL(url, target.location.href), init),
+      );
     }
     return realFetch(input, init);
   };

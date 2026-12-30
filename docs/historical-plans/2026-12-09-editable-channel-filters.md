@@ -26,9 +26,9 @@
 - **Loading:** `useMediaItemFilterLoading()` uses the active channel's draft when it has one. The key it reloads on (`getSourceTargetKey`) includes the draft, so editing reloads the feed.
 - **Editing in the UI:** a `ListFilterModel` configured from the draft (or the saved filter), converted back to a draft on each change (`makeFindFilter()`, `makeSavedFilter()`). Changes reach the feed after a short debounce, so typing doesn't reload it on every key.
 - **Saving** uses Stash's `useSaveFilter()` (`saveFilter(filter, name, id?)`), which evicts `FindSavedFilters`:
-  - *Save* (to the channel's filter): with its id, then the draft is dropped.
-  - *Save as new*: without an id; the dialog chooses whether this channel switches to the new filter or goes back to the original with the new one added as a channel.
-  - *Temporary channel*: saved as new, then it becomes a persisted channel pointing at the new filter.
+  - _Save_ (to the channel's filter): with its id, then the draft is dropped.
+  - _Save as new_: without an id; the dialog chooses whether this channel switches to the new filter or goes back to the original with the new one added as a channel.
+  - _Temporary channel_: saved as new, then it becomes a persisted channel pointing at the new filter.
 - **Discard** drops the draft (or, for the temporary channel, removes it).
 - **Randomise** stays a channel source setting, edited in the editor next to sort.
 - ⚠️ A `ListFilterModel` round trip drops criteria Stash's UI doesn't recognise. Saving over a filter from a newer Stash could lose them; noted in the docs.

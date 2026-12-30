@@ -14,7 +14,7 @@ export type JumpOption = {
   id: string;
   /** What it's called in the lists */
   label: string;
-} & ({ kind: "time", seconds: number } | { kind: "frame", frameRate: number } | { kind: "marker" });
+} & ({ kind: "time"; seconds: number } | { kind: "frame"; frameRate: number } | { kind: "marker" });
 
 /** The frame rate assumed for a scene Stash doesn't know the frame rate of */
 const defaultFrameRate = 30;
@@ -31,8 +31,7 @@ const fastestSkimTime = 5;
 /** How many times faster than the last a rate has to be to be worth offering */
 const smallestRateStep = 1.5;
 
-const timeOption = (seconds: number, label: string): JumpOption =>
-  ({ id: label, kind: "time", seconds, label });
+const timeOption = (seconds: number, label: string): JumpOption => ({ id: label, kind: "time", seconds, label });
 const fixedOption = (seconds: number) => timeOption(seconds, seconds >= 60 ? `${seconds / 60}m` : `${seconds}s`);
 
 /**
@@ -42,7 +41,7 @@ const fixedOption = (seconds: number) => timeOption(seconds, seconds >= 60 ? `${
  */
 export function jumpOptions(
   duration: number,
-  { frameRate, hasMarkers }: { frameRate?: number | null, hasMarkers: boolean },
+  { frameRate, hasMarkers }: { frameRate?: number | null; hasMarkers: boolean },
 ): JumpOption[] {
   const fixed = [shortestFixedJump, ...longerFixedJumps.filter((seconds) => seconds <= duration / 4).slice(-2)];
   const longestFixed = fixed[fixed.length - 1];

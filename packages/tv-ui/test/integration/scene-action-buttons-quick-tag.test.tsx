@@ -9,9 +9,22 @@
 import { describe, expect, it } from "vitest";
 import { waitFor, within } from "@testing-library/react";
 import { bootApp } from "./helpers/harness";
-import { currentSlide, pinActionButtons, pinUncheckedActionButton, bootMarkersFeed, click, actionButton } from "./helpers/feed";
+import {
+  currentSlide,
+  pinActionButtons,
+  pinUncheckedActionButton,
+  bootMarkersFeed,
+  click,
+  actionButton,
+} from "./helpers/feed";
 import { actionButtonRoot, displayedIconState, sidePanel } from "../helpers/actionButtons";
-import { setupSceneActionButtonsTest, firstScene, firstMarker, serverScene, serverMarker } from "./helpers/scene-action-buttons";
+import {
+  setupSceneActionButtonsTest,
+  firstScene,
+  firstMarker,
+  serverScene,
+  serverMarker,
+} from "./helpers/scene-action-buttons";
 
 setupSceneActionButtonsTest();
 
@@ -77,7 +90,9 @@ describe("Quick tag button", () => {
     click(await actionButton(app, 'Remove "Alpha" from scene/marker'));
 
     await waitFor(() =>
-      expect(sidePanel()).toHaveTextContent(`Marker's primary tag is "Alpha" and a markers's primary tag cannot be removed.`)
+      expect(sidePanel()).toHaveTextContent(
+        `Marker's primary tag is "Alpha" and a markers's primary tag cannot be removed.`,
+      ),
     );
     expect(serverMarker(firstMarker.id).primary_tag_id).toBe(firstMarker.primaryTagId);
 

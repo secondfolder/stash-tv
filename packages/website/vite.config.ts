@@ -44,7 +44,9 @@ export default defineConfig(({ command }) => {
       emptyOutDir: true,
       sourcemap: true,
       rollupOptions: {
-        input: Object.fromEntries(PAGES.map((page) => [page, path.resolve(import.meta.dirname, "src", page, "index.html")])),
+        input: Object.fromEntries(
+          PAGES.map((page) => [page, path.resolve(import.meta.dirname, "src", page, "index.html")]),
+        ),
         onwarn: onRollupWarning,
       },
     },

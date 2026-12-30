@@ -28,7 +28,11 @@ let server: MockStashServer;
  * own channels.
  */
 function startingPluginConfig(): MockStashServer["store"]["pluginConfig"] {
-  return { "stash-tv": { "app-state": JSON.stringify({ state: { showGuideOverlay: false, channels: [allScenesChannel] }, version: 9 }) } };
+  return {
+    "stash-tv": {
+      "app-state": JSON.stringify({ state: { showGuideOverlay: false, channels: [allScenesChannel] }, version: 9 }),
+    },
+  };
 }
 
 // For each app booted in the current test, waits for the config writes it has sent towards the server
@@ -178,7 +182,7 @@ export async function bootApp(readyText = "Aurora Ascending"): Promise<BootedApp
     rendered = render(
       <ApolloProvider client={apolloClient}>
         <App />
-      </ApolloProvider>
+      </ApolloProvider>,
     );
   });
 
@@ -186,7 +190,7 @@ export async function bootApp(readyText = "Aurora Ascending"): Promise<BootedApp
     () => {
       expect(rendered.container.textContent ?? "").toContain(readyText);
     },
-    { timeout: 30000 }
+    { timeout: 30000 },
   );
 
   return {

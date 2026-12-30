@@ -1,6 +1,5 @@
-
-import { PLUGIN_NAMESPACE } from '../constants';
-import { getApolloClient } from '../hooks/getApolloClient';
+import { PLUGIN_NAMESPACE } from "../constants";
+import { getApolloClient } from "../hooks/getApolloClient";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 
 // Lazily created so that importing this module (which happens on any import of the tvConfig
@@ -8,7 +7,7 @@ import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 // subscription — both of which permanently capture the API URL at creation time.
 let graphqlClient: ReturnType<typeof getApolloClient> | undefined;
 function client() {
-    return (graphqlClient ??= getApolloClient());
+  return (graphqlClient ??= getApolloClient());
 }
 
 /** Stash couldn't be asked for the plugin's config (rather than having none, or some that can't be read) */
@@ -22,20 +21,23 @@ export class StashConfigRequestError extends Error {
 export const stashConfigStorage = {
   /** What's saved under the key, or null if nothing is. ⚠️ Throws if Stash couldn't be asked: that isn't nothing saved */
   getItem: async (key: string) => (await getStashTvConfig())?.[key] || null,
-  setItem: async (key: string, value: string) => await updateTvConfig(config => ({...config, [key]: value}))
-    .catch(console.error),
-  removeItem: async (key: string) => await updateTvConfig(
-    config => {
-      const {[key]: _, ...rest} = config;
-      return rest
-    }
-  ).catch(console.error),
-}
+  setItem: async (key: string, value: string) =>
+    await updateTvConfig((config) => ({ ...config, [key]: value })).catch(console.error),
+  removeItem: async (key: string) =>
+    await updateTvConfig((config) => {
+      const { [key]: _, ...rest } = config;
+      return rest;
+    }).catch(console.error),
+};
 
 async function getStashTvConfig() {
-  const result = await client().query({
-    query: GQL.ConfigurationDocument,
-  }).catch((error: unknown) => { throw new StashConfigRequestError(error) });
+  const result = await client()
+    .query({
+      query: GQL.ConfigurationDocument,
+    })
+    .catch((error: unknown) => {
+      throw new StashConfigRequestError(error);
+    });
   return result.data.configuration.plugins[PLUGIN_NAMESPACE];
 }
 
@@ -56,23 +58,20 @@ export async function stashConfigWritesSettled() {
  */
 export async function resetStashTvConfig() {
   // A write still on its way would otherwise land after the reset
-  await stashConfigWritesSettled()
-  await updateTvConfig(() => ({}))
+  await stashConfigWritesSettled();
+  await updateTvConfig(() => ({}));
 }
 
-async function updateTvConfig(
-  configUpdate: (tvConfig: Record<string, unknown>) => Record<string, unknown>
-) {
-  const write = getStashTvConfig()
-    .then(config => {
-      return client().mutate({
-        mutation: GQL.ConfigurePluginDocument,
-        variables: {
-          plugin_id: PLUGIN_NAMESPACE,
-          input: configUpdate(config),
-        }
-      })
-    })
+async function updateTvConfig(configUpdate: (tvConfig: Record<string, unknown>) => Record<string, unknown>) {
+  const write = getStashTvConfig().then((config) => {
+    return client().mutate({
+      mutation: GQL.ConfigurePluginDocument,
+      variables: {
+        plugin_id: PLUGIN_NAMESPACE,
+        input: configUpdate(config),
+      },
+    });
+  });
   pendingWrites.add(write);
   try {
     await write;

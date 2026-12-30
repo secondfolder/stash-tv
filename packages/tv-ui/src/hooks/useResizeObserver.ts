@@ -12,14 +12,16 @@ type Targets = Element | null | undefined | Iterable<Element | null | undefined>
 export function useResizeObserver(
   getTargets: () => Targets,
   onResize: (entries?: ResizeObserverEntry[]) => void,
-  { enabled = true, deps = [] }: { enabled?: boolean, deps?: DependencyList } = {},
+  { enabled = true, deps = [] }: { enabled?: boolean; deps?: DependencyList } = {},
 ) {
   const onResizeRef = useRef(onResize);
   onResizeRef.current = onResize;
   useLayoutEffect(() => {
     if (!enabled) return;
     const found = getTargets();
-    const targets = (found instanceof Element || !found ? [found] : [...found]).filter((target): target is Element => !!target);
+    const targets = (found instanceof Element || !found ? [found] : [...found]).filter(
+      (target): target is Element => !!target,
+    );
     if (!targets.length) return;
     onResizeRef.current();
     const observer = new ResizeObserver((entries) => onResizeRef.current(entries));

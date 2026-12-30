@@ -5,12 +5,7 @@ import { useTvConfig } from "../store/tvConfig";
 import { useGlobalState } from "../store/globalState";
 import { resolveGamepadBindings } from "../helpers/gamepad/bindings";
 import { controllerLayout, type ControlId } from "../helpers/gamepad/controls";
-import {
-  controlsDown,
-  initialGamepadReadState,
-  readGamepad,
-  type GamepadReadState,
-} from "../helpers/gamepad/reader";
+import { controlsDown, initialGamepadReadState, readGamepad, type GamepadReadState } from "../helpers/gamepad/reader";
 import { dispatchGamepadAction } from "../helpers/shortcut-actions/input";
 
 const connectedGamepads = () => navigator.getGamepads().filter((gamepad): gamepad is Gamepad => Boolean(gamepad));

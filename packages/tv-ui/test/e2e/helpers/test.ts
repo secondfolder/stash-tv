@@ -1,7 +1,7 @@
-import { test as base, expect, type TestInfo } from '@playwright/test';
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
-import { MOCK_STASH_TENANT_COOKIE, MOCK_STASH_TENANT_HEADER } from 'mock-stash/src/tenant';
+import { test as base, expect, type TestInfo } from "@playwright/test";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { MOCK_STASH_TENANT_COOKIE, MOCK_STASH_TENANT_HEADER } from "mock-stash/src/tenant";
 
 /**
  * Playwright's `test` with the fixtures every e2e test uses. Import `test` and `expect` from here rather than from
@@ -15,8 +15,10 @@ import { MOCK_STASH_TENANT_COOKIE, MOCK_STASH_TENANT_HEADER } from 'mock-stash/s
  */
 export const test = base.extend<{ jsCoverage: void }>({
   context: async ({ context, baseURL }, use, testInfo) => {
-    const { hostname } = new URL(baseURL ?? 'http://127.0.0.1');
-    await context.addCookies([{ name: MOCK_STASH_TENANT_COOKIE, value: tenant(testInfo), domain: hostname, path: '/' }]);
+    const { hostname } = new URL(baseURL ?? "http://127.0.0.1");
+    await context.addCookies([
+      { name: MOCK_STASH_TENANT_COOKIE, value: tenant(testInfo), domain: hostname, path: "/" },
+    ]);
     await use(context);
   },
   request: async ({ playwright, baseURL }, use, testInfo) => {
@@ -36,7 +38,9 @@ export const test = base.extend<{ jsCoverage: void }>({
       // The dev server serves the app's source from its root, and dependencies from /node_modules/ or /@fs/
       const coverage = (await page.coverage.stopJSCoverage()).filter((entry) => {
         const { origin, pathname } = new URL(entry.url);
-        return origin === new URL(page.url()).origin && /\.tsx?$/.test(pathname) && !/^\/(@|node_modules\/)/.test(pathname);
+        return (
+          origin === new URL(page.url()).origin && /\.tsx?$/.test(pathname) && !/^\/(@|node_modules\/)/.test(pathname)
+        );
       });
       await mkdir(directory, { recursive: true });
       await writeFile(path.join(directory, `${testInfo.testId}-${testInfo.retry}.json`), JSON.stringify(coverage));

@@ -13,20 +13,22 @@ import { updateChannel } from "./channel-lists";
 
 /** Start a new list of the type: an empty one in a temporary channel, open in the list editor */
 export function startNewItemList(entityType: ChannelSourceEntityType) {
-  const channelId = showTemporarySource({ type: "item-list", entityType, name: NEW_LIST_NAME, ids: [] })
-  useGlobalState.getState().set("channelFilterEditor", { channelId, isNew: true })
+  const channelId = showTemporarySource({ type: "item-list", entityType, name: NEW_LIST_NAME, ids: [] });
+  useGlobalState.getState().set("channelFilterEditor", { channelId, isNew: true });
 }
 
 /** Change the channel's list, if it shows one */
 export function updateItemList(channelId: string, update: (list: ItemListSource) => ItemListSource) {
-  updateChannel(channelId, channel => ({
+  updateChannel(channelId, (channel) => ({
     ...channel,
-    sources: channel.sources.map((source, index) => index === 0 && source.type === "item-list" ? update(source) : source),
-  }))
+    sources: channel.sources.map((source, index) =>
+      index === 0 && source.type === "item-list" ? update(source) : source,
+    ),
+  }));
 }
 
 /** The ids with those given added, each once: after the rest, or at `index` */
 export function addIds(ids: readonly string[], toAdd: readonly string[], index = ids.length) {
-  const adding = toAdd.filter((id, i) => !ids.includes(id) && toAdd.indexOf(id) === i)
-  return [...ids.slice(0, index), ...adding, ...ids.slice(index)]
+  const adding = toAdd.filter((id, i) => !ids.includes(id) && toAdd.indexOf(id) === i);
+  return [...ids.slice(0, index), ...adding, ...ids.slice(index)];
 }

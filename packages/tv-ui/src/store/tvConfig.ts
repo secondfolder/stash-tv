@@ -1,22 +1,27 @@
-import type { LogLevel } from '@logtape/logtape';
-import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware'
-import { defaultLogLevel } from '../helpers/logging';
-import { StashConfigRequestError, stashConfigStorage } from '../helpers/stash-config-storage';
-import { useGlobalState } from "./globalState"
-import type { ActionButtonStackConfig } from '../components/action-buttons/ActionButtonStack';
-import type { ChannelConfig, StartupChannel } from '../components/channels/channel-config';
-import { generateConfigId } from '../helpers/config-ids';
-import { type END_POSITION_OPTIONS, type START_POSITION_OPTIONS, TV_CONFIG_STORAGE_KEY, TV_CONFIG_VERSION } from '../constants';
-import type { RecentSearch } from '../components/SearchPalette/search-history';
-import { defaultSceneInfoLayout } from '../components/slide/SceneInfo/default-layout';
-import type { SceneInfoFieldOptionsConfig, SceneInfoLayout } from '../components/slide/SceneInfo/scene-info-config';
-import type { ShortcutBindingOverrides } from '../helpers/keyboard-shortcuts/definitions';
-import { keepOldPreset, standardPresetBeforeV10 } from '../helpers/gamepad/preset-changes';
-import type { GamepadMapping } from '../helpers/gamepad/bindings';
-import type { ControllerLayout } from '../helpers/gamepad/controls';
-import { DEFAULT_VIDEO_ZOOM_LEVEL, type VideoZoomLevel } from '../helpers/video-zoom';
-import type { Rotation } from '../helpers/viewport-rotation';
+import type { LogLevel } from "@logtape/logtape";
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+import { defaultLogLevel } from "../helpers/logging";
+import { StashConfigRequestError, stashConfigStorage } from "../helpers/stash-config-storage";
+import { useGlobalState } from "./globalState";
+import type { ActionButtonStackConfig } from "../components/action-buttons/ActionButtonStack";
+import type { ChannelConfig, StartupChannel } from "../components/channels/channel-config";
+import { generateConfigId } from "../helpers/config-ids";
+import {
+  type END_POSITION_OPTIONS,
+  type START_POSITION_OPTIONS,
+  TV_CONFIG_STORAGE_KEY,
+  TV_CONFIG_VERSION,
+} from "../constants";
+import type { RecentSearch } from "../components/SearchPalette/search-history";
+import { defaultSceneInfoLayout } from "../components/slide/SceneInfo/default-layout";
+import type { SceneInfoFieldOptionsConfig, SceneInfoLayout } from "../components/slide/SceneInfo/scene-info-config";
+import type { ShortcutBindingOverrides } from "../helpers/keyboard-shortcuts/definitions";
+import { keepOldPreset, standardPresetBeforeV10 } from "../helpers/gamepad/preset-changes";
+import type { GamepadMapping } from "../helpers/gamepad/bindings";
+import type { ControllerLayout } from "../helpers/gamepad/controls";
+import { DEFAULT_VIDEO_ZOOM_LEVEL, type VideoZoomLevel } from "../helpers/video-zoom";
+import type { Rotation } from "../helpers/viewport-rotation";
 export type DebuggingInfo = "render-debugging" | "onscreen-info" | "virtualizer-debugging";
 
 type TvConfig = {
@@ -44,8 +49,8 @@ type TvConfig = {
   onlyShowMatchingOrientation: boolean;
   maxMedia: undefined | number;
   autoPlay: boolean;
-  startPosition: typeof START_POSITION_OPTIONS[number]['value'];
-  endPosition: typeof END_POSITION_OPTIONS[number]['value'];
+  startPosition: (typeof START_POSITION_OPTIONS)[number]["value"];
+  endPosition: (typeof END_POSITION_OPTIONS)[number]["value"];
   playLength?: number;
   pageSize: number;
   mediaItemsModifierFunction?: string;
@@ -85,17 +90,20 @@ type TvConfig = {
   logLevel: LogLevel;
   loggersToShow: (readonly string[])[];
   loggersToHide: (readonly string[])[];
-  showDebuggingInfo: (DebuggingInfo)[];
+  showDebuggingInfo: DebuggingInfo[];
   videoJsEventsToLog: readonly string[];
   playbackRate: number;
-}
+};
 
 type AppAction = {
-  set: <PropName extends keyof TvConfig>(propName: PropName, value: TvConfig[PropName] | ((prev: TvConfig[PropName]) => TvConfig[PropName])) => void;
+  set: <PropName extends keyof TvConfig>(
+    propName: PropName,
+    value: TvConfig[PropName] | ((prev: TvConfig[PropName]) => TvConfig[PropName]),
+  ) => void;
   get: <PropName extends keyof TvConfig>(propName: PropName) => TvConfig[PropName];
   setToDefault: <PropName extends keyof typeof defaults>(propName: PropName) => void;
-  getDefault: <PropName extends keyof typeof defaults>(propName: PropName) => typeof defaults[PropName];
-}
+  getDefault: <PropName extends keyof typeof defaults>(propName: PropName) => (typeof defaults)[PropName];
+};
 
 const defaults = {
   volume: 0,
@@ -117,8 +125,8 @@ const defaults = {
   onlyShowMatchingOrientation: false,
   maxMedia: undefined,
   autoPlay: true,
-  startPosition: 'resume',
-  endPosition: 'video-end',
+  startPosition: "resume",
+  endPosition: "video-end",
   showGuideOverlay: true,
   showDevOptions: false,
   logLevel: defaultLogLevel,
@@ -129,37 +137,45 @@ const defaults = {
   renderedMediaItemsBuffer: 2,
   videoJsEventsToLog: [],
   actionButtonStackConfig: [
-    {id: "1", type: "button", buttonType: "ui-visibility", pinned: true},
-    {id: "2", type: "button", buttonType: "settings", pinned: false},
-    {id: "3", type: "button", buttonType: "show-scene-info", pinned: false},
-    {id: "12", type: "folder", pinned: false, contents: [
-      {id: "12.1", type: "button", buttonType: "rate-scene", pinned: false},
-      {id: "12.2", type: "button", buttonType: "o-counter", pinned: false},
-      {id: "12.3", type: "button", buttonType: "set-organized", pinned: false},
-      {id: "12.4", type: "button", buttonType: "edit-tags", pinned: false, pinnedTagIds: []},
-      {id: "12.5", type: "button", buttonType: "delete-media-item", pinned: false},
-    ]},
-    {id: "6", type: "button", buttonType: "rotate", pinned: false},
-    {id: "8", type: "button", buttonType: "volume", pinned: false},
-    {id: "9", type: "button", buttonType: "zoom", pinned: false},
-    {id: "14", type: "button", buttonType: "change-channel", pinned: false},
-    {id: "15", type: "button", buttonType: "search", pinned: false},
-    {id: "13", type: "folder", pinned: false, contents: [
-      {id: "13.1", type: "button", buttonType: "loop", pinned: false},
-      {id: "13.2", type: "button", buttonType: "playback-rate", pinned: false},
-      {id: "13.3", type: "button", buttonType: "subtitles", pinned: false},
-      {id: "13.4", type: "button", buttonType: "fullscreen", pinned: false},
-      {id: "13.5", type: "button", buttonType: "resolution", pinned: false},
-      {id: "13.6", type: "button", buttonType: "timeline-frames", pinned: false},
-    ]}
+    { id: "1", type: "button", buttonType: "ui-visibility", pinned: true },
+    { id: "2", type: "button", buttonType: "settings", pinned: false },
+    { id: "3", type: "button", buttonType: "show-scene-info", pinned: false },
+    {
+      id: "12",
+      type: "folder",
+      pinned: false,
+      contents: [
+        { id: "12.1", type: "button", buttonType: "rate-scene", pinned: false },
+        { id: "12.2", type: "button", buttonType: "o-counter", pinned: false },
+        { id: "12.3", type: "button", buttonType: "set-organized", pinned: false },
+        { id: "12.4", type: "button", buttonType: "edit-tags", pinned: false, pinnedTagIds: [] },
+        { id: "12.5", type: "button", buttonType: "delete-media-item", pinned: false },
+      ],
+    },
+    { id: "6", type: "button", buttonType: "rotate", pinned: false },
+    { id: "8", type: "button", buttonType: "volume", pinned: false },
+    { id: "9", type: "button", buttonType: "zoom", pinned: false },
+    { id: "14", type: "button", buttonType: "change-channel", pinned: false },
+    { id: "15", type: "button", buttonType: "search", pinned: false },
+    {
+      id: "13",
+      type: "folder",
+      pinned: false,
+      contents: [
+        { id: "13.1", type: "button", buttonType: "loop", pinned: false },
+        { id: "13.2", type: "button", buttonType: "playback-rate", pinned: false },
+        { id: "13.3", type: "button", buttonType: "subtitles", pinned: false },
+        { id: "13.4", type: "button", buttonType: "fullscreen", pinned: false },
+        { id: "13.5", type: "button", buttonType: "resolution", pinned: false },
+        { id: "13.6", type: "button", buttonType: "timeline-frames", pinned: false },
+      ],
+    },
   ],
   sceneInfoLayout: defaultSceneInfoLayout,
   sceneInfoFieldOptions: {},
   // New users start with one channel showing every scene
-  channels: [
-    {id: "all-scenes", sources: [{type: "all", entityType: "scene"}]},
-  ],
-  startupChannel: 'last-viewed',
+  channels: [{ id: "all-scenes", sources: [{ type: "all", entityType: "scene" }] }],
+  startupChannel: "last-viewed",
   recentSearches: [],
   keyboardShortcuts: {},
   gamepadMapping: { preset: "standard", custom: null },
@@ -169,21 +185,22 @@ const defaults = {
 
 // Keys that should be stored in localStorage (device-specific)
 const localStorageKeys: (keyof TvConfig)[] = [
-  'viewportRotation',
-  'fakeGamepad',
+  "viewportRotation",
+  "fakeGamepad",
   // The thumbnail panels' sliders: what suits a phone doesn't suit a desktop
-  'feedOverviewThumbnailWidth',
-  'timelineFrameWidth',
-  'timelineFrameStep',
-]
+  "feedOverviewThumbnailWidth",
+  "timelineFrameWidth",
+  "timelineFrameStep",
+];
 
-type SavedConfig = { state?: Record<string, unknown>, version?: number };
+type SavedConfig = { state?: Record<string, unknown>; version?: number };
 
 /** What's saved, throwing if it isn't a config, so it isn't mistaken for having none and saved over */
 function parseSaved(saved: string): SavedConfig {
   const parsed: unknown = JSON.parse(saved);
   const state = typeof parsed === "object" && parsed !== null && "state" in parsed ? parsed.state : null;
-  if (typeof state !== "object" || state === null || Array.isArray(state)) throw new Error("The saved settings aren't in a form Stash TV can read");
+  if (typeof state !== "object" || state === null || Array.isArray(state))
+    throw new Error("The saved settings aren't in a form Stash TV can read");
   return parsed as SavedConfig;
 }
 
@@ -207,7 +224,7 @@ const createHybridStorage = () => {
       // Try to get from both storages and merge
       const [stashData, localData] = await Promise.all([
         stashStorage.getItem(name),
-        Promise.resolve(browserStorage.getItem(`${name}-local`))
+        Promise.resolve(browserStorage.getItem(`${name}-local`)),
       ]);
 
       if (!stashData && !localData) return null;
@@ -219,7 +236,7 @@ const createHybridStorage = () => {
         state: { ...stash.state, ...local.state },
         // The version is saved beside the state, not in it. Reading it from the state once made every migration run
         // on every load.
-        version: stash.version ?? local.version ?? 0
+        version: stash.version ?? local.version ?? 0,
       });
     },
     setItem: async (name: string, value: string) => {
@@ -244,18 +261,15 @@ const createHybridStorage = () => {
         promises.push(stashStorage.setItem(name, JSON.stringify({ ...parsed, state: stashState })));
       }
       if (Object.keys(localState).length > 0) {
-        promises.push(Promise.resolve(
-          browserStorage.setItem(`${name}-local`, JSON.stringify({ ...parsed, state: localState }))
-        ));
+        promises.push(
+          Promise.resolve(browserStorage.setItem(`${name}-local`, JSON.stringify({ ...parsed, state: localState }))),
+        );
       }
       await Promise.all(promises);
     },
     removeItem: async (name: string) => {
-      await Promise.all([
-        stashStorage.removeItem(name),
-        Promise.resolve(browserStorage.removeItem(`${name}-local`))
-      ]);
-    }
+      await Promise.all([stashStorage.removeItem(name), Promise.resolve(browserStorage.removeItem(`${name}-local`))]);
+    },
   };
 };
 
@@ -263,26 +277,28 @@ export const useTvConfig = create<TvConfig & AppAction>()(
   persist(
     (set, get) => ({
       ...defaults,
-      set: <PropName extends keyof TvConfig>(propName: PropName, value: TvConfig[PropName] | ((prev: TvConfig[PropName]) => TvConfig[PropName])) => {
+      set: <PropName extends keyof TvConfig>(
+        propName: PropName,
+        value: TvConfig[PropName] | ((prev: TvConfig[PropName]) => TvConfig[PropName]),
+      ) => {
         if (!useGlobalState.getState().tvConfigLoaded) {
           console.warn(`Tried to set ${propName} to "${value}" before config was loaded`);
           return;
         }
         const previousValue = get()[propName];
-        const resolvedValue = typeof value === "function" ? value(previousValue) : value
+        const resolvedValue = typeof value === "function" ? value(previousValue) : value;
         // For enableRenderDebugging we also save the enableRenderDebugging option separately in localStorage
         // so so that it can be read by renderDebugger.ts at the very start of the app before we've received the store
         // state from stash.
-        if (propName === 'showDebuggingInfo') {
-          const enableRenderDebugging = (resolvedValue as TvConfig['showDebuggingInfo'])
-            .includes("render-debugging");
+        if (propName === "showDebuggingInfo") {
+          const enableRenderDebugging = (resolvedValue as TvConfig["showDebuggingInfo"]).includes("render-debugging");
           const previousEnableRenderDebugging = localStorage.getItem("enableRenderDebugging") === "true";
           // We reload since renderDebugger.ts must be initialised at app start
           if (previousEnableRenderDebugging !== enableRenderDebugging) {
             // Allow time for zustand to save new state
             setTimeout(() => {
               localStorage.setItem("enableRenderDebugging", JSON.stringify(enableRenderDebugging));
-              window.location.reload()
+              window.location.reload();
             }, 300);
           }
         }
@@ -325,12 +341,12 @@ export const useTvConfig = create<TvConfig & AppAction>()(
       version: TV_CONFIG_VERSION,
       migrate: (persistedState, version) => {
         if (version === 0 && persistedState && typeof persistedState === "object") {
-          if ('audioMuted' in persistedState) {
+          if ("audioMuted" in persistedState) {
             // @ts-expect-error -- we're going to add the volume property
             persistedState.volume = persistedState.audioMuted ? 0 : 1;
             delete persistedState.audioMuted;
           }
-          if ('actionButtonsConfig' in persistedState && Array.isArray(persistedState.actionButtonsConfig)) {
+          if ("actionButtonsConfig" in persistedState && Array.isArray(persistedState.actionButtonsConfig)) {
             for (const button of persistedState.actionButtonsConfig) {
               if (button.type === "mute") {
                 button.type = "volume";
@@ -339,11 +355,11 @@ export const useTvConfig = create<TvConfig & AppAction>()(
           }
         }
         if (version < 2 && persistedState && typeof persistedState === "object") {
-          if ('actionButtonsConfig' in persistedState && Array.isArray(persistedState.actionButtonsConfig)) {
-            const actionButtonStackConfig = persistedState.actionButtonsConfig
+          if ("actionButtonsConfig" in persistedState && Array.isArray(persistedState.actionButtonsConfig)) {
+            const actionButtonStackConfig = persistedState.actionButtonsConfig;
             // @ts-expect-error -- we know actionButtonStackConfig doesn't exist in the type, we're trying to add it
-            persistedState.actionButtonStackConfig = actionButtonStackConfig
-            delete persistedState.actionButtonsConfig
+            persistedState.actionButtonStackConfig = actionButtonStackConfig;
+            delete persistedState.actionButtonsConfig;
             for (const config of actionButtonStackConfig) {
               config.buttonType = config.type;
               config.type = "button";
@@ -353,90 +369,96 @@ export const useTvConfig = create<TvConfig & AppAction>()(
         if (version < 3 && persistedState && typeof persistedState === "object") {
           // The single selected filter and global randomise option became a list of channels with a per-source
           // randomise option (since gone: see version 8)
-          const state = persistedState as Record<string, unknown>
+          const state = persistedState as Record<string, unknown>;
           if (typeof state.currentFilterId === "string" && state.currentFilterId) {
             const channel: ChannelConfig = {
               id: generateConfigId(),
               sources: [{ type: "stash-saved-filter", savedFilterId: state.currentFilterId }],
-            }
-            state.channels = [channel]
-            state.lastViewedChannelId = channel.id
+            };
+            state.channels = [channel];
+            state.lastViewedChannelId = channel.id;
           }
-          delete state.currentFilterId
-          delete state.isRandomised
+          delete state.currentFilterId;
+          delete state.isRandomised;
         }
         if (version < 4 && persistedState && typeof persistedState === "object") {
           // The letterboxing toggle became five zoom levels, and its button the zoom button
-          const state = persistedState as Record<string, unknown>
-          if ('letterboxing' in state) {
-            state.videoZoomLevel = state.letterboxing ? 3 : 5
-            delete state.letterboxing
+          const state = persistedState as Record<string, unknown>;
+          if ("letterboxing" in state) {
+            state.videoZoomLevel = state.letterboxing ? 3 : 5;
+            delete state.letterboxing;
           }
           const renameButtons = (items: unknown) => {
-            if (!Array.isArray(items)) return
+            if (!Array.isArray(items)) return;
             for (const item of items) {
-              if (item?.buttonType === "letterboxing") item.buttonType = "zoom"
-              renameButtons(item?.contents)
+              if (item?.buttonType === "letterboxing") item.buttonType = "zoom";
+              renameButtons(item?.contents);
             }
-          }
-          renameButtons(state.actionButtonStackConfig)
+          };
+          renameButtons(state.actionButtonStackConfig);
         }
         if (version < 5 && persistedState && typeof persistedState === "object") {
           // The feed overview's thumbnail size, a fraction of the screen's shorter side, became a width in px: worked
           // out on the screen it's first loaded on, so that device keeps the size it had
-          const state = persistedState as Record<string, unknown>
+          const state = persistedState as Record<string, unknown>;
           if (typeof state.feedOverviewThumbnailSize === "number") {
-            state.feedOverviewThumbnailWidth = Math.round(state.feedOverviewThumbnailSize * Math.min(window.innerWidth, window.innerHeight))
+            state.feedOverviewThumbnailWidth = Math.round(
+              state.feedOverviewThumbnailSize * Math.min(window.innerWidth, window.innerHeight),
+            );
           }
-          delete state.feedOverviewThumbnailSize
+          delete state.feedOverviewThumbnailSize;
         }
         if (version < 6 && persistedState && typeof persistedState === "object") {
           // Forced landscape became the viewport rotation, which can turn the page either way: forced landscape was a
           // turn of 90° anticlockwise. Its button became the rotate button, and its shortcut action was renamed.
-          const state = persistedState as Record<string, unknown>
-          if ('forceLandscape' in state) {
-            state.viewportRotation = state.forceLandscape ? 270 : 0
-            delete state.forceLandscape
+          const state = persistedState as Record<string, unknown>;
+          if ("forceLandscape" in state) {
+            state.viewportRotation = state.forceLandscape ? 270 : 0;
+            delete state.forceLandscape;
           }
           const renameButtons = (items: unknown) => {
-            if (!Array.isArray(items)) return
+            if (!Array.isArray(items)) return;
             for (const item of items) {
-              if (item?.buttonType === "force-landscape") item.buttonType = "rotate"
-              renameButtons(item?.contents)
+              if (item?.buttonType === "force-landscape") item.buttonType = "rotate";
+              renameButtons(item?.contents);
             }
-          }
-          renameButtons(state.actionButtonStackConfig)
-          const shortcuts = state.keyboardShortcuts as Record<string, unknown> | undefined
+          };
+          renameButtons(state.actionButtonStackConfig);
+          const shortcuts = state.keyboardShortcuts as Record<string, unknown> | undefined;
           if (shortcuts && typeof shortcuts === "object" && "toggle-landscape" in shortcuts) {
-            shortcuts["toggle-viewport-rotation"] = shortcuts["toggle-landscape"]
-            delete shortcuts["toggle-landscape"]
+            shortcuts["toggle-viewport-rotation"] = shortcuts["toggle-landscape"];
+            delete shortcuts["toggle-landscape"];
           }
-          const gamepadButtons = (state.gamepadMapping as { custom?: { buttons?: Record<string, unknown> } } | undefined)?.custom?.buttons
+          const gamepadButtons = (
+            state.gamepadMapping as { custom?: { buttons?: Record<string, unknown> } } | undefined
+          )?.custom?.buttons;
           if (gamepadButtons && typeof gamepadButtons === "object") {
             for (const [control, actions] of Object.entries(gamepadButtons)) {
               if (Array.isArray(actions)) {
-                gamepadButtons[control] = actions.map(action => action === "toggle-landscape" ? "toggle-viewport-rotation" : action)
+                gamepadButtons[control] = actions.map((action) =>
+                  action === "toggle-landscape" ? "toggle-viewport-rotation" : action,
+                );
               }
             }
           }
         }
         if (version < 7 && persistedState && typeof persistedState === "object") {
           // A UI auto-hide delay of 0, which was off, became hiding as soon as the mouse stops, with -1 off
-          const state = persistedState as Record<string, unknown>
-          if (state.uiAutoHideDelay === 0) state.uiAutoHideDelay = -1
+          const state = persistedState as Record<string, unknown>;
+          if (state.uiAutoHideDelay === 0) state.uiAutoHideDelay = -1;
         }
         if (version < 8 && persistedState && typeof persistedState === "object") {
           // A source's "randomise" option went, now that a channel's filter can be edited (and sorted randomly) itself.
           // An "all" source's became its sort, in its filter override; a Stash filter's is dropped, as keeping it would
           // mean changing the filter in Stash: the channel's in the filter's own order.
-          const state = persistedState as Record<string, unknown>
+          const state = persistedState as Record<string, unknown>;
           if (Array.isArray(state.channels)) {
             for (const channel of state.channels) {
               for (const source of Array.isArray(channel?.sources) ? channel.sources : []) {
                 if (source?.type === "all" && source.randomise) {
-                  source.filterOverride = { find_filter: { sort: "random" } }
+                  source.filterOverride = { find_filter: { sort: "random" } };
                 }
-                delete source?.randomise
+                delete source?.randomise;
               }
             }
           }
@@ -444,23 +466,23 @@ export const useTvConfig = create<TvConfig & AppAction>()(
         if (version < 9 && persistedState && typeof persistedState === "object") {
           // The channel settings' "Add channel from filter" section, which could be collapsed, became the "Add channel"
           // dialog
-          delete (persistedState as Record<string, unknown>).otherFiltersExpanded
+          delete (persistedState as Record<string, unknown>).otherFiltersExpanded;
         }
 
         if (version < 10 && persistedState && typeof persistedState === "object") {
-          const state = persistedState as Record<string, unknown>
+          const state = persistedState as Record<string, unknown>;
           // LB became the standard gamepad preset's jump list, moving mute to RB. Someone used to it keeps it as it
           // was, with playback rates on the right stick, which did nothing before.
-          keepOldPreset(state, "standard", standardPresetBeforeV10)
+          keepOldPreset(state, "standard", standardPresetBeforeV10);
         }
         if (version < 11 && persistedState && typeof persistedState === "object") {
           // The pie that holding the video could open instead of the hold list went, and the option choosing it
-          delete (persistedState as Record<string, unknown>).holdMenu
+          delete (persistedState as Record<string, unknown>).holdMenu;
         }
-        return persistedState
-      }
-    }
-  )
+        return persistedState;
+      },
+    },
+  ),
 );
 
 /** Try again to load the settings after they couldn't be, resolving once they have or haven't (see `tvConfigError`) */

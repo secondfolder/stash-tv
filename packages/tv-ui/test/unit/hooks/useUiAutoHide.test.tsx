@@ -24,11 +24,15 @@ function Feed({ paused = false }: { paused?: boolean }) {
       <div className="MediaSlide current-video">
         <video
           data-testid="video"
-          ref={video => { video && Object.defineProperty(video, "paused", { value: paused, configurable: true }) }}
+          ref={(video) => {
+            video && Object.defineProperty(video, "paused", { value: paused, configurable: true });
+          }}
         />
         <button className="hide-on-ui-hide">A control</button>
         <button className="dim-on-ui-hide">Hide UI</button>
-        <div className="vjs-control-bar"><div className="vjs-progress-control" data-testid="progress-bar" /></div>
+        <div className="vjs-control-bar">
+          <div className="vjs-progress-control" data-testid="progress-bar" />
+        </div>
       </div>
     </div>
   );
@@ -72,7 +76,9 @@ function touch(target: Element) {
 }
 
 function waitOutDelay() {
-  act(() => { vi.advanceTimersByTime(DELAY_MS) });
+  act(() => {
+    vi.advanceTimersByTime(DELAY_MS);
+  });
 }
 
 beforeEach(() => {
@@ -92,10 +98,14 @@ describe("useUiAutoHide", () => {
     render(<Feed />);
 
     pointer("pointermove", screen.getByTestId("video"));
-    act(() => { vi.advanceTimersByTime(DELAY_MS - 1) });
+    act(() => {
+      vi.advanceTimersByTime(DELAY_MS - 1);
+    });
     expect(uiIdle()).toBe(false);
 
-    act(() => { vi.advanceTimersByTime(1) });
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
     expect(uiIdle()).toBe(true);
     expect(screen.getByTestId("feed").dataset.uiShown).toBe("false");
   });
@@ -104,7 +114,8 @@ describe("useUiAutoHide", () => {
   it("doesn't hide the UI while the video's seeked through, but does the delay after", () => {
     render(<Feed />);
     pointer("pointermove", screen.getByTestId("video"));
-    const setTimelineUse = (seeking: boolean) => act(() => useGlobalState.getState().set("timelineUse", { mediaItemId: "item-1", seeking }));
+    const setTimelineUse = (seeking: boolean) =>
+      act(() => useGlobalState.getState().set("timelineUse", { mediaItemId: "item-1", seeking }));
 
     setTimelineUse(true);
     waitOutDelay();
@@ -125,23 +136,30 @@ describe("useUiAutoHide", () => {
   });
 
   describe("on a touch screen", () => {
-    it.each(["pointerup", "pointercancel"] as const)("hides the UI the delay after the last finger's gone (%s)", (type) => {
-      render(<Feed />);
-      const video = screen.getByTestId("video");
+    it.each(["pointerup", "pointercancel"] as const)(
+      "hides the UI the delay after the last finger's gone (%s)",
+      (type) => {
+        render(<Feed />);
+        const video = screen.getByTestId("video");
 
-      finger("pointerdown", video);
-      finger("pointerdown", video, 2);
-      waitOutDelay();
-      finger(type, video);
-      waitOutDelay();
-      expect(uiIdle()).toBe(false);
+        finger("pointerdown", video);
+        finger("pointerdown", video, 2);
+        waitOutDelay();
+        finger(type, video);
+        waitOutDelay();
+        expect(uiIdle()).toBe(false);
 
-      finger(type, video, 2);
-      act(() => { vi.advanceTimersByTime(DELAY_MS - 1) });
-      expect(uiIdle()).toBe(false);
-      act(() => { vi.advanceTimersByTime(1) });
-      expect(uiIdle()).toBe(true);
-    });
+        finger(type, video, 2);
+        act(() => {
+          vi.advanceTimersByTime(DELAY_MS - 1);
+        });
+        expect(uiIdle()).toBe(false);
+        act(() => {
+          vi.advanceTimersByTime(1);
+        });
+        expect(uiIdle()).toBe(true);
+      },
+    );
 
     it("isn't held up by a finger whose lifting was missed", () => {
       render(<Feed />);
@@ -165,7 +183,12 @@ describe("useUiAutoHide", () => {
     it.each(["SceneInfo active", "folder-contents-popover", "PopoverPanel", "EntityPopover"])(
       "keeps the UI while a panel's open (%s)",
       (className) => {
-        render(<><Feed /><div className={className} /></>);
+        render(
+          <>
+            <Feed />
+            <div className={className} />
+          </>,
+        );
 
         touch(screen.getByTestId("video"));
         waitOutDelay();
@@ -179,10 +202,14 @@ describe("useUiAutoHide", () => {
       render(<Feed />);
 
       touch(screen.getByTestId("video"));
-      act(() => { vi.advanceTimersByTime(999) });
+      act(() => {
+        vi.advanceTimersByTime(999);
+      });
       expect(uiIdle()).toBe(false);
 
-      act(() => { vi.advanceTimersByTime(1) });
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
       expect(uiIdle()).toBe(true);
     });
 
@@ -262,7 +289,10 @@ describe("useUiAutoHide", () => {
 
   it.each([
     ["the settings are open", () => useGlobalState.getState().set("showSettings", true)],
-    ["the scene info panel is being edited", () => useGlobalState.getState().set("sceneInfoDraft", { layout: [], fieldOptions: {} })],
+    [
+      "the scene info panel is being edited",
+      () => useGlobalState.getState().set("sceneInfoDraft", { layout: [], fieldOptions: {} }),
+    ],
     ["a thumbnail panel is open", () => useGlobalState.getState().set("thumbnailPanel", { kind: "feed", columns: 1 })],
     ["the guide is showing", () => useTvConfig.getState().set("showGuideOverlay", true)],
     ["a modal is open", () => document.body.classList.add("modal-open")],
@@ -294,13 +324,19 @@ describe("useUiAutoHide", () => {
   it("hides the next slide's UI once the mouse has been idle for the delay on it", () => {
     render(<Feed />);
     pointer("pointermove", screen.getByTestId("video"));
-    act(() => { vi.advanceTimersByTime(DELAY_MS - 1000) });
+    act(() => {
+      vi.advanceTimersByTime(DELAY_MS - 1000);
+    });
 
     changeSlide("item-2");
-    act(() => { vi.advanceTimersByTime(DELAY_MS - 1) });
+    act(() => {
+      vi.advanceTimersByTime(DELAY_MS - 1);
+    });
     expect(uiIdle()).toBe(false);
 
-    act(() => { vi.advanceTimersByTime(1) });
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
     expect(uiIdle()).toBe(true);
     expect(useGlobalState.getState().uiIdleMediaItemId).toBe("item-2");
   });
@@ -320,10 +356,14 @@ describe("useUiAutoHide", () => {
     render(<Feed />);
 
     pointer("pointermove", screen.getByTestId("video"));
-    act(() => { vi.advanceTimersByTime(50) });
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
     expect(uiIdle()).toBe(false);
 
-    act(() => { vi.advanceTimersByTime(50) });
+    act(() => {
+      vi.advanceTimersByTime(50);
+    });
     expect(uiIdle()).toBe(true);
   });
 

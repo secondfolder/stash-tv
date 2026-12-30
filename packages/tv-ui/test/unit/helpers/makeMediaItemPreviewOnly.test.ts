@@ -16,7 +16,9 @@ const STREAM = "https://stash.test/scene/1/stream";
 function scene(duration: number) {
   return {
     paths: { preview: PREVIEW },
-    sceneStreams: [{ url: STREAM, mime_type: "video/mp4", label: "Direct stream", __typename: "SceneStreamEndpoint" as const }],
+    sceneStreams: [
+      { url: STREAM, mime_type: "video/mp4", label: "Direct stream", __typename: "SceneStreamEndpoint" as const },
+    ],
     files: [{ duration }],
     resume_time: 30,
     captions: [{ language_code: "en", caption_type: "vtt" }],
@@ -41,12 +43,17 @@ describe("makeMediaItemPreviewOnly", () => {
   it("estimates the preview's length from Stash's preview segments, no longer than the scene", () => {
     // 12 segments of 0.75s by default
     expect(sceneOf(makeMediaItemPreviewOnly(sceneMediaItem(scene(600)), {})).files[0].duration).toBe(9);
-    expect(sceneOf(makeMediaItemPreviewOnly(sceneMediaItem(scene(600)), { previewSegmentDuration: 2, previewSegments: 5 })).files[0].duration).toBe(10);
+    expect(
+      sceneOf(makeMediaItemPreviewOnly(sceneMediaItem(scene(600)), { previewSegmentDuration: 2, previewSegments: 5 }))
+        .files[0].duration,
+    ).toBe(10);
     expect(sceneOf(makeMediaItemPreviewOnly(sceneMediaItem(scene(4)), {})).files[0].duration).toBe(4);
   });
 
   it("takes the preview's real length once it's known", () => {
-    expect(sceneOf(makeMediaItemPreviewOnly(sceneMediaItem(scene(600)), { previewLength: 7.5 })).files[0].duration).toBe(7.5);
+    expect(
+      sceneOf(makeMediaItemPreviewOnly(sceneMediaItem(scene(600)), { previewLength: 7.5 })).files[0].duration,
+    ).toBe(7.5);
   });
 
   it("leaves out what doesn't apply to the preview: where to resume, captions and markers", () => {
@@ -67,7 +74,10 @@ describe("makeMediaItemPreviewOnly", () => {
   });
 
   it("estimates a marker's preview as long as Stash's default marker preview duration setting", () => {
-    const item = makeMediaItemPreviewOnly(markerMediaItem({ stream: "https://stash.test/scene/1/scene_marker/1/stream", scene: scene(600) }), { defaultMarkerLength: 35 });
+    const item = makeMediaItemPreviewOnly(
+      markerMediaItem({ stream: "https://stash.test/scene/1/scene_marker/1/stream", scene: scene(600) }),
+      { defaultMarkerLength: 35 },
+    );
 
     expect(sceneOf(item).files[0].duration).toBe(35);
   });

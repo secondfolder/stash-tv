@@ -24,11 +24,17 @@ const instanceLabel = ({ size }: OptionsOf<typeof schema>) => `${sizeLabels[size
  */
 function SpacerField({ options, preview }: SceneInfoFieldProps<OptionsOf<typeof schema>>) {
   if (preview) {
-    return <Field field={fieldDefinition} className={`spacer-preview spacer-${options.size}`}>
-      <span className="spacer-line" role="img" aria-label={instanceLabel(options)} />
-    </Field>;
+    return (
+      <Field field={fieldDefinition} className={`spacer-preview spacer-${options.size}`}>
+        <span className="spacer-line" role="img" aria-label={instanceLabel(options)} />
+      </Field>
+    );
   }
-  return <Field field={fieldDefinition} className={`spacer-${options.size}`}><span aria-hidden /></Field>;
+  return (
+    <Field field={fieldDefinition} className={`spacer-${options.size}`}>
+      <span aria-hidden />
+    </Field>
+  );
 }
 
 export const fieldDefinition = defineField({

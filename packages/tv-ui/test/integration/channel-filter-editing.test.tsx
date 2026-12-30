@@ -7,7 +7,16 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { savedTvConfig } from "./helpers/harness";
-import { bootWithTvConfig, currentSlide, feedDoesNotShow, feedShows, click, goToSlide, sceneIdOf, tvConfig } from "./helpers/feed";
+import {
+  bootWithTvConfig,
+  currentSlide,
+  feedDoesNotShow,
+  feedShows,
+  click,
+  goToSlide,
+  sceneIdOf,
+  tvConfig,
+} from "./helpers/feed";
 import { setupChannelSettingsTest, ALPHA_SCENE, alphaChannel } from "./helpers/channel-settings";
 import { temporaryChannelFilter } from "./helpers/entity-popovers";
 import {
@@ -65,12 +74,16 @@ function revertButton() {
 
 /** The fields the editor lists, by criterion type */
 function listedFields(editor: HTMLElement) {
-  return [...editor.querySelectorAll<HTMLElement>(".filter-field[data-criterion]")].map(field => field.dataset.criterion);
+  return [...editor.querySelectorAll<HTMLElement>(".filter-field[data-criterion]")].map(
+    (field) => field.dataset.criterion,
+  );
 }
 
 /** The fields Stash's own "Edit Filter" dialog lists for the mode */
 function stashDialogFields(mode: GQL.FilterMode) {
-  return getFilterOptions(mode).criterionOptions.filter(option => !option.hidden).map(option => option.type as string);
+  return getFilterOptions(mode)
+    .criterionOptions.filter((option) => !option.hidden)
+    .map((option) => option.type as string);
 }
 
 async function startNewChannel(kind: "Scenes" | "Markers" = "Scenes") {
@@ -104,7 +117,9 @@ describe("Editing a channel's filter", () => {
     expect(integration.server.store.savedFilters.get("2")?.find_filter?.q).toBe("");
 
     backToChannels();
-    const badge = await waitFor(() => within(channelItem("Alpha Scenes")).getByRole("button", { name: "Unsaved changes" }));
+    const badge = await waitFor(() =>
+      within(channelItem("Alpha Scenes")).getByRole("button", { name: "Unsaved changes" }),
+    );
 
     // The badge opens its filter again, as its edit button does
     click(badge);
@@ -150,7 +165,7 @@ describe("Editing a channel's filter", () => {
     click(within(dialog).getByRole("button", { name: "Save" }));
 
     const saved = await waitFor(() => {
-      const filter = [...integration.server.store.savedFilters.values()].find(f => f.name === "Just Drift");
+      const filter = [...integration.server.store.savedFilters.values()].find((f) => f.name === "Just Drift");
       if (!filter) throw new Error("Not saved");
       return filter;
     });
@@ -180,16 +195,18 @@ describe("Editing a channel's filter", () => {
     await clickOnceEnabled("Save as new filter");
 
     const saved = await waitFor(() => {
-      const filter = [...integration.server.store.savedFilters.values()].find(f => f.name === "Straight Away");
+      const filter = [...integration.server.store.savedFilters.values()].find((f) => f.name === "Straight Away");
       if (!filter) throw new Error("Not saved");
       return filter;
     });
     expect(screen.queryByText("Save as a new filter")).not.toBeInTheDocument();
     expect(saved.find_filter?.q).toBe(ALPHA_SCENE);
     // The channel shows the new filter
-    await waitFor(async () => expect((await tvConfig()).channels).toEqual([
-      { ...alphaChannel, sources: [{ type: "stash-saved-filter", savedFilterId: saved.id }] },
-    ]));
+    await waitFor(async () =>
+      expect((await tvConfig()).channels).toEqual([
+        { ...alphaChannel, sources: [{ type: "stash-saved-filter", savedFilterId: saved.id }] },
+      ]),
+    );
 
     await app.unmount();
   });
@@ -210,7 +227,7 @@ describe("Editing a channel's filter", () => {
     click(within(dialog).getByRole("button", { name: "Save" }));
 
     const saved = await waitFor(() => {
-      const filter = [...integration.server.store.savedFilters.values()].find(f => f.name === "Drifting");
+      const filter = [...integration.server.store.savedFilters.values()].find((f) => f.name === "Drifting");
       if (!filter) throw new Error("Not saved");
       return filter;
     });
@@ -240,11 +257,13 @@ describe("Editing a channel's filter", () => {
     const list = await screen.findByRole("list", { name: "Filters to copy" });
     click(within(list).getByRole("button", { name: "Alpha Scenes" }));
     const alphaFilter = integration.server.store.savedFilters.get("2")!;
-    await waitFor(async () => expect(await temporaryChannelFilter()).toMatchObject({
-      name: "New filter",
-      mode: alphaFilter.mode,
-      object_filter: alphaFilter.object_filter,
-    }));
+    await waitFor(async () =>
+      expect(await temporaryChannelFilter()).toMatchObject({
+        name: "New filter",
+        mode: alphaFilter.mode,
+        object_filter: alphaFilter.object_filter,
+      }),
+    );
     await waitFor(() => expect(screen.queryByRole("list", { name: "Filters to copy" })).not.toBeInTheDocument());
     await feedShows(app, OTHER_ALPHA_SCENE);
 
@@ -253,7 +272,10 @@ describe("Editing a channel's filter", () => {
 
   it("edits only an \"All scenes\" channel's order, shuffled until it's given one, kept with the channel", async () => {
     const allScenes = { id: "all", sources: [{ type: "all" as const, entityType: "scene" as const }] };
-    const app = await bootWithTvConfig((config) => config.set("channels", [alphaChannel, allScenes]), OTHER_ALPHA_SCENE);
+    const app = await bootWithTvConfig(
+      (config) => config.set("channels", [alphaChannel, allScenes]),
+      OTHER_ALPHA_SCENE,
+    );
     await openChannelSettings();
 
     const editor = await editChannel("All scenes");
@@ -275,7 +297,9 @@ describe("Editing a channel's filter", () => {
     // Kept with the channel (an "all" channel has no filter in Stash to save it to)
     const sortedByTitle = {
       ...allScenes,
-      sources: [{ ...allScenes.sources[0], filterOverride: { find_filter: { sort: "title", direction: expect.any(String) } } }],
+      sources: [
+        { ...allScenes.sources[0], filterOverride: { find_filter: { sort: "title", direction: expect.any(String) } } },
+      ],
     };
     await waitFor(async () => expect((await tvConfig()).channels).toEqual([alphaChannel, sortedByTitle]));
     await waitFor(() => expect(savedTvConfig(integration).channels).toEqual([alphaChannel, sortedByTitle]));
@@ -286,7 +310,9 @@ describe("Editing a channel's filter", () => {
     await clickOnceEnabled("Update");
     const sortedRandomly = {
       ...allScenes,
-      sources: [{ ...allScenes.sources[0], filterOverride: { find_filter: { sort: "random", direction: expect.any(String) } } }],
+      sources: [
+        { ...allScenes.sources[0], filterOverride: { find_filter: { sort: "random", direction: expect.any(String) } } },
+      ],
     };
     await waitFor(async () => expect((await tvConfig()).channels).toEqual([alphaChannel, sortedRandomly]));
 
@@ -304,7 +330,13 @@ describe("Editing a channel's filter", () => {
     // Back to the channels, to start a marker filter
     click(document.querySelector<HTMLElement>(".ChannelFilterEditorHeader .back-to-channels")!);
     const markerEditor = await startNewChannel("Markers");
-    await waitFor(() => expect(within(document.querySelector<HTMLElement>(".ChannelFilterEditorHeader")!).getByLabelText("Marker filter name:")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(
+        within(document.querySelector<HTMLElement>(".ChannelFilterEditorHeader")!).getByLabelText(
+          "Marker filter name:",
+        ),
+      ).toBeInTheDocument(),
+    );
     expect(listedFields(markerEditor)).toEqual(expect.arrayContaining(stashDialogFields(GQL.FilterMode.SceneMarkers)));
 
     // Finding a field is in the header, which stays put as the fields scroll, cleared with a button once it's typed in
@@ -329,7 +361,7 @@ describe("Editing a channel's filter", () => {
     expect(first).toHaveAttribute("data-field", "sort");
     expect(within(groups).queryByRole("heading", { name: "Display" })).not.toBeInTheDocument();
     for (const group of groups.querySelectorAll<HTMLElement>(".field-group")) {
-      const labels = [...group.querySelectorAll(".filter-field > .field-label")].map(label => label.textContent!);
+      const labels = [...group.querySelectorAll(".filter-field > .field-label")].map((label) => label.textContent!);
       expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b)));
     }
     const sceneGroup = within(groups).getByRole("heading", { name: "Scene" }).closest<HTMLElement>(".field-group")!;
@@ -476,10 +508,14 @@ describe("Editing a channel's filter", () => {
     click(await within(duplicated).findByRole("button", { name: "Clear PHash" }));
 
     await clickOnceEnabled("Update “Alpha Scenes” filter");
-    await waitFor(() => expect(integration.server.store.savedFilters.get("2")?.object_filter).toEqual(expect.objectContaining({
-      organized: expect.objectContaining({ value: "false" }),
-      duplicated: expect.objectContaining({ value: { title: false } }),
-    })));
+    await waitFor(() =>
+      expect(integration.server.store.savedFilters.get("2")?.object_filter).toEqual(
+        expect.objectContaining({
+          organized: expect.objectContaining({ value: "false" }),
+          duplicated: expect.objectContaining({ value: { title: false } }),
+        }),
+      ),
+    );
 
     await app.unmount();
   });
@@ -490,7 +526,7 @@ describe("Editing a channel's filter", () => {
 
     const editor = await editChannel("Alpha Scenes");
     const galleries = editor.querySelector<HTMLElement>('.filter-field[data-criterion="galleries"]')!;
-    const modifiers = [...galleries.querySelectorAll("option")].map(option => option.textContent);
+    const modifiers = [...galleries.querySelectorAll("option")].map((option) => option.textContent);
     expect(modifiers).toEqual(expect.arrayContaining(["includes any", "is not null and excludes any"]));
     expect(modifiers).not.toContain("includes");
 
@@ -504,8 +540,13 @@ describe("Editing a channel's filter", () => {
     const editor = await editChannel("Alpha Scenes");
     const tags = () => editor.querySelector<HTMLElement>('.filter-field[data-criterion="tags"]')!;
     const modifier = () => tags().querySelector<HTMLSelectElement>(".field-modifier select")!;
-    expect([...modifier().options].map(option => option.textContent))
-      .toEqual(["includes all of", "includes any of", "includes exactly", "is null", "is not null"]);
+    expect([...modifier().options].map((option) => option.textContent)).toEqual([
+      "includes all of",
+      "includes any of",
+      "includes exactly",
+      "is null",
+      "is not null",
+    ]);
     expect(modifier()).toHaveDisplayValue("includes any of");
 
     click(within(tags()).getByRole("button", { name: "Edit Tags" }));
@@ -521,7 +562,9 @@ describe("Editing a channel's filter", () => {
 
     // Exactly those tags: none can be excluded
     fireEvent.change(modifier(), { target: { value: GQL.CriterionModifier.Equals } });
-    await waitFor(() => expect(within(popover).queryByRole("button", { name: "Exclude Beta" })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(popover).queryByRole("button", { name: "Exclude Beta" })).not.toBeInTheDocument(),
+    );
 
     // Off, nothing more to choose; on again, as it was
     click(subTags);
@@ -529,8 +572,10 @@ describe("Editing a channel's filter", () => {
     click(within(popover).getByLabelText("Also match sub-tags"));
     const which = await within(popover).findByLabelText("Which sub-tags");
     expect(which).toHaveDisplayValue("Any descending sub-tags");
-    expect([...(which as HTMLSelectElement).options].map(option => option.textContent)).toEqual([
-      "Direct sub-tags only", "Any descending sub-tags", "Descending sub-tags up to...",
+    expect([...(which as HTMLSelectElement).options].map((option) => option.textContent)).toEqual([
+      "Direct sub-tags only",
+      "Any descending sub-tags",
+      "Descending sub-tags up to...",
     ]);
 
     // Only a tag's own sub-tags, then so many steps down, how many in a box of its own
@@ -541,26 +586,39 @@ describe("Editing a channel's filter", () => {
     expect(steps).toHaveValue(2);
     // 1 can be typed too, without it turning into "Direct sub-tags only"
     fireEvent.input(steps, { target: { value: "1" } });
-    await waitFor(() => expect(within(popover).getByLabelText("Which sub-tags")).toHaveDisplayValue("Descending sub-tags up to..."));
+    await waitFor(() =>
+      expect(within(popover).getByLabelText("Which sub-tags")).toHaveDisplayValue("Descending sub-tags up to..."),
+    );
     expect(within(popover).getByLabelText("Steps down to match sub-tags")).toHaveValue(1);
     fireEvent.input(within(popover).getByLabelText("Steps down to match sub-tags"), { target: { value: "3" } });
     click(within(popover).getByText("Beta"));
     await clickOnceEnabled("Update “Alpha Scenes” filter");
-    await waitFor(() => expect(integration.server.store.savedFilters.get("2")?.object_filter).toEqual(expect.objectContaining({
-      tags: expect.objectContaining({
-        modifier: GQL.CriterionModifier.Equals,
-        value: expect.objectContaining({ items: expect.arrayContaining([expect.objectContaining({ id: "tag-beta" })]), depth: 3 }),
-      }),
-    })));
+    await waitFor(() =>
+      expect(integration.server.store.savedFilters.get("2")?.object_filter).toEqual(
+        expect.objectContaining({
+          tags: expect.objectContaining({
+            modifier: GQL.CriterionModifier.Equals,
+            value: expect.objectContaining({
+              items: expect.arrayContaining([expect.objectContaining({ id: "tag-beta" })]),
+              depth: 3,
+            }),
+          }),
+        }),
+      ),
+    );
 
     // Whether it has any tags at all: nothing more to pick, so no tags beside the name nor a button editing them
     fireEvent.change(modifier(), { target: { value: GQL.CriterionModifier.IsNull } });
     await waitFor(() => expect(within(tags()).queryByRole("button", { name: "Edit Tags" })).not.toBeInTheDocument());
     expect(tags().querySelector(".entity-chips")).not.toBeInTheDocument();
     await clickOnceEnabled("Update “Alpha Scenes” filter");
-    await waitFor(() => expect(integration.server.store.savedFilters.get("2")?.object_filter).toEqual(expect.objectContaining({
-      tags: expect.objectContaining({ modifier: GQL.CriterionModifier.IsNull }),
-    })));
+    await waitFor(() =>
+      expect(integration.server.store.savedFilters.get("2")?.object_filter).toEqual(
+        expect.objectContaining({
+          tags: expect.objectContaining({ modifier: GQL.CriterionModifier.IsNull }),
+        }),
+      ),
+    );
 
     await app.unmount();
   });

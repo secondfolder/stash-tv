@@ -9,6 +9,7 @@ Keyboard shortcuts are configurable and can be key sequences (uncommitted work).
 The user wants a different UI: a **generic, prop-customisable command palette component**, used to record a shortcut's keys.
 
 Decisions:
+
 - **Adding a key:** **+** opens the palette, with the placeholder "Type shortcut" and **Done** and **Clear** buttons.
   - Every key typed is added to the sequence.
   - Done saves it; Clear empties it.
@@ -26,8 +27,8 @@ A palette that drops down from the top of the screen. It's built on our `contain
 ```ts
 type CommandPaletteProps = {
   show: boolean;
-  onClose: () => void;              // Escape, the backdrop
-  label: string;                    // accessible name of the dialog
+  onClose: () => void; // Escape, the backdrop
+  label: string; // accessible name of the dialog
   placeholder: string;
   /** Text mode (default): a text field */
   query?: string;
@@ -40,9 +41,9 @@ type CommandPaletteProps = {
   inputSuffix?: ReactNode;
   /** Results under the input (filtered by the caller); ↑/↓ move between them, Enter or a click picks one */
   items?: { id: string; label: ReactNode; description?: ReactNode; disabled?: boolean; onSelect: () => void }[];
-  emptyText?: ReactNode;            // when items is [] (e.g. "No matches")
-  status?: ReactNode;               // notes under the input (role="status")
-  actions?: { label: string; onClick: () => void; variant?: ButtonVariant; disabled?: boolean }[];  // footer buttons
+  emptyText?: ReactNode; // when items is [] (e.g. "No matches")
+  status?: ReactNode; // notes under the input (role="status")
+  actions?: { label: string; onClick: () => void; variant?: ButtonVariant; disabled?: boolean }[]; // footer buttons
   /** Whether a backdrop fades in behind it, slightly blurring and darkening the page. Default true */
   backdrop?: boolean;
   className?: string;
@@ -50,6 +51,7 @@ type CommandPaletteProps = {
 ```
 
 **Backdrop**
+
 - `backdrop` (default `true`) is passed to the Modal as its `backdrop`, with `backdropClassName="CommandPalette-backdrop"`.
 - In the scss, `.CommandPalette-backdrop` is:
   - a translucent dark background, e.g. `rgba(0, 0, 0, 0.35)`, at full opacity once shown, rather than Bootstrap's 0.5-opacity black;
@@ -59,11 +61,13 @@ type CommandPaletteProps = {
 - The settings' `ShortcutRecorder` uses the default (backdrop on).
 
 **Behaviour**
+
 - The input is focused on open, and the placeholder shows while it's empty.
 - In custom-input mode the field is `role="textbox"` with `aria-placeholder`. It takes `inputContent`, and `onInputKeyDown` sees the keys first.
 - Items are a `role="listbox"` of `role="option"`s, with the highlighted one marked by `aria-activedescendant`.
 
 **Our use and future uses**
+
 - Our use is custom-input mode, with no items.
 - The text-and-items mode makes it a real command palette for future uses: searching actions, channels…
 - Add a Storybook story with both modes (it's reusable). _(Deviation, 2026-10-09, Claude: the story was added, but Storybook doesn't build at all (before this change too: `.storybook` and its stories glob point at `./src` from the repo root), so the palette was checked with Playwright screenshots of the app instead.)_
@@ -73,9 +77,11 @@ type CommandPaletteProps = {
 Wraps `CommandPalette` to record one sequence for an action.
 
 **Props**
+
 - `actionId`, `initial: KeySequence | null` (editing or adding), `bindings`, `ratingSystem`, `onSave(sequence)`, `onClose`
 
 **Recording**
+
 - It holds `combos: KeyCombo[]`, starting from `initial`.
 - `onInputKeyDown`: every key except Escape (closes) and Tab/Shift+Tab (moves focus to the buttons) is recorded:
   - `preventDefault`, so Space doesn't scroll and Enter doesn't press anything.
@@ -83,6 +89,7 @@ Wraps `CommandPalette` to record one sequence for an action.
   - The combo comes from `comboFromEvent(event, { forceLandscape })` and is appended.
 
 **What it shows**
+
 - `inputContent`: each combo as a key token (`formatKeyCombo`, Stash's `.tag-item` look).
 - `inputSuffix`: for `rate`, once `combos.length > 0`, the muted `formatRatingDigitSlots(ratingSystem)`.
 - `status`:
@@ -93,6 +100,7 @@ Wraps `CommandPalette` to record one sequence for an action.
   - **Done**: `onSave(joinKeySequence(combos))`. Disabled when empty.
 
 **While it's open**
+
 - It sets `globalState.recordingShortcut`, so no shortcut fires: the existing guard in `matchShortcut`.
 - This replaces the settings' window capture listener.
 
@@ -130,25 +138,26 @@ Wraps `CommandPalette` to record one sequence for an action.
   - a backdrop is rendered by default and not with `backdrop={false}`
   - clicking outside closes it either way
 - **Unit `keyboardShortcutSettings.test.tsx`** (rewritten for the palette):
-  - + opens the palette with "Type shortcut"
-  - typing `g` `m` shows both keys, and Done saves `g m`
-  - Clear empties it, and Done is disabled when empty
-  - Escape changes nothing
-  - Tab moves focus to the buttons rather than being recorded
-  - the rating range shows only after the first key
-  - a clash is warned about live and applied on Done, with the note
-  - clicking a chip opens it prefilled, and Done replaces it
-  - no shortcut fires while the palette is open
-  - × and reset still work
-- **Integration `keyboard-shortcuts-settings.test.tsx`:** the mute flow becomes + → type `Shift+M` → Done.
-- The other suites are unchanged; run `yarn test`, `yarn test:e2e` and `yarn typecheck`.
+  - - opens the palette with "Type shortcut"
+    * typing `g` `m` shows both keys, and Done saves `g m`
+    * Clear empties it, and Done is disabled when empty
+    * Escape changes nothing
+    * Tab moves focus to the buttons rather than being recorded
+    * the rating range shows only after the first key
+    * a clash is warned about live and applied on Done, with the note
+    * clicking a chip opens it prefilled, and Done replaces it
+    * no shortcut fires while the palette is open
+    * × and reset still work
+    * **Integration `keyboard-shortcuts-settings.test.tsx`:** the mute flow becomes + → type `Shift+M` → Done.
+    * The other suites are unchanged; run `yarn test`, `yarn test:e2e` and `yarn typecheck`.
 
 ## Verification
 
 `yarn typecheck`, `yarn test`, `yarn test:e2e` (check load first), `yarn build`. Then:
+
 - In Storybook, check both palette modes, with and without the backdrop. The backdrop should fade in, blurring and darkening the page.
 - In `yarn dev`, Settings → Keyboard Shortcuts:
-  - + on Mute, type `g m`, Done. Then `g m` mutes.
-  - Click the chip and change it.
-  - + on Rate: the range appears after the first key.
-  - Typing `g` while `g m` exists shows the warning, and Done applies it.
+  - - on Mute, type `g m`, Done. Then `g m` mutes.
+    * Click the chip and change it.
+    * - on Rate: the range appears after the first key.
+      * Typing `g` while `g m` exists shows the warning, and Done applies it.

@@ -20,20 +20,27 @@ setupChannelSettingsTest();
 describe("Channel settings", () => {
   it("prefixes the names of saved filter channels with their type", async () => {
     const app = await bootWithTvConfig((config) => {
-      config.set("channels", [defaultChannel, alphaChannel, allMarkersChannel, {
-        id: "beta-markers",
-        sources: [{ type: "stash-saved-filter", savedFilterId: "4" }],
-      }]);
+      config.set("channels", [
+        defaultChannel,
+        alphaChannel,
+        allMarkersChannel,
+        {
+          id: "beta-markers",
+          sources: [{ type: "stash-saved-filter", savedFilterId: "4" }],
+        },
+      ]);
       config.set("lastViewedChannelId", "all-scenes");
     });
     await openChannelSettings();
 
-    await waitFor(() => expect(
-      [...document.querySelectorAll<HTMLElement>(".ChannelList .channel .select-channel")]
-        .map((element) => element.textContent)
-    ).toEqual(["All scenes", "Scenes: Alpha Scenes", "All markers", "Markers: Beta Markers"]));
+    await waitFor(() =>
+      expect(
+        [...document.querySelectorAll<HTMLElement>(".ChannelList .channel .select-channel")].map(
+          (element) => element.textContent,
+        ),
+      ).toEqual(["All scenes", "Scenes: Alpha Scenes", "All markers", "Markers: Beta Markers"]),
+    );
 
     await app.unmount();
   });
-
 });

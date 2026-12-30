@@ -42,7 +42,7 @@ function showFrame(mediaTime: number, currentTime: number) {
 }
 
 /** Fire `timeupdate` with the video at `currentTime`, playing unless `state` says otherwise */
-function timeUpdate(currentTime: number, state: { paused?: boolean, seeking?: boolean } = {}) {
+function timeUpdate(currentTime: number, state: { paused?: boolean; seeking?: boolean } = {}) {
   Object.defineProperty(videoElm, "currentTime", { value: currentTime, configurable: true });
   Object.defineProperty(videoElm, "paused", { value: state.paused ?? false, configurable: true });
   Object.defineProperty(videoElm, "seeking", { value: state.seeking ?? false, configurable: true });

@@ -18,7 +18,9 @@ vi.mock("../../../src/hooks/getApolloClient", () => ({
 
 /** Stash's answer when the plugin's saved config is the given string, or it has none */
 const stashHas = (saved?: string) => ({
-  data: { configuration: { plugins: saved === undefined ? {} : { [PLUGIN_NAMESPACE]: { [TV_CONFIG_STORAGE_KEY]: saved } } } },
+  data: {
+    configuration: { plugins: saved === undefined ? {} : { [PLUGIN_NAMESPACE]: { [TV_CONFIG_STORAGE_KEY]: saved } } },
+  },
 });
 const savedState = (state: Record<string, unknown>, version = TV_CONFIG_VERSION) => JSON.stringify({ state, version });
 
@@ -66,7 +68,7 @@ describe("loading tvConfig", () => {
 
   it.each([
     ["the request fails", "request", () => Promise.reject(new Error("Failed to fetch"))],
-    ["what's saved isn't JSON", "unreadable", async () => stashHas("{\"state\":{\"volume\"")],
+    ["what's saved isn't JSON", "unreadable", async () => stashHas('{"state":{"volume"')],
     ["what's saved has no settings in it", "unreadable", async () => stashHas("{}")],
     ["a migration throws", "unreadable", async () => stashHas(savedState({ actionButtonsConfig: [null] }, 0))],
   ] as const)("saves nothing when %s", async (_, kind, answer) => {

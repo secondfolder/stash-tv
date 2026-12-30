@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 /** Where the current slide's action buttons are, by layout, from the top of the screen and its `side` edge, in px */
-export type ActionButtonsBeside = { top: number, bottom: number, reach: number }
+export type ActionButtonsBeside = { top: number; bottom: number; reach: number };
 
 /**
  * Where `element` is on the screen. Its bounding box, not its offsets, as the feed's slides are placed with transforms
@@ -48,7 +48,11 @@ function measure(side: "left" | "right"): ActionButtonsBeside | undefined {
  *
  * @see docs/thumbnail-panels.md § "The handle"
  */
-export function useActionButtonsBeside(side: "left" | "right", enabled: boolean, deps: unknown[]): ActionButtonsBeside | undefined {
+export function useActionButtonsBeside(
+  side: "left" | "right",
+  enabled: boolean,
+  deps: unknown[],
+): ActionButtonsBeside | undefined {
   const [beside, setBeside] = useState<ActionButtonsBeside>();
   useEffect(() => {
     if (!enabled) {
@@ -61,7 +65,13 @@ export function useActionButtonsBeside(side: "left" | "right", enabled: boolean,
       frame = requestAnimationFrame(() => {
         frame = undefined;
         const measured = measure(side);
-        setBeside(previous => previous?.top === measured?.top && previous?.bottom === measured?.bottom && previous?.reach === measured?.reach ? previous : measured);
+        setBeside((previous) =>
+          previous?.top === measured?.top &&
+          previous?.bottom === measured?.bottom &&
+          previous?.reach === measured?.reach
+            ? previous
+            : measured,
+        );
       });
     };
     update();

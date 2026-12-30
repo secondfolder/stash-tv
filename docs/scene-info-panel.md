@@ -12,15 +12,15 @@ Which fields it shows, on which lines, and which of them are right-aligned, is u
 
 ## Structure
 
-| Path | Purpose |
-|---|---|
-| `index.tsx` | The panel: its edit button, and its fields laid out on their lines (each line a `.field-line` flexbox with its left fields and its right-aligned ones side by side, each in a `.line-fields` box wrapping on its own, at least 2em apart, the right-aligned box pushed to the right by `margin-left: auto` and laid out from the line's end: `row-reverse`, so the first right-aligned field is at the end and rows wrap starting there, mirroring the left fields) |
-| `fields/` | One file per field, each exporting its definition (`defineField`: its id, name, component, options, and whether it's repeatable), listed in order in `fields/index.tsx` (`sceneInfoFields`), which everything else about the fields (`sceneInfoFieldIds`, `sceneInfoFieldLabels`, `sceneInfoFieldOptionSchemas`, `SceneInfoFieldOptions`…) is derived from. A field's component gets its own options and renders its value or `null` when the scene has none. `SceneInfoField` renders a field by id. `shared.tsx` has what they share (`Field`, `labelProps`) |
-| `field-options.tsx` | Declaring options (`choice`, `toggle`, `labelOption`), and the defaults and validation derived from them |
-| `default-layout.ts` | The default layout, in a module of its own: the tvConfig store imports it, and must not import the fields (see the ⚠️ below) |
-| `SceneInfoEditor.tsx` | The edit mode: its toolbar (the name / value switch, Reset, Cancel, Save), the fields' pills in a `LineLayoutEditor`, and their options buttons |
-| `SceneInfoFieldOptionsModal.tsx` | A field's options dialog, opened from its pill, with the controls for each field's options |
-| `scene-info-config.ts` | Field ids and names, the layout type (a `LineLayoutEditor` `Layout`) and default, repeatable fields' instances, the fields' options and their defaults (`resolveFieldOptions`), and `fieldsNotInLayout` |
+| Path                             | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.tsx`                      | The panel: its edit button, and its fields laid out on their lines (each line a `.field-line` flexbox with its left fields and its right-aligned ones side by side, each in a `.line-fields` box wrapping on its own, at least 2em apart, the right-aligned box pushed to the right by `margin-left: auto` and laid out from the line's end: `row-reverse`, so the first right-aligned field is at the end and rows wrap starting there, mirroring the left fields)                                                                                            |
+| `fields/`                        | One file per field, each exporting its definition (`defineField`: its id, name, component, options, and whether it's repeatable), listed in order in `fields/index.tsx` (`sceneInfoFields`), which everything else about the fields (`sceneInfoFieldIds`, `sceneInfoFieldLabels`, `sceneInfoFieldOptionSchemas`, `SceneInfoFieldOptions`…) is derived from. A field's component gets its own options and renders its value or `null` when the scene has none. `SceneInfoField` renders a field by id. `shared.tsx` has what they share (`Field`, `labelProps`) |
+| `field-options.tsx`              | Declaring options (`choice`, `toggle`, `labelOption`), and the defaults and validation derived from them                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `default-layout.ts`              | The default layout, in a module of its own: the tvConfig store imports it, and must not import the fields (see the ⚠️ below)                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `SceneInfoEditor.tsx`            | The edit mode: its toolbar (the name / value switch, Reset, Cancel, Save), the fields' pills in a `LineLayoutEditor`, and their options buttons                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `SceneInfoFieldOptionsModal.tsx` | A field's options dialog, opened from its pill, with the controls for each field's options                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `scene-info-config.ts`           | Field ids and names, the layout type (a `LineLayoutEditor` `Layout`) and default, repeatable fields' instances, the fields' options and their defaults (`resolveFieldOptions`), and `fieldsNotInLayout`                                                                                                                                                                                                                                                                                                                                                        |
 
 ## Fields
 
@@ -51,17 +51,17 @@ To add a field: add a file for it in `fields/` exporting its `fieldDefinition` (
 
 Fields that can be shown more than one way have an options button (FontAwesome's pen-to-square, a little bigger than the ×) on their pills on the lines (`.field-options`, beside the ×), which opens their options dialog (`SceneInfoFieldOptionsModal`, built on `ConfigItemModal`). The unused fields' pills don't have one: they're buttons themselves.
 
-| Field | Options (default first) |
-|---|---|
-| Rating | Shown as a rating control or as text |
-| O-count | Shown as a button, like the o-counter action button, or as text |
-| Details | Cut short after 3 lines, or always shown in full |
-| Tags | Cut short after 2 rows, or all always shown |
-| Performers | Labelled with an icon or their name, or not labelled |
-| Play count | Labelled with an icon or its name |
-| O-count, as text | Labelled with an icon or its name (offered only while it's shown as text) |
-| Resolution | Its name or its dimensions; not labelled, or labelled with an icon or its name |
-| Spacer (each its own) | Small, medium or big |
+| Field                 | Options (default first)                                                        |
+| --------------------- | ------------------------------------------------------------------------------ |
+| Rating                | Shown as a rating control or as text                                           |
+| O-count               | Shown as a button, like the o-counter action button, or as text                |
+| Details               | Cut short after 3 lines, or always shown in full                               |
+| Tags                  | Cut short after 2 rows, or all always shown                                    |
+| Performers            | Labelled with an icon or their name, or not labelled                           |
+| Play count            | Labelled with an icon or its name                                              |
+| O-count, as text      | Labelled with an icon or its name (offered only while it's shown as text)      |
+| Resolution            | Its name or its dimensions; not labelled, or labelled with an icon or its name |
+| Spacer (each its own) | Small, medium or big                                                           |
 
 - Options are part of the editor's draft, like the layout: the dialog's **Save** puts them in the draft, and the editor's **Save** stores them (**Cancel** discards them). **Reset to default** resets them too, and it's offered whenever the layout or the options aren't the defaults.
 - Pills showing values show them as the options in the draft say.
@@ -120,7 +120,12 @@ The editor is a `LineLayoutEditor` (see [line layout editor](line-layout-editor.
 ```ts
 // tvConfig.sceneInfoLayout — lines top to bottom, each listing its fields left to right, or, when some of them are
 // right-aligned, its left fields and its right-aligned ones (each left to right)
-[["studio"], { left: ["title"], right: ["rating"] }, ["performers", "date"], [{ field: "spacer", id: "…", options: { size: "big" } }]]
+[
+  ["studio"],
+  { left: ["title"], right: ["rating"] },
+  ["performers", "date"],
+  [{ field: "spacer", id: "…", options: { size: "big" } }],
+];
 ```
 
 - It's a `LineLayoutEditor` `Layout` (see [line layout editor](line-layout-editor.md) § "Layout model"): a line is stored as a plain list unless it has right-aligned fields, so layouts without any read the same as before right-aligning existed.

@@ -1,7 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import cx from "classnames";
 import { PlayFill } from "react-bootstrap-icons";
-import { useMediaItems, useCurrentFeedPosition, useFeedSourceKey, jumpToPosition, type MediaItemRef, type FeedEntry } from "../../hooks/useMediaItems";
+import {
+  useMediaItems,
+  useCurrentFeedPosition,
+  useFeedSourceKey,
+  jumpToPosition,
+  type MediaItemRef,
+  type FeedEntry,
+} from "../../hooks/useMediaItems";
 import { isLoadedItem } from "../../helpers/feed-positions";
 import { useLiveMediaItem } from "../../hooks/useLiveMediaItem";
 import { useUiVisible } from "../../hooks/useUiVisible";
@@ -42,26 +49,26 @@ import { useShallow } from "zustand/react/shallow";
 import "./FeedOverview.scss";
 
 /** How far a press must move before it counts as a drag, and which way */
-const DRAG_THRESHOLD = 5
+const DRAG_THRESHOLD = 5;
 /** How long what's shown waits for the pointer or the panel to settle before fetching it */
-const FETCH_DELAY = 150
+const FETCH_DELAY = 150;
 /** Thumbnails are about as tall as a widescreen video */
-const THUMBNAIL_ASPECT = 9 / 16
+const THUMBNAIL_ASPECT = 9 / 16;
 /** Room at the top of the panel for its header, until it's measured (it's taller when it wraps) */
-const HEADER_HEIGHT = 64
+const HEADER_HEIGHT = 64;
 /** The handle takes presses this far above and below its bar */
-const HANDLE_HIT_MARGIN = 8
+const HANDLE_HIT_MARGIN = 8;
 /**
  * The thumbnails' width's range, in px: the same on every device, as what matters is being able to make them out
  * (sized by the screen, a phone's were half a desktop's)
  */
-export const FEED_OVERVIEW_THUMBNAIL_WIDTH_RANGE = [100, 360] as const
+export const FEED_OVERVIEW_THUMBNAIL_WIDTH_RANGE = [100, 360] as const;
 
 /**
  * Set while a channel chosen from the panel's header is shown: the panel stays open through the change (as the feed
  * empties, unmounting the overview, and fills again with the new channel's), rather than closing as for any other
  */
-let keepingOpenThroughChannelChange = false
+let keepingOpenThroughChannelChange = false;
 
 type Drag = {
   pointerId: number;
@@ -80,7 +87,7 @@ type Drag = {
   lastAt: number;
   /** What a press that doesn't move does */
   onTap?: () => void;
-}
+};
 
 /**
  * Where the feed is, and a way to go anywhere in it: a handle on the screen's edge (the left with the left-handed UI)
@@ -98,23 +105,24 @@ const FeedOverview: React.FC = () => {
     viewportRotation,
     feedOverviewThumbnailWidth: savedThumbnailWidth,
     set: setTvConfig,
-  } = useTvConfig(useShallow(state => ({
-    leftHandedUi: state.leftHandedUi,
-    viewportRotation: state.viewportRotation,
-    feedOverviewThumbnailWidth: state.feedOverviewThumbnailWidth,
-    set: state.set,
-  })));
+  } = useTvConfig(
+    useShallow((state) => ({
+      leftHandedUi: state.leftHandedUi,
+      viewportRotation: state.viewportRotation,
+      feedOverviewThumbnailWidth: state.feedOverviewThumbnailWidth,
+      set: state.set,
+    })),
+  );
   // The saved channels then the temporary ones, as they're listed
   const channels = useAllChannels();
   // Shown as it's dragged or pinched, saved once it's still. Kept within its range: one saved before the range last
   // changed may be outside it
   const sizeRange = FEED_OVERVIEW_THUMBNAIL_WIDTH_RANGE;
-  const [tileSize, setThumbnailWidth] = useDraftValue(
-    clamp(sizeRange[0], savedThumbnailWidth, sizeRange[1]),
-    width => setTvConfig("feedOverviewThumbnailWidth", width),
+  const [tileSize, setThumbnailWidth] = useDraftValue(clamp(sizeRange[0], savedThumbnailWidth, sizeRange[1]), (width) =>
+    setTvConfig("feedOverviewThumbnailWidth", width),
   );
-  const thumbnailPanel = useGlobalState(state => state.thumbnailPanel);
-  const setGlobalState = useGlobalState(state => state.set);
+  const thumbnailPanel = useGlobalState((state) => state.thumbnailPanel);
+  const setGlobalState = useGlobalState((state) => state.set);
   const { width: viewportWidth } = useWindowSize();
   const insets = useSafeInsets();
   const edge = leftHandedUi ? "left" : "right";
@@ -142,12 +150,18 @@ const FeedOverview: React.FC = () => {
   }, [gridColumns, tileSize, edgeInset, fullExtent]);
 
   const panelColumns: PanelLines = thumbnailPanel?.kind === "feed" ? thumbnailPanel.columns : 0;
-  const setPanelColumns = useCallback((columns: PanelLines) => {
-    setGlobalState("thumbnailPanel", columns === 0 ? null : { kind: "feed", columns });
-  }, [setGlobalState]);
+  const setPanelColumns = useCallback(
+    (columns: PanelLines) => {
+      setGlobalState("thumbnailPanel", columns === 0 ? null : { kind: "feed", columns });
+    },
+    [setGlobalState],
+  );
 
   // How far the panel is pulled out: its columns' extent, or where a pull has it, easing between them
-  const { extent, extentRef, layoutStop, closing, fadingOut, stopAnimation, startPull, pull, endPull } = usePanelPull(stops, panelColumns);
+  const { extent, extentRef, layoutStop, closing, fadingOut, stopAnimation, startPull, pull, endPull } = usePanelPull(
+    stops,
+    panelColumns,
+  );
   const dragRef = useRef<Drag>();
   const [dragging, setDragging] = useState(false);
 
@@ -176,7 +190,8 @@ const FeedOverview: React.FC = () => {
     keepingOpenThroughChannelChange = false;
     return () => {
       if (keepingOpenThroughChannelChange) return;
-      if (useGlobalState.getState().thumbnailPanel?.kind === "feed") useGlobalState.getState().set("thumbnailPanel", null);
+      if (useGlobalState.getState().thumbnailPanel?.kind === "feed")
+        useGlobalState.getState().set("thumbnailPanel", null);
     };
   }, []);
 
@@ -190,14 +205,17 @@ const FeedOverview: React.FC = () => {
   const panelAcross = Math.max(0, extent - edgeInset - (isFull ? farInset : 0));
   const [headerHeight, setHeaderHeight] = useState(HEADER_HEIGHT);
   const layout = useMemo(
-    () => spreadAcross(gridLayout(shown.length, layoutAcross, layoutColumns, THUMBNAIL_ASPECT, headerHeight), panelAcross),
-    [shown.length, layoutAcross, layoutColumns, panelAcross, headerHeight]
+    () =>
+      spreadAcross(gridLayout(shown.length, layoutAcross, layoutColumns, THUMBNAIL_ASPECT, headerHeight), panelAcross),
+    [shown.length, layoutAcross, layoutColumns, panelAcross, headerHeight],
   );
 
   const panelRef = useRef<ThumbnailPanelHandle>(null);
   const [visibleRange, setVisibleRange] = useState<[number, number]>();
   const [panelScroll, setPanelScroll] = useState<ThumbnailPanelScroll>();
-  useEffect(() => { if (!open) setPanelScroll(undefined) }, [open]);
+  useEffect(() => {
+    if (!open) setPanelScroll(undefined);
+  }, [open]);
   // Fetch the thumbnails in view once the panel's settled, rather than every page flung past
   useEffect(() => {
     if (!visibleRange || !open) return;
@@ -211,7 +229,7 @@ const FeedOverview: React.FC = () => {
 
   // Where the handle's being dragged to while the panel's closed: the shown index it'll jump to, and where it's shown,
   // held to that index by a rubber band
-  const [jump, setJump] = useState<{ target: number, shownAt: number }>();
+  const [jump, setJump] = useState<{ target: number; shownAt: number }>();
   const [handleHovered, setHandleHovered] = useState(false);
   const jumpTarget = jump?.target;
   const jumpTargetPosition = jumpTarget === undefined ? undefined : shown[jumpTarget];
@@ -232,11 +250,21 @@ const FeedOverview: React.FC = () => {
   );
   const scrollable = !!panelScroll && panelScroll.content > panelScroll.viewport + 1;
   const handleHeight = open
-    ? (scrollable ? clamp(Math.min(HANDLE_MIN_LENGTH, track.height), track.height * panelScroll.viewport / panelScroll.content, track.height) : 0)
+    ? scrollable
+      ? clamp(
+          Math.min(HANDLE_MIN_LENGTH, track.height),
+          (track.height * panelScroll.viewport) / panelScroll.content,
+          track.height,
+        )
+      : 0
     : handleLength(track.height, shown.length);
   const handleFraction = open
-    ? (scrollable ? panelScroll.scroll / (panelScroll.content - panelScroll.viewport) : 0)
-    : shown.length > 1 ? (jump?.shownAt ?? currentShownIndex) / (shown.length - 1) : 0;
+    ? scrollable
+      ? panelScroll.scroll / (panelScroll.content - panelScroll.viewport)
+      : 0
+    : shown.length > 1
+      ? (jump?.shownAt ?? currentShownIndex) / (shown.length - 1)
+      : 0;
   const handleTop = clamp(0, handleFraction, 1) * Math.max(0, track.height - handleHeight);
   /** How far through the track `clientY` is, for the handle's middle (or the spot it was grabbed) to be there */
   const trackFractionAt = (clientY: number, grabOffset = handleHeight / 2) =>
@@ -245,8 +273,12 @@ const FeedOverview: React.FC = () => {
   // Where the handle's level with the current slide's action buttons, its hit area stops short of them, so they
   // can still be pressed all the way to their edge. What it shows isn't cut off: the tab slid out on hover goes over them
   // Jumped to, a slide isn't there to measure until its item's loaded, which currentMediaItemId changes with
-  const currentMediaItemId = useGlobalState(state => state.currentMediaItemId);
-  const buttonsBeside = useActionButtonsBeside(edge, !open && uiShown && !dragging, [currentPosition, currentMediaItemId, leftHandedUi]);
+  const currentMediaItemId = useGlobalState((state) => state.currentMediaItemId);
+  const buttonsBeside = useActionButtonsBeside(edge, !open && uiShown && !dragging, [
+    currentPosition,
+    currentMediaItemId,
+    leftHandedUi,
+  ]);
   const handleClipPath = (() => {
     if (!buttonsBeside || open || dragging) return undefined;
     const hitTop = track.top + handleTop - HANDLE_HIT_MARGIN;
@@ -265,7 +297,12 @@ const FeedOverview: React.FC = () => {
    * `captureAtOnce`: the handle and the edge are small, so a quick drag leaves them before it's decided which way it's
    * going: they keep the pointer from the start. The panel waits, so a tap on a thumbnail is still the thumbnail's.
    */
-  const startDrag = (event: React.PointerEvent<HTMLElement>, verticalJumps: boolean, captureAtOnce: boolean, onTap?: () => void) => {
+  const startDrag = (
+    event: React.PointerEvent<HTMLElement>,
+    verticalJumps: boolean,
+    captureAtOnce: boolean,
+    onTap?: () => void,
+  ) => {
     if (event.pointerType !== "touch" && event.button !== 0) return;
     stopAnimation();
     if (captureAtOnce) event.currentTarget.setPointerCapture(event.pointerId);
@@ -274,7 +311,18 @@ const FeedOverview: React.FC = () => {
     // includes the safe area beside it, and the handle's at its edge. From 0, a pull had to go the safe area's width
     // further to bring out a column.
     const startExtent = Math.max(extentRef.current, edgeInset);
-    dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, extent: startExtent, mode: "undecided", verticalJumps, grabOffset, onTap, direction: 0, lastAt: 0 };
+    dragRef.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      extent: startExtent,
+      mode: "undecided",
+      verticalJumps,
+      grabOffset,
+      onTap,
+      direction: 0,
+      lastAt: 0,
+    };
   };
   const moveDrag = (event: React.PointerEvent<HTMLElement>) => {
     const drag = dragRef.current;
@@ -286,7 +334,8 @@ const FeedOverview: React.FC = () => {
       drag.mode = Math.abs(dx) > Math.abs(dy) ? "pull" : drag.verticalJumps ? "jump" : "scroll";
       if (drag.mode === "scroll") return;
       // Keep the pointer once it's ours, so a pull or jump carries on wherever it goes
-      if (!event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.setPointerCapture(event.pointerId);
+      if (!event.currentTarget.hasPointerCapture(event.pointerId))
+        event.currentTarget.setPointerCapture(event.pointerId);
       setDragging(true);
       drag.lastAt = drag.y;
       if (drag.mode === "pull") startPull();
@@ -338,7 +387,10 @@ const FeedOverview: React.FC = () => {
   // The guide showing how it's pulled out, with no pointer
   const demoPullingRef = useRef(false);
   const latestForDemo = useLatest({
-    handle: { x: leftHandedUi ? edgeInset + 6 : viewportWidth - edgeInset - 6, y: track.top + handleTop + handleHeight / 2 },
+    handle: {
+      x: leftHandedUi ? edgeInset + 6 : viewportWidth - edgeInset - 6,
+      y: track.top + handleTop + handleHeight / 2,
+    },
     firstColumn: { distance: stops[1].extent - edgeInset, inwards } as const,
     pull: (distance: number) => pull(clamp(0, edgeInset + distance, fullExtent)),
     endPull: (cancelled: boolean) => setPanelColumns(endPull(cancelled).lines),
@@ -380,52 +432,73 @@ const FeedOverview: React.FC = () => {
   // The handlers usually taking those stand aside while it's open (VideoScroller, useShortcutSeeking).
   // @see docs/thumbnail-panels.md § "Keyboard and gamepad"
   const [selected, setSelected] = useState<number>();
-  useEffect(() => { if (!open) setSelected(undefined) }, [open]);
+  useEffect(() => {
+    if (!open) setSelected(undefined);
+  }, [open]);
   const latest = useLatest({ panelColumns, layout, shown, selected, currentShownIndex, visibleRange, playTile });
-  useEffect(() => onShortcut("press", (trigger) => {
-    const { panelColumns, layout, shown, selected, currentShownIndex, visibleRange, playTile } = latest.current;
-    if (trigger.match(["feed-overview"])) {
-      if (!trigger.repeat) setPanelColumns(panelColumns === 0 ? 1 : panelColumns === "grid" ? 0 : "grid");
-      trigger.handled();
-      return;
-    }
-    if (panelColumns === 0) return;
-    const action = trigger.match(["next", "previous", "first", "last", "seek-backwards", "seek-forwards", "play-pause"]);
-    if (!action) return;
-    trigger.handled();
-    const from = selected ?? currentShownIndex;
-    if (action === "play-pause") {
-      lastDragEndRef.current = 0;
-      playTile(from);
-      return;
-    }
-    const target = {
-      "next": from + layout.perLine,
-      "previous": from - layout.perLine,
-      "seek-forwards": from + 1,
-      "seek-backwards": from - 1,
-      "first": 0,
-      "last": shown.length - 1,
-    }[action];
-    const to = clamp(0, target, shown.length - 1);
-    setSelected(to);
-    if (!visibleRange || to < visibleRange[0] || to > visibleRange[1]) panelRef.current?.scrollToIndex(to);
-  }, { capture: true }), []);
+  useEffect(
+    () =>
+      onShortcut(
+        "press",
+        (trigger) => {
+          const { panelColumns, layout, shown, selected, currentShownIndex, visibleRange, playTile } = latest.current;
+          if (trigger.match(["feed-overview"])) {
+            if (!trigger.repeat) setPanelColumns(panelColumns === 0 ? 1 : panelColumns === "grid" ? 0 : "grid");
+            trigger.handled();
+            return;
+          }
+          if (panelColumns === 0) return;
+          const action = trigger.match([
+            "next",
+            "previous",
+            "first",
+            "last",
+            "seek-backwards",
+            "seek-forwards",
+            "play-pause",
+          ]);
+          if (!action) return;
+          trigger.handled();
+          const from = selected ?? currentShownIndex;
+          if (action === "play-pause") {
+            lastDragEndRef.current = 0;
+            playTile(from);
+            return;
+          }
+          const target = {
+            next: from + layout.perLine,
+            previous: from - layout.perLine,
+            "seek-forwards": from + 1,
+            "seek-backwards": from - 1,
+            first: 0,
+            last: shown.length - 1,
+          }[action];
+          const to = clamp(0, target, shown.length - 1);
+          setSelected(to);
+          if (!visibleRange || to < visibleRange[0] || to > visibleRange[1]) panelRef.current?.scrollToIndex(to);
+        },
+        { capture: true },
+      ),
+    [],
+  );
 
-  const renderTile = useCallback((shownIndex: number, style: React.CSSProperties) => {
-    const position = shown[shownIndex];
-    return (
-      <FeedOverviewTile
-        key={position}
-        shownIndex={shownIndex}
-        entry={positions[position]}
-        current={position === currentPosition}
-        selected={shownIndex === selected}
-        style={style}
-        onPlay={playTile}
-      />
-    );
-  }, [shown, positions, currentPosition, selected]);
+  const renderTile = useCallback(
+    (shownIndex: number, style: React.CSSProperties) => {
+      const position = shown[shownIndex];
+      return (
+        <FeedOverviewTile
+          key={position}
+          shownIndex={shownIndex}
+          entry={positions[position]}
+          current={position === currentPosition}
+          selected={shownIndex === selected}
+          style={style}
+          onPlay={playTile}
+        />
+      );
+    },
+    [shown, positions, currentPosition, selected],
+  );
 
   if (shown.length === 0) return null;
 
@@ -435,11 +508,14 @@ const FeedOverview: React.FC = () => {
   const currentInView = !visibleRange || (currentShownIndex >= visibleRange[0] && currentShownIndex <= visibleRange[1]);
   // Where what's playing is on the scroll bar: where the thumb would be with it in the middle of the panel. Worked out
   // while it's in view too, so its pin can fade out where it was
-  const playingPinTop = open && scrollable
-    ? (scrollOffsetFor(layout, currentShownIndex, panelScroll.viewport / 2, panelScroll.viewport) / (panelScroll.content - panelScroll.viewport))
-      * (track.height - handleHeight) + handleHeight / 2
-    : undefined;
-  const nameOf = (channel: typeof channels[number]) =>
+  const playingPinTop =
+    open && scrollable
+      ? (scrollOffsetFor(layout, currentShownIndex, panelScroll.viewport / 2, panelScroll.viewport) /
+          (panelScroll.content - panelScroll.viewport)) *
+          (track.height - handleHeight) +
+        handleHeight / 2
+      : undefined;
+  const nameOf = (channel: (typeof channels)[number]) =>
     (({ prefix, name }) => prefix + name)(getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading));
   // What the feed shows, which may be a channel previewed while it's edited
   const channelName = shownChannel ? nameOf(shownChannel) : undefined;
@@ -473,28 +549,42 @@ const FeedOverview: React.FC = () => {
           layout={layout}
           focusIndex={currentShownIndex}
           renderTile={renderTile}
-          onVisibleRangeChange={(first, last) => setVisibleRange(range => range?.[0] === first && range?.[1] === last ? range : [first, last])}
-          onScrollChange={(scroll) => setPanelScroll(previous => previous?.scroll === scroll.scroll && previous.viewport === scroll.viewport && previous.content === scroll.content ? previous : scroll)}
+          onVisibleRangeChange={(first, last) =>
+            setVisibleRange((range) => (range?.[0] === first && range?.[1] === last ? range : [first, last]))
+          }
+          onScrollChange={(scroll) =>
+            setPanelScroll((previous) =>
+              previous?.scroll === scroll.scroll &&
+              previous.viewport === scroll.viewport &&
+              previous.content === scroll.content
+                ? previous
+                : scroll,
+            )
+          }
           className={cx("feed-overview-panel", { full: isFull })}
-          onPinch={(factor) => setThumbnailWidth(width => clamp(sizeRange[0], width * factor, sizeRange[1]))}
+          onPinch={(factor) => setThumbnailWidth((width) => clamp(sizeRange[0], width * factor, sizeRange[1]))}
           header={
             <ThumbnailPanelHeader
               // With more than one channel, its name is a menu of them, as the settings' section is: choosing one shows
               // it (closing the panel, as the feed starts again)
-              title={channels.length > 1
-                ? <span className="channel-picker-wrap" onPointerDown={(event) => event.stopPropagation()}>
-                  <TitlePicker
-                    className="channel-picker"
-                    items={channels.map(channel => ({ id: channel.id, title: nameOf(channel) }))}
-                    activeId={shownChannel?.id}
-                    onSelect={chooseChannel}
-                    title={channelName}
-                    toggleLabel="Choose a channel"
-                    listLabel="Channels"
-                    collapseKey={open}
-                  />
-                </span>
-                : channelName}
+              title={
+                channels.length > 1 ? (
+                  <span className="channel-picker-wrap" onPointerDown={(event) => event.stopPropagation()}>
+                    <TitlePicker
+                      className="channel-picker"
+                      items={channels.map((channel) => ({ id: channel.id, title: nameOf(channel) }))}
+                      activeId={shownChannel?.id}
+                      onSelect={chooseChannel}
+                      title={channelName}
+                      toggleLabel="Choose a channel"
+                      listLabel="Channels"
+                      collapseKey={open}
+                    />
+                  </span>
+                ) : (
+                  channelName
+                )
+              }
               info={`${(currentShownIndex + 1).toLocaleString()} / ${shown.length.toLocaleString()}`}
               size={tileSize}
               sizeRange={sizeRange}
@@ -505,11 +595,15 @@ const FeedOverview: React.FC = () => {
             />
           }
           // As the settings' (SideDrawer): darkening as the first column comes out, and closing the panel when tapped
-          backdrop={open ? {
-            opacity: 0.2 * Math.min(1, extent / (stops[1]?.extent || fullExtent)),
-            onClick: () => setPanelColumns(0),
-            "data-testid": "FeedOverview--backdrop",
-          } : undefined}
+          backdrop={
+            open
+              ? {
+                  opacity: 0.2 * Math.min(1, extent / (stops[1]?.extent || fullExtent)),
+                  onClick: () => setPanelColumns(0),
+                  "data-testid": "FeedOverview--backdrop",
+                }
+              : undefined
+          }
           // Tapped, its halves open the panel right out to the grid or close it, and dragged, either pulls the panel
           // like the handle (a column at a time)
           tab={{
@@ -519,8 +613,14 @@ const FeedOverview: React.FC = () => {
             atScreenEdge: edgeInset === 0,
             className: "feed-overview-tab",
             "data-testid": "FeedOverview--tab",
-            expand: { "data-testid": "FeedOverview--expand", ...dragHandlers(false, true, () => setPanelColumns("grid")) },
-            collapse: { "data-testid": "FeedOverview--collapse", ...dragHandlers(false, true, () => setPanelColumns(0)) },
+            expand: {
+              "data-testid": "FeedOverview--expand",
+              ...dragHandlers(false, true, () => setPanelColumns("grid")),
+            },
+            collapse: {
+              "data-testid": "FeedOverview--collapse",
+              ...dragHandlers(false, true, () => setPanelColumns(0)),
+            },
             grip: { "data-testid": "FeedOverview--grip", ...dragHandlers(false, true) },
           }}
           closing={closing}
@@ -557,11 +657,13 @@ const FeedOverview: React.FC = () => {
           aria-valuemax={shown.length}
           aria-valuenow={handleShownIndex + 1}
           data-testid="FeedOverview--handle"
-          style={{
-            top: handleTop - HANDLE_HIT_MARGIN,
-            height: handleHeight + 2 * HANDLE_HIT_MARGIN,
-            "--handle-height": `${handleHeight}px`,
-          } as React.CSSProperties}
+          style={
+            {
+              top: handleTop - HANDLE_HIT_MARGIN,
+              height: handleHeight + 2 * HANDLE_HIT_MARGIN,
+              "--handle-height": `${handleHeight}px`,
+            } as React.CSSProperties
+          }
           // A tap on the handle opens a column
           {...dragHandlers(true, true, open ? undefined : () => setPanelColumns(1))}
         >
@@ -571,21 +673,29 @@ const FeedOverview: React.FC = () => {
             className="handle-hit"
             style={{ clipPath: handleClipPath }}
             // A mouse or a pen (whose hover, unlike a finger's, comes before it presses)
-            onPointerEnter={(event) => { if (event.pointerType !== "touch") setHandleHovered(true) }}
+            onPointerEnter={(event) => {
+              if (event.pointerType !== "touch") setHandleHovered(true);
+            }}
             onPointerLeave={() => setHandleHovered(false)}
           />
-          {open
-            ? <span className="handle-bar" />
+          {open ? (
+            <span className="handle-bar" />
+          ) : (
             // With a mouse, hovering swells out the middle of the handle, revealing a chevron pointing in
-            : <HandleBar height={handleHeight} edge={edge} swollen={handleHovered && !dragging} />}
+            <HandleBar height={handleHeight} edge={edge} swollen={handleHovered && !dragging} />
+          )}
           {jumpTarget !== undefined && !open && (
             <div className="jump-bubble" data-testid="FeedOverview--jump-bubble">
-              {isLoadedItem(jumpTargetEntry)
-                ? <LoadedThumbnail mediaItemRef={jumpTargetEntry} />
-                : <div className="thumbnail loading" />}
+              {isLoadedItem(jumpTargetEntry) ? (
+                <LoadedThumbnail mediaItemRef={jumpTargetEntry} />
+              ) : (
+                <div className="thumbnail loading" />
+              )}
               <div className="jump-bubble-text">
                 {isLoadedItem(jumpTargetEntry) && <LoadedTitle mediaItemRef={jumpTargetEntry} />}
-                <span className="position">{(jumpTarget + 1).toLocaleString()} of {shown.length.toLocaleString()}</span>
+                <span className="position">
+                  {(jumpTarget + 1).toLocaleString()} of {shown.length.toLocaleString()}
+                </span>
                 {!isLoadedItem(jumpTargetEntry) && <span className="loading-text">Loading…</span>}
               </div>
             </div>
@@ -617,25 +727,35 @@ const FeedOverviewTile: React.FC<{
 FeedOverviewTile.displayName = "FeedOverviewTile";
 
 /** How long a thumbnail's held before its preview plays */
-const PREVIEW_HOLD = 400
+const PREVIEW_HOLD = 400;
 /** How far a press can move and still be a hold rather than a scroll */
-const PREVIEW_HOLD_SLOP = 8
+const PREVIEW_HOLD_SLOP = 8;
 
-const LoadedTile: React.FC<{ mediaItemRef: MediaItemRef; className: string; onClick: () => void; style: React.CSSProperties }> = ({ mediaItemRef, className, onClick, style, ...props }) => {
+const LoadedTile: React.FC<{
+  mediaItemRef: MediaItemRef;
+  className: string;
+  onClick: () => void;
+  style: React.CSSProperties;
+}> = ({ mediaItemRef, className, onClick, style, ...props }) => {
   const mediaItem = useLiveMediaItem(mediaItemRef);
   const thumbnail = mediaItem && mediaItemThumbnail(mediaItem);
 
   // Holding a thumbnail plays its preview clip in place, until it's let go. The click that comes with letting go
   // doesn't count as a tap.
   const [previewing, setPreviewing] = useState(false);
-  const holdRef = useRef<{ timeout: ReturnType<typeof setTimeout>, x: number, y: number }>();
+  const holdRef = useRef<{ timeout: ReturnType<typeof setTimeout>; x: number; y: number }>();
   const heldRef = useRef(false);
   const endHold = () => {
     if (holdRef.current) clearTimeout(holdRef.current.timeout);
     holdRef.current = undefined;
     setPreviewing(false);
   };
-  useEffect(() => () => { if (holdRef.current) clearTimeout(holdRef.current.timeout) }, []);
+  useEffect(
+    () => () => {
+      if (holdRef.current) clearTimeout(holdRef.current.timeout);
+    },
+    [],
+  );
   const onPointerDown = (event: React.PointerEvent) => {
     if (!thumbnail?.preview || (event.pointerType !== "touch" && event.button !== 0)) return;
     heldRef.current = false;
@@ -647,7 +767,8 @@ const LoadedTile: React.FC<{ mediaItemRef: MediaItemRef; className: string; onCl
   };
   const onPointerMove = (event: React.PointerEvent) => {
     const hold = holdRef.current;
-    if (hold && !heldRef.current && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > PREVIEW_HOLD_SLOP) endHold();
+    if (hold && !heldRef.current && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > PREVIEW_HOLD_SLOP)
+      endHold();
   };
 
   return (
@@ -666,17 +787,32 @@ const LoadedTile: React.FC<{ mediaItemRef: MediaItemRef; className: string; onCl
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endHold}
-      onPointerCancel={() => { heldRef.current = false; endHold() }}
-      onPointerLeave={() => { if (!heldRef.current) endHold() }}
+      onPointerCancel={() => {
+        heldRef.current = false;
+        endHold();
+      }}
+      onPointerLeave={() => {
+        if (!heldRef.current) endHold();
+      }}
       // A long press would otherwise open the browser's menu for the image
       onContextMenu={(event) => event.preventDefault()}
       style={{ ...style, ...(thumbnail?.image ? { backgroundImage: `url("${thumbnail.image}")` } : {}) }}
       {...props}
     >
       {previewing && thumbnail?.preview && (
-        <video className="tile-preview" src={thumbnail.preview} autoPlay muted loop playsInline data-testid="FeedOverview--preview" />
+        <video
+          className="tile-preview"
+          src={thumbnail.preview}
+          autoPlay
+          muted
+          loop
+          playsInline
+          data-testid="FeedOverview--preview"
+        />
       )}
-      <span className="tile-title" aria-hidden>{thumbnail?.title}</span>
+      <span className="tile-title" aria-hidden>
+        {thumbnail?.title}
+      </span>
     </button>
   );
 };
@@ -684,7 +820,12 @@ const LoadedTile: React.FC<{ mediaItemRef: MediaItemRef; className: string; onCl
 const LoadedThumbnail: React.FC<{ mediaItemRef: MediaItemRef }> = ({ mediaItemRef }) => {
   const mediaItem = useLiveMediaItem(mediaItemRef);
   const image = mediaItem ? mediaItemThumbnail(mediaItem).image : undefined;
-  return <div className={cx("thumbnail", { loading: !image })} style={image ? { backgroundImage: `url("${image}")` } : undefined} />;
+  return (
+    <div
+      className={cx("thumbnail", { loading: !image })}
+      style={image ? { backgroundImage: `url("${image}")` } : undefined}
+    />
+  );
 };
 
 const LoadedTitle: React.FC<{ mediaItemRef: MediaItemRef }> = ({ mediaItemRef }) => {

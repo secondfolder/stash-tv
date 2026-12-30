@@ -33,8 +33,9 @@ async function watchForNow(target: typeof BETA_MARKERS) {
 
 /** The labels of a channel row's buttons, besides the one choosing it */
 function rowControls(name: string) {
-  return [...channelItem(name).querySelectorAll<HTMLElement>(".controls button, button.unsaved-badge")]
-    .map((button) => button.getAttribute("aria-label") ?? button.textContent);
+  return [...channelItem(name).querySelectorAll<HTMLElement>(".controls button, button.unsaved-badge")].map(
+    (button) => button.getAttribute("aria-label") ?? button.textContent,
+  );
 }
 
 /** The id of the channel listed with the name */
@@ -97,8 +98,10 @@ describe("Temporary channels", () => {
     await watchForNow(BETA_MARKERS);
     await feedShows(app, "Peak");
     expect(listedTemporaryChannels()).toEqual(["Beta Markers", "Carol Chase"]);
-    expect(within(channelItem("Beta Markers")).getByRole("button", { name: /Beta Markers/ }))
-      .toHaveAttribute("aria-current", "true");
+    expect(within(channelItem("Beta Markers")).getByRole("button", { name: /Beta Markers/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
     // Never remembered as the last viewed: they won't be there next time
     expect((await tvConfig()).lastViewedChannelId).toBe("alpha");
 
@@ -115,15 +118,19 @@ describe("Temporary channels", () => {
 
     click(saveChannelButton("Beta Markers"));
 
-    await waitFor(async () => expect((await tvConfig()).channels).toEqual([alphaChannel, { id, sources: [BETA_MARKERS] }]));
+    await waitFor(async () =>
+      expect((await tvConfig()).channels).toEqual([alphaChannel, { id, sources: [BETA_MARKERS] }]),
+    );
     expect(await temporaryChannels()).toEqual([]);
     expect(screen.queryByRole("group", { name: "Temporary Channels" })).not.toBeInTheDocument();
     // Not saved over: it may have changed in Stash since it was shown
     expect(integration.server.store.savedFilters.get("4")).toEqual(before);
     expect(integration.server.store.savedFilters.size).toBe(4);
     // Still showing, now as a saved channel, remembered as the last viewed
-    expect(within(channelItem("Beta Markers")).getByRole("button", { name: /Beta Markers/ }))
-      .toHaveAttribute("aria-current", "true");
+    expect(within(channelItem("Beta Markers")).getByRole("button", { name: /Beta Markers/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
     expect((await tvConfig()).lastViewedChannelId).toBe(id);
 
     await app.unmount();
@@ -149,7 +156,9 @@ describe("Temporary channels", () => {
     click(await waitFor(() => saveChannelButton("Beta Markers")));
 
     await waitFor(() => expect(integration.server.store.savedFilters.get("4")?.find_filter?.q).toBe("peak"));
-    await waitFor(async () => expect((await tvConfig()).channels).toEqual([alphaChannel, { id, sources: [BETA_MARKERS] }]));
+    await waitFor(async () =>
+      expect((await tvConfig()).channels).toEqual([alphaChannel, { id, sources: [BETA_MARKERS] }]),
+    );
     expect(getChannelDraft(id)).toBeUndefined();
 
     await app.unmount();
@@ -169,10 +178,12 @@ describe("Temporary channels", () => {
       return found;
     });
     expect(saved.mode).toBe(GQL.FilterMode.Scenes);
-    await waitFor(async () => expect((await tvConfig()).channels).toEqual([
-      alphaChannel,
-      { id, sources: [{ type: "stash-saved-filter", savedFilterId: saved.id }] },
-    ]));
+    await waitFor(async () =>
+      expect((await tvConfig()).channels).toEqual([
+        alphaChannel,
+        { id, sources: [{ type: "stash-saved-filter", savedFilterId: saved.id }] },
+      ]),
+    );
 
     await app.unmount();
   });
@@ -195,7 +206,9 @@ describe("Temporary channels", () => {
 
     await waitFor(() => expect(listedChannels()).toEqual(["Alpha Scenes", "Everything new"]));
     expect(listedTemporaryChannels()).toEqual([]);
-    expect([...integration.server.store.savedFilters.values()].map((filter) => filter.name)).toContain("Everything new");
+    expect([...integration.server.store.savedFilters.values()].map((filter) => filter.name)).toContain(
+      "Everything new",
+    );
 
     await app.unmount();
   });
@@ -205,8 +218,15 @@ describe("Temporary channels", () => {
     const app = await bootWithTvConfig((config) => config.set("channels", [alphaChannel]), ALPHA_SCENE);
     await openChannelSettings();
     const { showTemporarySource } = await import("../../src/hooks/useMediaItemFilters");
-    const list = { type: "item-list" as const, entityType: "scene" as const, name: "Queue", ids: ["scene-5", "scene-1"] };
-    await act(async () => { showTemporarySource(list) });
+    const list = {
+      type: "item-list" as const,
+      entityType: "scene" as const,
+      name: "Queue",
+      ids: ["scene-5", "scene-1"],
+    };
+    await act(async () => {
+      showTemporarySource(list);
+    });
     const savedFilters = integration.server.store.savedFilters.size;
 
     click(await waitFor(() => saveChannelButton("Queue")));

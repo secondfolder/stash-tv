@@ -7,7 +7,11 @@ import { openGuide } from "../helpers/open-guide";
  * for its manual) is pressed. Not while typing in a text field.
  */
 export function useGuideKey() {
-  useEffect(() => onShortcut("press", (trigger) => {
-    if (trigger.match(["show-shortcuts"])) openGuide();
-  }), []);
+  useEffect(
+    () =>
+      onShortcut("press", (trigger) => {
+        if (trigger.match(["show-shortcuts"])) openGuide();
+      }),
+    [],
+  );
 }

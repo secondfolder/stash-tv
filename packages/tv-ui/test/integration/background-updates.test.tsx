@@ -22,7 +22,7 @@ const integration = setupIntegrationTest();
 let initialOHistories: Map<string, string[]>;
 beforeEach(() => {
   initialOHistories = new Map(
-    [...integration.server.store.scenes.values()].map((scene) => [scene.id, [...scene.o_history]])
+    [...integration.server.store.scenes.values()].map((scene) => [scene.id, [...scene.o_history]]),
   );
 });
 afterEach(() => {

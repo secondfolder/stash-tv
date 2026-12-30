@@ -17,7 +17,12 @@ describe("declaring a field's options", () => {
     display: choice({ control: "Control", text: "Text" }, "control", { label: "Show as" }),
     showAll: toggle(false, { label: "Show all" }),
     label: labelOption({ name: "Play count", icons: { active: EyeFill, inactive: Eye }, default: "icon" }),
-    optionalLabel: labelOption({ name: "Resolution", icons: { active: Eye, inactive: Eye }, allowNone: true, default: "none" }),
+    optionalLabel: labelOption({
+      name: "Resolution",
+      icons: { active: Eye, inactive: Eye },
+      allowNone: true,
+      default: "none",
+    }),
   };
 
   it("gives the options' types from their choices", () => {
@@ -32,10 +37,15 @@ describe("declaring a field's options", () => {
   });
 
   it("gives their defaults", () => {
-    expect(defaultOptions(schema)).toEqual({ display: "control", showAll: false, label: "icon", optionalLabel: "none" });
+    expect(defaultOptions(schema)).toEqual({
+      display: "control",
+      showAll: false,
+      label: "icon",
+      optionalLabel: "none",
+    });
   });
 
-  it("offers \"None\" as a label only where it's allowed, first", () => {
+  it('offers "None" as a label only where it\'s allowed, first', () => {
     expect(Object.keys(schema.label.choices)).toEqual(["icon", "text"]);
     expect(Object.keys(schema.optionalLabel.choices)).toEqual(["none", "icon", "text"]);
     expect(schema.label.choices.text).toBe("Play count");
@@ -50,7 +60,11 @@ describe("declaring a field's options", () => {
   });
 
   it("reads saved options, with the defaults for the rest and none it doesn't have", () => {
-    expect(resolveOptions(schema, { display: "text", showAll: "yes", unknown: 1 }))
-      .toEqual({ display: "text", showAll: false, label: "icon", optionalLabel: "none" });
+    expect(resolveOptions(schema, { display: "text", showAll: "yes", unknown: 1 })).toEqual({
+      display: "text",
+      showAll: false,
+      label: "icon",
+      optionalLabel: "none",
+    });
   });
 });

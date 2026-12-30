@@ -9,11 +9,15 @@ import { ErrorMessage } from "stash-ui/dist/src/components/Shared/ErrorMessage";
  *
  * @see docs/state-and-config.md § "When the settings can't be loaded"
  */
-export default function ConfigurationError({ error, unreadable = false, onRetry }: {
-  error: string,
+export default function ConfigurationError({
+  error,
+  unreadable = false,
+  onRetry,
+}: {
+  error: string;
   /** Whether Stash TV's settings were loaded but couldn't be read, which trying again won't fix */
-  unreadable?: boolean,
-  onRetry: () => Promise<unknown>,
+  unreadable?: boolean;
+  onRetry: () => Promise<unknown>;
 }) {
   const [retrying, setRetrying] = useState(false);
 
@@ -38,7 +42,9 @@ export default function ConfigurationError({ error, unreadable = false, onRetry 
               settings, use "Reset all Stash TV settings" in Stash, under Settings → Plugins → Stash TV.
             </p>
           )}
-          <Button onClick={retry} disabled={retrying}>Retry</Button>
+          <Button onClick={retry} disabled={retrying}>
+            Retry
+          </Button>
         </>
       }
     />

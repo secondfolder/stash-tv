@@ -4,13 +4,10 @@ import { useRef, useMemo, useEffect } from "react";
  * Returns a ref-like object whose `.current` property
  * calls the provided getter function each time it’s accessed.
  */
-export function useGetterRef<
-  SourceType,
-  ReturnedType = SourceType
->(
+export function useGetterRef<SourceType, ReturnedType = SourceType>(
   getter: (sourceValue: SourceType) => ReturnedType,
   initialValue: SourceType,
-  dependencies: React.DependencyList
+  dependencies: React.DependencyList,
 ): React.MutableRefObject<ReturnedType> {
   const valueSourceRef = useRef(initialValue);
 
@@ -23,14 +20,14 @@ export function useGetterRef<
       },
       set current(newValue: SourceType) {
         valueSourceRef.current = newValue;
-      }
-    }
+      },
+    };
     return getterRef;
-  }, [])
+  }, []);
 
   useEffect(() => {
-    Object.defineProperty(getterRef, 'current', {
-      get: () => getter(valueSourceRef.current)
+    Object.defineProperty(getterRef, "current", {
+      get: () => getter(valueSourceRef.current),
     });
   }, dependencies);
 

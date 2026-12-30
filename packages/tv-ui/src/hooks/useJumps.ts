@@ -31,19 +31,19 @@ const markerName = (marker: SceneMarker) => marker.title || marker.primary_tag.n
  * @see docs/video-player.md § "Jumps and skim rates"
  */
 export function useJumps(options: {
-  playerRef: React.RefObject<VideoJsPlayer | null>,
-  mediaItem: MediaItem,
-  scene: GQL.SceneDataFragment,
-  scenePreviewOnly: boolean,
-  looping: boolean,
-  initialTimestamp: number | undefined,
-  endTimestamp: number | undefined,
+  playerRef: React.RefObject<VideoJsPlayer | null>;
+  mediaItem: MediaItem;
+  scene: GQL.SceneDataFragment;
+  scenePreviewOnly: boolean;
+  looping: boolean;
+  initialTimestamp: number | undefined;
+  endTimestamp: number | undefined;
   /** Whether there's a slide before this one to go back to */
-  isFirst: boolean,
-  goToPrevious: () => void,
+  isFirst: boolean;
+  goToPrevious: () => void;
   /** Called with the time jumped to */
-  onJump: (time: number) => void,
-  logger: Logger,
+  onJump: (time: number) => void;
+  logger: Logger;
 }) {
   const { configuration: stashConfig } = useConfigurationContext();
   const latest = useLatest({ ...options, stashConfig });
@@ -54,7 +54,7 @@ export function useJumps(options: {
     const currentTime = () => player()?.currentTime() ?? 0;
 
     /** The markers that can be jumped between: a scene's. A marker's slide is already a marker. */
-    const markers = () => latest.current.mediaItem.entityType === "scene" ? latest.current.scene.scene_markers : [];
+    const markers = () => (latest.current.mediaItem.entityType === "scene" ? latest.current.scene.scene_markers : []);
 
     /** How far a tap skips: a share of the video, or to a marker near there, or to the next segment of a preview */
     function skipLength(direction: JumpDirection) {
@@ -66,8 +66,9 @@ export function useJumps(options: {
         // Videos with a duration less than segmentDuration * segmentCount will have one segment
         // https://github.com/stashapp/stash/blob/717f968a2c544a3f0c0f0be0b30e45cd0da58f10/pkg/scene/generate/preview.go#L95
         const previewSegmentLength = duration() / segmentCount;
-        const newTime = (Math.floor(currentTime() / previewSegmentLength) * previewSegmentLength)
-          + (previewSegmentLength * (direction === "forwards" ? 1 : -1));
+        const newTime =
+          Math.floor(currentTime() / previewSegmentLength) * previewSegmentLength +
+          previewSegmentLength * (direction === "forwards" ? 1 : -1);
         return Math.abs(newTime - currentTime());
       }
 
@@ -80,8 +81,8 @@ export function useJumps(options: {
       //
       // We also add a small buffer when searching backwards to avoid the case where we've played a tiny bit so we don't
       // just jump back to the the same marker again.
-      const searchFrom = direction === "forwards" ? currentTime() : newTime - (length * 0.5);
-      const searchTo = direction === "forwards" ? newTime + (length * 0.5) : currentTime() - 2;
+      const searchFrom = direction === "forwards" ? currentTime() : newTime - length * 0.5;
+      const searchTo = direction === "forwards" ? newTime + length * 0.5 : currentTime() - 2;
       const markersToSearch = direction === "forwards" ? scene.scene_markers : scene.scene_markers.slice().reverse();
       const marker = markersToSearch.find((marker) => marker.seconds >= searchFrom && marker.seconds <= searchTo);
       if (!marker) return length;
@@ -104,9 +105,10 @@ export function useJumps(options: {
       logger.info(`Jumping ${direction}{*}`, { from: currentTime(), to: time, duration: duration() });
       let newTime = time;
       if (direction === "forwards") {
-        const passesEnd = newTime >= duration()
+        const passesEnd =
+          newTime >= duration() ||
           // Or jumps over the end timestamp
-          || (endTimestamp !== undefined && currentTime() <= endTimestamp && newTime >= endTimestamp);
+          (endTimestamp !== undefined && currentTime() <= endTimestamp && newTime >= endTimestamp);
         if (passesEnd && !looping) {
           player()?.trigger("ended");
           return;
@@ -116,8 +118,10 @@ export function useJumps(options: {
       } else if (
         // If looping and we'd be going back past the start of the loop stop there, as at the start of the video, unless
         // we're already there (or only just past it, as playing moves on from it straight away)
-        looping && initialTimestamp !== undefined
-        && currentTime() > initialTimestamp + SKIP_BACK_GRACE_SECONDS && newTime < initialTimestamp
+        looping &&
+        initialTimestamp !== undefined &&
+        currentTime() > initialTimestamp + SKIP_BACK_GRACE_SECONDS &&
+        newTime < initialTimestamp
       ) {
         newTime = initialTimestamp;
       } else if (newTime < 0) {
@@ -139,22 +143,24 @@ export function useJumps(options: {
     const ready = () => typeof player()?.duration() === "number" && duration() > 0;
 
     /** Where an option goes, and for a marker what it's called ("Start" or "End" if there's none that way) */
-    function target(option: JumpOption, direction: JumpDirection): { time: number, name: string | null } {
+    function target(option: JumpOption, direction: JumpDirection): { time: number; name: string | null } {
       if (option.kind === "marker") {
         const marker = markerToJumpTo(markers(), currentTime(), direction);
         if (marker) return { time: marker.seconds, name: markerName(marker) };
         return direction === "forwards" ? { time: duration(), name: "End" } : { time: 0, name: "Start" };
       }
-      if (option.kind === "frame") return { time: frameJumpTime(currentTime(), option.frameRate, direction), name: null };
+      if (option.kind === "frame")
+        return { time: frameJumpTime(currentTime(), option.frameRate, direction), name: null };
       return { time: currentTime() + (direction === "forwards" ? option.seconds : -option.seconds), name: null };
     }
 
     return {
       /** The jumps this video offers, biggest first */
-      options: () => jumpOptions(duration(), {
-        frameRate: latest.current.scene.files[0]?.frame_rate,
-        hasMarkers: markers().length > 0,
-      }),
+      options: () =>
+        jumpOptions(duration(), {
+          frameRate: latest.current.scene.files[0]?.frame_rate,
+          hasMarkers: markers().length > 0,
+        }),
       /** The rates this video offers skimming at, fastest first */
       rates: () => skimRates(duration()),
       target,

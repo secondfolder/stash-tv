@@ -1,8 +1,8 @@
-import React from "react"
+import React from "react";
 import * as yup from "yup";
 import { useTvConfig } from "../../../store/tvConfig";
 import { sharedActionButtonSchema } from "../action-button-config";
-import LocationPlayIcon from '../../../assets/location-play-outline.svg?react';
+import LocationPlayIcon from "../../../assets/location-play-outline.svg?react";
 import type { ActionButtonDefinitionInput } from "./index";
 import { usePlaybackPositionOptions } from "../../../hooks/usePlaybackPositionOptions";
 import { useCurrentChannelEntityType } from "../../../hooks/useMediaItemFilters";
@@ -26,24 +26,28 @@ export const buttonDefinition = {
 } as const satisfies ActionButtonDefinitionInput;
 
 export function StartPositionActionButton() {
-  const { startPosition, set: setTvConfig } = useTvConfig(useShallow(state => ({
-    startPosition: state.startPosition,
-    set: state.set,
-  })));
+  const { startPosition, set: setTvConfig } = useTvConfig(
+    useShallow((state) => ({
+      startPosition: state.startPosition,
+      set: state.set,
+    })),
+  );
   const { startPositionOptions } = usePlaybackPositionOptions();
   // A marker plays its clip, so where it starts and ends isn't up to these settings
   const channelEntityType = useCurrentChannelEntityType();
 
   if (channelEntityType === "marker") return null;
 
-  return <CycleOptionActionButton
-    id={id}
-    name={name}
-    options={startPositionOptions}
-    value={startPosition}
-    unlabelledValue="beginning"
-    onChange={value => setTvConfig("startPosition", value)}
-    icon={buttonDefinition.icon}
-    title={buttonDefinition.title}
-  />
+  return (
+    <CycleOptionActionButton
+      id={id}
+      name={name}
+      options={startPositionOptions}
+      value={startPosition}
+      unlabelledValue="beginning"
+      onChange={(value) => setTvConfig("startPosition", value)}
+      icon={buttonDefinition.icon}
+      title={buttonDefinition.title}
+    />
+  );
 }

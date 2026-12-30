@@ -34,9 +34,10 @@ describe("fetchByIdsSkippingMissing", () => {
   function stashFindMany(existing: string[]) {
     return vi.fn(async (ids: string[]) => {
       const missing = ids.find((id) => !existing.includes(id));
-      if (missing) throw Object.assign(new Error("Response not successful"), {
-        graphQLErrors: [{ message: `scene with id ${missing} not found` }],
-      });
+      if (missing)
+        throw Object.assign(new Error("Response not successful"), {
+          graphQLErrors: [{ message: `scene with id ${missing} not found` }],
+        });
       return ids.map((id) => ({ id }));
     });
   }
@@ -62,7 +63,11 @@ describe("fetchByIdsSkippingMissing", () => {
   });
 
   it("fails for any other error", async () => {
-    await expect(fetchByIdsSkippingMissing(["1"], async () => { throw new Error("Network down") })).rejects.toThrow("Network down");
+    await expect(
+      fetchByIdsSkippingMissing(["1"], async () => {
+        throw new Error("Network down");
+      }),
+    ).rejects.toThrow("Network down");
   });
 
   it("reads the id from a marker's error too", () => {

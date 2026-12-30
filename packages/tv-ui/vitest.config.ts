@@ -61,7 +61,7 @@ export default defineConfig({
     // Most of the machine but not all of it (see docs/testing.md § "Parallelism")
     maxWorkers: vitestWorkers(),
     // Suppress console logs unless the test fails
-    silent: 'passed-only',
+    silent: "passed-only",
     coverage: {
       provider: "v8",
       // Only tv-ui's own source counts — dependencies (stash-ui, react, etc.)

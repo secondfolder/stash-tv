@@ -1,4 +1,4 @@
-import React from "react"
+import React from "react";
 import * as yup from "yup";
 import cx from "classnames";
 import ActionButtonBase from "../ActionButtonBase";
@@ -37,13 +37,15 @@ export const buttonDefinition = {
  * @see docs/thumbnail-panels.md § "Timeline frames"
  */
 export function TimelineFramesActionButton() {
-  const timelineFrames = useMediaItemState(state => state.timelineFrames);
-  if (!timelineFrames) return null
-  return <ActionButtonBase
-    state={timelineFrames.open ? "active" : "inactive"}
-    icon={buttonDefinition.icon}
-    title={buttonDefinition.title}
-    className={cx(buttonDefinition.id, "hide-on-ui-hide")}
-    onClick={timelineFrames.show}
-  />
+  const timelineFrames = useMediaItemState((state) => state.timelineFrames);
+  if (!timelineFrames) return null;
+  return (
+    <ActionButtonBase
+      state={timelineFrames.open ? "active" : "inactive"}
+      icon={buttonDefinition.icon}
+      title={buttonDefinition.title}
+      className={cx(buttonDefinition.id, "hide-on-ui-hide")}
+      onClick={timelineFrames.show}
+    />
+  );
 }

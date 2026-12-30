@@ -45,30 +45,34 @@ export function adaptDocumentToSchema(document: DocumentNode, schema: GraphQLSch
   };
 
   const typeInfo = new TypeInfo(schema);
-  let adapted = visit(document, visitWithTypeInfo(typeInfo, {
-    Field(node) {
-      if (node.name.value.startsWith("__")) return;
-      // A field under one that's already gone has no parent type
-      if (!typeInfo.getParentType() || !typeInfo.getFieldDef()) return remove();
-    },
-    Argument() {
-      if (!typeInfo.getArgument()) return remove();
-    },
-    InlineFragment(node) {
-      if (node.typeCondition && !schema.getType(node.typeCondition.name.value)) return remove();
-    },
-    FragmentDefinition(node) {
-      if (!schema.getType(node.typeCondition.name.value)) return remove();
-    },
-  }));
+  let adapted = visit(
+    document,
+    visitWithTypeInfo(typeInfo, {
+      Field(node) {
+        if (node.name.value.startsWith("__")) return;
+        // A field under one that's already gone has no parent type
+        if (!typeInfo.getParentType() || !typeInfo.getFieldDef()) return remove();
+      },
+      Argument() {
+        if (!typeInfo.getArgument()) return remove();
+      },
+      InlineFragment(node) {
+        if (node.typeCondition && !schema.getType(node.typeCondition.name.value)) return remove();
+      },
+      FragmentDefinition(node) {
+        if (!schema.getType(node.typeCondition.name.value)) return remove();
+      },
+    }),
+  );
   if (removed === 0) return document;
 
   // Removing one thing can leave another empty or unused, so repeat until nothing more goes
   for (let removedBefore = -1; removedBefore !== removed; ) {
     removedBefore = removed;
     const fragmentNames = new Set(
-      adapted.definitions.filter((definition) => definition.kind === Kind.FRAGMENT_DEFINITION)
-        .map((definition) => definition.name.value)
+      adapted.definitions
+        .filter((definition) => definition.kind === Kind.FRAGMENT_DEFINITION)
+        .map((definition) => definition.name.value),
     );
     const spreadNames = new Set<string>();
     const usedVariables = new Set<string>();
@@ -102,7 +106,7 @@ export function adaptDocumentToSchema(document: DocumentNode, schema: GraphQLSch
 export function adaptVariablesToSchema(
   variables: Record<string, unknown>,
   document: DocumentNode,
-  schema: GraphQLSchema
+  schema: GraphQLSchema,
 ): Record<string, unknown> {
   const adapted: Record<string, unknown> = {};
   for (const definition of document.definitions) {
@@ -121,14 +125,16 @@ function adaptInputValue(value: unknown, type: GraphQLInputType): unknown {
   if (value == null) return value;
   if (isNonNullType(type)) return adaptInputValue(value, type.ofType);
   if (isListType(type)) {
-    return Array.isArray(value) ? value.map((item) => adaptInputValue(item, type.ofType)) : adaptInputValue(value, type.ofType);
+    return Array.isArray(value)
+      ? value.map((item) => adaptInputValue(item, type.ofType))
+      : adaptInputValue(value, type.ofType);
   }
   if (isInputObjectType(type) && typeof value === "object") {
     const fields = type.getFields();
     return Object.fromEntries(
       Object.entries(value)
         .filter(([key]) => key in fields)
-        .map(([key, fieldValue]) => [key, adaptInputValue(fieldValue, fields[key].type)])
+        .map(([key, fieldValue]) => [key, adaptInputValue(fieldValue, fields[key].type)]),
     );
   }
   return value;
@@ -173,7 +179,8 @@ export function fillMissingFields<Data>(data: Data, document: DocumentNode, sche
         if (matches(object.__typename, selection.typeCondition?.name.value)) fill(object, selection.selectionSet);
       } else {
         const fragment = fragments.get(selection.name.value);
-        if (fragment && matches(object.__typename, fragment.typeCondition.name.value)) fill(object, fragment.selectionSet);
+        if (fragment && matches(object.__typename, fragment.typeCondition.name.value))
+          fill(object, fragment.selectionSet);
       }
     }
   }
@@ -192,38 +199,43 @@ export function createStashSchemaCompatLink(loadSchema: () => Promise<GraphQLSch
   let schemaLoaded: Promise<GraphQLSchema | undefined> | undefined;
   const adaptedDocuments = new WeakMap<DocumentNode, DocumentNode>();
 
-  return new ApolloLink((operation, forward) => new Observable<FetchResult>((observer) => {
-    let subscription: { unsubscribe(): void } | undefined;
-    let cancelled = false;
+  return new ApolloLink(
+    (operation, forward) =>
+      new Observable<FetchResult>((observer) => {
+        let subscription: { unsubscribe(): void } | undefined;
+        let cancelled = false;
 
-    schemaLoaded ??= loadSchema().catch((error) => {
-      logger.warn("Couldn't load Stash's schema, so queries aren't adapted to its version {*}", { error });
-      return undefined;
-    });
-    schemaLoaded.then((schema) => {
-      if (cancelled) return;
-      const original = operation.query;
-      let adapted = schema && adaptedDocuments.get(original);
-      if (schema && !adapted) {
-        adapted = adaptDocumentToSchema(original, schema);
-        adaptedDocuments.set(original, adapted);
-      }
-      if (!schema || !adapted || adapted === original) {
-        subscription = forward(operation).subscribe(observer);
-        return;
-      }
-      operation.query = adapted;
-      operation.variables = adaptVariablesToSchema(operation.variables, adapted, schema);
-      subscription = forward(operation)
-        .map((result) => (result.data ? { ...result, data: fillMissingFields(result.data, original, schema) } : result))
-        .subscribe(observer);
-    });
+        schemaLoaded ??= loadSchema().catch((error) => {
+          logger.warn("Couldn't load Stash's schema, so queries aren't adapted to its version {*}", { error });
+          return undefined;
+        });
+        schemaLoaded.then((schema) => {
+          if (cancelled) return;
+          const original = operation.query;
+          let adapted = schema && adaptedDocuments.get(original);
+          if (schema && !adapted) {
+            adapted = adaptDocumentToSchema(original, schema);
+            adaptedDocuments.set(original, adapted);
+          }
+          if (!schema || !adapted || adapted === original) {
+            subscription = forward(operation).subscribe(observer);
+            return;
+          }
+          operation.query = adapted;
+          operation.variables = adaptVariablesToSchema(operation.variables, adapted, schema);
+          subscription = forward(operation)
+            .map((result) =>
+              result.data ? { ...result, data: fillMissingFields(result.data, original, schema) } : result,
+            )
+            .subscribe(observer);
+        });
 
-    return () => {
-      cancelled = true;
-      subscription?.unsubscribe();
-    };
-  }));
+        return () => {
+          cancelled = true;
+          subscription?.unsubscribe();
+        };
+      }),
+  );
 }
 
 const introspectionDocument = gql(getIntrospectionQuery({ descriptions: false, inputValueDeprecation: true }));

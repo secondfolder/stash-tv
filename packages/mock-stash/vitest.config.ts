@@ -7,7 +7,7 @@ export default defineConfig({
     // Most of the machine but not all of it (see docs/testing.md § "Parallelism")
     maxWorkers: vitestWorkers(),
     // Suppress console logs unless the test fails
-    silent: 'passed-only',
+    silent: "passed-only",
     // conformance tests are a separate tier (see vitest.conformance.config.ts)
     include: ["test/**/*.test.ts"],
     exclude: ["test/conformance/**", "**/node_modules/**", "**/dist/**"],

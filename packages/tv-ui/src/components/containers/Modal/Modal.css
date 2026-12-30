@@ -2,16 +2,10 @@
   padding-right: 0 !important; /* Override the padding set on the element with js by Bootstrap library */
   .modal-dialog {
     max-width: 600px;
-    --padding: min(
-      calc(var(--x-unit-large) * 3),
-      calc(var(--y-unit-large) * 3)
-    );
+    --padding: min(calc(var(--x-unit-large) * 3), calc(var(--y-unit-large) * 3));
     margin: auto;
-    padding:
-      calc(var(--padding) + var(--safe-inset-top))
-      calc(var(--padding) + var(--safe-inset-right))
-      calc(var(--padding) + var(--safe-inset-bottom))
-      calc(var(--padding) + var(--safe-inset-left));
+    padding: calc(var(--padding) + var(--safe-inset-top)) calc(var(--padding) + var(--safe-inset-right))
+      calc(var(--padding) + var(--safe-inset-bottom)) calc(var(--padding) + var(--safe-inset-left));
 
     .modal-header {
       display: flex;

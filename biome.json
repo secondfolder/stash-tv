@@ -6,17 +6,9 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "**",
-      "!packages/stash-ui/stash",
-      "!packages/stash-ui/patches",
-      "!packages/stash-ui/src",
-      "!**/dist"
-    ]
+    "includes": ["**", "!packages/stash-ui/stash", "!packages/stash-ui/patches", "!packages/stash-ui/src", "!**/dist"]
   },
-  "plugins": [
-    "./biome-plugins/store-selector.grit"
-  ],
+  "plugins": ["./biome-plugins/store-selector.grit"],
   "javascript": {
     "jsxRuntime": "reactClassic"
   },
@@ -60,9 +52,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        "packages/mock-stash/**"
-      ],
+      "includes": ["packages/mock-stash/**"],
       "linter": {
         "rules": {
           "correctness": {

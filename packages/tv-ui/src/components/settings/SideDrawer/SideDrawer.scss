@@ -36,10 +36,7 @@
   --content-padding: 1.5em;
   // Since a safe area inset suggests there is some display in the inset area visually it looks better to have slightly
   // less padding than areas that touch the true edge of the screen.
-  --side-padding: max(
-    0px,
-    calc(var(--safe-inset-draw-side) - var(--content-padding) * 0.75)
-  );
+  --side-padding: max(0px, calc(var(--safe-inset-draw-side) - var(--content-padding) * 0.75));
   padding-inline-end: var(--side-padding);
   background-color: var(--body-bg);
   max-height: 100%;

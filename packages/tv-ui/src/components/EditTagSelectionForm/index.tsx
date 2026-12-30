@@ -10,75 +10,82 @@ import { Tag as TagBadge } from "../tags/tag";
 
 const logger = getLogger(["stash-tv", "EditTagSelectionForm"]);
 
-export type SlimTag = Omit<Tag, "aliases" | "stash_ids"> & Partial<Pick<Tag, "aliases" | "stash_ids">>
+export type SlimTag = Omit<Tag, "aliases" | "stash_ids"> & Partial<Pick<Tag, "aliases" | "stash_ids">>;
 
-export function EditTagSelectionForm(
-  {initialTags, pinnedTagIds, save, cancel}: {
-    initialTags: SlimTag[],
-    pinnedTagIds?: string[],
-    save: (tags: SlimTag[]) => void,
-    cancel: () => void
-  }) {
-  const [selectedTags, setSelectedTags] = useState<SlimTag[]>(
-    initialTags
-  );
+export function EditTagSelectionForm({
+  initialTags,
+  pinnedTagIds,
+  save,
+  cancel,
+}: {
+  initialTags: SlimTag[];
+  pinnedTagIds?: string[];
+  save: (tags: SlimTag[]) => void;
+  cancel: () => void;
+}) {
+  const [selectedTags, setSelectedTags] = useState<SlimTag[]>(initialTags);
   const [pinnedTags, setPinnedTags] = useState<Tag[]>([]);
   const nonSelectedPinnedTags = useMemo(
-    () => pinnedTags.filter(tag => !selectedTags.some(t => t.id === tag.id)),
-    [pinnedTags, selectedTags]
-  )
+    () => pinnedTags.filter((tag) => !selectedTags.some((t) => t.id === tag.id)),
+    [pinnedTags, selectedTags],
+  );
 
   useEffect(() => {
     if (!pinnedTagIds || !pinnedTagIds.length) return;
     queryFindTagsByIDForSelect(pinnedTagIds)
-      .then(result => setPinnedTags(result.data.findTags.tags))
+      .then((result) => setPinnedTags(result.data.findTags.tags))
       .catch((error) => {
-        logger.error(`Error when fetching tags ${pinnedTagIds.join(", ")} for edit tags form: {error}`, {error})
-      })
-  }, [objectHash(pinnedTagIds?.toSorted() || [])])
+        logger.error(`Error when fetching tags ${pinnedTagIds.join(", ")} for edit tags form: {error}`, { error });
+      });
+  }, [objectHash(pinnedTagIds?.toSorted() || [])]);
 
   const tagsChanged = useMemo(
-    () => initialTags.length !== selectedTags.length
-      || initialTags.some(
-        savedTag => !selectedTags.some(draftTag => draftTag.id === savedTag.id)
-      ),
-    [initialTags, selectedTags]
-  )
-  return <div className="EditTagSelectionForm">
-    <div className="main">
-      <TagSelect
-        isMulti
-        // TagSelect reads its values' aliases only if they're there, and never their stash_ids
-        values={selectedTags as Tag[]}
-        onSelect={(tags: Tag[]) => setSelectedTags(tags)}
-        hoverPlacement="top"
-      />
-      <div className="actions">
-        <Button
-          variant="primary"
-          onClick={() => {save(selectedTags); cancel()}}
-          data-testid="MediaSlide--editTagsSaveButton"
-          disabled={!tagsChanged}
-        >
-          Save
-        </Button>
-        <Button
-          variant="secondary"
-          onClick={cancel}
-        >
-          Cancel
-        </Button>
-      </div>
-    </div>
-    {Boolean(nonSelectedPinnedTags.length) && <div className="pinned">
-      {nonSelectedPinnedTags.map(tag => (
-        <TagBadge
-          tag={tag}
-          key={tag.id}
-          onClick={() => {setSelectedTags(selectedTags => ([...selectedTags, tag]))}}
-          icon="add"
+    () =>
+      initialTags.length !== selectedTags.length ||
+      initialTags.some((savedTag) => !selectedTags.some((draftTag) => draftTag.id === savedTag.id)),
+    [initialTags, selectedTags],
+  );
+  return (
+    <div className="EditTagSelectionForm">
+      <div className="main">
+        <TagSelect
+          isMulti
+          // TagSelect reads its values' aliases only if they're there, and never their stash_ids
+          values={selectedTags as Tag[]}
+          onSelect={(tags: Tag[]) => setSelectedTags(tags)}
+          hoverPlacement="top"
         />
-      ))}
-    </div>}
-  </div>
+        <div className="actions">
+          <Button
+            variant="primary"
+            onClick={() => {
+              save(selectedTags);
+              cancel();
+            }}
+            data-testid="MediaSlide--editTagsSaveButton"
+            disabled={!tagsChanged}
+          >
+            Save
+          </Button>
+          <Button variant="secondary" onClick={cancel}>
+            Cancel
+          </Button>
+        </div>
+      </div>
+      {Boolean(nonSelectedPinnedTags.length) && (
+        <div className="pinned">
+          {nonSelectedPinnedTags.map((tag) => (
+            <TagBadge
+              tag={tag}
+              key={tag.id}
+              onClick={() => {
+                setSelectedTags((selectedTags) => [...selectedTags, tag]);
+              }}
+              icon="add"
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }

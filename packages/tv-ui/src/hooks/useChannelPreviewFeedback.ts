@@ -13,33 +13,38 @@ import { useShallow } from "zustand/react/shallow";
  * @see docs/channels.md § "Previewing a channel being edited"
  */
 export function useChannelPreviewFeedback() {
-  const { showSettings, channelFilterEditor, feedBesideDrawer } = useGlobalState(useShallow(state => ({
-    showSettings: state.showSettings,
-    channelFilterEditor: state.channelFilterEditor,
-    feedBesideDrawer: state.feedBesideDrawer,
-  })))
-  const { shownChannel, shownSource, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters()
-  const editing = showSettings && feedBesideDrawer && !!channelFilterEditor && shownChannel?.id === channelFilterEditor.channelId
+  const { showSettings, channelFilterEditor, feedBesideDrawer } = useGlobalState(
+    useShallow((state) => ({
+      showSettings: state.showSettings,
+      channelFilterEditor: state.channelFilterEditor,
+      feedBesideDrawer: state.feedBesideDrawer,
+    })),
+  );
+  const { shownChannel, shownSource, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
+  const editing =
+    showSettings && feedBesideDrawer && !!channelFilterEditor && shownChannel?.id === channelFilterEditor.channelId;
   // By the name it has in the editor, which may not be saved yet
-  const name = editing && shownChannel && shownSource
-    ? getChannelName({ ...shownChannel, sources: [shownSource] }, availableSavedFilters, availableSavedFiltersLoading).name
-    : undefined
-  const message = name === undefined ? undefined : `Previewing “${name}”`
-  const feedbackCleared = useFeedback(state => !state.contents)
+  const name =
+    editing && shownChannel && shownSource
+      ? getChannelName({ ...shownChannel, sources: [shownSource] }, availableSavedFilters, availableSavedFiltersLoading)
+          .name
+      : undefined;
+  const message = name === undefined ? undefined : `Previewing “${name}”`;
+  const feedbackCleared = useFeedback((state) => !state.contents);
 
   useEffect(() => {
-    if (!message) return
-    const { contents, setFeedback } = useFeedback.getState()
-    if (contents && contents !== message) return // Other feedback's showing: put back once it's gone
-    setFeedback(message, { hold: true })
-  }, [message, feedbackCleared])
+    if (!message) return;
+    const { contents, setFeedback } = useFeedback.getState();
+    if (contents && contents !== message) return; // Other feedback's showing: put back once it's gone
+    setFeedback(message, { hold: true });
+  }, [message, feedbackCleared]);
 
   // Gone with the editor (or the settings)
   useEffect(() => {
-    if (!message) return
+    if (!message) return;
     return () => {
-      const { contents, setFeedback } = useFeedback.getState()
-      if (contents === message) setFeedback(null)
-    }
-  }, [message])
+      const { contents, setFeedback } = useFeedback.getState();
+      if (contents === message) setFeedback(null);
+    };
+  }, [message]);
 }

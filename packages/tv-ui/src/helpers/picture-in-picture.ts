@@ -27,7 +27,9 @@ export async function enterPictureInPicture(player: VideoJsPlayer) {
   player.disablePictureInPicture(false);
   try {
     // Video.js returns undefined instead of a promise if PiP is unavailable despite what its types say
-    const request = player.requestPictureInPicture() as ReturnType<VideoJsPlayer["requestPictureInPicture"]> | undefined;
+    const request = player.requestPictureInPicture() as
+      | ReturnType<VideoJsPlayer["requestPictureInPicture"]>
+      | undefined;
     if (!request) {
       throw new Error("Picture-in-picture is not available for this player");
     }

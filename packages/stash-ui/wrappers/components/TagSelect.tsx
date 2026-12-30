@@ -8,9 +8,7 @@ import type { Props as ReactSelectProps } from "react-select";
 export function TagSelect(props: TagSelectProps & ReactSelectProps) {
   return (
     <WithBrowserRouter>
-      <TagSelectSource
-        {...props}
-      />
+      <TagSelectSource {...props} />
     </WithBrowserRouter>
   );
 }

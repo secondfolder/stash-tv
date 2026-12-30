@@ -29,7 +29,12 @@ export function describeOperation(document: DocumentNode, operationName?: string
   const rootFields = operation.selectionSet.selections
     .filter((selection) => selection.kind === Kind.FIELD && !selection.name.value.startsWith("__"))
     .map((selection) => (selection.kind === Kind.FIELD ? selection.name.value : ""));
-  return { name: operation.name?.value ?? rootFields.join(","), named: !!operation.name, type: operation.operation, rootFields };
+  return {
+    name: operation.name?.value ?? rootFields.join(","),
+    named: !!operation.name,
+    type: operation.operation,
+    rootFields,
+  };
 }
 
 export function logOperation(document: DocumentNode, operationName?: string | null) {

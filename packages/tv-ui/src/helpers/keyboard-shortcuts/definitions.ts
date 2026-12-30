@@ -16,7 +16,7 @@ type KeyboardDefaults = readonly KeySequence[] | Readonly<Record<RatingSystemTyp
 export const KEYBOARD_DEFAULTS = {
   "show-shortcuts": ["?"],
   // As many sites use to start searching
-  "search": ["/"],
+  search: ["/"],
   // ⌘ on a Mac, as its apps use ⌘↑/⌘↓ to go to the start or end. Alt elsewhere, where Ctrl+↑/↓ is often taken
   "next-channel": [isMac ? "Meta+ArrowDown" : "Alt+ArrowDown"],
   "previous-channel": [isMac ? "Meta+ArrowUp" : "Alt+ArrowUp"],
@@ -34,16 +34,16 @@ export const KEYBOARD_DEFAULTS = {
   // Held with the jump list's key too. The lists have the biggest jump and fastest rate at the top
   "list-increase": ["ArrowUp"],
   "list-decrease": ["ArrowDown"],
-  "next": ["ArrowDown"],
-  "previous": ["ArrowUp"],
-  "first": ["Home"],
-  "last": ["End"],
+  next: ["ArrowDown"],
+  previous: ["ArrowUp"],
+  first: ["Home"],
+  last: ["End"],
   "toggle-looping": ["l"],
   "toggle-mute": ["m"],
-  "rate": ["r"],
+  rate: ["r"],
   // `r 0` would start a decimal rating of `r 0 0` (10.0)
   "unset-rating": { [RatingSystemType.Stars]: ["r 0"], [RatingSystemType.Decimal]: ["r `"] },
-  "delete": ["d"],
+  delete: ["d"],
   "edit-tags": ["e"],
   "toggle-scene-info": ["i"],
   "cycle-zoom": ["z"],
@@ -63,9 +63,14 @@ export type ShortcutBindings = Record<ShortcutActionId, readonly KeySequence[]>;
 export type ShortcutBindingOverrides = Partial<Record<ShortcutActionId, KeySequence[]>>;
 
 /** An action's default keys with the given rating system */
-export function defaultShortcutBindings(actionId: ShortcutActionId, ratingSystem: RatingSystemType): readonly KeySequence[] {
+export function defaultShortcutBindings(
+  actionId: ShortcutActionId,
+  ratingSystem: RatingSystemType,
+): readonly KeySequence[] {
   const defaults: KeyboardDefaults = KEYBOARD_DEFAULTS[actionId];
-  return Array.isArray(defaults) ? defaults : (defaults as Record<RatingSystemType, readonly KeySequence[]>)[ratingSystem];
+  return Array.isArray(defaults)
+    ? defaults
+    : (defaults as Record<RatingSystemType, readonly KeySequence[]>)[ratingSystem];
 }
 
 /** Every action's keys: the user's where they've changed them, otherwise the defaults */
@@ -92,7 +97,8 @@ export function withActionBindings(
 ): ShortcutBindingOverrides {
   const { [actionId]: _previous, ...others } = overrides;
   const defaults = defaultShortcutBindings(actionId, ratingSystem);
-  const isDefault = sequences.length === defaults.length && sequences.every((sequence, index) => sequence === defaults[index]);
+  const isDefault =
+    sequences.length === defaults.length && sequences.every((sequence, index) => sequence === defaults[index]);
   return isDefault ? others : { ...others, [actionId]: [...sequences] };
 }
 
@@ -100,7 +106,8 @@ export function withActionBindings(
 
 /** The digits typed after the rating action's keys: one 1–5 for stars, or two 0–9 for decimal */
 export function ratingDigitSlots(ratingSystem: RatingSystemType): readonly (readonly string[])[] {
-  const digits = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => String(from + index));
+  const digits = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, index) => String(from + index));
   return ratingSystem === RatingSystemType.Decimal ? [digits(0, 9), digits(0, 9)] : [digits(1, 5)];
 }
 
@@ -149,9 +156,8 @@ export function shortcutPatterns(
   ratingSystem: RatingSystemType,
   bindings: ShortcutBindings,
 ): KeyPatternStep[][] {
-  const digits: KeyPatternStep[] = actionId === "rate"
-    ? ratingDigitSlots(ratingSystem).map((slot) => ({ digits: slot }))
-    : [];
+  const digits: KeyPatternStep[] =
+    actionId === "rate" ? ratingDigitSlots(ratingSystem).map((slot) => ({ digits: slot })) : [];
   const combos = parseKeySequence(sequence);
   const heldKeys = heldWithKeys(actionId, bindings);
   const comboSets = heldKeys ? heldKeys.map((held) => combos.map((combo) => withHeldKey(combo, held))) : [combos];
@@ -196,9 +202,15 @@ export const LIST_CHOICE_ACTION_IDS = ["list-increase", "list-decrease"] as cons
  * The other actions whose keys work the lists while one's open: choosing from it too (unless the key's one of those
  * above), and using what's chosen
  */
-export const LIST_ACTION_IDS = ["previous", "next", "seek-backwards", "seek-forwards"] as const satisfies readonly ShortcutActionId[];
+export const LIST_ACTION_IDS = [
+  "previous",
+  "next",
+  "seek-backwards",
+  "seek-forwards",
+] as const satisfies readonly ShortcutActionId[];
 
-const isListChoice = (actionId: ShortcutActionId) => (LIST_CHOICE_ACTION_IDS as readonly ShortcutActionId[]).includes(actionId);
+const isListChoice = (actionId: ShortcutActionId) =>
+  (LIST_CHOICE_ACTION_IDS as readonly ShortcutActionId[]).includes(actionId);
 
 /** The modifiers held to open the jump and skim lists, if that's what their keys are */
 export function listModifiers(bindings: ShortcutBindings): string[] {
@@ -225,11 +237,10 @@ function reservedPatterns(
   const listActions: readonly ShortcutActionId[] = isListChoice(comparedWith)
     ? ["seek-backwards", "seek-forwards"]
     : [...LIST_ACTION_IDS, ...LIST_CHOICE_ACTION_IDS];
-  const listKeys = listActions.flatMap((listAction) => bindings[listAction]).filter((keys) => parseKeySequence(keys).length === 1);
-  return [
-    ...patterns,
-    ...listKeys.map((keys) => [{ combo: heldModifiers.reduce(withHeldKey, keys) }]),
-  ];
+  const listKeys = listActions
+    .flatMap((listAction) => bindings[listAction])
+    .filter((keys) => parseKeySequence(keys).length === 1);
+  return [...patterns, ...listKeys.map((keys) => [{ combo: heldModifiers.reduce(withHeldKey, keys) }])];
 }
 
 /**
@@ -242,13 +253,17 @@ export function findClashingBindings(
   actionId: ShortcutActionId,
   sequence: KeySequence,
 ): ShortcutClash[] {
-  return SHORTCUT_ACTION_IDS.flatMap((otherId) => bindings[otherId].flatMap((otherSequence): ShortcutClash[] => {
-    if (otherId === actionId && otherSequence === sequence) return [];
-    const patterns = reservedPatterns(actionId, sequence, ratingSystem, bindings, otherId);
-    const otherPatterns = reservedPatterns(otherId, otherSequence, ratingSystem, bindings, actionId);
-    const clash = patterns.flatMap((pattern) => otherPatterns.map((other) => patternClash(pattern, other))).find(Boolean);
-    return clash ? [{ actionId: otherId, sequence: otherSequence, clash }] : [];
-  }));
+  return SHORTCUT_ACTION_IDS.flatMap((otherId) =>
+    bindings[otherId].flatMap((otherSequence): ShortcutClash[] => {
+      if (otherId === actionId && otherSequence === sequence) return [];
+      const patterns = reservedPatterns(actionId, sequence, ratingSystem, bindings, otherId);
+      const otherPatterns = reservedPatterns(otherId, otherSequence, ratingSystem, bindings, actionId);
+      const clash = patterns
+        .flatMap((pattern) => otherPatterns.map((other) => patternClash(pattern, other)))
+        .find(Boolean);
+      return clash ? [{ actionId: otherId, sequence: otherSequence, clash }] : [];
+    }),
+  );
 }
 
 /** How a key that can be any of several is shown, e.g. `{←/→}`, or just the key if there's only one */
@@ -299,11 +314,13 @@ export function describeClashes(
       for (const other of findClashingBindings(bindings, ratingSystem, actionId, sequence)) {
         const otherShown = formatShortcut(other.actionId, other.sequence, ratingSystem, bindings);
         const otherTitle = getShortcutAction(other.actionId).title;
-        (described[actionId] ??= []).push({
-          same: `${shown} is also "${otherTitle}"'s key.`,
-          starts: `${shown} starts ${otherShown} ("${otherTitle}"), so one of them needs changing.`,
-          "started-by": `${otherShown} ("${otherTitle}") starts ${shown}, so one of them needs changing.`,
-        }[other.clash]);
+        (described[actionId] ??= []).push(
+          {
+            same: `${shown} is also "${otherTitle}"'s key.`,
+            starts: `${shown} starts ${otherShown} ("${otherTitle}"), so one of them needs changing.`,
+            "started-by": `${otherShown} ("${otherTitle}") starts ${shown}, so one of them needs changing.`,
+          }[other.clash],
+        );
       }
     }
   }

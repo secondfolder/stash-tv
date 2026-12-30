@@ -34,10 +34,13 @@ describe("mediaAssetFor", () => {
     expect(mediaAssetFor("/studio/studio-toadstool/image")?.fallback).toBe("/media/defaults/studio.svg");
   });
 
-  it.each(["/scene/scene-1/stream.m3u8", "/scene/scene-1/stream.webm", "/scene/scene-1/caption", "/demo/", "/media/x.mp4"])(
-    "doesn't serve %s",
-    (route) => expect(mediaAssetFor(route)).toBeNull(),
-  );
+  it.each([
+    "/scene/scene-1/stream.m3u8",
+    "/scene/scene-1/stream.webm",
+    "/scene/scene-1/caption",
+    "/demo/",
+    "/media/x.mp4",
+  ])("doesn't serve %s", (route) => expect(mediaAssetFor(route)).toBeNull());
 
   it("has every route under a prefix the Worker runs first for", () => {
     for (const route of ["/scene/a/stream", "/tag/a/image", "/performer/a/image", "/studio/a/image"]) {

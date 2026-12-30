@@ -83,7 +83,9 @@ function useAirPlay(player: VideoJsPlayer | null) {
     if (!player || !isAirPlaySupported()) return;
     let video: AirPlayVideoElement | null = null;
     const updateAvailability = (event: Event) => {
-      useCastDevices.setState({ airPlayAvailable: (event as Event & { availability?: string }).availability === "available" });
+      useCastDevices.setState({
+        airPlayAvailable: (event as Event & { availability?: string }).availability === "available",
+      });
     };
     const updateActive = () => setActive(!!video?.webkitCurrentPlaybackTargetIsWireless);
     const stopListening = () => {

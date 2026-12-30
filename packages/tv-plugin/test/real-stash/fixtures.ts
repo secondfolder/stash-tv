@@ -50,41 +50,47 @@ type TestFixtures = {
 export const test = base.extend<TestFixtures, WorkerFixtures>({
   stashVersion: ["develop", { option: true, scope: "worker" }],
 
-  stash: [async ({ stashVersion }, use) => {
-    if (!existsSync(path.join(PLUGIN_DIST, `${PLUGIN_NAMESPACE}.yml`))) {
-      throw new Error(`The plugin isn't built (no ${PLUGIN_DIST}): run \`yarn build\` first`);
-    }
-    const stash = await startRealStash(stashVersion, { plugins: { [PLUGIN_NAMESPACE]: PLUGIN_DIST } });
-    // A new Stash shows its release notes over every page until they're seen
-    await stashGql(stash, `mutation { configureUISetting(key: "lastNoteSeen", value: 99999999) }`);
-    await use(stash);
-    await stash.stop();
-  }, { scope: "worker", timeout: 300_000 }],
+  stash: [
+    async ({ stashVersion }, use) => {
+      if (!existsSync(path.join(PLUGIN_DIST, `${PLUGIN_NAMESPACE}.yml`))) {
+        throw new Error(`The plugin isn't built (no ${PLUGIN_DIST}): run \`yarn build\` first`);
+      }
+      const stash = await startRealStash(stashVersion, { plugins: { [PLUGIN_NAMESPACE]: PLUGIN_DIST } });
+      // A new Stash shows its release notes over every page until they're seen
+      await stashGql(stash, `mutation { configureUISetting(key: "lastNoteSeen", value: 99999999) }`);
+      await use(stash);
+      await stash.stop();
+    },
+    { scope: "worker", timeout: 300_000 },
+  ],
 
   baseURL: async ({ stash }, use) => {
     await use(stash.url);
   },
 
-  pageErrors: [async ({ context }, use) => {
-    const errors: string[] = [];
-    const watch = (page: Page) => {
-      page.on("pageerror", (error) => errors.push(`${page.url()}: ${error.message}`));
-      page.on("console", (message) => {
-        if (message.type() !== "error") return;
-        if (EXPECTED_CONSOLE_ERRORS.some((expected) => expected.test(message.text()))) return;
-        errors.push(`${page.url()}: console error: ${message.text()}`);
-      });
-      page.on("response", (response) => {
-        if (response.status() < 400) return;
-        if (EXPECTED_FAILED_REQUESTS.some((expected) => expected.test(new URL(response.url()).pathname))) return;
-        errors.push(`${page.url()}: ${response.status()} for ${response.url()}`);
-      });
-    };
-    context.pages().forEach(watch);
-    context.on("page", watch);
-    await use();
-    expect(errors, "errors in the pages").toEqual([]);
-  }, { auto: true }],
+  pageErrors: [
+    async ({ context }, use) => {
+      const errors: string[] = [];
+      const watch = (page: Page) => {
+        page.on("pageerror", (error) => errors.push(`${page.url()}: ${error.message}`));
+        page.on("console", (message) => {
+          if (message.type() !== "error") return;
+          if (EXPECTED_CONSOLE_ERRORS.some((expected) => expected.test(message.text()))) return;
+          errors.push(`${page.url()}: console error: ${message.text()}`);
+        });
+        page.on("response", (response) => {
+          if (response.status() < 400) return;
+          if (EXPECTED_FAILED_REQUESTS.some((expected) => expected.test(new URL(response.url()).pathname))) return;
+          errors.push(`${page.url()}: ${response.status()} for ${response.url()}`);
+        });
+      };
+      context.pages().forEach(watch);
+      context.on("page", watch);
+      await use();
+      expect(errors, "errors in the pages").toEqual([]);
+    },
+    { auto: true },
+  ],
 });
 
 /**

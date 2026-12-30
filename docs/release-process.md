@@ -16,10 +16,10 @@ Commits follow **Conventional Commits**, enforced by Commitlint (`commitlint.con
 
 Users install the plugin from one of two channels of the `secondfolder/stash-plugins` repository, which each branch releases to:
 
-| Branch    | Releases                                       | Offered by                    |
-| --------- | ---------------------------------------------- | ----------------------------- |
-| `develop` | Pre-releases of the next version: `3.9.0-dev.1` | The develop channel           |
-| `main`    | Stable versions: `3.9.0`                       | Both, for as long as it's the highest version |
+| Branch    | Releases                                        | Offered by                                    |
+| --------- | ----------------------------------------------- | --------------------------------------------- |
+| `develop` | Pre-releases of the next version: `3.9.0-dev.1` | The develop channel                           |
+| `main`    | Stable versions: `3.9.0`                        | Both, for as long as it's the highest version |
 
 - **Trying changes out:** merge or push them to `develop`. Each push with a releasable commit releases another pre-release (`-dev.2`, `-dev.3`…).
 - **Promoting to stable:** merge `develop` into `main`. The plugin is built again, as the version it's built with changes.

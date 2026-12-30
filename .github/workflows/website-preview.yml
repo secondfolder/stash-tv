@@ -174,7 +174,7 @@ jobs:
         id: node
         uses: actions/setup-node@v7
         with:
-          node-version: 'lts/*'
+          node-version: "lts/*"
 
       # Shared with the other jobs' setup (.github/actions/setup). Main's caches only, as this runs on main
       - name: Restore node_modules
@@ -246,7 +246,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 'lts/*'
+          node-version: "lts/*"
 
       - name: Install project packages
         run: yarn install --frozen-lockfile

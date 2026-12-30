@@ -4,8 +4,8 @@ import {
   faTag,
   faLocationDot,
 } from "@fortawesome/free-solid-svg-icons";
-import AddTagOutlineIcon from '../../../assets/add-tag-outline.svg?react';
-import AddMarkerOutlineIcon from '../../../assets/add-marker-outline.svg?react';
+import AddTagOutlineIcon from "../../../assets/add-tag-outline.svg?react";
+import AddMarkerOutlineIcon from "../../../assets/add-marker-outline.svg?react";
 import {
   Heart,
   HeartFill,
@@ -90,51 +90,51 @@ import {
   Tags,
 } from "react-bootstrap-icons";
 
-export type ActionButtonIconSource = React.FunctionComponent<React.SVGProps<SVGSVGElement>>
+export type ActionButtonIconSource =
+  | React.FunctionComponent<React.SVGProps<SVGSVGElement>>
   | FontAwesomeIconDefinition
   | BootstrapIcon
   | React.Component
   // Image URL (data URL or path) rendered as an <img>
-  | string
-export type ActionButtonIcon = ActionButtonIconSource
-  | Record<string, ActionButtonIconSource>
-  | React.FC<{ state: unknown }>
+  | string;
+export type ActionButtonIcon =
+  ActionButtonIconSource | Record<string, ActionButtonIconSource> | React.FC<{ state: unknown }>;
 
 type ActionButtonIconDefinition = {
-  states: Record<string, ActionButtonIconSource>,
-  category: ("general" | "tag" | "marker" | "main")[]
-}
+  states: Record<string, ActionButtonIconSource>;
+  category: ("general" | "tag" | "marker" | "main")[];
+};
 
 const _actionButtonIcons = {
-  "heart": {
+  heart: {
     states: {
       active: HeartFill,
       inactive: Heart,
     },
     category: ["general"],
   },
-  "bookmark": {
+  bookmark: {
     states: {
       active: BookmarkFill,
       inactive: Bookmark,
     },
     category: ["general"],
   },
-  "pin": {
+  pin: {
     states: {
       active: PinFill,
       inactive: Pin,
     },
     category: ["general"],
   },
-  "list": {
+  list: {
     states: {
       active: CardList,
       inactive: ListUl,
     },
     category: ["general"],
   },
-  "star": {
+  star: {
     states: {
       active: StarFill,
       inactive: Star,
@@ -148,14 +148,14 @@ const _actionButtonIcons = {
     },
     category: ["tag", "main"],
   },
-  "tag": {
+  tag: {
     states: {
       active: TagFill,
       inactive: Tag,
     },
     category: ["tag"],
   },
-  "tags": {
+  tags: {
     states: {
       active: TagsFill,
       inactive: Tags,
@@ -246,70 +246,70 @@ const _actionButtonIcons = {
     },
     category: ["general"],
   },
-  "archive": {
+  archive: {
     states: {
       active: ArchiveFill,
       inactive: Archive,
     },
     category: ["general"],
   },
-  "backpack": {
+  backpack: {
     states: {
       active: Backpack3Fill,
       inactive: Backpack3,
     },
     category: ["general"],
   },
-  "bag": {
+  bag: {
     states: {
       active: BagFill,
       inactive: Bag,
     },
     category: ["general"],
   },
-  "basket": {
+  basket: {
     states: {
       active: Basket2Fill,
       inactive: Basket2,
     },
     category: ["general"],
   },
-  "bell": {
+  bell: {
     states: {
       active: BellFill,
       inactive: Bell,
     },
     category: ["general"],
   },
-  "check": {
+  check: {
     states: {
       active: CheckCircleFill,
       inactive: CheckCircle,
     },
     category: ["general"],
   },
-  "circle": {
+  circle: {
     states: {
       active: CircleFill,
       inactive: Circle,
     },
     category: ["general"],
   },
-  "clipboard": {
+  clipboard: {
     states: {
       active: ClipboardFill,
       inactive: Clipboard,
     },
     category: ["general"],
   },
-  "clock": {
+  clock: {
     states: {
       active: ClockFill,
       inactive: Clock,
     },
     category: ["general"],
   },
-  "collection": {
+  collection: {
     states: {
       active: CollectionFill,
       inactive: Collection,
@@ -323,49 +323,49 @@ const _actionButtonIcons = {
     },
     category: ["general"],
   },
-  "droplet": {
+  droplet: {
     states: {
       active: DropletFill,
       inactive: Droplet,
     },
     category: ["general"],
   },
-  "flag": {
+  flag: {
     states: {
       active: FlagFill,
       inactive: Flag,
     },
     category: ["general"],
   },
-  "floppy": {
+  floppy: {
     states: {
       active: FloppyFill,
       inactive: Floppy,
     },
     category: ["general"],
   },
-  "folder": {
+  folder: {
     states: {
       active: FolderFill,
       inactive: Folder,
     },
     category: ["general"],
   },
-  "inbox": {
+  inbox: {
     states: {
       active: InboxFill,
       inactive: Inbox,
     },
     category: ["general"],
   },
-  "lightbulb": {
+  lightbulb: {
     states: {
       active: LightbulbFill,
       inactive: Lightbulb,
     },
     category: ["general"],
   },
-  "lock": {
+  lock: {
     states: {
       active: LockFill,
       inactive: Lock,
@@ -379,14 +379,14 @@ const _actionButtonIcons = {
     },
     category: ["general"],
   },
-  "telephone": {
+  telephone: {
     states: {
       active: TelephoneFill,
       inactive: Telephone,
     },
     category: ["general"],
   },
-  "trash": {
+  trash: {
     states: {
       active: Trash3Fill,
       inactive: Trash3,
@@ -400,7 +400,7 @@ const _actionButtonIcons = {
     },
     category: ["marker"],
   },
-} satisfies Record<string, ActionButtonIconDefinition>
+} satisfies Record<string, ActionButtonIconDefinition>;
 
 export type ActionButtonIconName = keyof typeof _actionButtonIcons;
 

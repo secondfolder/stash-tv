@@ -34,7 +34,9 @@ describe("stashVersionFromEnv", () => {
   });
 
   it("rejects a version it doesn't know, rather than testing another", () => {
-    expect(() => stashVersionFromEnv({ MOCK_STASH_VERSION: "latest-stable-release" })).toThrow(/Unknown MOCK_STASH_VERSION/);
+    expect(() => stashVersionFromEnv({ MOCK_STASH_VERSION: "latest-stable-release" })).toThrow(
+      /Unknown MOCK_STASH_VERSION/,
+    );
   });
 });
 

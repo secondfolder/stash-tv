@@ -14,7 +14,8 @@
 
   // Fading out, let go: it's going, so nothing on it takes presses
   &.fading-out {
-    button, .tab-grip {
+    button,
+    .tab-grip {
       pointer-events: none;
     }
   }
@@ -75,7 +76,8 @@
   }
 
   // Upright, on a side edge: its halves one above the other
-  &.edge-left, &.edge-right {
+  &.edge-left,
+  &.edge-right {
     .tab-grip {
       width: 100%;
       height: 24px; // TAB_GRIP_LENGTH
@@ -99,7 +101,8 @@
   }
 
   // Lying along the top or bottom: its halves side by side
-  &.edge-top, &.edge-bottom {
+  &.edge-top,
+  &.edge-bottom {
     .tab-grip {
       height: 100%;
       width: 24px; // TAB_GRIP_LENGTH

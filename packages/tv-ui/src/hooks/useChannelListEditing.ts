@@ -1,6 +1,10 @@
 import { useTvConfig } from "../store/tvConfig";
 import { useChannelFilterSaving } from "./useChannelFilterSaving";
-import { type ChannelConfig, type ChannelSourceTarget, createChannelFromTarget } from "../components/channels/channel-config";
+import {
+  type ChannelConfig,
+  type ChannelSourceTarget,
+  createChannelFromTarget,
+} from "../components/channels/channel-config";
 import {
   findTemporaryChannelShowing,
   isTemporaryChannel,
@@ -14,8 +18,8 @@ import {
  * @see docs/channels.md § "Adding a channel"
  */
 export function useChannelListEditing() {
-  const savedChannels = useTvConfig(state => state.channels)
-  const { saveTemporaryChannel } = useChannelFilterSaving()
+  const savedChannels = useTvConfig((state) => state.channels);
+  const { saveTemporaryChannel } = useChannelFilterSaving();
 
   /**
    * Adds a channel showing what the target points at to the end of the saved channels, without switching the feed to
@@ -23,12 +27,12 @@ export function useChannelListEditing() {
    * edits to it.
    */
   async function addChannel(target: ChannelSourceTarget) {
-    const temporaryChannel = findTemporaryChannelShowing(target)
+    const temporaryChannel = findTemporaryChannelShowing(target);
     if (temporaryChannel) {
-      await saveTemporaryChannel(temporaryChannel)
-      return
+      await saveTemporaryChannel(temporaryChannel);
+      return;
     }
-    useTvConfig.getState().set("channels", channels => [...channels, createChannelFromTarget(target)])
+    useTvConfig.getState().set("channels", (channels) => [...channels, createChannelFromTarget(target)]);
   }
 
   /**
@@ -36,15 +40,15 @@ export function useChannelListEditing() {
    * always go
    */
   function canRemoveChannels(toRemove: ChannelConfig[]) {
-    if (toRemove.every(isTemporaryChannel)) return true
-    const ids = new Set(toRemove.map(channel => channel.id))
-    return savedChannels.some(channel => !ids.has(channel.id))
+    if (toRemove.every(isTemporaryChannel)) return true;
+    const ids = new Set(toRemove.map((channel) => channel.id));
+    return savedChannels.some((channel) => !ids.has(channel.id));
   }
 
   /** Removes the channels, with any unsaved changes to their filters. Filters they show stay in Stash. */
   function removeChannels(toRemove: ChannelConfig[]) {
-    removeChannelsFromLists(toRemove.map(channel => channel.id))
+    removeChannelsFromLists(toRemove.map((channel) => channel.id));
   }
 
-  return { addChannel, canRemoveChannels, removeChannels }
+  return { addChannel, canRemoveChannels, removeChannels };
 }

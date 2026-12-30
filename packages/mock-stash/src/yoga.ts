@@ -38,8 +38,17 @@ export function createMockYoga({ schema, context, onOperation }: CreateMockYogaO
     context: ({ request }: { request: Request }) => context({ header: (name) => request.headers.get(name) }),
     plugins: [
       {
-        onExecute({ args }: { args: { document: DocumentNode; operationName?: string | null; variableValues?: unknown } }) {
-          return onOperation?.({ document: args.document, operationName: args.operationName, variables: args.variableValues, kind: "execute" });
+        onExecute({
+          args,
+        }: {
+          args: { document: DocumentNode; operationName?: string | null; variableValues?: unknown };
+        }) {
+          return onOperation?.({
+            document: args.document,
+            operationName: args.operationName,
+            variables: args.variableValues,
+            kind: "execute",
+          });
         },
         onSubscribe({ args }: { args: { document: DocumentNode; operationName?: string | null } }) {
           void onOperation?.({ document: args.document, operationName: args.operationName, kind: "subscribe" });

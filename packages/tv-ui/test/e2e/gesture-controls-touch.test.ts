@@ -1,4 +1,4 @@
-import { setTvConfig } from './helpers/stash';
+import { setTvConfig } from "./helpers/stash";
 import {
   areaPoint,
   bootFeed,
@@ -14,9 +14,9 @@ import {
   tap,
   touchPointer,
   videoState,
-} from './helpers/gestures';
-import { expect, test } from './helpers/test';
-import { currentIndex, currentSlide, slideAt } from './helpers/feed';
+} from "./helpers/gestures";
+import { expect, test } from "./helpers/test";
+import { currentIndex, currentSlide, slideAt } from "./helpers/feed";
 
 /**
  * E2E: gestures with a finger on a touch screen, where a quick swipe scrolls the feed instead, and on iOS, where they're
@@ -27,11 +27,14 @@ import { currentIndex, currentSlide, slideAt } from './helpers/feed';
  */
 
 const iPhoneUserAgent =
-  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 
 const devices = [
-  { name: 'a touch screen', use: { hasTouch: true, viewport: { width: 400, height: 700 } } },
-  { name: 'an iPhone', use: { hasTouch: true, isMobile: true, viewport: { width: 400, height: 700 }, userAgent: iPhoneUserAgent } },
+  { name: "a touch screen", use: { hasTouch: true, viewport: { width: 400, height: 700 } } },
+  {
+    name: "an iPhone",
+    use: { hasTouch: true, isMobile: true, viewport: { width: 400, height: 700 }, userAgent: iPhoneUserAgent },
+  },
 ];
 
 for (const device of devices) {
@@ -47,22 +50,22 @@ for (const device of devices) {
     });
     test.afterEach(async ({ request }) => setTvConfig(request, null));
 
-    test('tapping the middle pauses the video, without any feedback', async ({ page }) => {
-      expect(await feedbackShownDuring(page, async () => tap(pointer, await areaPoint(page, 'middle')))).toEqual([]);
+    test("tapping the middle pauses the video, without any feedback", async ({ page }) => {
+      expect(await feedbackShownDuring(page, async () => tap(pointer, await areaPoint(page, "middle")))).toEqual([]);
 
       expect((await videoState(currentSlide(page))).paused).toBe(true);
     });
 
-    test('tapping the right skips forwards', async ({ page }) => {
+    test("tapping the right skips forwards", async ({ page }) => {
       const before = (await videoState(currentSlide(page))).currentTime;
 
-      expect(await feedbackShownDuring(page, async () => tap(pointer, await areaPoint(page, 'right')))).toEqual([]);
+      expect(await feedbackShownDuring(page, async () => tap(pointer, await areaPoint(page, "right")))).toEqual([]);
 
       expect((await videoState(currentSlide(page))).currentTime - before).toBeGreaterThan(3.5);
     });
 
-    test('holding and dragging to a rate skims at it until released', async ({ page }) => {
-      await skim(page, pointer, 'middle', '1.5x');
+    test("holding and dragging to a rate skims at it until released", async ({ page }) => {
+      await skim(page, pointer, "middle", "1.5x");
       expect((await videoState(currentSlide(page))).playbackRate).toBe(1.5);
 
       await pointer.up();
@@ -70,12 +73,12 @@ for (const device of devices) {
       expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
     });
 
-    test('dragging a hold between rates changes its speed, without scrolling the feed', async ({ page }) => {
+    test("dragging a hold between rates changes its speed, without scrolling the feed", async ({ page }) => {
       await seekCurrentVideo(page, 6);
-      const dragTo = await skim(page, pointer, 'middle', '1.5x');
-      await dragTo('4x', 'backwards');
-      await expectSkimming(page, '4x', 'backwards');
-      const middle = await areaPoint(page, 'middle');
+      const dragTo = await skim(page, pointer, "middle", "1.5x");
+      await dragTo("4x", "backwards");
+      await expectSkimming(page, "4x", "backwards");
+      const middle = await areaPoint(page, "middle");
       await pointer.moveTo({ x: middle.x, y: middle.y - 250 });
 
       await pointer.up();
@@ -84,24 +87,26 @@ for (const device of devices) {
       expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
     });
 
-    test('changing the hold list to jumps leaves it open to tap, and a press elsewhere only closes it', async ({ page }) => {
+    test("changing the hold list to jumps leaves it open to tap, and a press elsewhere only closes it", async ({
+      page,
+    }) => {
       await openJumps(page, pointer);
-      await tap(pointer, await holdListPoint(page, '1 frame'));
+      await tap(pointer, await holdListPoint(page, "1 frame"));
       await expect.poll(async () => (await videoState(currentSlide(page))).paused).toBe(true);
       const before = (await videoState(currentSlide(page))).currentTime;
 
-      await tap(pointer, await holdListPoint(page, '1 frame'));
+      await tap(pointer, await holdListPoint(page, "1 frame"));
 
       await expect.poll(async () => (await videoState(currentSlide(page))).currentTime).toBeGreaterThan(before);
       const after = (await videoState(currentSlide(page))).currentTime;
       expect(after - before).toBeLessThan(0.1);
-      await tap(pointer, await areaPoint(page, 'left'));
+      await tap(pointer, await areaPoint(page, "left"));
       await expect(holdList(page)).toHaveCount(0);
       expect(await videoState(currentSlide(page))).toMatchObject({ paused: true, currentTime: after });
     });
 
-    test('a touch the browser takes over before the hold registers ends without a tap or a hold', async ({ page }) => {
-      const start = await areaPoint(page, 'right');
+    test("a touch the browser takes over before the hold registers ends without a tap or a hold", async ({ page }) => {
+      const start = await areaPoint(page, "right");
       const before = (await videoState(currentSlide(page))).currentTime;
       const shown = await feedbackShownDuring(page, async () => {
         await pointer.down(start);
@@ -119,16 +124,16 @@ for (const device of devices) {
       expect(after.currentTime - before).toBeLessThan(2);
     });
 
-    test('a touch the browser takes over during a hold ends it', async ({ page }) => {
-      await skim(page, pointer, 'middle', '1.5x');
+    test("a touch the browser takes over during a hold ends it", async ({ page }) => {
+      await skim(page, pointer, "middle", "1.5x");
 
       await pointer.cancel();
       await expectFeedbackGone(page);
       expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
     });
 
-    test('a quick swipe up scrolls to the next slide, without tapping or seeking', async ({ page }) => {
-      const middle = await areaPoint(page, 'middle');
+    test("a quick swipe up scrolls to the next slide, without tapping or seeking", async ({ page }) => {
+      const middle = await areaPoint(page, "middle");
       const start = { x: middle.x, y: middle.y + 150 };
 
       const feedback = await feedbackShownDuring(page, async () => {
@@ -144,7 +149,7 @@ for (const device of devices) {
       expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
 
       // ...and gestures work on the next slide
-      await skim(page, pointer, 'middle', '1.5x');
+      await skim(page, pointer, "middle", "1.5x");
       await pointer.up();
       await expectFeedbackGone(page);
     });
