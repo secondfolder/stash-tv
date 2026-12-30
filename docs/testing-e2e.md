@@ -106,6 +106,7 @@ killing the whole process group. ⚠️ The dev server's proxy settings come fro
 ⚠️ **The iOS on-screen keyboard can only be reproduced in the iOS Simulator, with real touches.** Playwright's WebKit has no on-screen keyboard. What works:
 - Run the dev server (the simulator shares the Mac's network, so `localhost` works) and open the app in the simulator's Safari with `xcrun simctl openurl booted <url>`.
 - The touches can come from an XCUITest (a UI test target needs no app of its own: `XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")`), run with `xcodebuild test-without-building`, or from a person. A simulator booted with `simctl boot`, without the Simulator app, shows the on-screen keyboard. In the Simulator app, untick I/O ▸ Keyboard ▸ Connect Hardware Keyboard first.
+- To test a swipe, drag quickly between two such points (`press(forDuration: 0.02, thenDragTo:, withVelocity: .fast, thenHoldForDuration: 0)`).
 - In an XCUITest, tap at fixed points (`coordinate(…).withOffset(…)`). Finding elements in the feed is slow, and finds the buttons of other slides.
 - Test the home-screen app too (Share ▸ Add to Home Screen, then tap its icon through `com.apple.springboard`).
 - Measure with a temporary dev-only script in the app that POSTs what happens (`visualViewport` size/offset, `scrollY`, focus and `focus()` calls, element rects) to a small local HTTP server. Remove the script afterwards.

@@ -86,9 +86,10 @@ html {
     @media (prefers-reduced-motion: reduce) { transition: none; }
 
     /* Nothing in the app shows outside its frame (e.g. the closed settings drawer, off the page's edge). clip-path, as
-    it clips position: fixed descendants without becoming what they're positioned by, which would scroll them. */
+    it clips position: fixed descendants without becoming what they're positioned by, which would scroll them. Nor below
+    it: the body's as high as the screen is without a mobile browser's toolbars, which would otherwise cover the rest */
     body {
-      clip-path: inset(0 round var(--page-radius));
+      clip-path: inset(0 0 max(0px, 100% - var(--page-height)) round var(--page-radius));
       transition: opacity var(--page-transition-duration) ease-in-out, visibility var(--page-transition-duration);
       @media (prefers-reduced-motion: reduce) { transition: none; }
     }
@@ -111,7 +112,8 @@ html {
 
   &.viewport-sideways,
   &.viewport-sideways body {
-    height: 100svw;
+    --page-height: 100svw;
+    height: var(--page-height);
     width: calc(100svh + env(safe-area-inset-top));
   }
 
@@ -120,8 +122,9 @@ html {
   &.viewport-rotated-0 body,
   &.viewport-rotated-180,
   &.viewport-rotated-180 body {
+    --page-height: calc(100svh + env(safe-area-inset-top));
     width: 100svw;
-    height: calc(100svh + env(safe-area-inset-top));
+    height: var(--page-height);
   }
 
   /* The safe insets follow the turn: each of the page's sides is a different side of the screen */

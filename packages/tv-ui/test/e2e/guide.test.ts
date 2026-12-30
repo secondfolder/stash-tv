@@ -132,9 +132,37 @@ test('plays the video as it closes, without its play button showing first', asyn
   expect(await page.evaluate(() => 'playButtonSeen' in window)).toBe(false);
 });
 
+// @see docs/guide.md § "Scaling the app"
+test('the feed can be scrolled, and stays on the video scrolled to once it’s closed', async ({ page, request }) => {
+  await bootGuide(page, request);
+  expect(await currentIndex(page)).toBe(0);
+  const slide = await box(currentSlide(page));
+  await page.mouse.move(slide.x + slide.width / 2, slide.y + slide.height / 2);
+  await page.mouse.wheel(0, slide.height * 0.8);
+  await expect.poll(() => currentIndex(page)).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(guide(page)).toHaveCount(0);
+  await page.waitForTimeout(300);
+  await expect.poll(() => currentIndex(page)).toBe(1);
+});
+
 // @see docs/guide.md § "Layouts"
 test.describe('one note at a time, on an upright phone', () => {
   test.use({ viewport: PHONE });
+
+  test.describe('with a finger', () => {
+    test.use({ hasTouch: true });
+
+    test('the feed can be swiped', async ({ page, request }) => {
+      await bootGuide(page, request);
+      const app = await settledAppBox(page);
+      const client = await page.context().newCDPSession(page);
+      await client.send('Input.synthesizeScrollGesture', {
+        x: app.x + app.width / 3, y: app.y + app.height * 0.85, yDistance: -app.height * 0.75, speed: 1500, gestureSourceType: 'touch',
+      });
+      await expect.poll(() => currentIndex(page)).toBe(1);
+    });
+  });
 
   test('puts the note in the middle of the space below the app, or its steps’ buttons', async ({ page, request }) => {
     await bootGuide(page, request);
