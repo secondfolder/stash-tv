@@ -44,11 +44,11 @@ A combo is a normalised string of modifiers (`Ctrl`, `Alt`, `Meta`, `Shift`, in 
 ### Showing keys
 
 Keys look the same everywhere they're shown (the settings, the guide's notes and its shortcut list), as they're all made from `src/components/ShortcutKeys/`. Use it for any others rather than a `<kbd>` or `<code>`:
-- `ShortcutKeys` is one of an action's shortcuts in full: its keys, the ones held or pressed with them (`⇧+←/→`), and the rating's digits (`r then 1-5`).
+- `ShortcutKeys` is one of an action's shortcuts in full: its keys, the ones held or pressed with them (`⇧+←/→`), and the rating's digits (`r then 1-5`). With `plain` its keys are only text, for inside something that's a box itself, like the settings' chips.
 - `SequenceKeys` is only the keys of a sequence, for where the words around it say the rest ("Hold ⇧ then tap →").
 - `Key` is a single key that isn't one of the user's shortcuts (`Enter`).
 
-Each key is a box, with a faint `+` between those pressed together and `then` between those pressed one after another, as neither's a key itself. On a Mac a modifier's symbol is in the same box as its key (`⌘↓`). The recorder shares the joiners, but its keys are `CommandPaletteToken`s, as they're removed one at a time.
+Each key is a box (unless `plain`), with a faint `+` between those pressed together and `then` between those pressed one after another, as neither's a key itself. On a Mac a modifier's symbol is in the same box as its key (`⌘↓`). The recorder shares the joiners, but its keys are `CommandPaletteToken`s, as they're removed one at a time.
 
 ### Held keys
 

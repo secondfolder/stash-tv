@@ -39,19 +39,22 @@ export const SequenceKeys = ({ sequence }: { sequence: KeySequence }) =>
  * One of an action's shortcuts, in full: its own keys, with the parts that aren't its own. Those are the keys held while
  * pressing them (`⇧+↑`) or pressed while holding them (`⇧+←/→`), and the rating's digits after (`r then 1-5`).
  *
+ * `plain` shows its keys as only text, for inside something that's a box itself.
+ *
  * This and what it's made of are how keys are shown everywhere: the settings, the guide's notes and its shortcut list.
  *
  * @see docs/keyboard-shortcuts.md § "Showing keys"
  */
-export function ShortcutKeys({ actionId, sequence, ratingSystem, bindings }: {
+export function ShortcutKeys({ actionId, sequence, ratingSystem, bindings, plain }: {
   actionId: ShortcutActionId;
   sequence: KeySequence;
   ratingSystem: RatingSystemType;
   bindings: ShortcutBindings;
+  plain?: boolean;
 }) {
   const heldWith = heldWithKeys(actionId, bindings);
   const usedWith = usedWithKeys(actionId, bindings);
-  return <span className="ShortcutKeys">
+  return <span className={cx("ShortcutKeys", { plain })}>
     {!!heldWith?.length && <>{anyKey(heldWith)}{PLUS}</>}
     {sequenceKeys(sequence)}
     {!!usedWith?.length && <>{PLUS}{anyKey(usedWith)}</>}

@@ -120,7 +120,7 @@ export function KeyboardShortcutSettings() {
                         setEditing({ actionId, sequence });
                       }}
                     >
-                      <ShortcutKeys actionId={actionId} sequence={sequence} ratingSystem={ratingSystem} bindings={bindings} />
+                      <ShortcutKeys actionId={actionId} sequence={sequence} ratingSystem={ratingSystem} bindings={bindings} plain />
                     </Button>
                     <Button
                       aria-label={`Remove ${keys} from "${title}"`}

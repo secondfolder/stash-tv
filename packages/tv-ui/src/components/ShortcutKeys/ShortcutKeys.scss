@@ -11,6 +11,13 @@
   font-weight: normal;
   padding: var(--key-px) calc(5 * var(--key-px));
   white-space: nowrap;
+
+  .ShortcutKeys.plain & {
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    padding: 0;
+  }
 }
 
 // Only a little apart from the keys it's between
