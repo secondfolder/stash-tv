@@ -18,7 +18,6 @@ import { GUIDE_SCREENS, type GuideNote } from "./guide-screens";
 import { findShown, isCovered, scrollToTarget } from "./guide-targets";
 import { GuideTabs } from "./GuideTabs";
 import { pickNotes } from "./pick-notes";
-import { QuickSeekKeys } from "./QuickSeekKeys";
 import { ShortcutHints, ShortcutKey } from "./ShortcutHints";
 import { useDemonstrations } from "./useDemonstrations";
 import { useFollowApp } from "./useFollowApp";
@@ -201,12 +200,10 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const fingerRef = useRef<HTMLDivElement>(null);
 
   const [touch] = useState(hasTouchScreen);
-  const noteContents = ({ title, desktop, touch: touchText, shortcuts, picture, quickSeekKeys }: GuideNote) => <>
+  const noteContents = ({ title, desktop, touch: touchText, shortcuts, picture }: GuideNote) => <>
     {picture && <span className="picture" aria-hidden>{picture}</span>}
     <h2>{title}</h2>
-    {quickSeekKeys
-      ? <QuickSeekKeys demonstrated={demonstrations.heldKeys} otherwise={<p>{touchText}</p>} />
-      : <p>{touch ? touchText : desktop ?? touchText}</p>}
+    <p>{touch ? touchText : desktop ?? touchText}</p>
     {shortcuts && <ShortcutHints hints={shortcuts} />}
   </>;
 
@@ -343,7 +340,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   // Beside <body>, which is clipped to the app's frame and scrolls
   return createPortal(
     <dialog
-      className={cx("GuideOverlay", oneNote ? "one-at-a-time" : `beside notes-${layout.notes}`, { closing, short, "left-handed": leftHanded })}
+      className={cx("GuideOverlay", oneNote ? "one-at-a-time" : `beside notes-${layout.notes}`, { closing, "left-handed": leftHanded })}
       data-testid="GuideOverlay"
       data-step={step.id}
       open
@@ -378,7 +375,6 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       {/* Over the app, in its coordinates */}
       <div className="frame">
         <div className="fingertip" data-testid="GuideOverlay--fingertip" ref={fingerRef} aria-hidden />
-        {step.id === "keys" && !oneNote && <QuickSeekKeys demonstrated={demonstrations.heldKeys} />}
         {(stepTabs || caption) && <div className="row">{stepTabs || caption}</div>}
       </div>
 

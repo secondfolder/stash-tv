@@ -19,7 +19,7 @@ import {
 } from "../../../../helpers/shortcut-actions/actions";
 import { formatKeySequence, type KeySequence } from "../../../../helpers/keyboard-shortcuts/key-sequences";
 import { describeClashRemoval, ShortcutRecorder } from "../../ShortcutRecorder";
-import { ShortcutKeys } from "../../ShortcutKeys";
+import { ShortcutKeys } from "../../../ShortcutKeys";
 import { useShallow } from "zustand/react/shallow";
 import "./KeyboardShortcutSettings.scss";
 

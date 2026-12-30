@@ -3,7 +3,7 @@ import { openSettingsSection } from './helpers/settings';
 import { test, expect } from './helpers/test';
 import { bootFeed, expectCurrentSlide, pauseCurrentVideo, videoState } from './helpers/gestures';
 import { box, currentIndex, currentSlide } from './helpers/feed';
-import { bootGuide, expectOutlined, goToGuidePage, goToGuideStep, goToNote, guide, guideButton, holdList, jumpList, layoutBox, litKeys, quickSeekKeys, quickSeekLine, shownNote, shownNotes, timelinePanel } from './helpers/guide';
+import { bootGuide, expectOutlined, goToGuidePage, goToGuideStep, goToNote, guide, guideButton, holdList, jumpList, layoutBox, shownNote, shownNotes, timelinePanel } from './helpers/guide';
 import { setTvConfig } from './helpers/stash';
 
 /** @see docs/guide.md */
@@ -349,8 +349,10 @@ test.describe('on a small phone', () => {
     await expectFits();
     await goToGuidePage(page, 'Seek video');
     await goToGuideStep(page, 'Desktop quick seek');
-    await expect(shownNote(page)).toHaveText('On a keyboard');
-    await expectFits();
+    for (const title of ['Hold for jumps', 'Hold for speeds', 'Keep it open']) {
+      await goToNote(page, title);
+      await expectFits();
+    }
   });
 });
 
@@ -401,60 +403,31 @@ test.describe('notes that go with what’s showing', () => {
     }
   });
 
-  test('explains the lists on a keyboard once they’re open, then how to close one that’s kept open', async ({ page, request }) => {
+  test('explains the lists on a keyboard, and how to close one that’s kept open', async ({ page, request }) => {
     await bootGuide(page, request);
     await goToGuidePage(page, 'Seek video');
     await goToGuideStep(page, 'Desktop quick seek');
-    const always = ['Hold for jumps', 'Hold for speeds', 'Keep it open'];
+    const jumps = ['Hold for jumps', 'Choose from the list', 'Jump'];
+    const speeds = ['Hold for speeds', 'Rewind or fast forward'];
+    const always = [...jumps, ...speeds, 'Keep it open'];
     await expect(shownNotes(page)).toHaveText(always);
+    // The jumps' on the left and the speeds' on the right, pointing at nothing even with the list open
+    const app = await settledAppBox(page);
+    const noteBox = (title: string) => box(guide(page).locator('.note', { has: page.getByRole('heading', { name: title, exact: true }) }));
+    for (const title of jumps) expect((await noteBox(title)).x).toBeLessThan(app.x);
+    for (const title of speeds) expect((await noteBox(title)).x).toBeGreaterThan(app.x + app.width - 1);
 
     await page.keyboard.down('Shift');
     await expect(jumpList(page)).toBeVisible();
-    await expect(shownNotes(page)).toHaveText(['Hold for jumps', 'Jump', 'Choose from the list', 'Hold for speeds', 'Keep it open']);
-    await page.keyboard.up('Shift');
     await expect(shownNotes(page)).toHaveText(always);
+    await expect(guide(page).locator('.marks g')).toHaveCount(0);
+    await page.keyboard.up('Shift');
 
     await page.keyboard.press('Shift');
     await page.keyboard.press('Shift');
-    await expect(shownNotes(page)).toHaveText(['Hold for jumps', 'Jump', 'Choose from the list', 'Hold for speeds', 'Close the list']);
+    await expect(shownNotes(page)).toHaveText([...jumps, ...speeds, 'Close the list']);
     await jumpList(page).getByRole('button', { name: 'Close' }).click();
     await expect(shownNotes(page)).toHaveText(always);
-  });
-
-  test('says how to use the lists with the user’s keys, each lit up while it’s held', async ({ page, request }) => {
-    await bootGuide(page, request, { keyboardShortcuts: { 'seek-forwards': ['x'] } });
-    await goToGuidePage(page, 'Seek video');
-    await goToGuideStep(page, 'Desktop quick seek');
-    const lit = () => litKeys(page).evaluateAll(keys => keys.map(key => key.getAttribute('data-action')));
-    await page.keyboard.down('Shift');
-    await expect.poll(lit).toEqual(['jump-list']);
-    expect(await quickSeekLine(page, 2)).toMatch(/to select the jump amount$/);
-    expect(await quickSeekLine(page, 3)).toMatch(/^Press . or X to jump$/i);
-    const before = await box(quickSeekKeys(page));
-
-    const skimKey = process.platform === 'darwin' ? 'Alt' : 'Control';
-    await page.keyboard.down(skimKey);
-    await expect.poll(lit).toEqual(['jump-list', 'skim-list']);
-    expect(await quickSeekLine(page, 2)).toMatch(/to select the speed$/);
-    expect(await quickSeekLine(page, 3)).toMatch(/^Hold . or X to fast forward\/rewind$/i);
-    await page.keyboard.down('ArrowUp');
-    await expect.poll(lit).toEqual(['jump-list', 'skim-list', 'list-increase']);
-    await page.keyboard.up('ArrowUp');
-    await page.keyboard.down('x');
-    await expect.poll(lit).toEqual(['jump-list', 'skim-list', 'seek-forwards']);
-    expect(await box(quickSeekKeys(page))).toEqual(before);
-    await page.keyboard.up('x');
-    await page.keyboard.up(skimKey);
-    await page.keyboard.up('Shift');
-    await expect.poll(lit).toEqual([]);
-
-    // Kept open, they're used without holding anything
-    await page.keyboard.press('Shift');
-    await page.keyboard.press('Shift');
-    await expect(jumpList(page).getByRole('button', { name: 'Close' })).toBeVisible();
-    await page.keyboard.down('ArrowDown');
-    await expect.poll(lit).toEqual(['list-decrease']);
-    await page.keyboard.up('ArrowDown');
   });
 
   // @see docs/guide.md § "Following the app"

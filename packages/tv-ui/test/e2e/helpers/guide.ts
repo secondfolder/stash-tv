@@ -8,12 +8,6 @@ import { setTvConfig } from './stash';
 
 export const guide = (page: Page) => page.getByTestId('GuideOverlay');
 export const fingertip = (page: Page) => page.getByTestId('GuideOverlay--fingertip');
-/** How to use the jump and skim lists, over the app, and the keys in it lit up as they're held */
-export const quickSeekKeys = (page: Page) => page.getByTestId('GuideOverlay--quick-seek-keys');
-export const litKeys = (page: Page) => quickSeekKeys(page).locator('.lit');
-/** What a line of it says, by its number */
-export const quickSeekLine = (page: Page, line: number) => quickSeekKeys(page).locator('p').nth(line)
-  .evaluate(element => element instanceof HTMLElement ? element.innerText.replace(/\s+/g, ' ').trim() : '');
 /** The heading of the note shown, where they're shown one at a time */
 export const shownNote = (page: Page) => guide(page).locator('.one-note h2');
 /** The headings of the notes shown around the app, where they're all shown */

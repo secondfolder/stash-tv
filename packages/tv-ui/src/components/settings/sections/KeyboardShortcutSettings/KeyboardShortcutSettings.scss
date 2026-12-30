@@ -41,10 +41,6 @@
     }
   }
 
-  .shortcut-key-label {
-    font-family: var(--font-family-monospace, monospace);
-  }
-
   .shortcut-notice {
     flex: 1 1 100%;
     margin-top: 0;
@@ -54,13 +50,20 @@
 .KeyboardShortcutSettings .shortcut-key {
   // Stash's tags' text, which it's styled as, is smaller
   font-size: 1rem;
+  // Only an outline holding the keys together with their remove button, as the keys are filled in themselves
+  background: none;
+  box-shadow: inset 0 0 0 1px #394b59;
+  color: inherit;
+  padding: 3px;
+
+  .btn {
+    color: inherit;
+  }
 
   // The label is a button, to change the keys, but looks like the badge's text rather than one of Stash's faded badge
   // buttons
   .btn.shortcut-key-label {
-    color: inherit;
     font: inherit;
-    font-family: var(--font-family-monospace, monospace);
     margin: 0;
     opacity: 1;
     padding: 0;

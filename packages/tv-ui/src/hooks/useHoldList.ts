@@ -7,7 +7,7 @@ import { onCloseMenu } from "../helpers/shortcut-actions/input";
 import type { Point } from "../helpers/viewport-rotation";
 import { useJumpMenuState, type HoldList } from "../store/jumpMenuState";
 import { useMenuClosing, type HoldMenu } from "./hold-menu";
-import { jumpFeedback, type Jumps } from "./useJumps";
+import { jumpWithFeedback, type Jumps } from "./useJumps";
 import type { Seeking } from "./useSeeking";
 import type { HoldListDemo } from "../store/gestureDemos";
 
@@ -36,8 +36,8 @@ export function useHoldList(options: {
     let pressedAt: Point | null = null;
     // Whether the feedback overlay's showing what letting go would do, which has to be taken away again
     let showingTarget = false;
-    // Whether it's the guide showing how it's used, so the video stays where it is
-    let isDemo = false;
+    // Whether what's pointed at leaves the video as it is, as the guide shows it with reduced motion
+    let still = false;
 
     const getList = (): HoldList | null => {
       const { holdList } = useJumpMenuState.getState();
@@ -118,7 +118,7 @@ export function useHoldList(options: {
     const holdMenu: HoldMenu = {
       isResting: () => getList()?.kind === "jumps",
       open(at) {
-        isDemo = false;
+        still = false;
         const { slideRef, jumps, mediaItemId } = latest.current;
         const slide = slideRef.current?.getBoundingClientRect();
         if (!slide) return;
@@ -146,7 +146,7 @@ export function useHoldList(options: {
         }
         const hit = slideHit(list.layout, onSlide(at), list.hit);
         setHit(hit);
-        if (isDemo) return;
+        if (still) return;
         if (hit.on === "row" && hit.direction) {
           skimmed = true;
           const rate = list.rates[hit.index];
@@ -192,19 +192,15 @@ export function useHoldList(options: {
         const direction = hit.direction ?? list.direction;
         useJumpMenuState.setState({ holdList: { ...list, direction, hit: null } });
         if (hit.on !== "row") return;
-        const { jumps } = latest.current;
-        const jump = list.jumps[hit.index];
-        const { name } = jumps.target(jump, direction);
-        jumps.jump(jump, direction);
-        useFeedback.getState().setFeedback(jumpFeedback(jump, direction, name));
+        jumpWithFeedback(latest.current.jumps, list.jumps[hit.index], direction);
       },
       rest,
       close,
     };
     const demo: HoldListDemo = {
-      open(at) {
+      open(at, options) {
         holdMenu.open(at);
-        isDemo = true;
+        still = options.still;
       },
       pointAt: holdMenu.pointAt,
       release: holdMenu.release,

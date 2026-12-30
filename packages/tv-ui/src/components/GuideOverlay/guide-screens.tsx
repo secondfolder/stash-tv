@@ -5,7 +5,7 @@ import { useTvConfig } from "../../store/tvConfig";
 import { useGestureDemos } from "../../store/gestureDemos";
 import { HoveredFramePin, ReturnPin } from "../TimelineFrames/pins";
 import {
-  type Demonstration, dragToScrub, FRAME_TO_TAP, holdAndSlide, holdJumpKey, holdListKeys, holdSkimKeys, OTHER_FRAMES, pullUpFrames, tapFrame,
+  type Demonstration, dragToScrub, FRAME_TO_TAP, holdAndSlide, holdJumpKey, holdSkimKeys, OTHER_FRAMES, pullUpFrames, tapFrame,
 } from "./demonstrations";
 import { type ShortcutHint, ShortcutKey, WithKeys } from "./ShortcutHints";
 
@@ -50,8 +50,6 @@ export type GuideNote = {
   /** Only where notes are shown one at a time: elsewhere it's shown over the app instead */
   singleOnly?: boolean;
   title: string;
-  /** Says how to use the jump and skim lists (`QuickSeekKeys`), and its text only if they've no keys */
-  quickSeekKeys?: boolean;
   /** With a touch screen, and without one where that's different */
   touch: React.ReactNode;
   desktop?: React.ReactNode;
@@ -248,57 +246,33 @@ export const GUIDE_SCREENS: GuideScreen[] = [
         id: "keys",
         title: "Desktop quick seek",
         demonstrates: "shortcut",
-        layout: { notes: "both-sides", row: "steps", longNotes: true },
+        layout: { notes: "both-sides", row: "steps" },
         notes: [
+          // About the jumps on the left, and the speeds on the right. They point at nothing, so they're there all the time
+          // rather than coming and going with the lists
           {
-            singleOnly: true, quickSeekKeys: true,
-            shownWith: `${inUse(JUMP_LIST)}, ${inUse(SKIM_LIST)}`,
-            demonstration: holdListKeys,
-            title: "On a keyboard",
-            touch: NO_KEY,
-          },
-          {
-            demonstration: holdJumpKey, expectedAt: [0.3, 0.2],
-            besideOnly: true,
+            demonstration: holdJumpKey, expectedAt: [0.2, 0.2],
             title: "Hold for jumps",
             touch: <WithKeys actions={["jump-list"]} otherwise={NO_KEY}>
               Hold <ShortcutKey action="jump-list" /> on a keyboard to show a list of amounts to jump by.
             </WithKeys>,
           },
           {
-            // Not as soon as it's open: its key's held for plenty of other things, like typing `?`
-            slot: "use",
-            target: [`${JUMP_LIST} .selected`], shownWith: inUse(JUMP_LIST), mayBeAbsent: true,
-            demonstration: holdJumpKey, expectedAt: [0.6, 0.3],
-            besideOnly: true,
-            title: "Jump",
-            touch: <>Goes back or ahead by the selected amount.</>,
-            shortcuts: [{ actions: ["seek-backwards", "seek-forwards"], whileHolding: ["jump-list"], does: "jump" }],
-          },
-          {
-            slot: "use",
-            target: [`${SKIM_LIST} .selected`], shownWith: inUse(SKIM_LIST), mayBeAbsent: true, onlyWhileShown: true,
-            expectedAt: [0.6, 0.3],
-            besideOnly: true,
-            title: "Rewind or fast forward",
-            touch: <>Goes at the selected speed for as long as it’s held.</>,
-            shortcuts: [{
-              actions: ["seek-backwards", "seek-forwards"], whileHolding: ["jump-list", "skim-list"], does: "rewind or fast forward",
-            }],
-          },
-          {
-            target: [JUMP_LIST, SKIM_LIST].map(list => `${list} li:not(.selected, .close-row)`), nearest: [0.5, 0.4],
-            // Beside it: outlined, it'd run into the outline of the one selected next to it
-            at: [-0.25, 0.5], dot: true,
-            mayBeAbsent: true, demonstration: holdJumpKey, expectedAt: [0.4, 0.45],
-            besideOnly: true,
+            demonstration: holdJumpKey, expectedAt: [0.2, 0.45],
             title: "Choose from the list",
             touch: <>Changes the amount or speed.</>,
             shortcuts: [{ actions: ["list-increase", "list-decrease"], whileHolding: ["jump-list"], does: "choose" }],
           },
           {
-            demonstration: holdSkimKeys, expectedAt: [0.3, 0.7],
-            besideOnly: true,
+            // Not as soon as it's open: its key's held for plenty of other things, like typing `?`
+            shownWith: inUse(JUMP_LIST),
+            demonstration: holdJumpKey, expectedAt: [0.2, 0.7],
+            title: "Jump",
+            touch: <>Goes back or ahead by the selected amount.</>,
+            shortcuts: [{ actions: ["seek-backwards", "seek-forwards"], whileHolding: ["jump-list"], does: "jump" }],
+          },
+          {
+            demonstration: holdSkimKeys, expectedAt: [0.8, 0.2],
             title: "Hold for speeds",
             touch: <WithKeys actions={["jump-list", "skim-list"]} otherwise={NO_KEY}>
               Hold <ShortcutKey action="jump-list" /> and <ShortcutKey action="skim-list" /> for a list of speeds to rewind and
@@ -306,7 +280,16 @@ export const GUIDE_SCREENS: GuideScreen[] = [
             </WithKeys>,
           },
           {
-            slot: "keep", expectedAt: [0.6, 0.7],
+            shownWith: inUse(SKIM_LIST),
+            demonstration: holdSkimKeys, expectedAt: [0.8, 0.45],
+            title: "Rewind or fast forward",
+            touch: <>Goes at the selected speed for as long as it’s held.</>,
+            shortcuts: [{
+              actions: ["seek-backwards", "seek-forwards"], whileHolding: ["jump-list", "skim-list"], does: "rewind or fast forward",
+            }],
+          },
+          {
+            slot: "keep", expectedAt: [0.8, 0.7],
             title: "Keep it open",
             touch: <WithKeys actions={["jump-list"]} otherwise={NO_KEY}>
               Double tap <ShortcutKey action="jump-list" /> to use the list without holding anything.
@@ -314,7 +297,7 @@ export const GUIDE_SCREENS: GuideScreen[] = [
           },
           {
             slot: "keep",
-            target: [".JumpList .close-row button"], mayBeAbsent: true, onlyWhileShown: true, expectedAt: [0.6, 0.7],
+            target: [".JumpList .close-row button"], mayBeAbsent: true, onlyWhileShown: true, expectedAt: [0.8, 0.7],
             title: "Close the list",
             touch: <>
               Click this<WithKeys actions={["jump-list"]} otherwise={null}>, or double tap <ShortcutKey action="jump-list" /> again</WithKeys>.

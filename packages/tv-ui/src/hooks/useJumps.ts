@@ -5,6 +5,7 @@ import { useLatest } from "react-use";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import TextUtils from "stash-ui/dist/src/utils/text";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
+import { useFeedback } from "../components/FeedbackOverlay";
 import { SKIP_BACK_GRACE_SECONDS } from "../constants";
 import type { MediaItem } from "../helpers/mediaItem";
 import {
@@ -179,6 +180,14 @@ export function useJumps(options: {
       },
     };
   }, []);
+}
+
+/** Jump by one of the options, saying so in the feedback overlay */
+export function jumpWithFeedback(jumps: Jumps, option: JumpOption, direction: JumpDirection) {
+  // Before it's jumped: after, it'd be the next marker
+  const { name } = jumps.target(option, direction);
+  jumps.jump(option, direction);
+  useFeedback.getState().setFeedback(jumpFeedback(option, direction, name));
 }
 
 /** A jump just made, for the feedback overlay: "+5s", "−1 frame", or the name of the marker it went to */

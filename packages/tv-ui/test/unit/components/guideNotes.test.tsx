@@ -69,7 +69,7 @@ describe("ShortcutHints", () => {
 
   it("shows the user's own keys", () => {
     useTvConfig.getState().set("keyboardShortcuts", { "toggle-mute": ["g m"] });
-    expect(shown()).toHaveTextContent(/g m mute.*hold l \+ ↑ ↓ change speed/);
+    expect(shown()).toHaveTextContent(/g then m mute.*hold l\+↑ ↓ change speed/);
   });
 
   it("leaves out one whose keys, or those held with it, have been taken away", () => {

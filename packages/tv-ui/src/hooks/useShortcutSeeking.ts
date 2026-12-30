@@ -6,11 +6,10 @@ import { analogRateIndex, holdDelay } from "../helpers/seek-speed";
 import { shortestFixedJump, type JumpDirection } from "../helpers/jump-options";
 import { onAnalogSeek, onCloseMenu, onJumpDirection, onShortcut } from "../helpers/shortcut-actions/input";
 import { stickPressThreshold, stickReleaseThreshold } from "../helpers/gamepad/reader";
-import { useFeedback } from "../components/FeedbackOverlay";
 import type { JumpListDemo } from "../store/gestureDemos";
 import { useGlobalState } from "../store/globalState";
 import { isCloseSelected, optionCount, useJumpMenuState, type JumpList } from "../store/jumpMenuState";
-import { jumpFeedback, type Jumps } from "./useJumps";
+import { jumpWithFeedback, type Jumps } from "./useJumps";
 import { type Seeking } from "./useSeeking";
 
 /** The feed overview's thumbnails take the seek and play keys while they're showing, to move between them */
@@ -67,9 +66,18 @@ function updateKeptList(jumps: Jumps, mediaItemId: string) {
   setList(selected === -1 ? updated : { ...updated, selected });
 }
 
+const skimAt = (seeking: Seeking, rate: number, direction: JumpDirection) =>
+  seeking.seek(direction === "forwards" ? rate : -rate);
+
 /** The guide's way to show the lists. The list it has open is only the guide's until anything else changes it */
-function createDemo(getSlide: () => { mediaItemId: string, jumps: Jumps }): JumpListDemo {
+function createDemo(getSlide: () => { mediaItemId: string, jumps: Jumps, seeking: Seeking }): JumpListDemo {
   let shown: JumpList | null = null;
+  // Whether it's the guide that's seeking, rather than the user
+  let skimming = false;
+  const stopSkimming = () => {
+    if (skimming) getSlide().seeking.end();
+    skimming = false;
+  };
   const show = (list: JumpList | null) => {
     shown = list;
     setList(list);
@@ -87,11 +95,22 @@ function createDemo(getSlide: () => { mediaItemId: string, jumps: Jumps }): Jump
       const list = getShown();
       if (list) show({ ...list, selected: clamp(0, list.selected + step, optionCount(list) - 1) });
     },
-    use(heldDirection) {
+    use(heldDirection, { still } = { still: false }) {
+      stopSkimming();
       const list = getShown();
-      if (list) show({ ...list, heldDirection });
+      if (!list) return;
+      show({ ...list, heldDirection });
+      if (!heldDirection || still) return;
+      const { jumps, seeking } = getSlide();
+      if (list.kind === "jump") {
+        jumpWithFeedback(jumps, list.jumps[list.selected], heldDirection);
+      } else {
+        skimming = true;
+        skimAt(seeking, list.rates[list.selected], heldDirection);
+      }
     },
     close() {
+      stopSkimming();
       if (getShown()) show(null);
     },
   };
@@ -164,9 +183,7 @@ export function useShortcutSeeking(options: {
       if (list) setList({ ...list, ...changes });
     };
 
-    function seekAt(rate: number, direction: JumpDirection) {
-      latest.current.seeking.seek(direction === "forwards" ? rate : -rate);
-    }
+    const seekAt = (rate: number, direction: JumpDirection) => skimAt(latest.current.seeking, rate, direction);
 
     function clearTimers() {
       clearTimeout(holdTimer);
@@ -275,11 +292,7 @@ export function useShortcutSeeking(options: {
         seekAt(list.rates[list.selected], direction);
         return;
       }
-      const { jumps } = latest.current;
-      const jump = list.jumps[list.selected];
-      const { name } = jumps.target(jump, direction);
-      jumps.jump(jump, direction);
-      useFeedback.getState().setFeedback(jumpFeedback(jump, direction, name));
+      jumpWithFeedback(latest.current.jumps, list.jumps[list.selected], direction);
     }
 
     /** A seek key let go of while the jump or skim list's open */

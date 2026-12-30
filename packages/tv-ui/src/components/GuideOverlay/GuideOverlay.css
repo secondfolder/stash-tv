@@ -143,36 +143,6 @@ scale and offset but not the turn: it's the way up the app is.
     @media (prefers-reduced-motion: reduce) { transition: none; }
   }
 
-  .quick-seek-keys {
-    p { color: #f5f8fa; padding-block: 2px; }
-    kbd { transition: background 0.1s, color 0.1s; }
-    .lit kbd { background: var(--highlight); color: #10161a; }
-    .either { display: inline-grid; > * { grid-area: 1 / 1; } }
-    .unused { visibility: hidden; }
-  }
-  /* Over the app at its own size, above the video's controls */
-  .frame > .quick-seek-keys {
-    position: absolute;
-    left: 50%;
-    bottom: 13%;
-    transform-origin: bottom center;
-    transform: translateX(-50%) scale(calc(1 / var(--page-scale)));
-    width: max-content;
-    padding: 8px 12px;
-    border-radius: 6px;
-    background: rgb(16 22 26 / 0.82);
-    p { font-size: 15px; }
-  }
-  /* There the app's only as high as the list, and there's only just room below it */
-  &.short .frame > .quick-seek-keys {
-    bottom: auto;
-    top: 100%;
-    transform-origin: top center;
-    padding: 3px 0 0;
-    background: none;
-    p { padding: 0; font-size: 14px; line-height: 19px; }
-  }
-
   nav {
     position: absolute;
     top: calc(var(--safe-inset-top) + 6px);
@@ -272,11 +242,9 @@ scale and offset but not the turn: it's the way up the app is.
   h2 { font-size: 1em; font-weight: 600; margin: 0 0 2px; line-height: 1.3; }
   /* 14px at its smallest */
   p { margin: 0; color: #ced9e0; font-size: 0.934em; }
-  kbd { background: #394b59; color: #fff; border-radius: 3px; padding: 1px 5px; font-size: 1em; }
   .shortcuts {
     margin-top: 3px;
     .shortcut:not(:last-child)::after { content: ", "; }
-    kbd { white-space: nowrap; }
   }
   /* What it's about, to the left of its text */
   .note.with-picture {

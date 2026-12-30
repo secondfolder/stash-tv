@@ -1,5 +1,4 @@
-import type { GestureDemos, HoldListDemo, TimelineDemo } from "../../store/gestureDemos";
-import type { ShortcutActionId } from "../../helpers/shortcut-actions/actions";
+import type { GestureDemos, HoldListDemo, TimelineDemo, VideoDemo } from "../../store/gestureDemos";
 import { useJumpMenuState } from "../../store/jumpMenuState";
 import { rowY } from "../../helpers/hold-list-geometry";
 import type { Point } from "../../helpers/viewport-rotation";
@@ -13,12 +12,11 @@ export type Stage = {
   lift(): Promise<void>;
   /** Moves the fingertip in a straight line, calling `onMove` with where it is as it goes */
   moveTo(to: Point, duration: number, onMove?: (at: Point) => void): Promise<void>;
-  /** Lights up the keys held down, by what they do, until it's called again */
-  holdKeys(...actions: ShortcutActionId[]): void;
   wait(duration: number): Promise<void>;
   /** Gives what's now shown time to be looked at. With reduced motion it's what's left showing */
   rest(duration: number): Promise<void>;
   page: { width: number, height: number };
+  reducedMotion: boolean;
 };
 
 /** Shows a gesture with the app's own UI. Returns without doing anything if the app can't show it right now */
@@ -27,15 +25,25 @@ export type Demonstration = (stage: Stage, app: GestureDemos) => Promise<void>;
 /** How far to a side of where it's held the finger leans: past the icon there, so it can be seen */
 const LEAN = 62;
 
+/**
+ * Has the video put back as it is now once the demonstration's over, so it can really be played and jumped through.
+ * Returns whether it has to be left still instead: if it hasn't loaded, or with reduced motion, as what the
+ * demonstration ends on is left showing, and the video would go on to its end.
+ */
+const mustStayStill = (stage: Stage, video: VideoDemo | null) => stage.reducedMotion || !video?.begin();
+
+/** After letting go, for where that's left the video to be seen before it's put back */
+const RESULT_SHOWN = 900;
+
 /** Presses the video and waits for the list. Returns where things on it are */
-async function holdVideo(stage: Stage, list: HoldListDemo) {
+async function holdVideo(stage: Stage, list: HoldListDemo, still: boolean) {
   const slide = document.querySelector(currentSlide)?.getBoundingClientRect();
   if (!slide) return null;
   const held = { x: slide.x + slide.width / 2, y: slide.y + slide.height * 0.6 };
   await stage.appear(held);
   await stage.press();
   await stage.wait(300);
-  list.open(held);
+  list.open(held, { still });
   await stage.wait(600);
   const open = useJumpMenuState.getState().holdList;
   if (!open) return null;
@@ -47,8 +55,8 @@ async function holdVideo(stage: Stage, list: HoldListDemo) {
 }
 
 /** Holds the video for the list of speeds, slides along it and to either side, and lets go */
-export const holdAndSlide: Demonstration = async (stage, { holdList }) => {
-  const places = holdList && await holdVideo(stage, holdList);
+export const holdAndSlide: Demonstration = async (stage, { holdList, video }) => {
+  const places = holdList && await holdVideo(stage, holdList, mustStayStill(stage, video));
   if (!places) return;
   // Long enough for what's on it at first to be seen: the jump buttons go once it's off 1x
   await stage.wait(1300);
@@ -60,44 +68,33 @@ export const holdAndSlide: Demonstration = async (stage, { holdList }) => {
   await stage.rest(1700);
   holdList.release();
   await stage.lift();
+  await stage.wait(RESULT_SHOWN);
 };
 
 /** Holds the keys for one of the lists, chooses from it, uses what's chosen, and lets go */
-const showJumpList = (kind: "jump" | "skim", ...keys: ShortcutActionId[]): Demonstration => async (stage, { jumpList }) => {
+const showJumpList = (kind: "jump" | "skim"): Demonstration => async (stage, { jumpList, video }) => {
   if (!jumpList) return;
-  stage.holdKeys(...keys);
-  await stage.wait(350);
+  const still = mustStayStill(stage, video);
+  // Whichever way there's room
+  const direction = (video?.position() ?? 0) < 0.6 ? "forwards" : "backwards";
   if (!jumpList.open(kind)) return;
   await stage.wait(1400);
   for (let i = 0; i < 2; i++) {
     // Up, unless there's nothing above: a short video has little to choose from
-    const up = (useJumpMenuState.getState().list?.selected ?? 0) > 0;
-    stage.holdKeys(...keys, up ? "list-increase" : "list-decrease");
-    jumpList.choose(up ? -1 : 1);
-    await stage.wait(400);
-    stage.holdKeys(...keys);
-    await stage.wait(550);
+    jumpList.choose((useJumpMenuState.getState().list?.selected ?? 0) > 0 ? -1 : 1);
+    await stage.wait(950);
   }
-  stage.holdKeys(...keys, "seek-forwards");
-  jumpList.use("forwards");
+  jumpList.use(direction, { still });
   // A jump's a tap, and skimming lasts as long as the key's held
   await stage.rest(kind === "jump" ? 500 : 1500);
-  stage.holdKeys(...keys);
   jumpList.use(null);
   await stage.wait(900);
-  stage.holdKeys();
   jumpList.close();
+  await stage.wait(RESULT_SHOWN);
 };
 
-export const holdJumpKey = showJumpList("jump", "jump-list");
-export const holdSkimKeys = showJumpList("skim", "jump-list", "skim-list");
-
-/** Both, one after the other */
-export const holdListKeys: Demonstration = async (stage, app) => {
-  await holdJumpKey(stage, app);
-  await stage.wait(900);
-  await holdSkimKeys(stage, app);
-};
+export const holdJumpKey = showJumpList("jump");
+export const holdSkimKeys = showJumpList("skim");
 
 /** Where a finger would be on the progress bar with the video at `position` */
 function onProgressBar(position: number): Point | null {

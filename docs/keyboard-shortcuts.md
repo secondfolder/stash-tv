@@ -39,7 +39,16 @@ A combo is a normalised string of modifiers (`Ctrl`, `Alt`, `Meta`, `Shift`, in 
 - A modifier pressed on its own isn't a combo; it's the start of one. A few actions are the exception (see [Modifiers on their own](#modifiers-on-their-own)).
 - ⚠️ On macOS, Alt (⌥) changes the character typed, so ⌥D is recorded as `Alt+∂`. That works where it was recorded, but may not on a computer with another OS or layout, since bindings sync.
 - Labels show letters in lower case, like Stash's own shortcut list, and macOS's modifier symbols (⌃⌥⌘⇧) on a Mac.
-- In text (help, warnings, accessible names) a combo's parts are joined with ` + ` (`g + m`). The settings' chips (`ShortcutKeys`) join them with a faint `+` and no spaces (`g+m`), as it isn't a key itself.
+- In plain text (warnings, accessible names) a combo's parts are joined with ` + ` (`g + m`). Anywhere else keys are shown with `ShortcutKeys` (see [Showing keys](#showing-keys)).
+
+### Showing keys
+
+Keys look the same everywhere they're shown (the settings, the guide's notes and its shortcut list), as they're all made from `src/components/ShortcutKeys/`. Use it for any others rather than a `<kbd>` or `<code>`:
+- `ShortcutKeys` is one of an action's shortcuts in full: its keys, the ones held or pressed with them (`⇧+←/→`), and the rating's digits (`r then 1-5`).
+- `SequenceKeys` is only the keys of a sequence, for where the words around it say the rest ("Hold ⇧ then tap →").
+- `Key` is a single key that isn't one of the user's shortcuts (`Enter`).
+
+Each key is a box, with a faint `+` between those pressed together and `then` between those pressed one after another, as neither's a key itself. On a Mac a modifier's symbol is in the same box as its key (`⌘↓`). The recorder shares the joiners, but its keys are `CommandPaletteToken`s, as they're removed one at a time.
 
 ### Held keys
 
@@ -172,12 +181,12 @@ The settings panel's open section is `globalState.settingsSection` (Channels by 
 
 ## Help text
 
-The shortcut list, a page of the [guide](guide.md) (its Shortcuts page, which Settings → Help / Info → "Show Keyboard Shortcuts" opens), is generated from the user's bindings. `shortcutHelpMarkdown()` (`src/components/KeyboardShortcutsList/help-text.ts`) writes a markdown table per group, like Stash's own `KeyboardShortcuts.md` manual page:
+The shortcut list, a page of the [guide](guide.md) (its Shortcuts page, which Settings → Help / Info → "Show Keyboard Shortcuts" opens), is generated from the user's bindings. `shortcutHelp()` (`src/components/KeyboardShortcutsList/help-text.tsx`) gives the rows of a table per group, like those of Stash's own `KeyboardShortcuts.md` manual page:
 - It works from `HELP_ENTRIES`, each about one or more actions.
 - An entry is left out if one of its actions has no keys.
 - Entries describing more than a key press write it with the user's keys: holding a seek key, or the rating's keys then its digits for the rating system.
 
-`KeyboardShortcutsList` hands the markdown to Stash's `MarkdownPage` as a `data:` URL, since that component only accepts a URL to fetch. The **Edit shortcuts** button under it closes the guide and opens the settings section (see [Changing shortcuts](#changing-shortcuts)).
+`KeyboardShortcutsList` shows them. The **Edit shortcuts** button under it closes the guide and opens the settings section (see [Changing shortcuts](#changing-shortcuts)).
 
 ⚠️ **Any change that adds or removes a shortcut action, or changes what one does, must update `HELP_ENTRIES` in the same change.** Where a shortcut matches one of Stash's, reuse the wording from Stash's manual (`packages/stash-ui/stash/ui/v2.5/src/docs/en/Manual/KeyboardShortcuts.md`), so users see the same description in both apps.
 

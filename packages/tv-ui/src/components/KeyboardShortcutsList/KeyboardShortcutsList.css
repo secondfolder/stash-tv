@@ -11,11 +11,26 @@
   }
   .btn { align-self: flex-start; }
 
-  h1, h2, h3, h4, h5 { font-size: 1.1em; font-weight: 600; margin: 0 0 4px; }
-  /* Or they'd be lost on the shaded rows */
-  code { background-color: rgb(255 255 255 / 0.14); }
-  table { width: 100%; margin-bottom: 20px; }
-  th, td { padding: 5px 12px 5px 0; vertical-align: top; }
+  section:not(:first-child) { margin-top: 32px; }
+  h2 { color: #fff; font-size: 1.5em; font-weight: 700; line-height: 1.2; margin: 0 0 10px; }
+  p { margin: 0 0 10px; }
+
+  /* A box of its own, apart from the page behind it */
+  table {
+    width: 100%;
+    background: #202b33;
+    border: 1px solid #394b59;
+    border-radius: 6px;
+    /* Or its corners can't be rounded */
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
+  }
+  th, td { padding: 7px 12px; vertical-align: top; }
+  thead th { background: #293742; border-bottom: 1px solid #394b59; font-weight: 600; }
+  tbody tr:nth-child(even) { background: rgb(255 255 255 / 0.025); }
   /* The keys, as wide as each other whichever group they're in */
   th:first-child, td:first-child { width: 42%; }
+  /* Lines of keys, which are taller than text, apart from each other */
+  td:first-child { line-height: 1.7; }
 }

@@ -131,8 +131,8 @@ describe("Keyboard shortcut settings", () => {
     renderSettings();
 
     const shown = (title: string, key: string) => within(row(title)).getByRole("button", { name: `Change ${key} for "${title}"` });
-    expect(shown("Jump by specific amount", "Shift")).toHaveTextContent(/^Shift\+\{←\/l\}$/);
-    expect(shown("Fast forward/rewind", "k")).toHaveTextContent(/^Shift\+k\+\{←\/l\}$/);
+    expect(shown("Jump by specific amount", "Shift")).toHaveTextContent(/^Shift\+←\/l$/);
+    expect(shown("Fast forward/rewind", "k")).toHaveTextContent(/^Shift\+k\+←\/l$/);
     expect(shown("Increase jump amount/playback rate", "↑")).toHaveTextContent(/^Shift\+↑$/);
     expect(shown("Decrease jump amount/playback rate", "↓")).toHaveTextContent(/^Shift\+↓$/);
   });
@@ -361,7 +361,7 @@ describe("Keyboard shortcut settings", () => {
     renderSettings();
 
     expect(within(row("Rate")).getByRole("button", { name: 'Change r for "Rate"' }))
-      .toHaveTextContent(/^r then \{0-9\} then \{0-9\}$/);
+      .toHaveTextContent(/^r then 0-9 then 0-9$/);
   });
 
   it.each([

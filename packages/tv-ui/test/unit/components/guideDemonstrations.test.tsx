@@ -5,7 +5,7 @@ import { useDemonstrations } from "../../../src/components/GuideOverlay/useDemon
 import type { Demonstration } from "../../../src/components/GuideOverlay/demonstrations";
 import type { GuideNote } from "../../../src/components/GuideOverlay/guide-screens";
 import { dispatchGamepadAction } from "../../../src/helpers/shortcut-actions/input";
-import { type HoldListDemo, type JumpListDemo, type TimelineDemo, useGestureDemos } from "../../../src/store/gestureDemos";
+import { type HoldListDemo, type JumpListDemo, type TimelineDemo, useGestureDemos, type VideoDemo } from "../../../src/store/gestureDemos";
 import { useGlobalState } from "../../../src/store/globalState";
 
 /** When the guide's demonstrations run and stop. @see docs/guide.md § "Demonstrations" */
@@ -19,7 +19,8 @@ function makeDemos() {
     hasFrames: true, stripHeight: () => 200, begin: () => true, position: () => 0, scrubTo: vi.fn(), pull: vi.fn(), letGo: vi.fn(),
     show: vi.fn(), hide: vi.fn(), pick: vi.fn(), isOpen: () => false, end: vi.fn(),
   } satisfies TimelineDemo;
-  return { holdList, jumpList, timeline };
+  const video = { begin: vi.fn(() => true), position: () => 0, end: vi.fn() } satisfies VideoDemo;
+  return { video, holdList, jumpList, timeline };
 }
 
 const Guide = ({ demonstration, autoplay = true }: { demonstration: Demonstration, autoplay?: boolean }) => {
@@ -74,6 +75,9 @@ describe("useDemonstrations", () => {
     expect(demos.timeline.end).toHaveBeenCalledTimes(1);
     expect(demos.holdList.close).toHaveBeenCalledTimes(1);
     expect(demos.jumpList.close).toHaveBeenCalledTimes(1);
+    // After what was playing it
+    expect(demos.video.end).toHaveBeenCalledTimes(1);
+    expect(demos.video.end.mock.invocationCallOrder[0]).toBeGreaterThan(demos.jumpList.close.mock.invocationCallOrder[0]);
     await wait(10_000);
     expect(demonstration).toHaveBeenCalledTimes(1);
 

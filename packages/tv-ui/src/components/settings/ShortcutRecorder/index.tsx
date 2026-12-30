@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { RatingSystemType } from "stash-ui/dist/src/utils/rating";
 import { CommandPalette, CommandPaletteToken } from "../../CommandPalette";
+import { PLUS, THEN } from "../../ShortcutKeys";
 import { useGlobalState } from "../../../store/globalState";
 import { useTvConfig } from "../../../store/tvConfig";
 import {
@@ -62,10 +63,6 @@ function midSentence(title: string) {
   const isAcronym = firstWord.length > 1 && firstWord === firstWord.toUpperCase();
   return isAcronym ? title : title.charAt(0).toLowerCase() + title.slice(1);
 }
-
-/** Between keys pressed together, and between those typed one after another */
-const PLUS = <span className="shortcut-recorder-joiner">+</span>;
-const THEN = <span className="shortcut-recorder-joiner"> then </span>;
 
 /**
  * What's always pressed after an action's own keys, if anything: each key as it's shown, what joins it to what's before

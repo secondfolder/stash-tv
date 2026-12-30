@@ -35,11 +35,6 @@ html {
   }
 }
 
-kbd {
-  /* The arrow keys chars look better in the the sans-serif font */
-  font-family: var(--font-family-sans-serif);
-}
-
 html:has(dialog[open]) {
   &:not(.viewport-rotated),
   &.viewport-rotated body {
@@ -52,7 +47,6 @@ font size is 14px */
 small,
 .small,
 code,
-kbd,
 .btn-sm,
 .btn-group-sm > .btn,
 .form-control-sm,

@@ -2,7 +2,7 @@ import { type Page } from '@playwright/test';
 import { test, expect } from './helpers/test';
 import { seekCurrentVideo, videoState } from './helpers/gestures';
 import { box, currentSlide } from './helpers/feed';
-import { bootGuide, expectOutlined, fingertip, goToGuidePage, goToGuideStep, goToNote, guide, guideButton, holdList, jumpList, litKeys, quickSeekKeys, shownNote, timelinePanel } from './helpers/guide';
+import { bootGuide, expectOutlined, fingertip, goToGuidePage, goToGuideStep, goToNote, guide, guideButton, holdList, jumpList, shownNote, timelinePanel } from './helpers/guide';
 import { setTvConfig } from './helpers/stash';
 
 /** The guide showing gestures with the app's own UI. @see docs/guide.md § "Demonstrations" */
@@ -19,14 +19,19 @@ test.beforeEach(async ({ page, request }) => {
 
 const currentTime = async (page: Page) => (await videoState(currentSlide(page))).currentTime;
 
-test('holding the video: opens the list, slides to a speed and lets go, without playing', async ({ page }) => {
+test('holding the video: opens the list, slides to a speed either way and lets go, really playing the video', async ({ page }) => {
   await goToNote(page, 'Slide left or right');
   await expect(holdList(page).locator('.option.selected')).toContainText('2x', { timeout: 8000 });
   await expect(fingertip(page)).toHaveClass(/pressed/);
   await expect(guide(page).locator('.ring')).toHaveCount(1);
-  expect(await videoState(currentSlide(page))).toMatchObject({ paused: true, playbackRate: 1 });
+  await expect.poll(() => videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 2 });
+  // Then rewound, from wherever it had got to
+  await expect.poll(() => videoState(currentSlide(page)), { timeout: 8000 }).toMatchObject({ paused: true });
+  const furthest = await currentTime(page);
+  await expect.poll(() => currentTime(page)).toBeLessThan(furthest - 1);
   await expect(holdList(page)).toHaveCount(0, { timeout: 8000 });
-  expect(await currentTime(page)).toBeCloseTo(START, 1);
+  await expect.poll(() => currentTime(page)).toBeCloseTo(START, 1);
+  expect(await videoState(currentSlide(page))).toMatchObject({ paused: true, playbackRate: 1 });
   // It stays on its note, and shows it again
   await expect(shownNote(page)).toHaveText('Slide left or right');
   await expect(holdList(page)).toBeVisible({ timeout: 8000 });
@@ -53,27 +58,52 @@ test('the frames: pulls them up, and taps one', async ({ page }) => {
   await expect.poll(() => currentTime(page), { timeout: 8000 }).toBeCloseTo(START, 1);
 });
 
-test('the lists on a keyboard: shows the keys held and what they do, without moving the video', async ({ page }) => {
-  await goToNote(page, 'On a keyboard');
+test('the lists on a keyboard: shows what they do, really moving the video', async ({ page }) => {
+  await goToNote(page, 'Hold for jumps');
   await expect(jumpList(page)).toHaveAttribute('data-kind', 'jump', { timeout: 8000 });
-  await expect(litKeys(page)).toHaveCount(1);
   await expect(jumpList(page).locator('.arrow.held')).toHaveText('→', { timeout: 8000 });
-  await expect(litKeys(page)).toHaveCount(2);
+  await expect.poll(() => currentTime(page)).toBeCloseTo(START + 5, 1);
   await expect(jumpList(page)).toHaveCount(0, { timeout: 8000 });
-  await expect(quickSeekKeys(page)).toBeVisible();
-  await expect(litKeys(page)).toHaveCount(0);
+  await expect.poll(() => currentTime(page)).toBeCloseTo(START, 1);
+  await goToNote(page, 'Hold for speeds');
   await expect(jumpList(page)).toHaveAttribute('data-kind', 'skim', { timeout: 8000 });
   await expect(jumpList(page).locator('.arrow.held')).toHaveText('→', { timeout: 8000 });
-  expect(await currentTime(page)).toBeCloseTo(START, 1);
+  await expect.poll(async () => (await videoState(currentSlide(page))).playbackRate).toBeGreaterThan(1);
+  await expect.poll(() => currentTime(page), { timeout: 8000 }).toBeGreaterThan(START + 2);
+  await expect(jumpList(page)).toHaveCount(0, { timeout: 8000 });
+  await expect.poll(() => currentTime(page)).toBeCloseTo(START, 1);
+});
+
+test('getting to the end of the video while it’s being shown stays on it', async ({ page }) => {
+  const sceneId = await currentSlide(page).getAttribute('data-scene-id');
+  await seekCurrentVideo(page, -0.5);
+  const start = await currentTime(page);
+  await goToNote(page, 'Slide left or right');
+  await expect(holdList(page)).toBeVisible({ timeout: 8000 });
+  await expect(holdList(page)).toHaveCount(0, { timeout: 12000 });
+  await expect(currentSlide(page)).toHaveAttribute('data-scene-id', sceneId!);
+  await expect.poll(() => currentTime(page)).toBeCloseTo(start, 1);
+  // With no room to jump forwards, it's backwards
+  await goToNote(page, 'Hold for jumps');
+  await expect(jumpList(page).locator('.arrow.held')).toHaveText('←', { timeout: 8000 });
+  await expect(currentSlide(page)).toHaveAttribute('data-scene-id', sceneId!);
+});
+
+test('closing the guide while the video’s being played puts it back', async ({ page }) => {
+  await goToNote(page, 'Slide left or right');
+  await expect.poll(() => currentTime(page), { timeout: 8000 }).toBeGreaterThan(START + 1.5);
+  await guideButton(page, 'Close the guide').click();
+  await expect(holdList(page)).toHaveCount(0);
+  expect(await currentTime(page)).toBeLessThan(START + 1);
+  expect((await videoState(currentSlide(page))).playbackRate).toBe(1);
+  await expect(guide(page)).toHaveCount(0);
 });
 
 test('pressing a list’s key while it’s being shown gives the user their own', async ({ page }) => {
-  await goToNote(page, 'On a keyboard');
+  await goToNote(page, 'Hold for jumps');
   await expect(jumpList(page)).toBeVisible({ timeout: 8000 });
   await page.keyboard.down('Shift');
-  // Only the one the user's holding
   await page.waitForTimeout(1500);
-  await expect(litKeys(page)).toHaveCount(1);
   await expect(jumpList(page)).toBeVisible();
   await page.keyboard.up('Shift');
   await expect(jumpList(page)).toHaveCount(0);
@@ -85,7 +115,7 @@ test('pressing a list’s key while it’s being shown gives the user their own'
 });
 
 test('a seek key while a list’s being shown skips, rather than using that list', async ({ page }) => {
-  await goToNote(page, 'On a keyboard');
+  await goToNote(page, 'Hold for jumps');
   await expect(jumpList(page)).toBeVisible({ timeout: 8000 });
   await page.keyboard.press('ArrowRight');
   await expect(jumpList(page)).toHaveCount(0);
@@ -143,6 +173,8 @@ test('with reduced motion, goes straight to what it ends on and stays there', as
   await expect(holdList(page).locator('.option.selected')).toContainText('2x', { timeout: 8000 });
   await page.waitForTimeout(3500);
   await expect(holdList(page).locator('.option.selected')).toContainText('2x');
+  // It'd go on to the end if it played for as long
+  expect(await videoState(currentSlide(page))).toMatchObject({ paused: true, currentTime: START });
 });
 
 test.describe('on a wide screen', () => {

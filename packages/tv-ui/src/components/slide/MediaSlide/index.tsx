@@ -56,6 +56,7 @@ import JumpList from "../../JumpList";
 import HoldList from "../../HoldList";
 import { useGestureControls } from "../../../hooks/useGestureControls";
 import { useShortcutSeeking } from "../../../hooks/useShortcutSeeking";
+import { useVideoDemo } from "../../../hooks/useVideoDemo";
 import { onShortcut } from "../../../helpers/shortcut-actions/input";
 import type { ShortcutActionId } from "../../../helpers/shortcut-actions/actions";
 import { objectKeys } from "ts-extras";
@@ -496,6 +497,8 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     onSeekingChange: timelineUse.setSeeking,
     logger,
   })
+  const videoDemo = useVideoDemo({ playerRef: videojsPlayerRef, start: loopStart, end: loopEnd })
+  useOfferGestureDemo("video", isCurrentVideo ? videoDemo : null)
   const jumps = useJumps({
     playerRef: videojsPlayerRef,
     mediaItem: props.mediaItem,
@@ -505,7 +508,10 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     initialTimestamp: loopStart,
     endTimestamp: loopEnd,
     isFirst: props.index === 0,
-    goToPrevious: () => goToItem('previous'),
+    goToPrevious: () => {
+      if (videoDemo.isRunning()) videoDemo.stayWithin("start");
+      else goToItem('previous');
+    },
     onJump: (time) => {
       setCurrentlyPlayingMarkers(findCurrentlyPlayingMarkers(time));
       timelineUse.jumped();
@@ -579,6 +585,12 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
 
   /** Handle the event fired at the end of video playback. */
   const handleOnEnded = () => {
+    // The guide's showing a gesture that got to the end: the feed stays where it is
+    if (videoDemo.isRunning()) {
+      seeking.end();
+      videoDemo.stayWithin("end");
+      return;
+    }
     if (customLoopRef.current.range) {
       // The end of the video (or a marker's clip) got to before the AB loop plugin looped, or played on to from past the
       // loop. Once this event's been handled, as the offset plugin goes to the clip's start after sending it.
