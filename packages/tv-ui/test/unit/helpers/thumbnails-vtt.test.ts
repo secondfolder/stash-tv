@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { everyNthFrame, frameIndexAt, frameStepFor, frameSteps, parseThumbnailsVtt, spriteSize } from "../../../src/helpers/thumbnails-vtt";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { everyNthFrame, frameIndexAt, frameStepFor, frameSteps, parseThumbnailsVtt, loadSpriteFrames, spriteSize } from "../../../src/helpers/thumbnails-vtt";
 
 const vtt = `WEBVTT
 
@@ -79,5 +79,31 @@ describe("everyNthFrame", () => {
 
   it("keeps them all with a step of one", () => {
     expect(everyNthFrame(frames, 1)).toEqual(frames);
+  });
+});
+
+/** @see docs/thumbnail-panels.md § "Timeline frames" */
+describe("loadSpriteFrames", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const answers = (...responses: Response[]) => {
+    const fetch = vi.fn(async () => responses.shift() ?? new Response(vtt));
+    vi.stubGlobal("fetch", fetch);
+    return fetch;
+  };
+
+  it("asks again after a server error", async () => {
+    answers(new Response("", { status: 500 }));
+
+    expect(await loadSpriteFrames("http://stash/busy.vtt")).toEqual([]);
+    expect(await loadSpriteFrames("http://stash/busy.vtt")).not.toEqual([]);
+  });
+
+  it("asks once for a scene without a sprite, which Stash answers with a 404", async () => {
+    const fetch = answers(new Response("", { status: 404 }));
+
+    await loadSpriteFrames("http://stash/none.vtt");
+
+    expect(await loadSpriteFrames("http://stash/none.vtt")).toEqual([]);
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import cx from "classnames";
 import type { VideoJsPlayer } from "video.js";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import { getLogger } from "@logtape/logtape";
 import { useTvConfig } from "../../store/tvConfig";
 import { useGlobalState } from "../../store/globalState";
 import { useMediaItemState } from "../../store/mediaItemState";
@@ -20,7 +19,7 @@ import {
   spreadAcross,
   centredAlong,
 } from "../../helpers/thumbnail-panel";
-import { SpriteFrame, everyNthFrame, frameIndexAt, frameStepFor, frameSteps, parseThumbnailsVtt, spriteSize } from "../../helpers/thumbnails-vtt";
+import { SpriteFrame, everyNthFrame, frameIndexAt, frameStepFor, frameSteps, loadSpriteFrames, spriteSize } from "../../helpers/thumbnails-vtt";
 import { HoveredFramePin, ReturnPin } from "./pins";
 import ThumbnailPanel, { ThumbnailPanelHandle } from "../ThumbnailPanel";
 import ThumbnailPanelHeader, { ThumbnailPanelHeaderSlider } from "../ThumbnailPanelHeader";
@@ -30,7 +29,6 @@ import { type TimelineDemo, useOfferGestureDemo } from "../../store/gestureDemos
 import { useShallow } from "zustand/react/shallow";
 import "./TimelineFrames.scss";
 
-const logger = getLogger(["stash-tv", "TimelineFrames"]);
 
 /** How far up a scrub must go before the strip starts to rise */
 const RISE_THRESHOLD = 12
@@ -50,24 +48,6 @@ export const TIMELINE_FRAME_STEP_MAX = 10
 
 /** A frame as the timeline shows it: in the player's time, which for a marker is its clip's */
 type TimelineFrame = SpriteFrame & { time: number }
-
-const frameCache = new Map<string, Promise<SpriteFrame[]>>()
-/** A scene's sprite frames. Stash gives `paths.vtt` even with no sprite generated: then there are none */
-function loadFrames(vttUrl: string): Promise<SpriteFrame[]> {
-  let frames = frameCache.get(vttUrl)
-  if (!frames) {
-    frames = fetch(vttUrl)
-      .then(response => response.ok ? response.text() : "")
-      .then(text => parseThumbnailsVtt(text, vttUrl))
-      .catch(error => {
-        logger.warn("Couldn't load the scene's thumbnails VTT {*}", { vttUrl, error })
-        frameCache.delete(vttUrl)
-        return []
-      })
-    frameCache.set(vttUrl, frames)
-  }
-  return frames
-}
 
 function formatTime(seconds: number) {
   const whole = Math.max(0, Math.floor(seconds))
@@ -148,7 +128,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   useEffect(() => {
     if (!isCurrentVideo || !vttUrl) return;
     let cancelled = false;
-    loadFrames(vttUrl).then(frames => { if (!cancelled) setSceneFrames(frames) });
+    loadSpriteFrames(vttUrl).then(frames => { if (!cancelled) setSceneFrames(frames) });
     return () => { cancelled = true };
   }, [isCurrentVideo, vttUrl]);
   const allFrames = useMemo((): TimelineFrame[] => {

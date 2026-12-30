@@ -1,3 +1,7 @@
+import { getLogger } from "@logtape/logtape";
+
+const logger = getLogger(["stash-tv", "thumbnails-vtt"]);
+
 /**
  * A frame from a scene's sprite sheet: when it's from, and where it is in the sprite.
  *
@@ -97,4 +101,30 @@ export function everyNthFrame<Frame extends SpriteFrame>(frames: readonly Frame[
     shown.push({ ...frames[index], end: last.end })
   }
   return shown
+}
+
+const frameCache = new Map<string, Promise<SpriteFrame[]>>();
+
+/**
+ * A scene's sprite frames, asked for once. Stash gives `paths.vtt` even with no sprite generated, answering it with a
+ * 404: then there are none. Any other failure isn't remembered, so they're asked for again the next time.
+ */
+export function loadSpriteFrames(vttUrl: string): Promise<SpriteFrame[]> {
+  let frames = frameCache.get(vttUrl);
+  if (!frames) {
+    frames = fetch(vttUrl)
+      .then(response => {
+        if (response.status === 404) return "";
+        if (!response.ok) throw new Error(`Stash answered with ${response.status}`);
+        return response.text();
+      })
+      .then(text => parseThumbnailsVtt(text, vttUrl))
+      .catch(error => {
+        logger.warn("Couldn't load the scene's thumbnails VTT {*}", { vttUrl, error });
+        frameCache.delete(vttUrl);
+        return [];
+      });
+    frameCache.set(vttUrl, frames);
+  }
+  return frames;
 }
