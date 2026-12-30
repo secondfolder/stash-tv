@@ -11,10 +11,17 @@ function client() {
     return (graphqlClient ??= getApolloClient());
 }
 
+/** Stash couldn't be asked for the plugin's config (rather than having none, or some that can't be read) */
+export class StashConfigRequestError extends Error {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
+    this.name = "StashConfigRequestError";
+  }
+}
+
 export const stashConfigStorage = {
-  getItem: async (key: string) => await getStashTvConfig()
-    .then(config => config?.[key] || null)
-    .catch(console.error),
+  /** What's saved under the key, or null if nothing is. ⚠️ Throws if Stash couldn't be asked: that isn't nothing saved */
+  getItem: async (key: string) => (await getStashTvConfig())?.[key] || null,
   setItem: async (key: string, value: string) => await updateTvConfig(config => ({...config, [key]: value}))
     .catch(console.error),
   removeItem: async (key: string) => await updateTvConfig(
@@ -28,8 +35,8 @@ export const stashConfigStorage = {
 async function getStashTvConfig() {
   const result = await client().query({
     query: GQL.ConfigurationDocument,
-  });
-  return result.data?.configuration.plugins[PLUGIN_NAMESPACE];
+  }).catch((error: unknown) => { throw new StashConfigRequestError(error) });
+  return result.data.configuration.plugins[PLUGIN_NAMESPACE];
 }
 
 // Config writes that haven't reached Stash yet

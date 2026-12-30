@@ -1,19 +1,18 @@
 import React, { useEffect, useMemo } from "react";
 import FeedPage from "../pages/Feed";
-import { useTvConfig } from "../store/tvConfig";
+import { reloadTvConfig, useTvConfig } from "../store/tvConfig";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import {ConfigurationProvider} from "stash-ui/dist/src/hooks/Config";
 import useScript from "stash-ui/dist/src/hooks/useScript";
 import { ToastProvider } from "stash-ui/dist/src/hooks/Toast";
-import { ErrorMessage } from "stash-ui/dist/src/components/Shared/ErrorMessage";
 import { LoadingIndicator } from "stash-ui/wrappers/components/shared/LoadingIndicator";
-import { FormattedMessage } from "react-intl";
 import { useGuideFrame } from "../components/GuideOverlay/guide-frame";
 import { useViewportRotate } from "../hooks/useViewportRotate";
 import { useBrowserZoomResetOnViewportChange } from "../hooks/useBrowserZoomResetOnViewportChange";
 import { ErrorBoundary } from "stash-ui/dist/src/components/ErrorBoundary";
 import { AppIntlProvider } from "./AppIntlProvider";
 import {setupLogging} from "../helpers/logging";
+import ConfigurationError from "../components/ConfigurationError";
 import FeedbackOverlay from "../components/FeedbackOverlay";
 import NewVersionNotice from "../components/NewVersionNotice";
 import { useDevConsoleHelpers } from "../hooks/useDevConsoleHelpers";
@@ -35,6 +34,7 @@ const App = () => {
     loggersToHide: state.loggersToHide,
   })))
   const tvConfigLoaded = useGlobalState(state => state.tvConfigLoaded)
+  const tvConfigError = useGlobalState(state => state.tvConfigError)
   const guideClosing = useGlobalState(state => state.guideClosing)
   useEffect(() => {
     setupLogging({logLevel, logCategoriesToShow: loggersToShow, logCategoriesToHide: loggersToHide});
@@ -70,7 +70,18 @@ const App = () => {
   useFakeGamepad()
   useGamepad()
 
-  if (!tvConfigLoaded) return null
+  if (!tvConfigLoaded) {
+    return tvConfigError && (
+      <AppIntlProvider locale={language}>
+        <ConfigurationError
+          error={tvConfigError.message}
+          unreadable={tvConfigError.kind === "unreadable"}
+          // Most likely both failed, as they ask for the same thing
+          onRetry={() => Promise.all([reloadTvConfig(), stashConfig.error && stashConfig.refetch().catch(() => {})])}
+        />
+      </AppIntlProvider>
+    );
+  }
 
   return (
     <AppIntlProvider locale={language}>
@@ -85,9 +96,10 @@ const App = () => {
             </ConfigurationProvider>
           ) : stashConfig.error ? (
             // Stash's components need its configuration, so as in Stash's own app there's no feed without it
-            <ErrorMessage
-              message={<FormattedMessage id="errors.loading_type" values={{ type: "configuration" }} />}
+            <ConfigurationError
               error={stashConfig.error.message}
+              // (The query shows its error if it fails again)
+              onRetry={() => stashConfig.refetch().catch(() => {})}
             />
           ) : (
             <LoadingIndicator />

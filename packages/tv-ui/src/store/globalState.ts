@@ -106,6 +106,8 @@ type GlobalState = {
   /** The volume before the last mute, which unmuting goes back to (see `toggleMute`) */
   volumeBeforeMute: number;
   tvConfigLoaded: boolean;
+  /** Why tvConfig couldn't be loaded, if it couldn't: it stays unloaded, so nothing's saved over what's in Stash */
+  tvConfigError: TvConfigError | null;
 }
 
 export type GuideScreenId = "watching" | "gestures" | "channels" | "overview" | "settings" | "shortcuts";
@@ -122,6 +124,12 @@ export type GuideLayout = {
   row?: "caption" | "steps";
   /** Whether any of its notes needs more room than most, where they're shown one at a time */
   longNotes?: boolean;
+};
+
+export type TvConfigError = {
+  message: string;
+  /** `request`: Stash couldn't be asked, so trying again may work. `unreadable`: what's saved can't be used as it is */
+  kind: "request" | "unreadable";
 };
 
 export type ThumbnailPanelState = { kind: "feed"; columns: number | "grid" } | { kind: "timeline" } | null;
@@ -158,6 +166,7 @@ const defaults = {
   thumbnailPanel: null,
   volumeBeforeMute: 1,
   tvConfigLoaded: false,
+  tvConfigError: null,
 } satisfies GlobalState;
 
 export const useGlobalState = create<GlobalState & GlobalStateActions>()(

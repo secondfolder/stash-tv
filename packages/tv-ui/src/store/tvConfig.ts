@@ -2,7 +2,7 @@ import { LogLevel } from '@logtape/logtape';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { defaultLogLevel } from '../helpers/logging';
-import { stashConfigStorage } from '../helpers/stash-config-storage';
+import { StashConfigRequestError, stashConfigStorage } from '../helpers/stash-config-storage';
 import { useGlobalState } from "./globalState"
 import { ActionButtonStackConfig } from '../components/action-buttons/ActionButtonStack';
 import { ChannelConfig, StartupChannel } from '../components/channels/channel-config';
@@ -182,6 +182,26 @@ const localStorageKeys: (keyof TvConfig)[] = [
   'timelineFrameStep',
 ]
 
+type SavedConfig = { state?: Record<string, unknown>, version?: number };
+
+/** What's saved, throwing if it isn't a config, so it isn't mistaken for having none and saved over */
+function parseSaved(saved: string): SavedConfig {
+  const parsed: unknown = JSON.parse(saved);
+  const state = typeof parsed === "object" && parsed !== null && "state" in parsed ? parsed.state : null;
+  if (typeof state !== "object" || state === null || Array.isArray(state)) throw new Error("The saved settings aren't in a form Stash TV can read");
+  return parsed as SavedConfig;
+}
+
+/** The few settings kept on the device aren't worth keeping the app from loading for, so ones that can't be read are lost */
+function parseSavedOnDevice(saved: string): SavedConfig {
+  try {
+    return parseSaved(saved);
+  } catch (error) {
+    console.error("Ignoring the settings saved on this device, as they can't be read", error);
+    return {};
+  }
+}
+
 // Custom storage that routes keys to different storage backends
 const createHybridStorage = () => {
   const stashStorage = stashConfigStorage;
@@ -197,8 +217,8 @@ const createHybridStorage = () => {
 
       if (!stashData && !localData) return null;
 
-      const stash = stashData ? JSON.parse(stashData) : {};
-      const local = localData ? JSON.parse(localData) : {};
+      const stash = stashData ? parseSaved(stashData) : {};
+      const local = localData ? parseSavedOnDevice(localData) : {};
 
       return JSON.stringify({
         state: { ...stash.state, ...local.state },
@@ -253,39 +273,35 @@ export const useTvConfig = create<TvConfig & AppAction>()(
           console.warn(`Tried to set ${propName} to "${value}" before config was loaded`);
           return;
         }
-        set((state) => {
-          let resolvedValue = typeof value === "function" ? value(state[propName]) : value
-          // For enableRenderDebugging we also save the enableRenderDebugging option separately in localStorage
-          // so so that it can be read by renderDebugger.ts at the very start of the app before we've received the store
-          // state from stash.
-          if (propName === 'showDebuggingInfo') {
-            const enableRenderDebugging = (resolvedValue as TvConfig['showDebuggingInfo'])
-              .includes("render-debugging");
-            const previousEnableRenderDebugging = localStorage.getItem("enableRenderDebugging") === "true";
-            // We reload since renderDebugger.ts must be initialised at app start
-            if (previousEnableRenderDebugging !== enableRenderDebugging) {
-              // Allow time for zustand to save new state
-              setTimeout(() => {
-                localStorage.setItem("enableRenderDebugging", JSON.stringify(enableRenderDebugging));
-                window.location.reload()
-              }, 300);
-            }
+        const previousValue = get()[propName];
+        const resolvedValue = typeof value === "function" ? value(previousValue) : value
+        // For enableRenderDebugging we also save the enableRenderDebugging option separately in localStorage
+        // so so that it can be read by renderDebugger.ts at the very start of the app before we've received the store
+        // state from stash.
+        if (propName === 'showDebuggingInfo') {
+          const enableRenderDebugging = (resolvedValue as TvConfig['showDebuggingInfo'])
+            .includes("render-debugging");
+          const previousEnableRenderDebugging = localStorage.getItem("enableRenderDebugging") === "true";
+          // We reload since renderDebugger.ts must be initialised at app start
+          if (previousEnableRenderDebugging !== enableRenderDebugging) {
+            // Allow time for zustand to save new state
+            setTimeout(() => {
+              localStorage.setItem("enableRenderDebugging", JSON.stringify(enableRenderDebugging));
+              window.location.reload()
+            }, 300);
           }
-          return {
-            [propName]: resolvedValue,
-          };
-        });
+        }
+        // Every `set` of zustand's saves the whole config to Stash, changed or not
+        if (Object.is(resolvedValue, previousValue)) return;
+        set({ [propName]: resolvedValue });
       },
       setToDefault: <PropName extends keyof typeof defaults>(propName: PropName) => {
         if (!useGlobalState.getState().tvConfigLoaded) {
           console.warn(`Tried to set ${propName} to default before store was loaded`);
           return;
         }
-        set((state) => {
-          return {
-            [propName]: defaults[propName],
-          };
-        });
+        if (Object.is(get()[propName], defaults[propName])) return;
+        set({ [propName]: defaults[propName] });
       },
       getDefault: <PropName extends keyof typeof defaults>(propName: PropName) => {
         return defaults[propName];
@@ -297,8 +313,19 @@ export const useTvConfig = create<TvConfig & AppAction>()(
     {
       name: TV_CONFIG_STORAGE_KEY,
       storage: createJSONStorage(() => createHybridStorage()),
-      onRehydrateStorage: (state) => {
-        return () => useGlobalState.setState({tvConfigLoaded: true})
+      onRehydrateStorage: () => (_state, error) => {
+        if (!error) {
+          useGlobalState.setState({ tvConfigLoaded: true, tvConfigError: null });
+          return;
+        }
+        // Left unloaded, so that nothing can be saved: it would replace the settings in Stash with the defaults
+        console.error("Couldn't load Stash TV's settings", error);
+        useGlobalState.setState({
+          tvConfigError: {
+            message: error instanceof Error ? error.message : String(error),
+            kind: error instanceof StashConfigRequestError ? "request" : "unreadable",
+          },
+        });
       },
       version: TV_CONFIG_VERSION,
       migrate: (persistedState, version) => {
@@ -436,3 +463,8 @@ export const useTvConfig = create<TvConfig & AppAction>()(
     }
   )
 );
+
+/** Try again to load the settings after they couldn't be, resolving once they have or haven't (see `tvConfigError`) */
+export async function reloadTvConfig() {
+  await useTvConfig.persist.rehydrate();
+}

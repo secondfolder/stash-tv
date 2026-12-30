@@ -309,10 +309,12 @@ One commit each, without changing behaviour:
 
 ## Deviations during implementation
 
-_None yet._
+All 2026-12-30, by Claude, unless they say otherwise.
+
+- **One branch, not one each:** as the steps run without stopping, they're commits on `refactor/architecture`, in order, none pushed. Each can still be merged or reverted on its own.
 
 ## To check with the user
 
 Things that would have been stopped for, with what was done instead.
 
-_None yet._
+1. **Step 1, settings kept on the device:** if the few settings in the browser's own storage can't be read, they're ignored rather than shown as an error. Only things like the page's rotation and thumbnail sizes are lost.

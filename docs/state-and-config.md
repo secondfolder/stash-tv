@@ -44,7 +44,19 @@ useTvConfig.setState({ volume: 0.5 });
 
 🚫 Never modify global state before `tvConfigLoaded` is true. `globalState`'s setters warn and no-op if called pre-init; `App.tsx` renders nothing until the config has loaded.
 
-⚠️ `tvConfigLoaded` doesn't mean Stash's own configuration (`GQL.useConfigurationQuery()`, provided to Stash's components and ours through `ConfigurationProvider`) has loaded. If Stash doesn't answer, tvConfig falls back to its defaults. Stash's components (`ScenePlayer`, `TagSelect`, its selects and ratings…) read the configuration with `useConfigurationContext()`, which throws outside a provider, so as in Stash's own app `App.tsx` mounts the provider and the feed only once the configuration has loaded. Until then it shows a loading indicator, or Stash's "Error loading configuration" message if the request failed. Inside the feed the configuration is always there: read it with `useConfigurationContext()` too.
+⚠️ `tvConfigLoaded` doesn't mean Stash's own configuration (`GQL.useConfigurationQuery()`, provided to Stash's components and ours through `ConfigurationProvider`) has loaded. They're separate requests, and either can fail on its own. Stash's components (`ScenePlayer`, `TagSelect`, its selects and ratings…) read the configuration with `useConfigurationContext()`, which throws outside a provider, so as in Stash's own app `App.tsx` mounts the provider and the feed only once the configuration has loaded. Until then it shows a loading indicator, or Stash's "Error loading configuration" message, with a Retry button (`ConfigurationError`), if the request failed. Inside the feed the configuration is always there: read it with `useConfigurationContext()` too.
+
+### When the settings can't be loaded
+
+Loading tvConfig ends one of three ways:
+
+- **Loaded:** `tvConfigLoaded` is set.
+- **Nothing saved yet,** for a new user: the same, with the defaults.
+- **Failed:** `tvConfigLoaded` stays false and `globalState.tvConfigError` says why. The app shows `ConfigurationError` instead of the feed. Retry loads them again (`reloadTvConfig()`). Its `kind` is `request` if Stash couldn't be asked, or `unreadable` if what's saved isn't a config or a migration threw. Trying again won't fix that, so the error also says how to reset the settings.
+
+⚠️ **Never treat a failure as having nothing saved.** Each save writes every setting, so carrying on with the defaults replaces everything in Stash, channels included, at the first change. That happened when one request failed at startup, as the first swipe saved the volume. So `stashConfigStorage.getItem()` throws rather than returning null, and nothing can be set while `tvConfigLoaded` is false.
+
+The settings kept on the device (below) are the exception: if they can't be read they're ignored, as they're few and easily set again.
 
 ---
 
@@ -59,7 +71,7 @@ useTvConfig.setState({ volume: 0.5 });
 
 Temporary channels and unsaved edits to channels' filters aren't in tvConfig at all: they're globalState's `temporaryChannels` and `modifiedChannels`, which are never persisted (see [channels](channels.md) § "Temporary channels").
 
-⚠️ **Every `set` writes the whole config to Stash**, and re-renders everything whose selector reads that setting, which for many settings is every slide. For a setting changed continuously (a slider dragged, a pinch), keep a local draft and save it once it's still with `useDraftValue()` (`src/hooks/`), as the thumbnail panels' sizes do: setting it on every step made the panel jerk.
+⚠️ **Every `set` that changes a setting writes the whole config to Stash**, and re-renders everything whose selector reads that setting, which for many settings is every slide. For a setting changed continuously (a slider dragged, a pinch), keep a local draft and save it once it's still with `useDraftValue()` (`src/hooks/`), as the thumbnail panels' sizes do: setting it on every step made the panel jerk.
 
 ⚠️ **Not all config keys persist to the same backend.** Check `localStorageKeys` before assuming where a key lives. Changing which backend an existing key uses can affect users' saved settings — ask first.
 
