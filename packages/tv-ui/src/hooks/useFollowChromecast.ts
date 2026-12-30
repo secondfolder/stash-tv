@@ -1,11 +1,11 @@
 import { useEffect, useRef } from "react";
-import type { VideoJsPlayer } from "video.js";
 import {
   canMoveToChromecast,
   releaseChromecast,
   takeChromecast,
   trackChromecastConnection,
 } from "../helpers/chromecast";
+import { usePlayer } from "./usePlayer";
 import { useCastDevices } from "./useCastMethods";
 
 /**
@@ -17,27 +17,23 @@ import { useCastDevices } from "./useCastMethods";
  * @see docs/video-player.md § "Chromecast following the feed"
  */
 export function useFollowChromecast({
-  playerRef,
   isCurrentVideo,
-  playerReady,
   autoplay,
   defaultStart,
 }: {
-  playerRef: React.RefObject<VideoJsPlayer | null>;
   isCurrentVideo: boolean;
-  playerReady: boolean;
   autoplay: boolean;
   /** Where the video starts, in seconds into the scene */
   defaultStart: number;
 }) {
-  const player = playerRef.current;
+  const player = usePlayer();
   const latest = useRef({ autoplay, defaultStart });
   latest.current = { autoplay, defaultStart };
 
   useEffect(() => {
     if (!player) return;
     return trackChromecastConnection(player, (chromecastConnected) => useCastDevices.setState({ chromecastConnected }));
-  }, [player, playerReady]);
+  }, [player]);
 
   useEffect(() => {
     if (!player) return;
@@ -67,5 +63,5 @@ export function useFollowChromecast({
       waiting = false;
       if (!player.isDisposed()) player.off("loadstart", onLoadStart);
     };
-  }, [player, playerReady, isCurrentVideo]);
+  }, [player, isCurrentVideo]);
 }

@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import videojs, { type VideoJsPlayer } from "video.js";
 import { CastActionButton } from "../../../src/components/action-buttons/buttons/CastActionButton";
 import { useCastDevices } from "../../../src/hooks/useCastMethods";
+import { withPlayer } from "../support/render";
 import { resetStores } from "../support/stores";
 
 /**
@@ -32,7 +33,7 @@ function createPlayer() {
     act(() => {
       player.trigger(event);
     });
-  return { player, playerRef: { current: player }, trigger, addVideo, ...addVideo() };
+  return { player, trigger, addVideo, ...addVideo() };
 }
 
 function setAirPlayAvailability(video: HTMLVideoElement, availability: "available" | "not-available") {
@@ -53,16 +54,16 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("CastActionButton", () => {
   it("renders nothing when the browser can't cast", () => {
-    const { container } = render(<CastActionButton playerRef={createPlayer().playerRef} />);
+    const { container } = render(<CastActionButton />, { wrapper: withPlayer(createPlayer().player) });
     expect(container).toBeEmptyDOMElement();
   });
 
   describe("with only Chromecast", () => {
     it("shows while there are devices, and asks the plugin to open its picker", async () => {
-      const { player, playerRef, trigger } = createPlayer();
+      const { player, trigger } = createPlayer();
       const onRequested = vi.fn();
       player.on("chromecastRequested", onRequested);
-      render(<CastActionButton playerRef={playerRef} />);
+      render(<CastActionButton />, { wrapper: withPlayer(player) });
 
       trigger("chromecastDevicesAvailable");
       await userEvent.click(castButton()!);
@@ -73,15 +74,15 @@ describe("CastActionButton", () => {
     });
 
     it("shows when the plugin found devices before the button was there", () => {
-      const { player, playerRef } = createPlayer();
+      const { player } = createPlayer();
       Object.assign(player, { chromecastSessionManager: { hasAvailableDevices: () => true } });
-      render(<CastActionButton playerRef={playerRef} />);
+      render(<CastActionButton />, { wrapper: withPlayer(player) });
       expect(castButton()).toBeInTheDocument();
     });
 
     it("is active while connected", () => {
-      const { playerRef, trigger } = createPlayer();
-      render(<CastActionButton playerRef={playerRef} />);
+      const { player, trigger } = createPlayer();
+      render(<CastActionButton />, { wrapper: withPlayer(player) });
       trigger("chromecastDevicesAvailable");
 
       act(() => useCastDevices.setState({ chromecastConnected: true }));
@@ -96,15 +97,15 @@ describe("CastActionButton", () => {
     beforeEach(() => vi.stubGlobal("WebKitPlaybackTargetAvailabilityEvent", class {}));
 
     it("opens the video's AirPlay picker straight away", async () => {
-      const { playerRef, showPicker } = createPlayer();
-      render(<CastActionButton playerRef={playerRef} />);
+      const { player, showPicker } = createPlayer();
+      render(<CastActionButton />, { wrapper: withPlayer(player) });
       await userEvent.click(castButton()!);
       expect(showPicker).toHaveBeenCalledTimes(1);
     });
 
     it("hides while there are no devices", () => {
-      const { playerRef, video } = createPlayer();
-      render(<CastActionButton playerRef={playerRef} />);
+      const { player, video } = createPlayer();
+      render(<CastActionButton />, { wrapper: withPlayer(player) });
       setAirPlayAvailability(video, "not-available");
       expect(castButton()).toBeNull();
       setAirPlayAvailability(video, "available");
@@ -112,8 +113,8 @@ describe("CastActionButton", () => {
     });
 
     it("follows the video that's there after the player replaces it", () => {
-      const { playerRef, trigger, addVideo } = createPlayer();
-      render(<CastActionButton playerRef={playerRef} />);
+      const { player, trigger, addVideo } = createPlayer();
+      render(<CastActionButton />, { wrapper: withPlayer(player) });
       const { video } = addVideo();
       trigger("loadstart");
 
@@ -125,10 +126,10 @@ describe("CastActionButton", () => {
     });
 
     it("opens a panel to choose which when there's Chromecast too", async () => {
-      const { player, playerRef, trigger, showPicker } = createPlayer();
+      const { player, trigger, showPicker } = createPlayer();
       const onRequested = vi.fn();
       player.on("chromecastRequested", onRequested);
-      render(<CastActionButton playerRef={playerRef} />);
+      render(<CastActionButton />, { wrapper: withPlayer(player) });
       trigger("chromecastDevicesAvailable");
 
       await userEvent.click(castButton()!);

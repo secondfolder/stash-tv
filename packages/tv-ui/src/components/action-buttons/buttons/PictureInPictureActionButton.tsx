@@ -1,3 +1,4 @@
+import { usePlayer } from "../../../hooks/usePlayer";
 import React, { useRef } from "react";
 import * as yup from "yup";
 import ActionButtonBase from "../ActionButtonBase";
@@ -5,7 +6,6 @@ import { sharedActionButtonSchema } from "../action-button-config";
 import { Pip, PipFill } from "react-bootstrap-icons";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
-import type { VideoJsPlayer } from "video.js";
 import { isPictureInPictureSupported, togglePictureInPicture } from "../../../helpers/picture-in-picture";
 import { usePictureInPictureActive } from "../../../hooks/usePictureInPicture";
 
@@ -30,7 +30,8 @@ export const buttonDefinition = {
   }),
 } as const satisfies ActionButtonDefinitionInput;
 
-export function PictureInPictureActionButton({ playerRef }: { playerRef: React.RefObject<VideoJsPlayer | null> }) {
+export function PictureInPictureActionButton() {
+  const player = usePlayer();
   const active = usePictureInPictureActive();
   const sidePanelOpenRef = useRef(false);
   if (!isPictureInPictureSupported()) return null;
@@ -43,7 +44,7 @@ export function PictureInPictureActionButton({ playerRef }: { playerRef: React.R
       className={cx(buttonDefinition.id, "hide-on-ui-hide")}
       onClick={async ({ toggleSidePanel }) => {
         // Called synchronously so the click still counts as the user gesture PiP requires
-        const succeeded = await togglePictureInPicture(playerRef.current);
+        const succeeded = await togglePictureInPicture(player);
         if (!succeeded && !sidePanelOpenRef.current) toggleSidePanel();
       }}
       onSidePanelToggle={(isOpen) => {

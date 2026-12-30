@@ -1,5 +1,5 @@
+import { useGetPlayer, usePlayer } from "./usePlayer";
 import React, { useEffect, useMemo } from "react";
-import type { VideoJsPlayer } from "video.js";
 import { useLatest } from "react-use";
 import { clamp } from "../helpers";
 import { analogRateIndex, holdDelay } from "../helpers/seek-speed";
@@ -145,12 +145,12 @@ function createDemo(getSlide: () => { mediaItemId: string; jumps: Jumps; seeking
 export function useShortcutSeeking(options: {
   mediaItemId: string;
   isCurrentVideo: boolean;
-  playerRef: React.RefObject<VideoJsPlayer | null>;
-  playerReady: boolean;
   jumps: Jumps;
   seeking: Seeking;
 }): JumpListDemo {
-  const { isCurrentVideo, playerReady } = options;
+  const { isCurrentVideo } = options;
+  const player = usePlayer();
+  const getPlayer = useGetPlayer();
   // The listeners read the latest options rather than the ones from when they were added
   const latest = useLatest(options);
   const demo = useMemo(() => createDemo(() => latest.current), []);
@@ -431,10 +431,10 @@ export function useShortcutSeeking(options: {
           changeSpeed(step, heldDirection);
           trigger.handled();
         } else if (trigger.match(["play-pause"])) {
-          const { playerRef } = latest.current;
+          const player = getPlayer();
           // Video.js doesn't seem to play with the space bar when playing for the first time
-          if (playerRef.current?.paused()) playerRef.current.play();
-          else playerRef.current?.pause();
+          if (player?.paused()) player.play();
+          else player?.pause();
           trigger.handled();
         } else if (trigger.source === "keyboard" && heldListOpen() && !getList()?.keptOpen && !trigger.repeat) {
           // The modifier's being held for something else, like typing `?`
@@ -598,13 +598,12 @@ export function useShortcutSeeking(options: {
     if (!isCurrentVideo) return;
     const update = () => updateKeptList(latest.current.jumps, latest.current.mediaItemId);
     update();
-    const player = latest.current.playerRef.current;
     if (!player) return;
     player.on("durationchange", update);
     return () => {
       if (!player.isDisposed()) player.off("durationchange", update);
     };
-  }, [isCurrentVideo, playerReady]);
+  }, [isCurrentVideo, player]);
 
   return demo;
 }

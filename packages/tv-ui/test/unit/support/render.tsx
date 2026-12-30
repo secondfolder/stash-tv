@@ -1,5 +1,6 @@
 import React, { type ReactElement, type ReactNode } from "react";
 import { render } from "@testing-library/react";
+import type { VideoJsPlayer } from "video.js";
 import { MockedProvider } from "@apollo/client/testing";
 import { buildConfiguration, createDefaultFixtures, createStore } from "mock-stash";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
@@ -28,6 +29,20 @@ export function WithStashConfiguration({
 }) {
   return <ConfigurationProvider configuration={configuration}>{children}</ConfigurationProvider>;
 }
+
+/** Provide the slide's player (a stand-in with only what a test needs of one) */
+export function WithPlayer({ player, children }: { player: unknown; children?: ReactNode }) {
+  return (
+    <MediaItemStateContextProvider initialValues={{ player: player as VideoJsPlayer }}>
+      {children}
+    </MediaItemStateContextProvider>
+  );
+}
+
+/** `WithPlayer`, as a wrapper for `render()` */
+export const withPlayer =
+  (player: unknown) =>
+  ({ children }: { children?: ReactNode }) => <WithPlayer player={player}>{children}</WithPlayer>;
 
 /**
  * Render a component as it is on a slide: with the react-intl context and toasts Stash's components need, Stash's

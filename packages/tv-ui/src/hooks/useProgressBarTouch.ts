@@ -1,6 +1,7 @@
+import type { VideoJsPlayer } from "video.js";
 import { useEffect } from "react";
 import { useLatest } from "react-use";
-import type { VideoJsPlayer } from "video.js";
+import { usePlayer } from "./usePlayer";
 import { useGlobalState } from "../base/globalState";
 import { holdDelay } from "../helpers/seek-speed";
 
@@ -43,12 +44,12 @@ type Thumbnails = {
  * @see docs/video-player.md § "Touching the progress bar"
  */
 export function useProgressBarTouch(options: {
-  player: VideoJsPlayer | null;
   isCurrentVideo: boolean;
   /** Called when a finger's put on the bar (true) and lifted (false) */
   onTouchingChange: (touching: boolean) => void;
 }) {
-  const { player, isCurrentVideo } = options;
+  const { isCurrentVideo } = options;
+  const player = usePlayer();
   const latest = useLatest(options);
 
   useEffect(() => {

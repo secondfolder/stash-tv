@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import type { VideoJsPlayer } from "video.js";
 import { getLogger } from "@logtape/logtape";
+import { usePlayer } from "./usePlayer";
 import { enterPictureInPicture, exitPictureInPicture } from "../helpers/picture-in-picture";
 
 const logger = getLogger(["stash-tv", "picture-in-picture"]);
@@ -33,18 +33,14 @@ export function usePictureInPictureActive() {
  * @see docs/video-player.md § "Picture-in-picture"
  */
 export function useFollowPictureInPicture({
-  playerRef,
   isCurrentVideo,
-  playerReady,
   goToItem,
 }: {
-  playerRef: React.RefObject<VideoJsPlayer | null>;
   isCurrentVideo: boolean;
-  playerReady: boolean;
   goToItem: (direction: "next" | "previous") => void;
 }) {
+  const player = usePlayer();
   useEffect(() => {
-    const player = playerRef.current;
     if (!isCurrentVideo || !player || !document.pictureInPictureElement || player.isInPictureInPicture()) return;
     const moveToThisPlayer = () => {
       // Another video may have left PiP (e.g. the user closed it) while we were waiting
@@ -69,7 +65,7 @@ export function useFollowPictureInPicture({
     return () => {
       if (!player.isDisposed()) player.off("loadedmetadata", moveToThisPlayer);
     };
-  }, [isCurrentVideo, playerReady]);
+  }, [isCurrentVideo, player]);
 
   const pictureInPictureActive = usePictureInPictureActive();
   useEffect(() => {

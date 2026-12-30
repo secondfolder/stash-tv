@@ -5,7 +5,6 @@ import "./ActionButtonStack.css";
 import useOverflowIndicators from "../../../hooks/useOverflowIndicators";
 import { getLogger } from "@logtape/logtape";
 import type { MediaItem } from "../../../helpers/mediaItem";
-import type { VideoJsPlayer } from "video.js";
 import type { ActionButtonConfig } from "../buttons/index";
 import { getActionButtonDefinition } from "../buttons";
 import { ActionButtonFolderContext } from "../ActionButtonBase";
@@ -13,6 +12,7 @@ import { Overlay, Popover } from "react-bootstrap";
 import { usePreventOverflowModifier } from "../../../hooks/usePreventOverflowModifier";
 import { useOffscreenModifier } from "../../../hooks/useOffscreenModifier";
 import { setMaxSizeModifier } from "../../../helpers/popper-modifiers/setMaxSize";
+import { usePlayer } from "../../../hooks/usePlayer";
 import { useMediaItemState } from "../../../store/mediaItemState";
 import { ChevronRight } from "react-bootstrap-icons";
 import { animateFolderIcons } from "./folderIconAnimation";
@@ -36,12 +36,6 @@ export type Props = {
   mediaItem: MediaItem;
   sceneInfoOpen: boolean;
   setSceneInfoOpen: (open: boolean) => void;
-  playerRef: React.RefObject<VideoJsPlayer>;
-  /**
-   * The player `playerRef` holds, or null until it's ready. The buttons read the ref as they render, and this has them
-   * render again when it changes
-   */
-  player: VideoJsPlayer | null;
   onMediaItemDeleted?: () => void;
 };
 
@@ -49,7 +43,6 @@ export const ActionButtonStack = React.memo(function ActionButtonStack({
   mediaItem,
   sceneInfoOpen,
   setSceneInfoOpen,
-  playerRef,
   onMediaItemDeleted,
 }: Props) {
   const { leftHandedUi, actionButtonStackConfig } = useTvConfig(
@@ -98,7 +91,6 @@ export const ActionButtonStack = React.memo(function ActionButtonStack({
         config={buttonConfig}
         scene={scene}
         mediaItem={mediaItem}
-        playerRef={playerRef}
         sceneInfoOpen={sceneInfoOpen}
         setSceneInfoOpen={setSceneInfoOpen}
         onMediaItemDeleted={onMediaItemDeleted}
@@ -108,15 +100,7 @@ export const ActionButtonStack = React.memo(function ActionButtonStack({
 
   function renderActionButtonStackConfigItem(config: ActionButtonStackConfig) {
     if (config.type === "folder") {
-      return (
-        <Folder
-          folderConfig={config}
-          renderActionButton={renderActionButton}
-          playerRef={playerRef}
-          uiShown={uiShown}
-          uiIdle={uiIdle}
-        />
-      );
+      return <Folder folderConfig={config} renderActionButton={renderActionButton} uiShown={uiShown} uiIdle={uiIdle} />;
     }
     return renderActionButton(config);
   }
@@ -148,13 +132,11 @@ export const ActionButtonStack = React.memo(function ActionButtonStack({
 const Folder = ({
   folderConfig,
   renderActionButton,
-  playerRef,
   uiShown,
   uiIdle,
 }: {
   folderConfig: ActionButtonStackFolderConfig;
   renderActionButton: (buttonConfig: ActionButtonConfig) => ReactNode;
-  playerRef: React.RefObject<VideoJsPlayer>;
   /** Whether the slide's UI is shown (`useUiVisible().shown`) */
   uiShown: boolean;
   /** Whether the slide's UI is auto-hidden (`useUiVisible().uiIdle`), which fades it out slowly */
@@ -162,7 +144,7 @@ const Folder = ({
 }): JSX.Element => {
   const leftHandedUi = useTvConfig((state) => state.leftHandedUi);
   const preventOverflowModifier = usePreventOverflowModifier({
-    boundary: playerRef.current?.el(),
+    boundary: usePlayer()?.el(),
   });
   const { openFolderId, mediaSlideElementRef, setMediaItemState } = useMediaItemState((state) => ({
     openFolderId: state.openFolderId,

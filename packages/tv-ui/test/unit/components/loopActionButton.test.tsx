@@ -34,7 +34,7 @@ function renderButton(state: Partial<CustomLoop> = {}) {
     ...state,
   };
   render(
-    <MediaItemStateContextProvider values={{ customLoop }}>
+    <MediaItemStateContextProvider initialValues={{ customLoop }}>
       <LoopActionButton />
     </MediaItemStateContextProvider>,
   );

@@ -7,7 +7,7 @@ import {
   buttonDefinition,
   RotateActionButton,
 } from "../../../src/components/action-buttons/buttons/RotateActionButton";
-import { MediaItemStateContextProvider } from "../../../src/store/mediaItemState";
+import { MediaItemStateContextProvider, useProvideMediaItemState } from "../../../src/store/mediaItemState";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { isSideways, type Rotation } from "../../../src/helpers/viewport-rotation";
 import { resetStores } from "../support/stores";
@@ -73,10 +73,16 @@ function Slide({ children }: { children: React.ReactNode }) {
   const [rotation, set] = useState<Rotation>(0);
   videoRotation = rotation;
   return (
-    <MediaItemStateContextProvider values={{ videoRotation: { rotation, set } }}>
+    <MediaItemStateContextProvider>
+      <ProvideRotation videoRotation={{ rotation, set }} />
       {children}
     </MediaItemStateContextProvider>
   );
+}
+
+function ProvideRotation(values: Parameters<typeof useProvideMediaItemState>[0]) {
+  useProvideMediaItemState(values);
+  return null;
 }
 
 function renderButton(config: Record<string, unknown> = {}) {

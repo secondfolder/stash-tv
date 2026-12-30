@@ -17,7 +17,6 @@ import { useRatingShortcuts } from "../../../hooks/rating/useRatingShortcuts";
 import { toggleFullscreen } from "../../../helpers/fullscreen";
 import { getSceneStreamsKey } from "../../../helpers/getSceneStreamsKey";
 import { createPortal } from "react-dom";
-import { useGetterRef } from "../../../hooks/useGetterRef";
 import videojs from "video.js";
 import { styledBigPlayButton } from "./video-js-plugins/styled-big-play-button";
 import "./video-js-plugins/styled-big-play-button.css";
@@ -52,7 +51,11 @@ import type { ShortcutActionId } from "../../../helpers/shortcut-actions/actions
 import { objectKeys } from "ts-extras";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { useFirstMountState, useLatest } from "react-use";
-import { MediaItemStateContextProvider } from "../../../store/mediaItemState";
+import {
+  MediaItemStateContextProvider,
+  useMediaItemState,
+  useProvideMediaItemState,
+} from "../../../store/mediaItemState";
 import { useDeleteMediaItemDialog } from "../../../hooks/useDeleteMediaItemDialog";
 import { useGlobalState } from "../../../base/globalState";
 import { useCurrentOpenPopover } from "../../PopoverPanel";
@@ -65,6 +68,7 @@ import { isSideways, type Rotation } from "../../../helpers/viewport-rotation";
 import { toggleMute } from "../../../helpers/volume";
 import { useSyncPlayerWithPreferredStream } from "../../../hooks/useSyncPlayerWithPreferredStream";
 import { useFollowChromecast } from "../../../hooks/useFollowChromecast";
+import { useGetPlayer, useGetVideoElement, usePlayer, useProvidePlayer } from "../../../hooks/usePlayer";
 import { useFollowPictureInPicture } from "../../../hooks/usePictureInPicture";
 import { isPictureInPictureSupported, togglePictureInPicture } from "../../../helpers/picture-in-picture";
 import { isDirectStream, ORIGINAL_RESOLUTION_LABEL } from "../../ScenePlayer/video.js/source-selector-access";
@@ -75,7 +79,7 @@ videojs.registerPlugin("styledBigPlayButton", styledBigPlayButton);
 // Max length of video for which we disable scroll animation when seeking to next/previous video
 const noAnimateDurationThreshold = 30;
 
-export interface MediaSlideContentProps {
+interface MediaSlideContentProps {
   mediaItem: MediaItem;
   changeItemHandler: (
     newIndex: number | ((currentIndex: number) => number),
@@ -92,8 +96,8 @@ export interface MediaSlideContentProps {
 
 const mountCount = new Map<string, number>();
 
-/** A slide for the given item's data. Use the default export (MediaSlide) to show a feed entry with live data. */
-export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
+/** The slide itself, within its state */
+const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   const { isCurrentVideo } = props;
   const {
     volume,
@@ -140,7 +144,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   );
   const { shown: uiShown, uiIdle } = useUiVisible(props.mediaItem.id);
 
-  const mediaSlideElementRef = useRef<HTMLDivElement>(null);
+  const mediaSlideElementRef = useMediaItemState((state) => state.mediaSlideElementRef);
 
   const { configuration: stashConfig } = useConfigurationContext();
   const defaultMarkerLength = useDefaultMarkerLength();
@@ -198,19 +202,18 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   const stashAutoLoop = maximumLoopDuration > 0 && !!mediaItemDuration && mediaItemDuration < maximumLoopDuration;
   const loopingWhole = looping || stashAutoLoop;
 
-  // Don't return player if it's disposed
-  const videojsPlayerRef = useGetterRef<VideoJsPlayer | null>(
-    (player) => (player?.isDisposed() ? null : player),
-    null,
-    [],
+  const player = usePlayer();
+  const getPlayer = useGetPlayer();
+  const providePlayer = useProvidePlayer();
+  const getVideoElement = useGetVideoElement();
+  const setMediaItemState = useMediaItemState((state) => state.set);
+  const setVideoElement = useCallback(
+    (element: HTMLElement | null) => setMediaItemState("videoElement", element),
+    [setMediaItemState],
   );
-  const videoRef = useRef<HTMLElement | null>(null);
-  // Set so that a render follows videoRef changing, for the gestures on it to move to its new element
-  const [, setTechElement] = useState<Element | undefined>();
 
   // Part of the video, looped instead of all of it (see docs/video-player.md § "Looping part of a video")
   const customLoop = useCustomLoop({
-    playerRef: videojsPlayerRef,
     scene,
     clip: playedClip,
     previewOnly: props.mediaItem.entityType === "marker" ? markerPreviewOnly : scenePreviewOnly,
@@ -223,7 +226,6 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   // a duration which is important for certain elements that use the duration when rendering like the end timestamp
   // indicator
   const [metadataLoaded, setMetadataLoaded] = useState(false);
-  const [playerReady, setPlayerReady] = useState(false);
 
   const [loadingDeferred, setLoadingDeferred] = useState(props.currentlyScrolling);
   useEffect(() => {
@@ -238,9 +240,9 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   const autoplay = globalAutoPlay && isCurrentVideo && (!showGuideOverlay || guideClosing);
 
   function handleVideojsPlayerCreated(player: VideoJsPlayer) {
-    videojsPlayerRef.current = player;
+    providePlayer(player);
 
-    const getPlayerVolume = () => (videojsPlayerRef.current?.muted() ? 0 : videojsPlayerRef.current?.volume() || 0);
+    const getPlayerVolume = () => (getPlayer()?.muted() ? 0 : getPlayer()?.volume() || 0);
     player.on("volumechange", () => {
       logger.info(`Video.js player volumechange event - player volume is ${getPlayerVolume() * 100}%`);
       setTvConfig("volume", getPlayerVolume());
@@ -268,13 +270,10 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
         event.stopPropagation();
       });
 
-    player.on("loadstart", () => setTechElement(player.tech(true)?.el()));
-
     updatePlayableClass();
     player.one("loadedmetadata", () => {
       setMetadataLoaded(true);
     });
-    setPlayerReady(true);
   }
 
   // To avoid accidentally calling next several times we track if there's already a pending change
@@ -287,7 +286,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     (direction: "next" | "previous") => {
       if (!isCurrentVideo || currentMediaItemPendingChangeRef.current === direction) return;
       currentMediaItemPendingChangeRef.current = direction;
-      const played = videojsPlayerRef.current?.played();
+      const played = getPlayer()?.played();
       let totalPlayedLength = 0;
       if (played) {
         for (let i = 0; i < (played.length || 0); i++) {
@@ -309,7 +308,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     [noAnimateDurationThreshold, props.changeItemHandler, props.index, isCurrentVideo],
   );
 
-  useFollowPictureInPicture({ playerRef: videojsPlayerRef, isCurrentVideo, playerReady, goToItem });
+  useFollowPictureInPicture({ isCurrentVideo, goToItem });
 
   // Turned on its own by the rotate button (see docs/video-player.md § "Rotation")
   const [videoRotationAngle, setVideoRotationAngle] = useState<Rotation>(0);
@@ -319,24 +318,23 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   );
   const videoSideways = isSideways(videoRotationAngle);
   const videoZoom = useVideoZoom({
-    slideRef: mediaSlideElementRef,
     scene,
-    player: playerReady ? videojsPlayerRef.current : null,
     rotation: videoRotationAngle,
   });
   const cycleVideoZoom = useCycleVideoZoom(videoZoom);
   const animateVideoZoom = useAnimateVideoZoom();
+  useProvideMediaItemState({ videoZoom, videoRotation, customLoop });
 
   useEffect(() => {
-    if (!isCurrentVideo || !videojsPlayerRef.current) return;
+    if (!isCurrentVideo || !player) return;
     window.videojs = videojs as unknown as typeof window.videojs;
-    window.tvCurrentPlayer = showDevOptions ? videojsPlayerRef.current : undefined;
+    window.tvCurrentPlayer = showDevOptions ? player : undefined;
     window.tvAllPlayers = showDevOptions ? videojs.getAllPlayers() : undefined;
     window.tvCurrentMediaItem = showDevOptions ? props.mediaItem : undefined;
-  }, [isCurrentVideo, showDevOptions, playerReady, props.mediaItem]);
+  }, [isCurrentVideo, showDevOptions, player, props.mediaItem]);
 
   const changePlayingMarkerScene = (playingScene: boolean) => {
-    const player = videojsPlayerRef.current;
+    const player = getPlayer();
     if (!player || !markerClip) return;
     setPlayingMarkerScene(playingScene);
     // A loop chosen in the scene may well be outside the marker
@@ -349,28 +347,27 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   // progress bar doesn't seem to update otherwise
   const firstDurationChangeRef = useRef(true);
   useEffect(() => {
-    if (!videojsPlayerRef.current) return;
+    if (!getPlayer()) return;
     if (firstDurationChangeRef.current) {
       firstDurationChangeRef.current = false;
       return;
     }
-    videojsPlayerRef.current?.duration(getMediaItemDuration()); // Force update of duration
+    getPlayer()?.duration(getMediaItemDuration()); // Force update of duration
   }, [getMediaItemDuration()]);
 
   useEffect(() => {
-    if (!effectiveLooping || props.mediaItem.entityType !== "marker" || playingMarkerScene || !videojsPlayerRef.current)
-      return;
+    if (!effectiveLooping || props.mediaItem.entityType !== "marker" || playingMarkerScene || !getPlayer()) return;
     // videojs-offset doesn't seem to respect loop so we have to manually restart video after it's ended
     // when loop is true
     const handleEnded = () => {
-      videojsPlayerRef.current?.one("loadstart", () => {
-        videojsPlayerRef.current?.play();
+      getPlayer()?.one("loadstart", () => {
+        getPlayer()?.play();
       });
       seeking.seek(null);
     };
-    videojsPlayerRef.current?.on("ended", handleEnded);
+    getPlayer()?.on("ended", handleEnded);
     return () => {
-      videojsPlayerRef.current?.off("ended", handleEnded);
+      getPlayer()?.off("ended", handleEnded);
     };
   }, [effectiveLooping, playingMarkerScene]);
 
@@ -386,9 +383,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   /* ------------------------------- Chromecast ------------------------------- */
 
   useFollowChromecast({
-    playerRef: videojsPlayerRef,
     isCurrentVideo,
-    playerReady,
     autoplay,
     defaultStart: (playedClip?.start ?? 0) + (initialTimestamp ?? 0),
   });
@@ -400,15 +395,15 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   const pausedBeforeGuideRef = useRef(false);
   useEffect(() => {
     // Play/pause the video based only on viewport
-    if (!videojsPlayerRef.current) return;
+    const player = getPlayer();
+    if (!player) return;
     if (isCurrentVideo) {
       if (!autoplay) return;
       const stayPaused = pausedBeforeGuideRef.current;
       pausedBeforeGuideRef.current = false;
       if (stayPaused) return;
-      videojsPlayerRef.current?.play();
+      player.play();
     } else if (!isFirstMount) {
-      const player = videojsPlayerRef.current;
       player.pause();
       if (!player.isInPictureInPicture()) {
         player.cancelLoading?.();
@@ -473,7 +468,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
 
   useEffect(() => {
     if (!showGuideOverlay) return;
-    const player = videojsPlayerRef.current;
+    const player = getPlayer();
     // (Not one that's yet to play, when the guide's shown as the app opens)
     pausedBeforeGuideRef.current = metadataLoaded && !!player?.paused();
     player?.pause();
@@ -489,7 +484,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   isCurrentVideoRef.current = isCurrentVideo;
   const resumeAfterGridRef = useRef(false);
   useEffect(() => {
-    const player = videojsPlayerRef.current;
+    const player = getPlayer();
     if (!player) return;
     if (feedGridOpen) {
       if (!isCurrentVideo) return;
@@ -501,31 +496,27 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     resumeAfterGridRef.current = false;
     // A pick moves the feed a moment after the grid closes
     const timeout = setTimeout(() => {
-      if (isCurrentVideoRef.current) videojsPlayerRef.current?.play();
+      if (isCurrentVideoRef.current) getPlayer()?.play();
     }, 200);
     return () => clearTimeout(timeout);
   }, [feedGridOpen]);
 
   const timelineUse = useTimelineUse({ mediaItemId: props.mediaItem.id, isCurrentVideo });
   useProgressBarTouch({
-    player: playerReady ? videojsPlayerRef.current : null,
     isCurrentVideo,
     onTouchingChange: timelineUse.setSeeking,
   });
   const seeking = useSeeking({
     isCurrentVideo,
-    videoRef,
-    playerRef: videojsPlayerRef,
     looping: effectiveLooping,
     initialTimestamp: loopStart,
     endTimestamp: loopEnd,
     onSeekingChange: timelineUse.setSeeking,
     logger,
   });
-  const videoDemo = useVideoDemo({ playerRef: videojsPlayerRef, start: loopStart, end: loopEnd });
+  const videoDemo = useVideoDemo({ start: loopStart, end: loopEnd });
   useOfferGestureDemo("video", isCurrentVideo ? videoDemo : null);
   const jumps = useJumps({
-    playerRef: videojsPlayerRef,
     mediaItem: props.mediaItem,
     scene,
     scenePreviewOnly,
@@ -553,8 +544,6 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   useOfferGestureDemo("holdList", isCurrentVideo ? holdList.demo : null);
   const { gestureTargetElement } = useGestureControls({
     isCurrentVideo,
-    videoRef,
-    playerRef: videojsPlayerRef,
     jumps,
     holdList,
     logger,
@@ -563,8 +552,6 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   const jumpListDemo = useShortcutSeeking({
     mediaItemId: props.mediaItem.id,
     isCurrentVideo,
-    playerRef: videojsPlayerRef,
-    playerReady,
     jumps,
     seeking,
   });
@@ -580,13 +567,13 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
       // unnecessarily
       timeoutId = setTimeout(() => {
         if (isCurrentVideo) {
-          videojsPlayerRef.current?.addClass(className);
+          getPlayer()?.addClass(className);
         } else {
-          videojsPlayerRef.current?.removeClass(className);
+          getPlayer()?.removeClass(className);
         }
       }, 100);
     } else {
-      videojsPlayerRef.current?.addClass(className);
+      getPlayer()?.addClass(className);
     }
     // Cleanup function for useEffect usage
     return () => {
@@ -611,16 +598,16 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
       queueMicrotask(() => {
         const range = customLoopRef.current.range;
         if (!range) return;
-        videojsPlayerRef.current?.currentTime(range.start);
-        videojsPlayerRef.current?.play();
+        getPlayer()?.currentTime(range.start);
+        getPlayer()?.play();
       });
       return;
     }
     // If not looping on end, scroll to the next item.
     if (effectiveLooping) return;
-    videojsPlayerRef.current?.pause();
+    getPlayer()?.pause();
     if (isCurrentVideo) {
-      videojsPlayerRef.current?.currentTime(initialTimestamp || 0);
+      getPlayer()?.currentTime(initialTimestamp || 0);
       goToItem("next");
     }
   };
@@ -628,7 +615,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   /* ------------------------------- Scene info ------------------------------- */
 
   const sceneInfoPanelRef = useRef(null);
-  const pausePlayer = useCallback(() => videojsPlayerRef.current?.pause(), []);
+  const pausePlayer = useCallback(() => getPlayer()?.pause(), []);
 
   /* ---------------------------- Keyboard shortcuts --------------------------- */
 
@@ -665,14 +652,11 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   } = useMediaItemTags(props.mediaItem);
   const [showTagEditor, setShowTagEditor] = useState(false);
 
-  const { selectedStream } = useSceneStreamSelection({
-    playerRef: videojsPlayerRef,
-  });
+  const { selectedStream } = useSceneStreamSelection();
   useSyncPlayerWithPreferredStream({
-    playerRef: videojsPlayerRef,
     // Only apply stream preference to current and upcoming loaded slides or hasn't loaded yet so we keep buffered data
     // on previous slides.
-    enabled: () => props.index >= props.currentIndex || videojsPlayerRef.current?.readyState() === 0,
+    enabled: () => props.index >= props.currentIndex || getPlayer()?.readyState() === 0,
   });
 
   useEffect(() => {
@@ -690,7 +674,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
       "toggle-pip": () => {
         if (!isPictureInPictureSupported()) return;
         // Failures are logged; unlike the action button there's nowhere to show a note
-        void togglePictureInPicture(videojsPlayerRef.current);
+        void togglePictureInPicture(getPlayer());
       },
     } satisfies Partial<Record<ShortcutActionId, () => void>>;
     return onShortcut("press", (trigger) => {
@@ -705,8 +689,9 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   /* -------------------------------- Subtitles ------------------------------- */
   // Update the subtitles track via the ref object
   useEffect(() => {
-    if (videoRef.current instanceof HTMLVideoElement && videoRef.current.textTracks.length)
-      videoRef.current.textTracks[0].mode = showSubtitles ? "showing" : "disabled";
+    const videoElement = getVideoElement();
+    if (videoElement instanceof HTMLVideoElement && videoElement.textTracks.length)
+      videoElement.textTracks[0].mode = showSubtitles ? "showing" : "disabled";
   }, [showSubtitles]);
 
   function getRandomPointInScene(scene: GQL.SceneDataFragment) {
@@ -724,9 +709,9 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   }
 
   useEffect(() => {
-    if (!playerReady) return;
+    if (!player) return;
     let options: AbLoopPluginOptions = {
-      ...(videojsPlayerRef.current?.abLoopPlugin?.getOptions() ?? {}),
+      ...(player.abLoopPlugin?.getOptions() ?? {}),
       // Only playing on to the end of the loop goes back to its start. A video scrubbed outside the loop plays on from
       // there (see docs/video-player.md § "Looping")
       loopIfBeforeStart: false,
@@ -738,8 +723,8 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
       end: loopEnd ?? false,
     };
     logger.debug(`Setting AB loop plugin options{*}`, { options });
-    videojsPlayerRef.current?.abLoopPlugin.setOptions(options);
-  }, [effectiveLooping, playerReady, loopStart, loopEnd]);
+    player.abLoopPlugin.setOptions(options);
+  }, [effectiveLooping, player, loopStart, loopEnd]);
 
   // Track what marker (if any) is currently playing
   const findCurrentlyPlayingMarkers = (currentTime: number) => {
@@ -798,7 +783,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   // Also update when the scene's markers change (e.g. one was just added), not only as the video plays, so it's right
   // while paused too
   useEffect(() => {
-    const currentTime = videojsPlayerRef.current?.currentTime();
+    const currentTime = getPlayer()?.currentTime();
     if (currentTime !== undefined) updateCurrentlyPlayingMarkers(currentTime);
   }, [props.mediaItem]);
   // While the timeline's frames are open the video waits, paused, wherever it was scrubbed to: past the end timestamp
@@ -807,7 +792,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   const timelineFramesOpenRef = useRef(false);
   timelineFramesOpenRef.current = timelineFramesOpen;
   const handleOnTimeUpdate = useCallback(() => {
-    const currentTime = videojsPlayerRef.current?.currentTime();
+    const currentTime = getPlayer()?.currentTime();
     if (currentTime === undefined) return;
     // A loop of part of the video takes the place of where it would end
     if (
@@ -815,28 +800,22 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
       endTimestamp !== undefined &&
       currentTime >= endTimestamp &&
       currentTime <= endTimestamp + 3 &&
-      !videojsPlayerRef.current?.scrubbing() &&
+      !getPlayer()?.scrubbing() &&
       !timelineFramesOpenRef.current
     ) {
       logger.debug(`End timestamp reached at ${currentTime}s (end: ${endTimestamp}s)`);
-      videojsPlayerRef.current?.trigger("ended");
+      getPlayer()?.trigger("ended");
     }
     updateCurrentlyPlayingMarkers(currentTime);
   }, [endTimestamp, !customLoop.range, updateCurrentlyPlayingMarkers]);
 
   /* -------------------------------- Component ------------------------------- */
 
-  const videoJsControlBarElm = videojsPlayerRef.current?.getChild("ControlBar")?.el();
-  const videoJsProgressControlElm = videojsPlayerRef.current?.getChild("ControlBar")?.getChild("ProgressControl")?.el();
+  const videoJsControlBarElm = player?.getChild("ControlBar")?.el();
+  const videoJsProgressControlElm = player?.getChild("ControlBar")?.getChild("ProgressControl")?.el();
 
   return (
-    <MediaItemStateContextProvider
-      initialValues={{
-        mediaSlideElementRef,
-        preIncrementOCounterValue: scene.o_counter ?? undefined,
-      }}
-      values={{ videoZoom, videoRotation, customLoop }}
-    >
+    <>
       <div
         className={cx(
           "MediaSlide",
@@ -878,8 +857,8 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
               <div className="debugStats">
                 {props.index} - {scene.id} {loadingDeferred ? "(Loading deferred)" : ""}{" "}
                 {props.mediaItem.entityType === "marker" ? `(Marker: ${props.mediaItem.entity.primary_tag.name})` : ""}{" "}
-                (duration: {roundTo(videojsPlayerRef.current?.duration() || 0, 2)}s, current time:{" "}
-                {roundTo(videojsPlayerRef.current?.currentTime() || 0, 2)}s)
+                (duration: {roundTo(getPlayer()?.duration() || 0, 2)}s, current time:{" "}
+                {roundTo(getPlayer()?.currentTime() || 0, 2)}s)
               </div>
               <div className="loadingDeferredDebugBackground" />
             </>
@@ -909,7 +888,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
               sendSetTimestamp={() => {}}
               onNext={() => {}}
               onPrevious={() => {}}
-              refVideo={videoRef}
+              refVideo={setVideoElement}
               onEnded={handleOnEnded}
               onVideojsPlayerCreated={handleVideojsPlayerCreated}
               trackActivity={!scenePreviewOnly && props.mediaItem.entityType !== "marker"}
@@ -970,11 +949,11 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
               </>,
               videoJsControlBarElm,
             )}
-          {videojsPlayerRef.current?.el() && createPortal(gestureTargetElement, videojsPlayerRef.current?.el())}
+          {player?.el() && createPortal(gestureTargetElement, player.el())}
           {/* Frames from the video, pulled up out of the progress bar. Not for previews, which have no sprite */}
           {!scenePreviewOnly && !(props.mediaItem.entityType === "marker" && markerPreviewOnly) && (
             <TimelineFrames
-              player={playerReady ? videojsPlayerRef.current : null}
+              player={player}
               slideElement={mediaSlideElementRef.current}
               scene={scene}
               isCurrentVideo={isCurrentVideo}
@@ -995,7 +974,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
             createPortal(
               <LoopPins
                 range={customLoop.range}
-                duration={videojsPlayerRef.current?.duration() || 0}
+                duration={getPlayer()?.duration() || 0}
                 onChange={customLoop.setManualRange}
               />,
               videoJsProgressControlElm,
@@ -1005,20 +984,14 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
             loopStart !== undefined &&
             videoJsProgressControlElm &&
             createPortal(
-              <ClipTimestamp
-                type="start"
-                progressPercentage={(loopStart / (videojsPlayerRef.current?.duration() || 1)) * 100}
-              />,
+              <ClipTimestamp type="start" progressPercentage={(loopStart / (getPlayer()?.duration() || 1)) * 100} />,
               videoJsProgressControlElm,
             )}
           {customLoop.type !== "manual" &&
             loopEnd !== undefined &&
             videoJsProgressControlElm &&
             createPortal(
-              <ClipTimestamp
-                type="end"
-                progressPercentage={(loopEnd / (videojsPlayerRef.current?.duration() || 1)) * 100}
-              />,
+              <ClipTimestamp type="end" progressPercentage={(loopEnd / (getPlayer()?.duration() || 1)) * 100} />,
               videoJsProgressControlElm,
             )}
           <SceneInfo ref={sceneInfoPanelRef} scene={scene} open={sceneInfoOpen} onExternalLinkClick={pausePlayer} />
@@ -1026,14 +999,12 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
             mediaItem={props.mediaItem}
             sceneInfoOpen={sceneInfoOpen}
             setSceneInfoOpen={setSceneInfoOpen}
-            playerRef={videojsPlayerRef}
-            player={playerReady ? videojsPlayerRef.current : null}
             onMediaItemDeleted={handleMediaItemDeleted}
           />
           {isCurrentVideo && (
             <>
-              <JumpList mediaItemId={props.mediaItem.id} jumps={jumps} playerRef={videojsPlayerRef} />
-              <HoldList mediaItemId={props.mediaItem.id} jumps={jumps} playerRef={videojsPlayerRef} />
+              <JumpList mediaItemId={props.mediaItem.id} jumps={jumps} />
+              <HoldList mediaItemId={props.mediaItem.id} jumps={jumps} />
             </>
           )}
           {deleteConfirmationDialog}
@@ -1054,7 +1025,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
           )}
         </CrtEffect>
       </div>
-    </MediaItemStateContextProvider>
+    </>
   );
 };
 
@@ -1068,7 +1039,12 @@ export interface MediaSlideProps extends Omit<MediaSlideContentProps, "mediaItem
 const MediaSlide: React.FC<MediaSlideProps> = ({ mediaItemRef, ...otherProps }) => {
   const mediaItem = useLiveMediaItem(mediaItemRef);
   if (!mediaItem) return null;
-  return <MediaSlideContent {...otherProps} mediaItem={mediaItem} />;
+  const scene = mediaItem.entityType === "scene" ? mediaItem.entity : mediaItem.entity.scene;
+  return (
+    <MediaItemStateContextProvider initialValues={{ preIncrementOCounterValue: scene.o_counter ?? undefined }}>
+      <MediaSlideContent {...otherProps} mediaItem={mediaItem} />
+    </MediaItemStateContextProvider>
+  );
 };
 
 export default React.memo(MediaSlide);

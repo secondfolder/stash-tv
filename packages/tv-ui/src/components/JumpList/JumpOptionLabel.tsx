@@ -1,7 +1,7 @@
-import React, { useEffect, useReducer } from "react";
+import React from "react";
 import { GeoAltFill } from "react-bootstrap-icons";
-import type { VideoJsPlayer } from "video.js";
 import "./JumpOptionLabel.scss";
+import { useRenderOnTimeUpdate } from "../../hooks/usePlayer";
 import type { Jumps } from "../../hooks/useJumps";
 import type { JumpDirection, JumpOption } from "../../helpers/jump-options";
 import { formatSpeed } from "../../helpers/seek-speed";
@@ -35,31 +35,16 @@ export const JumpOptionLabel = ({
   </span>
 );
 
-/** Re-renders as the video plays (or is moved), for what depends on where it is */
-export function useRenderOnTimeUpdate(playerRef: React.RefObject<VideoJsPlayer | null>) {
-  const [, rerender] = useReducer((count: number) => count + 1, 0);
-  useEffect(() => {
-    const player = playerRef.current;
-    if (!player) return;
-    player.on("timeupdate", rerender);
-    return () => {
-      if (!player.isDisposed()) player.off("timeupdate", rerender);
-    };
-  }, []);
-}
-
 /** What the marker jump goes to one way, kept right as the video plays past markers */
 export const MarkerTarget = ({
   option,
   direction,
   jumps,
-  playerRef,
 }: {
   option: JumpOption;
   direction: JumpDirection;
   jumps: Jumps;
-  playerRef: React.RefObject<VideoJsPlayer | null>;
 }) => {
-  useRenderOnTimeUpdate(playerRef);
+  useRenderOnTimeUpdate();
   return <span className="marker-target">{jumps.target(option, direction).name}</span>;
 };

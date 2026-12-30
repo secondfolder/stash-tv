@@ -1,3 +1,4 @@
+import { usePlayer } from "../../../hooks/usePlayer";
 import React, { useEffect, useMemo, useState } from "react";
 import * as yup from "yup";
 import { useTvConfig } from "../../../config/tvConfig";
@@ -7,7 +8,6 @@ import { sharedActionButtonSchema } from "../action-button-config";
 import { FastForward, FastForwardFill } from "react-bootstrap-icons";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
-import type { VideoJsPlayer } from "video.js";
 import { Button } from "react-bootstrap";
 import { useFeedback } from "../../FeedbackOverlay";
 
@@ -46,20 +46,19 @@ export const buttonDefinition = {
  *
  * @see docs/action-buttons.md § "Per-Button Behaviour"
  */
-export function PlaybackRateActionButton({ playerRef }: { playerRef: React.RefObject<VideoJsPlayer> }) {
+export function PlaybackRateActionButton() {
+  const player = usePlayer();
   const desiredPlaybackRate = useTvConfig((state) => state.playbackRate);
   const [playbackRate, setPlaybackRate] = useState(desiredPlaybackRate);
   const active = useMemo(() => playbackRate !== 1, [playbackRate]);
   useEffect(() => {
-    const player = playerRef.current;
     if (!player) return;
     const onRateChange = () => setPlaybackRate(player.playbackRate());
     player.on("ratechange", onRateChange);
     return () => player.off("ratechange", onRateChange);
-  }, [playerRef.current]);
+  }, [player]);
   const setFeedback = useFeedback((state) => state.setFeedback);
   const stepPlaybackRate = () => {
-    const player = playerRef.current;
     if (!player) return;
     const speed = nextPlaybackRate(player.playbackRate());
     player.playbackRate(speed);
@@ -80,7 +79,7 @@ export function PlaybackRateActionButton({ playerRef }: { playerRef: React.RefOb
               key={speed}
               variant="link"
               className={cx("current", { active: playbackRate === speed })}
-              onClick={() => playerRef.current?.playbackRate(speed)}
+              onClick={() => player?.playbackRate(speed)}
             >
               {speed}x
             </Button>

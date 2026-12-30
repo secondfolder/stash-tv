@@ -1,9 +1,9 @@
-import { type RefObject, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLatest } from "react-use";
-import type { VideoJsPlayer } from "video.js";
 import type { SceneDataFragment } from "stash-ui/dist/src/core/generated-graphql";
 import { markersPlayingAt } from "../helpers/markers";
 import { markerEndTime } from "../helpers/mediaItem";
+import { useGetPlayer } from "./usePlayer";
 import { useDefaultMarkerLength } from "./useDefaultMarkerLength";
 import { useTvConfig } from "../config/tvConfig";
 
@@ -24,13 +24,11 @@ type LoopSelection = { type: "marker"; markerId: string } | ({ type: "manual" } 
  * @see docs/video-player.md § "Looping part of a video"
  */
 export function useCustomLoop({
-  playerRef,
   scene,
   clip,
   previewOnly,
   playWholeScene,
 }: {
-  playerRef: RefObject<VideoJsPlayer>;
   scene: SceneDataFragment;
   /** The stretch of the scene the player's time is within (a marker's slide), if it isn't all of it */
   clip: LoopRange | undefined;
@@ -38,6 +36,7 @@ export function useCustomLoop({
   /** Has a marker's slide play the whole scene rather than its clip, for a loop that reaches outside the clip */
   playWholeScene: () => void;
 }) {
+  const getPlayer = useGetPlayer();
   const defaultMarkerLength = useDefaultMarkerLength();
   const [selection, setSelection] = useState<LoopSelection | null>(null);
   const clipStart = clip?.start ?? 0;
@@ -61,7 +60,7 @@ export function useCustomLoop({
   /** Start looping, from the loop's start if the video isn't in it. `offset` is where the player's time starts. */
   const loop = (newSelection: LoopSelection, { start, end }: LoopRange, offset: number) => {
     setSelection(newSelection);
-    const player = playerRef.current;
+    const player = getPlayer();
     if (!player) return;
     const time = player.currentTime() + offset;
     if (time < start || time >= end) player.currentTime(start - offset);
@@ -72,7 +71,7 @@ export function useCustomLoop({
 
   const latestActions = useLatest({
     getMarkersHere: () => {
-      const time = playerRef.current?.currentTime();
+      const time = getPlayer()?.currentTime();
       return time === undefined ? [] : markersPlayingAt(scene, time + clipStart, defaultMarkerLength);
     },
     loopMarker: (marker: SceneMarker) => {
@@ -82,7 +81,7 @@ export function useCustomLoop({
       loop({ type: "marker", markerId: marker.id }, range, outsideClip ? 0 : clipStart);
     },
     loopManually: () => {
-      const player = playerRef.current;
+      const player = getPlayer();
       const duration = player?.duration();
       if (!player || !duration) return;
       const time = player.currentTime();

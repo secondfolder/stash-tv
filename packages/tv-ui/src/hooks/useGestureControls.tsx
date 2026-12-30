@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef } from "react";
-import type { VideoJsPlayer } from "video.js";
 import type { Logger } from "@logtape/logtape";
 import { useGesture } from "@use-gesture/react";
 import { useLatest } from "react-use";
 import { UAParser } from "ua-parser-js";
 import { gestureArea, holdDelay, type GestureArea } from "../helpers/seek-speed";
 import type { Point } from "../helpers/viewport-rotation";
+import { useGetPlayer, useGetVideoElement, useVideoElement } from "./usePlayer";
 import type { Jumps } from "./useJumps";
 import type { HoldListControls } from "./useHoldList";
 import { useGlobalState } from "../base/globalState";
@@ -37,14 +37,15 @@ type Press = {
  */
 export function useGestureControls(options: {
   isCurrentVideo: boolean;
-  videoRef: React.RefObject<HTMLElement | null>;
-  playerRef: React.RefObject<VideoJsPlayer | null>;
   jumps: Jumps;
   /** The list a hold opens */
   holdList: HoldListControls;
   logger: Logger;
 }) {
-  const { isCurrentVideo, videoRef } = options;
+  const { isCurrentVideo } = options;
+  const getPlayer = useGetPlayer();
+  const videoElement = useVideoElement();
+  const getVideo = useGetVideoElement();
   // Handlers read the latest options rather than the ones from when the press started
   const latest = useLatest(options);
   const pressRef = useRef<Press | null>(null);
@@ -82,15 +83,16 @@ export function useGestureControls(options: {
   }
 
   function tap(area: GestureArea) {
-    const { playerRef, jumps } = latest.current;
+    const { jumps } = latest.current;
+    const player = getPlayer();
     if (area === "left") {
       jumps.skip("backwards");
     } else if (area === "right") {
       jumps.skip("forwards");
-    } else if (playerRef.current?.paused()) {
-      playerRef.current.play();
+    } else if (player?.paused()) {
+      player.play();
     } else {
-      playerRef.current?.pause();
+      player?.pause();
     }
   }
 
@@ -193,7 +195,7 @@ export function useGestureControls(options: {
       pointer: { keys: false },
     },
   };
-  useGesture(handlers, { ...config, target: isIos ? iosTargetRef : videoRef });
+  useGesture(handlers, { ...config, target: isIos ? iosTargetRef : { current: videoElement } });
   useGesture(handlers, { ...config, target: backdropRef });
 
   // A workaround for https://github.com/pmndrs/use-gesture/issues/593
@@ -218,14 +220,14 @@ export function useGestureControls(options: {
       const sideways = Math.abs(point.x - start.x) >= Math.abs(point.y - start.y);
       if (press.held || sideways) event.preventDefault();
     };
-    const targets = [videoRef.current, iosTargetRef.current, backdropRef.current].filter(
+    const targets = [videoElement, iosTargetRef.current, backdropRef.current].filter(
       (element): element is HTMLElement => element !== null,
     );
     targets.forEach((element: HTMLElement) =>
       element.addEventListener("touchmove", handleTouchMove, { passive: false }),
     );
     return () => targets.forEach((element: HTMLElement) => element.removeEventListener("touchmove", handleTouchMove));
-  }, [isCurrentVideo, videoRef.current]);
+  }, [isCurrentVideo, videoElement]);
 
   // Scrolling the feed (e.g. a touch swipe) during a press means it wasn't a tap, and closes the list if it was left open
   useEffect(() => {
@@ -241,7 +243,7 @@ export function useGestureControls(options: {
   useEffect(() => {
     if (!isCurrentVideo) return;
     const handlePointerDown = ({ target }: PointerEvent) => {
-      const gestureTargets = [videoRef.current, iosTargetRef.current, backdropRef.current];
+      const gestureTargets = [getVideo(), iosTargetRef.current, backdropRef.current];
       if (gestureTargets.some((element) => element === target)) return;
       closeRestingList();
     };

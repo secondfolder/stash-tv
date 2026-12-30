@@ -3,12 +3,12 @@ import React from "react";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 // RTL cleanup runs centrally in test/setup.ts
-import type { VideoJsPlayer } from "video.js";
 import {
   PlaybackRateActionButton,
   buttonDefinition,
 } from "../../../src/components/action-buttons/buttons/PlaybackRateActionButton";
 import { useTvConfig } from "../../../src/config/tvConfig";
+import { withPlayer } from "../support/render";
 import { resetStores } from "../support/stores";
 import {
   actionButtonRoot,
@@ -45,7 +45,7 @@ function createPlayer(initialRate = 1) {
       if (event === "ratechange") listeners.delete(listener);
     }),
   };
-  return { player, playerRef: { current: player as unknown as VideoJsPlayer } };
+  return { player };
 }
 
 const speeds = ["0.5x", "0.75x", "1x", "1.25x", "1.5x", "2x", "4x", "8x"];
@@ -73,8 +73,8 @@ function highlightedSpeed(panel: HTMLElement) {
 
 describe("PlaybackRateActionButton", () => {
   it("steps up to the next speed when tapped, saying which, without opening its panel", async () => {
-    const { player, playerRef } = createPlayer();
-    render(<PlaybackRateActionButton playerRef={playerRef} />);
+    const { player } = createPlayer();
+    render(<PlaybackRateActionButton />, { wrapper: withPlayer(player) });
 
     await userEvent.click(rateButton());
 
@@ -84,8 +84,8 @@ describe("PlaybackRateActionButton", () => {
   });
 
   it("goes back to the slowest speed after the fastest", async () => {
-    const { player, playerRef } = createPlayer(8);
-    render(<PlaybackRateActionButton playerRef={playerRef} />);
+    const { player } = createPlayer(8);
+    render(<PlaybackRateActionButton />, { wrapper: withPlayer(player) });
 
     await userEvent.click(rateButton());
 
@@ -93,8 +93,8 @@ describe("PlaybackRateActionButton", () => {
   });
 
   it("steps up from a speed it doesn't list to the next one it does", async () => {
-    const { player, playerRef } = createPlayer(3);
-    render(<PlaybackRateActionButton playerRef={playerRef} />);
+    const { player } = createPlayer(3);
+    render(<PlaybackRateActionButton />, { wrapper: withPlayer(player) });
 
     await userEvent.click(rateButton());
 
@@ -102,8 +102,8 @@ describe("PlaybackRateActionButton", () => {
   });
 
   it("offers every speed when held", async () => {
-    const { playerRef } = createPlayer();
-    render(<PlaybackRateActionButton playerRef={playerRef} />);
+    const { player } = createPlayer();
+    render(<PlaybackRateActionButton />, { wrapper: withPlayer(player) });
 
     const panel = await openPanel();
 
@@ -115,8 +115,8 @@ describe("PlaybackRateActionButton", () => {
   });
 
   it("sets the player's rate to the chosen speed", async () => {
-    const { player, playerRef } = createPlayer();
-    render(<PlaybackRateActionButton playerRef={playerRef} />);
+    const { player } = createPlayer();
+    render(<PlaybackRateActionButton />, { wrapper: withPlayer(player) });
     const panel = await openPanel();
 
     await userEvent.click(within(panel).getByRole("button", { name: "2x" }));
@@ -126,8 +126,8 @@ describe("PlaybackRateActionButton", () => {
   });
 
   it("highlights the speed the player was set to elsewhere", async () => {
-    const { player, playerRef } = createPlayer();
-    render(<PlaybackRateActionButton playerRef={playerRef} />);
+    const { player } = createPlayer();
+    render(<PlaybackRateActionButton />, { wrapper: withPlayer(player) });
 
     player.playbackRate(1.5);
     const panel = await openPanel();
@@ -137,8 +137,8 @@ describe("PlaybackRateActionButton", () => {
 
   it("starts on the configured playback rate", async () => {
     useTvConfig.getState().set("playbackRate", 0.75);
-    const { playerRef } = createPlayer(0.75);
-    render(<PlaybackRateActionButton playerRef={playerRef} />);
+    const { player } = createPlayer(0.75);
+    render(<PlaybackRateActionButton />, { wrapper: withPlayer(player) });
 
     const panel = await openPanel();
 
@@ -146,8 +146,8 @@ describe("PlaybackRateActionButton", () => {
   });
 
   it("shows as active only while the rate isn't 1x", async () => {
-    const { player, playerRef } = createPlayer();
-    render(<PlaybackRateActionButton playerRef={playerRef} />);
+    const { player } = createPlayer();
+    render(<PlaybackRateActionButton />, { wrapper: withPlayer(player) });
     const displayedState = () => displayedIconState(actionButtonRoot(rateButton()), buttonDefinition.icon);
     expect(await displayedState()).toBe("inactive");
 

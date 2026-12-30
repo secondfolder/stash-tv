@@ -1,3 +1,4 @@
+import { usePlayer } from "../../../hooks/usePlayer";
 import React from "react";
 import * as yup from "yup";
 import ActionButtonBase from "../ActionButtonBase";
@@ -6,7 +7,6 @@ import { Cast } from "react-bootstrap-icons";
 import CastFillIcon from "../../../assets/cast-fill.svg?react";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
-import type { VideoJsPlayer } from "video.js";
 import { Button } from "react-bootstrap";
 import { useCastMethods } from "../../../hooks/useCastMethods";
 
@@ -37,8 +37,8 @@ export const buttonDefinition = {
  *
  * @see docs/video-player.md § "Casting"
  */
-export function CastActionButton({ playerRef }: { playerRef: React.RefObject<VideoJsPlayer | null> }) {
-  const methods = useCastMethods(playerRef.current);
+export function CastActionButton() {
+  const methods = useCastMethods(usePlayer());
   if (methods.length === 0) return null;
 
   return (

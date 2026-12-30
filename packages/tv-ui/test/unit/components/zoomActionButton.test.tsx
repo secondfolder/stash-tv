@@ -44,7 +44,7 @@ function zoomFor4kVideo(saved: VideoZoomLevel): VideoZoom {
 function renderButton(saved: VideoZoomLevel) {
   useTvConfig.getState().set("videoZoomLevel", saved);
   render(
-    <MediaItemStateContextProvider values={{ videoZoom: zoomFor4kVideo(saved) }}>
+    <MediaItemStateContextProvider initialValues={{ videoZoom: zoomFor4kVideo(saved) }}>
       <ZoomActionButton />
     </MediaItemStateContextProvider>,
   );

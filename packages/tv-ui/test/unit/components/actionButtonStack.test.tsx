@@ -30,13 +30,7 @@ function renderStack(config: ActionButtonStackConfig[]) {
   useTvConfig.getState().set("actionButtonStackConfig", config);
   return render(
     <MediaItemStateContextProvider>
-      <ActionButtonStack
-        mediaItem={sceneMediaItem()}
-        sceneInfoOpen={false}
-        setSceneInfoOpen={() => {}}
-        playerRef={{ current: null }}
-        player={null}
-      />
+      <ActionButtonStack mediaItem={sceneMediaItem()} sceneInfoOpen={false} setSceneInfoOpen={() => {}} />
     </MediaItemStateContextProvider>,
   );
 }

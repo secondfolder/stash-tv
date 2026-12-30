@@ -15,6 +15,16 @@ How video playback works: Stash TV's `ScenePlayer` wraps Stash's ScenePlayer (vi
 - Global additions: hooks and middleware go on Video.js itself, one instance shared by every copy of our modules, so add them with `addVideoJsHook(key, …)` / `addVideoJsMiddleware(key, …)` (`video.js/global-additions.ts`), not `videojs.hook()` / `videojs.use()`. ⚠️ A module evaluated again (a hot reload in development, every boot in the integration tests) would otherwise add them again, and every copy would run on every player from then on. Under a key, only the copy added last runs
 - Per-player setup: Video.js only offers global `beforesetup`/`setup` hooks, so `usePlayerManager` registers one of each at module level and dispatches to per-player callbacks (`playerBeforeSetupHook` / `playerSetupHook`), matched by the `data-player-id` on the player's container. ⚠️ A player's callbacks close over its component's props, so they're deleted when it unmounts. Otherwise every player ever shown would be kept in memory, and a later player given the same id would run them.
 
+## Getting the player
+
+A slide's player is in the slide's state, so anything on a slide can get it without being handed it (`src/hooks/usePlayer.ts`):
+
+- **`usePlayer()`** gives the player, or null until it's ready and once it's disposed. It renders again when that changes, so an effect depending on it runs again for a new player: `ScenePlayer` remounts, with another player, when a scene's streams change.
+- **`useGetPlayer()`** gives a function returning the player as it is now, for event handlers and timers. ⚠️ Don't use a player from `usePlayer()` in a callback that can run later: it may have been disposed since.
+- **`useVideoElement()`** and **`useGetVideoElement()`** do the same for the element showing the video, which is replaced when it moves on or off a Chromecast.
+- `MediaSlide` puts them there, with `useProvidePlayer()` as `ScenePlayer` makes the player.
+- ⚠️ An effect's clean-up can run once the player's disposed, so check `isDisposed()` there before using it.
+
 ## Current-Player Tracking
 
 Stash's components assume a single active player at a time. `packages/stash-ui/patches/scene-player-utils.ts` watches for `.current-video` class changes on slides inside `.VideoScroller` and keeps a module-level `VIDEO_PLAYER_ID` pointing at the focused player; Stash components read that ID. `getPlayerPosition()` (same file) returns the current player's playback time. ⚠️ It starts watching the page as it's imported, so a copy evaluated again (a hot reload, or each boot in the integration tests) first stops the previous copy's watchers. Otherwise each copy watched the page for good, keeping that copy of the app in memory (~30MB per test boot).
@@ -400,8 +410,8 @@ A connected Chromecast plays the current slide's video, moving on with the feed.
 Stash's ScenePlayer hands the scene's streams to the Video.js `sourceSelector` plugin (`source-selector.ts` in stash-ui): `setSources()` loads `sources[0]` as the default, and its control-bar menu switches between them. Stash TV hides that menu (CSS + the `controlBar.children` override in the `beforesetup` hook) and drives the plugin directly instead:
 
 - `src/components/ScenePlayer/video.js/source-selector-access.ts` — typed access to the plugin's runtime shape. Its `menu`/`items`/`selectedSource` are TypeScript-private in Stash's declarations but stable at runtime; the file re-applies the shape once, at its access boundary (`as unknown as`), rather than patching stash-ui.
-- Reading streams: `getVideoSources(player)` / `getSelectedVideoSource(player)` — or `useSceneStreamSelection(playerRef)` (`src/hooks/`), a hook wrapping them that re-reads on `loadstart`. The current stream indicator in the control bar (`.right-controls`, rendered by `MediaSlide`) and the resolution action button both use it. **Note:** the hook assumes the `playerRef` is already guarded against disposed players (MediaSlide uses `useGetterRef` to filter these out), so the hook does not duplicate that check.
-- Applying preferred resolution: `useSyncPlayerWithPreferredStream(playerRef)` owns the source-switch workflow for slide-level propagation.
+- Reading streams: `getVideoSources(player)` / `getSelectedVideoSource(player)` — or `useSceneStreamSelection()` (`src/hooks/`), a hook wrapping them that re-reads on `loadstart`. The current stream indicator in the control bar (`.right-controls`, rendered by `MediaSlide`) and the resolution action button both use it.
+- Applying preferred resolution: `useSyncPlayerWithPreferredStream()` owns the source-switch workflow for slide-level propagation.
 - Switching: `switchSceneStream(player, source)` performs a paused-state-preserving source swap: it updates the plugin menu selection, loads the new source, restores `currentTime` on `canplay`, and only calls `play()` if the player was already playing. This avoids starting playback on preloaded offscreen slides when preferences are applied. `switchSceneStream(player, source)` is a thin alias used by UI code. Sources passed here must come from `getSceneStreamOptions` for the same player (matching is by reference).
 - `ScenePlayer/index.tsx` wraps `player.sourceSelector` (`addSourceSelectorWrappers`): its `setSources` interception reverts preview URLs (see quirks table) and moves the user's `preferredStreamLabel` (tvConfig, set by the resolution action button) to the front of the list so the plugin loads it as the default. Applying the preference by _playing_ the stream instead would start playback on preloaded adjacent slides.
 

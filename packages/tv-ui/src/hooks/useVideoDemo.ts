@@ -4,6 +4,7 @@ import { useLatest } from "react-use";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { clamp } from "../helpers";
 import type { VideoDemo } from "../store/gestureDemos";
+import { useGetPlayer } from "./usePlayer";
 
 /**
  * Lets the guide's demonstrations play and move a slide's video, and then have it back as it was. While one is, the
@@ -12,11 +13,11 @@ import type { VideoDemo } from "../store/gestureDemos";
  * @see docs/guide.md § "Demonstrations"
  */
 export function useVideoDemo(options: {
-  playerRef: React.RefObject<VideoJsPlayer | null>;
   /** The part of the video that's played, if not all of it */
   start: number | undefined;
   end: number | undefined;
 }): VideoDemo & { isRunning: () => boolean; stayWithin: (edge: "start" | "end") => void } {
+  const getCurrentPlayer = useGetPlayer();
   const { configuration } = useConfigurationContext();
   const latest = useLatest({ ...options, tracksActivity: configuration?.ui.trackActivity ?? true });
 
@@ -24,8 +25,8 @@ export function useVideoDemo(options: {
     let before: { time: number; playing: boolean } | null = null;
 
     const getPlayer = () => {
-      const player = latest.current.playerRef.current;
-      return player && !player.isDisposed() && player.duration() > 0 ? player : null;
+      const player = getCurrentPlayer();
+      return player && player.duration() > 0 ? player : null;
     };
     const startOf = () => latest.current.start ?? 0;
     const endOf = (player: VideoJsPlayer) => Math.min(latest.current.end ?? Infinity, player.duration());

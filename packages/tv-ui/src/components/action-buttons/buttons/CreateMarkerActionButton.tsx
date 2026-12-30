@@ -1,3 +1,4 @@
+import { useGetPlayer } from "../../../hooks/usePlayer";
 import React, { useEffect, useMemo, useState } from "react";
 import * as yup from "yup";
 import ActionButtonBase, { ActionButtonIcon } from "../ActionButtonBase";
@@ -7,7 +8,6 @@ import { type ActionButtonIconName, actionButtonIcons } from "../icons";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
 import { queryFindTagsByIDForSelect, useSceneMarkerCreate } from "stash-ui/dist/src/core/StashService";
-import type { VideoJsPlayer } from "video.js";
 import { getLogger } from "@logtape/logtape";
 import type { MediaItem } from "../../../helpers/mediaItem";
 import type { Tag } from "stash-ui/wrappers/components/TagSelect";
@@ -88,12 +88,11 @@ export const buttonDefinition = {
 export function CreateMarkerActionButton({
   config,
   mediaItem,
-  playerRef,
 }: {
   config: Record<string, unknown>;
   mediaItem: MediaItem;
-  playerRef: React.RefObject<VideoJsPlayer>;
 }) {
+  const getPlayer = useGetPlayer();
   const parsedConfig = useMemo(() => {
     try {
       return buttonDefinition.configSchema.validateSync(config);
@@ -123,7 +122,7 @@ export function CreateMarkerActionButton({
 
   const createMarkerFromDefaults = () => {
     if (!markerDefaults) return;
-    const currentTime = playerRef.current?.currentTime();
+    const currentTime = getPlayer()?.currentTime();
     if (currentTime === undefined) {
       logger.error("Player current time is undefined when creating quick marker", { sceneId: scene.id });
       return;

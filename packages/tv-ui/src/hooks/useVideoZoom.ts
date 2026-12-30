@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
-import type { VideoJsPlayer } from "video.js";
+import { useMediaItemState } from "../store/mediaItemState";
+import { usePlayer } from "./usePlayer";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useTvConfig } from "../config/tvConfig";
 import { useResizeObserver } from "./useResizeObserver";
@@ -35,20 +36,17 @@ export type VideoZoom = {
  * @see docs/video-player.md § "Zoom"
  */
 export function useVideoZoom({
-  slideRef,
   scene,
-  player,
   rotation = 0,
 }: {
-  /** Measured until the player's ready */
-  slideRef: React.RefObject<HTMLElement>;
   scene: GQL.SceneDataFragment;
-  /** The slide's player once it's ready, or null */
-  player: VideoJsPlayer | null;
   /** How far the video's turned: turned sideways, it's fitted in the player by its height for its width */
   rotation?: Rotation;
 }): VideoZoom {
   const savedLevel = useTvConfig((state) => state.videoZoomLevel);
+  const player = usePlayer();
+  // Measured until the player's ready
+  const slideRef = useMediaItemState((state) => state.mediaSlideElementRef);
 
   // The video's fitted in (and covers) the player, which fills the slide. Its offsetWidth/Height are its own size,
   // unaffected by the viewport rotation

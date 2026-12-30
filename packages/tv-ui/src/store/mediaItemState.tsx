@@ -1,6 +1,7 @@
 import React from "react";
-import { createContext, type ReactNode, useContext, useLayoutEffect, useMemo } from "react";
+import { createContext, type ReactNode, useContext, useLayoutEffect, useState } from "react";
 import { createStore, useStore } from "zustand";
+import type { VideoJsPlayer } from "video.js";
 import { useShallow } from "zustand/react/shallow";
 import { type TypedActions, typedActions } from "../base/typed-actions";
 import type { VideoZoom } from "../hooks/useVideoZoom";
@@ -8,6 +9,13 @@ import type { CustomLoop } from "../hooks/useCustomLoop";
 import type { Rotation } from "../helpers/viewport-rotation";
 
 type MediaItemState = {
+  /**
+   * The slide's player, or null until it's ready and once it's disposed. Read with `usePlayer()`, or from event
+   * handlers with `useGetPlayer()`
+   */
+  player: VideoJsPlayer | null;
+  /** What shows the slide's video (see `useVideoElement()`) */
+  videoElement: HTMLElement | null;
   openFolderId: string;
   preIncrementOCounterValue: number;
   mediaSlideElementRef: React.RefObject<HTMLDivElement>;
@@ -29,6 +37,8 @@ type MediaItemState = {
 };
 
 const defaults = {
+  player: null,
+  videoElement: null,
   openFolderId: "",
   preIncrementOCounterValue: 0,
   mediaSlideElementRef: {
@@ -45,6 +55,8 @@ export type MediaItemStore = ReturnType<typeof createMediaItemStore>;
 export function createMediaItemStore({ initialValues }: { initialValues?: Partial<MediaItemState> }) {
   return createStore<MediaItemStoreState>()((set, get) => ({
     ...defaults,
+    // One of its own, not one shared by every store
+    mediaSlideElementRef: { current: null },
     ...initialValues,
     ...typedActions<MediaItemState, typeof defaults>({ set, get, defaults }),
   }));
@@ -55,37 +67,43 @@ export const MediaItemStateContext = createContext<MediaItemStore | null>(null);
 export const MediaItemStateContextProvider = ({
   children,
   initialValues,
-  values,
 }: {
   children?: ReactNode;
   initialValues?: Partial<MediaItemState>;
-  /** Values kept in step with the slide, unlike `initialValues` */
-  values?: Partial<MediaItemState>;
 }) => {
   // Deliberately created once per slide: these are the slide's *starting* values and must not follow later props.
   // For example `preIncrementOCounterValue` is the o-count the slide was shown with, which the o-counter button
   // compares the live count against; syncing it would stop the button ever showing that it was marked.
-  const store = useMemo(() => createMediaItemStore({ initialValues: { ...initialValues, ...values } }), []);
+  const [store] = useState(() => createMediaItemStore({ initialValues }));
+  return <MediaItemStateContext.Provider value={store}>{children}</MediaItemStateContext.Provider>;
+};
+
+export type MediaItemStoreState = MediaItemState & TypedActions<MediaItemState, typeof defaults>;
+
+/** The slide's store itself, for reading its state as it is now rather than as it was when last rendered */
+export function useMediaItemStore() {
+  const store = useContext(MediaItemStateContext);
+  if (!store) throw new Error("useMediaItemState must be used within a MediaItemStateContext.Provider");
+  return store;
+}
+
+/** Keep some of the slide's state in step with values worked out as the slide renders */
+export function useProvideMediaItemState(values: Partial<MediaItemState>) {
+  const store = useMediaItemStore();
   useLayoutEffect(() => {
-    if (!values) return;
     const changed = Object.entries(values).filter(
       ([key, value]) => store.getState()[key as keyof MediaItemState] !== value,
     );
     if (changed.length) store.setState(Object.fromEntries(changed));
   });
-  return <MediaItemStateContext.Provider value={store}>{children}</MediaItemStateContext.Provider>;
-};
-
-export type MediaItemStoreState = MediaItemState & TypedActions<MediaItemState, typeof defaults>;
+}
 
 /**
  * Something from the slide's state. Rerenders only when what the selector gives changes: one value, or an object of
  * several (compared by its values).
  */
 export function useMediaItemState<Selected>(selector: (state: MediaItemStoreState) => Selected): Selected {
-  const store = useContext(MediaItemStateContext);
-  if (!store) throw new Error("useMediaItemState must be used within a MediaItemStateContext.Provider");
-  return useStore(store, useShallow(selector));
+  return useStore(useMediaItemStore(), useShallow(selector));
 }
 
 const noSlide = createMediaItemStore({});

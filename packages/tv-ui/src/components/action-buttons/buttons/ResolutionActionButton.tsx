@@ -1,3 +1,4 @@
+import { usePlayer } from "../../../hooks/usePlayer";
 import React, { useEffect } from "react";
 import * as yup from "yup";
 import { useTvConfig } from "../../../config/tvConfig";
@@ -8,7 +9,6 @@ import ResolutionIcon from "../../../assets/resolution.svg?react";
 import ResolutionOutlineIcon from "../../../assets/resolution-outline.svg?react";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
-import type { VideoJsPlayer } from "video.js";
 import { Button } from "react-bootstrap";
 import {
   groupVideoSourcesByResolution,
@@ -44,7 +44,8 @@ export const buttonDefinition = {
   }),
 } as const satisfies ActionButtonDefinitionInput;
 
-export function ResolutionActionButton({ playerRef }: { playerRef: React.RefObject<VideoJsPlayer> }) {
+export function ResolutionActionButton() {
+  const player = usePlayer();
   const { preferredStreamLabel, set: setTvConfig } = useTvConfig(
     useShallow((state) => ({
       preferredStreamLabel: state.preferredStreamLabel,
@@ -54,9 +55,7 @@ export function ResolutionActionButton({ playerRef }: { playerRef: React.RefObje
 
   const [currentlyChanging, setCurrentlyChanging] = React.useState(false);
 
-  const { selectedStream, availableStreams, preferredStream } = useSceneStreamSelection({
-    playerRef,
-  });
+  const { selectedStream, availableStreams, preferredStream } = useSceneStreamSelection();
 
   useEffect(() => {
     setCurrentlyChanging(false);
@@ -77,8 +76,8 @@ export function ResolutionActionButton({ playerRef }: { playerRef: React.RefObje
       // stream was changed and then the user navigated back to that video. In that situation if the user wants to force
       // the current video to the preferred stream then modifying the preference won't help as it's value wouldn't
       // change so nothing would happen. Instead we directly modify the current video's stream.
-      if (!playerRef.current) return;
-      switchSceneStream(playerRef.current, source);
+      if (!player) return;
+      switchSceneStream(player, source);
     } else {
       // The direct stream is the default source so no preference is needed for it. Storing
       // one would also stop scenes without that stream label from falling back to the
@@ -89,7 +88,7 @@ export function ResolutionActionButton({ playerRef }: { playerRef: React.RefObje
 
   const playingDirectStream = !selectedStream || isDirectStream(selectedStream);
 
-  const mediaItem = playerRef.current?.mediaItem;
+  const mediaItem = player?.mediaItem;
 
   const renderComments = () => {
     if (currentlyChanging) return null;

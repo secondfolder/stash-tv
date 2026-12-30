@@ -1,7 +1,7 @@
 import { useMemo } from "react";
-import type { VideoJsPlayer } from "video.js";
 import type { Logger } from "@logtape/logtape";
 import { useLatest } from "react-use";
+import { useGetPlayer } from "./usePlayer";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import TextUtils from "stash-ui/dist/src/utils/text";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
@@ -31,7 +31,6 @@ const markerName = (marker: SceneMarker) => marker.title || marker.primary_tag.n
  * @see docs/video-player.md § "Jumps and skim rates"
  */
 export function useJumps(options: {
-  playerRef: React.RefObject<VideoJsPlayer | null>;
   mediaItem: MediaItem;
   scene: GQL.SceneDataFragment;
   scenePreviewOnly: boolean;
@@ -47,9 +46,9 @@ export function useJumps(options: {
 }) {
   const { configuration: stashConfig } = useConfigurationContext();
   const latest = useLatest({ ...options, stashConfig });
+  const player = useGetPlayer();
 
   return useMemo(() => {
-    const player = () => latest.current.playerRef.current;
     const duration = () => player()?.duration() || 0;
     const currentTime = () => player()?.currentTime() ?? 0;
 

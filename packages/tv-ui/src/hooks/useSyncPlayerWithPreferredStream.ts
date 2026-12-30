@@ -1,19 +1,14 @@
-import React, { useEffect, useRef } from "react";
-import type { VideoJsPlayer } from "video.js";
+import { useEffect, useRef } from "react";
 import {
   switchSceneStream,
   DEFAULT_STREAM_LABEL,
   getBestMatchingVideoSource,
 } from "../components/ScenePlayer/video.js/source-selector-access";
+import { useGetPlayer } from "./usePlayer";
 import { useTvConfig } from "../config/tvConfig";
 
-export function useSyncPlayerWithPreferredStream({
-  playerRef,
-  enabled = true,
-}: {
-  playerRef: React.RefObject<VideoJsPlayer | null>;
-  enabled?: boolean | (() => boolean);
-}) {
+export function useSyncPlayerWithPreferredStream({ enabled = true }: { enabled?: boolean | (() => boolean) }) {
+  const getPlayer = useGetPlayer();
   const preferredStreamLabel = useTvConfig((state) => state.preferredStreamLabel);
 
   // We need to reference this when the source selection changes but we don't want
@@ -28,7 +23,7 @@ export function useSyncPlayerWithPreferredStream({
     if (typeof enabledRef.current === "function" ? !enabledRef.current() : !enabledRef.current) return;
 
     // If the player is unloaded we don't need to do anything
-    const player = playerRef.current;
+    const player = getPlayer();
     if (!player) return;
 
     // If we can't find the preferred stream in the current scene's streams leave it as is

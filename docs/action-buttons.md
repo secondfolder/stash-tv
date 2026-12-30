@@ -57,7 +57,7 @@ Key points:
 
 ## Button Props & Runtime Config Validation
 
-The stack renders each button with `ActionButtonProps`: `config`, `scene`, `mediaItem`, `playerRef`, `sceneInfoOpen`, `setSceneInfoOpen`, `onMediaItemDeleted`. Buttons declare only the props they need.
+The stack renders each button with `ActionButtonProps`: `config`, `scene`, `mediaItem`, `sceneInfoOpen`, `setSceneInfoOpen`, `onMediaItemDeleted`. Buttons declare only the props they need. One that needs the player gets it with `usePlayer()` ([video player](video-player.md) § "Getting the player").
 
 ⚠️ `config` arrives as `Record<string, unknown>` — it comes from persisted user settings and must be treated as untrusted. Every button validates it at render time and degrades gracefully:
 
@@ -186,7 +186,7 @@ What each remaining button does, as the tests check it. Buttons not listed here 
 
 ## Rendering (`ActionButtonStack`)
 
-- Rendered by `MediaSlide` per slide with `mediaItem`, `playerRef`, `sceneInfoOpen`, etc.
+- Rendered by `MediaSlide` per slide with `mediaItem`, `sceneInfoOpen`, etc.
 - Unpinned buttons render in a scrollable `.stack` (with overflow indicators); pinned buttons render in the `.pinned` section. Pinning exists so essential buttons stay visible when the window is too short to show the whole stack without scrolling.
   - The indicators count only content scrolled out of view, not padding. When the stack is too short (e.g. with the screen rotated sideways) its buttons shrink to their minimum and can still overflow it by a few pixels of its 10px top padding, which hides nothing but used to show both fades.
 - **Folders** (`type: "folder"`) group buttons: collapsed, the folder button previews the icons of the first 4 contained buttons that are shown; opened, it shows the contents in a popover. Only one folder can be open per slide (`openFolderId` in `mediaItemState`). The popover's in the slide (react-bootstrap's `Overlay` `container`, the slide's element from `mediaItemState`), with the stack (z-index 4), not the page: the timeline frames, their backdrop and their tab (5, in the slide too) go over it when they're opened with a folder open. In a portal on the page it was over the whole slide, frames and all.

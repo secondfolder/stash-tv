@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import type { VideoJsPlayer } from "video.js";
 import { useVideoDemo } from "../../../src/hooks/useVideoDemo";
-import { freshStashConfiguration, WithStashConfiguration } from "../support/render";
+import { freshStashConfiguration, WithPlayer, WithStashConfiguration } from "../support/render";
 import React from "react";
 
 /** The video while the guide shows a gesture. @see docs/guide.md § "Demonstrations" */
@@ -36,9 +36,11 @@ function setup({
     trackActivity: () => ({ setEnabled }),
   } as unknown as VideoJsPlayer;
   const configuration = { ...freshStashConfiguration, ui: { ...freshStashConfiguration.ui, trackActivity } };
-  const { result } = renderHook(() => useVideoDemo({ playerRef: { current: player }, start, end }), {
+  const { result } = renderHook(() => useVideoDemo({ start, end }), {
     wrapper: ({ children }) => (
-      <WithStashConfiguration configuration={configuration}>{children}</WithStashConfiguration>
+      <WithPlayer player={player}>
+        <WithStashConfiguration configuration={configuration}>{children}</WithStashConfiguration>
+      </WithPlayer>
     ),
   });
   return { state, setEnabled, demo: result.current };

@@ -3,9 +3,9 @@ import React from "react";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 // RTL cleanup runs centrally in test/setup.ts
-import type { VideoJsPlayer } from "video.js";
 import { PictureInPictureActionButton } from "../../../src/components/action-buttons/buttons/PictureInPictureActionButton";
 import { useFollowPictureInPicture } from "../../../src/hooks/usePictureInPicture";
+import { WithPlayer, withPlayer } from "../support/render";
 import { resetStores } from "../support/stores";
 
 /**
@@ -73,7 +73,7 @@ function createPlayer({
       return Promise.resolve({});
     }),
   };
-  return { player, videoEl, playerRef: { current: player as unknown as VideoJsPlayer } };
+  return { player, videoEl };
 }
 
 beforeEach(() => {
@@ -102,14 +102,14 @@ afterEach(() => {
 describe("PictureInPictureActionButton", () => {
   it("renders nothing when picture-in-picture isn't supported", () => {
     Object.defineProperty(document, "pictureInPictureEnabled", { configurable: true, get: () => false });
-    const { playerRef } = createPlayer();
-    const { container } = render(<PictureInPictureActionButton playerRef={playerRef} />);
+    const { player } = createPlayer();
+    const { container } = render(<PictureInPictureActionButton />, { wrapper: withPlayer(player) });
     expect(container).toBeEmptyDOMElement();
   });
 
   it("re-enables PiP on the player then requests it, and restores the setting on leave", async () => {
-    const { player, playerRef } = createPlayer();
-    render(<PictureInPictureActionButton playerRef={playerRef} />);
+    const { player } = createPlayer();
+    render(<PictureInPictureActionButton />, { wrapper: withPlayer(player) });
 
     await userEvent.click(screen.getByRole("button", { name: "Open picture-in-picture" }));
 
@@ -125,8 +125,8 @@ describe("PictureInPictureActionButton", () => {
   });
 
   it("plays a video that hasn't loaded yet, then retries", async () => {
-    const { player, playerRef } = createPlayer({ readyState: 0 });
-    render(<PictureInPictureActionButton playerRef={playerRef} />);
+    const { player } = createPlayer({ readyState: 0 });
+    render(<PictureInPictureActionButton />, { wrapper: withPlayer(player) });
 
     await userEvent.click(screen.getByRole("button", { name: "Open picture-in-picture" }));
 
@@ -137,9 +137,9 @@ describe("PictureInPictureActionButton", () => {
   });
 
   it("restores disablePictureInPicture after a failed attempt", async () => {
-    const { player, playerRef } = createPlayer({ requestResult: "reject" });
+    const { player } = createPlayer({ requestResult: "reject" });
     vi.mocked(player.paused).mockReturnValue(false);
-    render(<PictureInPictureActionButton playerRef={playerRef} />);
+    render(<PictureInPictureActionButton />, { wrapper: withPlayer(player) });
 
     await userEvent.click(screen.getByRole("button", { name: "Open picture-in-picture" }));
 
@@ -147,10 +147,10 @@ describe("PictureInPictureActionButton", () => {
   });
 
   it("opens the side panel asking the user to play the video if PiP still can't start", async () => {
-    const { player, playerRef } = createPlayer({ readyState: 0, playLoadsMetadata: false });
+    const { player } = createPlayer({ readyState: 0, playLoadsMetadata: false });
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      render(<PictureInPictureActionButton playerRef={playerRef} />);
+      render(<PictureInPictureActionButton />, { wrapper: withPlayer(player) });
 
       await userEvent.click(screen.getByRole("button", { name: "Open picture-in-picture" }));
       expect(player.play).toHaveBeenCalled();
@@ -165,8 +165,8 @@ describe("PictureInPictureActionButton", () => {
   });
 
   it("reflects PiP state and exits when clicked while active", async () => {
-    const { playerRef } = createPlayer();
-    render(<PictureInPictureActionButton playerRef={playerRef} />);
+    const { player } = createPlayer();
+    render(<PictureInPictureActionButton />, { wrapper: withPlayer(player) });
 
     setPictureInPictureElement(document.body.appendChild(document.createElement("video")));
     await userEvent.click(screen.getByRole("button", { name: "Close picture-in-picture" }));
@@ -177,30 +177,34 @@ describe("PictureInPictureActionButton", () => {
 });
 
 describe("useFollowPictureInPicture", () => {
-  function Harness(props: Parameters<typeof useFollowPictureInPicture>[0]) {
+  type Props = Parameters<typeof useFollowPictureInPicture>[0];
+  function Follow(props: Props) {
     useFollowPictureInPicture(props);
     return null;
   }
+  const Harness = ({ player, ...props }: Props & { player: unknown }) => (
+    <WithPlayer player={player}>
+      <Follow {...props} />
+    </WithPlayer>
+  );
   const goToItem = vi.fn();
 
   it("moves PiP to a slide when it becomes current while another video is in PiP", () => {
-    const { player, playerRef } = createPlayer();
-    const { rerender } = render(
-      <Harness playerRef={playerRef} isCurrentVideo={false} playerReady goToItem={goToItem} />,
-    );
+    const { player } = createPlayer();
+    const { rerender } = render(<Harness player={player} isCurrentVideo={false} goToItem={goToItem} />);
     setPictureInPictureElement(document.body.appendChild(document.createElement("video")));
     expect(player.requestPictureInPicture).not.toHaveBeenCalled();
 
-    rerender(<Harness playerRef={playerRef} isCurrentVideo playerReady goToItem={goToItem} />);
+    rerender(<Harness player={player} isCurrentVideo goToItem={goToItem} />);
 
     expect(player.requestPictureInPicture).toHaveBeenCalled();
   });
 
   it("waits for the new video's metadata before moving PiP to it", () => {
-    const { player, playerRef } = createPlayer({ readyState: 0 });
+    const { player } = createPlayer({ readyState: 0 });
     setPictureInPictureElement(document.body.appendChild(document.createElement("video")));
 
-    render(<Harness playerRef={playerRef} isCurrentVideo playerReady goToItem={goToItem} />);
+    render(<Harness player={player} isCurrentVideo goToItem={goToItem} />);
 
     expect(player.requestPictureInPicture).not.toHaveBeenCalled();
     expect(player.one).toHaveBeenCalledWith("loadedmetadata", expect.any(Function));
@@ -210,36 +214,34 @@ describe("useFollowPictureInPicture", () => {
   });
 
   it("stops waiting for metadata once the slide is no longer current", () => {
-    const { player, playerRef } = createPlayer({ readyState: 0 });
+    const { player } = createPlayer({ readyState: 0 });
     setPictureInPictureElement(document.body.appendChild(document.createElement("video")));
-    const { rerender } = render(<Harness playerRef={playerRef} isCurrentVideo playerReady goToItem={goToItem} />);
+    const { rerender } = render(<Harness player={player} isCurrentVideo goToItem={goToItem} />);
     const [, onLoadedMetadata] = player.one.mock.calls[0];
 
-    rerender(<Harness playerRef={playerRef} isCurrentVideo={false} playerReady goToItem={goToItem} />);
+    rerender(<Harness player={player} isCurrentVideo={false} goToItem={goToItem} />);
 
     expect(player.off).toHaveBeenCalledWith("loadedmetadata", onLoadedMetadata);
   });
 
   it("does nothing when no video is in PiP", () => {
-    const { player, playerRef } = createPlayer();
-    render(<Harness playerRef={playerRef} isCurrentVideo playerReady goToItem={goToItem} />);
+    const { player } = createPlayer();
+    render(<Harness player={player} isCurrentVideo goToItem={goToItem} />);
     expect(player.requestPictureInPicture).not.toHaveBeenCalled();
   });
 
   it("closes PiP if the hand-off is refused", async () => {
-    const { playerRef } = createPlayer({ requestResult: "reject" });
+    const { player } = createPlayer({ requestResult: "reject" });
     setPictureInPictureElement(document.body.appendChild(document.createElement("video")));
 
-    render(<Harness playerRef={playerRef} isCurrentVideo playerReady goToItem={goToItem} />);
+    render(<Harness player={player} isCurrentVideo goToItem={goToItem} />);
 
     await vi.waitFor(() => expect(exitPictureInPicture).toHaveBeenCalled());
   });
 
   it("registers next/previous Media Session handlers only while current and in PiP", () => {
-    const { playerRef } = createPlayer();
-    const { rerender, unmount } = render(
-      <Harness playerRef={playerRef} isCurrentVideo playerReady goToItem={goToItem} />,
-    );
+    const { player } = createPlayer();
+    const { rerender, unmount } = render(<Harness player={player} isCurrentVideo goToItem={goToItem} />);
     expect(setActionHandler).not.toHaveBeenCalled();
 
     setPictureInPictureElement(document.body.appendChild(document.createElement("video")));
@@ -249,7 +251,7 @@ describe("useFollowPictureInPicture", () => {
     handlers.previoustrack();
     expect(goToItem).toHaveBeenLastCalledWith("previous");
 
-    rerender(<Harness playerRef={playerRef} isCurrentVideo={false} playerReady goToItem={goToItem} />);
+    rerender(<Harness player={player} isCurrentVideo={false} goToItem={goToItem} />);
     expect(setActionHandler).toHaveBeenCalledWith("nexttrack", null);
     expect(setActionHandler).toHaveBeenCalledWith("previoustrack", null);
     unmount();

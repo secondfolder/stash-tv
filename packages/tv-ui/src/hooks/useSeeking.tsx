@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef } from "react";
-import type { VideoJsPlayer } from "video.js";
 import type { Logger } from "@logtape/logtape";
 import { useLatest } from "react-use";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBackward, faForward, faPause, faPlay, type IconDefinition } from "@fortawesome/free-solid-svg-icons";
+import { useGetPlayer, useGetVideoElement } from "./usePlayer";
 import { useFeedback } from "../components/FeedbackOverlay";
 import { SKIP_BACK_GRACE_SECONDS } from "../base/constants";
 import { isPlayedSpeed, seekFeedback, showsThumbnail, type SeekIcon } from "../helpers/seek-speed";
@@ -48,8 +48,6 @@ export type Seeking = ReturnType<typeof useSeeking>;
  */
 export function useSeeking(options: {
   isCurrentVideo: boolean;
-  videoRef: React.RefObject<HTMLElement | null>;
-  playerRef: React.RefObject<VideoJsPlayer | null>;
   looping: boolean;
   initialTimestamp: number | undefined;
   endTimestamp: number | undefined;
@@ -57,7 +55,9 @@ export function useSeeking(options: {
   onSeekingChange?: (seeking: boolean) => void;
   logger: Logger;
 }) {
-  const { isCurrentVideo, videoRef, playerRef } = options;
+  const { isCurrentVideo } = options;
+  const getPlayer = useGetPlayer();
+  const getVideo = useGetVideoElement();
   // The timer and callbacks read the latest options, not the ones from when seeking started
   const latest = useLatest(options);
   const setFeedback = useFeedback((state) => state.setFeedback);
@@ -67,7 +67,7 @@ export function useSeeking(options: {
     const logger = () => latest.current.logger.getChild("useSeeking");
     const loopStart = () => latest.current.initialTimestamp ?? 0;
     // Items without an end timestamp (markers, previews) loop at the end of the video
-    const loopEnd = () => latest.current.endTimestamp ?? (playerRef.current?.duration() || Infinity);
+    const loopEnd = () => latest.current.endTimestamp ?? (getPlayer()?.duration() || Infinity);
 
     function showFeedback(text: string, icon?: SeekIcon) {
       // Empty contents would clear the overlay, so the icon alone (paused) needs something in their place
@@ -77,11 +77,11 @@ export function useSeeking(options: {
     // While seeking, the video is played and paused directly rather than through Video.js, and its pause events are
     // kept from Video.js: otherwise Video.js would show its big play button whenever a hold pauses the video
     function setPaused(paused: boolean) {
-      const video = videoRef.current;
+      const video = getVideo();
       if (video && !(video instanceof HTMLVideoElement)) {
         // On a Chromecast, only Video.js can
-        if (paused) playerRef.current?.pause();
-        else void playerRef.current?.play();
+        if (paused) getPlayer()?.pause();
+        else void getPlayer()?.play();
         return;
       }
       if (!video || video.paused === paused) return;
@@ -96,7 +96,7 @@ export function useSeeking(options: {
     }
 
     function showThumbnail() {
-      const player = playerRef.current;
+      const player = getPlayer();
       if (!player) return;
       const thumbnails = player.vttThumbnails();
       player.userActive(true);
@@ -111,7 +111,7 @@ export function useSeeking(options: {
 
     // The progress bar's thumbnail preview, kept up to date as the video's time changes
     function showThumbnails(session: Session, show: boolean) {
-      const player = playerRef.current;
+      const player = getPlayer();
       if (show === session.showingThumbnail || !player) return;
       session.showingThumbnail = show;
       for (const event of thumbnailEvents) {
@@ -129,7 +129,7 @@ export function useSeeking(options: {
 
     function skip() {
       const session = sessionRef.current;
-      const player = playerRef.current;
+      const player = getPlayer();
       if (!session || !player) return;
       const { looping } = latest.current;
       const currentTime = player.currentTime();
@@ -167,7 +167,7 @@ export function useSeeking(options: {
 
     /** Whether a looping video is already stopped at the end of its loop it's seeking towards */
     function atLoopEdge(session: Session) {
-      const currentTime = playerRef.current?.currentTime() ?? 0;
+      const currentTime = getPlayer()?.currentTime() ?? 0;
       return (
         (session.stopsAtLoopStart && session.speed < 0 && currentTime <= loopStart()) ||
         (session.stopsAtLoopEnd && session.speed > 0 && currentTime >= loopEnd())
@@ -184,8 +184,8 @@ export function useSeeking(options: {
       stopSkipping(session);
       showThumbnails(session, false);
       setFeedback(null, { fade: false });
-      videoRef.current?.removeEventListener("pause", hidePauseEvents, { capture: true });
-      const player = playerRef.current;
+      getVideo()?.removeEventListener("pause", hidePauseEvents, { capture: true });
+      const player = getPlayer();
       if (!player) return;
       player.playbackRate(session.initialRate);
       player.scrubbing(false);
@@ -213,7 +213,7 @@ export function useSeeking(options: {
     /** Seek at a speed (saying which, unless `silent`), or stop seeking if it's null */
     function seek(speed: number | null, { silent = false }: { silent?: boolean } = {}) {
       if (speed === null) return end();
-      const player = playerRef.current;
+      const player = getPlayer();
       if (!player) return;
       let session = sessionRef.current;
       if (session?.speed === speed) return;
@@ -232,7 +232,7 @@ export function useSeeking(options: {
         sessionRef.current = session;
         // Stops a clip's end timestamp ending the item while seeking
         player.scrubbing(true);
-        videoRef.current?.addEventListener("pause", hidePauseEvents, { capture: true });
+        getVideo()?.addEventListener("pause", hidePauseEvents, { capture: true });
       }
       session.speed = speed;
       session.paused = !isPlayedSpeed(speed);

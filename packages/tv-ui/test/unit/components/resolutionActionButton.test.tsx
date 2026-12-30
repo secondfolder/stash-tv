@@ -3,9 +3,9 @@ import React from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 // RTL cleanup runs centrally in test/setup.ts
-import type { VideoJsPlayer } from "video.js";
 import { ResolutionActionButton } from "../../../src/components/action-buttons/buttons/ResolutionActionButton";
 import { useTvConfig } from "../../../src/config/tvConfig";
+import { withPlayer } from "../support/render";
 import { resetStores } from "../support/stores";
 import { sidePanel } from "../../helpers/actionButtons";
 
@@ -42,7 +42,7 @@ function createPlayer(labels: string[], playing: string) {
     off: vi.fn(),
   };
   // Only the parts of the player the button uses are stubbed
-  return { switchedTo, playerRef: { current: player as unknown as VideoJsPlayer } };
+  return { switchedTo, player };
 }
 
 beforeEach(() => {
@@ -52,8 +52,8 @@ beforeEach(() => {
 describe("ResolutionActionButton", () => {
   it("switches the player to the preferred stream when it's playing another", async () => {
     useTvConfig.getState().set("preferredStreamLabel", "HLS");
-    const { switchedTo, playerRef } = createPlayer(["Direct stream", "HLS"], "Direct stream");
-    render(<ResolutionActionButton playerRef={playerRef} />);
+    const { player, switchedTo } = createPlayer(["Direct stream", "HLS"], "Direct stream");
+    render(<ResolutionActionButton />, { wrapper: withPlayer(player) });
     await userEvent.click(screen.getByRole("button", { name: "Set stream resolution" }));
 
     await userEvent.click(within(sidePanel()).getByRole("button", { name: "HLS" }));

@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import type { ActionButtonIcon } from "../icons";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import type { MediaItem } from "../../../helpers/mediaItem";
-import type { VideoJsPlayer } from "video.js";
 import type * as yup from "yup";
 import type { useFormik } from "formik";
 import { buttonDefinition as castButtonDefinition } from "./CastActionButton";
@@ -36,7 +35,6 @@ type ActionButtonProps = {
   config: Record<string, any>;
   scene: GQL.SceneDataFragment;
   mediaItem: MediaItem;
-  playerRef: React.RefObject<VideoJsPlayer>;
   sceneInfoOpen: boolean;
   setSceneInfoOpen: (open: boolean) => void;
   onMediaItemDeleted?: () => void;

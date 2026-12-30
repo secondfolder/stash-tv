@@ -3,6 +3,7 @@ import React from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import videojs, { type VideoJsPlayer } from "video.js";
 import { useCastDevices } from "../../../src/hooks/useCastMethods";
+import { WithPlayer } from "../support/render";
 import { useFollowChromecast } from "../../../src/hooks/useFollowChromecast";
 
 /**
@@ -141,22 +142,18 @@ function createPlayer(name: string) {
   return player;
 }
 
+type SlideProps = { player: VideoJsPlayer; isCurrent: boolean; autoplay?: boolean; defaultStart?: number };
+
+const Slide = (props: SlideProps) => (
+  <WithPlayer player={props.player}>
+    <SlideContents {...props} />
+  </WithPlayer>
+);
+
 /** The hook as MediaSlide uses it, with the pausing and playing it does after */
-function Slide({
-  player,
-  isCurrent,
-  autoplay = true,
-  defaultStart = 0,
-}: {
-  player: VideoJsPlayer;
-  isCurrent: boolean;
-  autoplay?: boolean;
-  defaultStart?: number;
-}) {
+function SlideContents({ player, isCurrent, autoplay = true, defaultStart = 0 }: SlideProps) {
   useFollowChromecast({
-    playerRef: { current: player },
     isCurrentVideo: isCurrent,
-    playerReady: true,
     autoplay: autoplay && isCurrent,
     defaultStart,
   });

@@ -124,13 +124,7 @@ describe("Action button tooltips", () => {
     ]);
     render(
       <MediaItemStateContextProvider>
-        <ActionButtonStack
-          mediaItem={sceneMediaItem()}
-          sceneInfoOpen={false}
-          setSceneInfoOpen={() => {}}
-          playerRef={{ current: null }}
-          player={null}
-        />
+        <ActionButtonStack mediaItem={sceneMediaItem()} sceneInfoOpen={false} setSceneInfoOpen={() => {}} />
       </MediaItemStateContextProvider>,
     );
 
