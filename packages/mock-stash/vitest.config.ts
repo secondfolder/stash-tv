@@ -11,6 +11,7 @@ export default defineConfig({
     // conformance tests are a separate tier (see vitest.conformance.config.ts)
     include: ["test/**/*.test.ts"],
     exclude: ["test/conformance/**", "**/node_modules/**", "**/dist/**"],
+    globalSetup: ["./src/media-global-setup.ts"],
     testTimeout: 15000,
     hookTimeout: 15000,
   },

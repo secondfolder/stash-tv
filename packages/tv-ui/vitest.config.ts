@@ -57,7 +57,7 @@ const sharedTestOptions = {
 export default defineConfig({
   resolve: sharedResolve,
   test: {
-    globalSetup: ["./test/check-operations.ts"],
+    globalSetup: ["./test/check-operations.ts", "../mock-stash/src/media-global-setup.ts"],
     // Most of the machine but not all of it (see docs/testing.md § "Parallelism")
     maxWorkers: vitestWorkers(),
     // Suppress console logs unless the test fails

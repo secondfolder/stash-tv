@@ -55,6 +55,8 @@ export default defineConfig({
       url: `http://127.0.0.1:${mockStashPort}/graphql`,
       stdout: 'ignore',
       stderr: 'pipe',
+      // It generates its media first on a fresh checkout
+      timeout: 120_000,
     },
     {
       // VITE_APP_PLATFORM_URL keeps the app's API/WS URLs same-origin: without

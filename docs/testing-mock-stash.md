@@ -58,6 +58,8 @@ Fixture scenes have no captions; set `captions` on a scene record to give it som
 
 ## Gotchas
 
+⚠️ **The media files are generated before any test starts**, by a Vitest global set-up (`src/media-global-setup.ts`), when they're missing. `startMockStash()` generates them too, but on a fresh checkout every test file then made its own copy at the same time, which took over a minute and timed out the hook it was in. A new suite that starts mock-stash needs the global set-up as well.
+
 ⚠️ **The fixtures are as a real Stash would have them**, so seeding can recreate them: every scene has a media file of its own (scenes 5-8's are 1-4's with their colours inverted, as a real Stash sees identical files as one), files are under `/media` with no audio and Stash's oshash, and a scene's play count and when it was last played match its play history. Keep new fixtures that way, or the seeded-data cases fail.
 
 ⚠️ **Match Stash's quirks rather than normalising them away in the session.** The mock gives an unset text field as `""` (not `null`), histories newest first, times to the second, a scene's performers and tags by name, no plugins or jobs as `null`, a marker's media under its scene (`/scene/<scene>/scene_marker/<marker>/stream`) and a scene's sprite and thumbnails by its file's oshash: each because Stash does.

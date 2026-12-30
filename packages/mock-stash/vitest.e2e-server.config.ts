@@ -12,6 +12,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["e2e-server.test.ts"],
+    globalSetup: ["./src/media-global-setup.ts"],
     testTimeout: 24 * 60 * 60 * 1000, // Run "forever": the server outlives the test
     hookTimeout: 60_000,
     fileParallelism: false,
