@@ -12,7 +12,7 @@ The action buttons are the vertical button rail on each media slide (TikTok-styl
 
 | Path                             | Purpose                                                                                                                                                                                                                                                                                |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `buttons/index.tsx`              | Registry: `allButtonDefinition` (every button definition), the `ActionButtonDefinition` / `ActionButtonConfig` / `ActionButtonProps` types, and `getActionButtonDefinition(type)` for typed lookups (returns the `UnknownActionButton` fallback for unknown types instead of throwing) |
+| `buttons/index.tsx`              | Registry: `allButtonDefinition` (every button definition), the `ActionButtonDefinition` / `ActionButtonConfig` / `ActionButtonProps` types, and `getActionButtonDefinition(type)` for looking one up (returns the `UnknownActionButton` fallback for unknown types instead of throwing) |
 | `buttons/<Name>ActionButton.tsx` | One file per button: the React component + a `buttonDefinition` export                                                                                                                                                                                                                 |
 | `ActionButtonBase/`              | Presentational shell every button renders through; also exports `ActionButtonIcon` and `ActionButtonTitle` for reuse (settings modal), and `ActionButtonFolderContext` for the buttons in folders                                                                                      |
 | `ActionButtonStack/`             | Renders the configured stack: scrollable unpinned section, pinned section, and folders. Only its buttons and folders take the pointer: its scrolling area is wider than they are, and reaches over the scene info panel's edit button                                                  |
@@ -42,7 +42,10 @@ export const buttonDefinition = {
 
 // Definitions may also declare:
 //   components.settings: SettingsForm  — Formik form shown in ActionButtonSettingsModal
+//   newButtonOptions: () => ({ … })    — a new button's options, if it has any
 //   isRepeatable: true                 — may be added to the stack multiple times
+//   isDeletable: false                 — can't be removed from the stack
+//   canBeInFolder: false               — can't be put in a folder
 //   info: "Hold to …"                  — what isn't obvious about it, shown by its ⓘ in the settings (see "Button info")
 ```
 
@@ -217,12 +220,11 @@ What each remaining button does, as the tests check it. Buttons not listed here 
 
 ## Settings Integration
 
-- `ActionButtonSettings` (`src/components/settings/ActionButtonSettings/`, in the settings panel's UI section) edits the stack with a `ConfigList`, the settings panel's styled wrapper around `DraggableList`. Rows are `ConfigListItem`s and the add buttons are `AddConfigItemButton`s (`src/components/settings/ConfigList/`). The [channel](channels.md) list uses the same list and rows. ⚠️ The editor displays the list **reversed** (bottom-of-stack first) with pinned buttons last, and reverses back on save. Dragging a pinned button above an unpinned one **unpins it** automatically.
-- Adding a button: `createNewActionButtonConfig(type, options)` creates the initial config. If the definition has a `components.settings` form, an `ActionButtonSettingsModal` opens first. It's built on the shared `ConfigItemModal` (`src/components/settings/ConfigItemModal/`), which owns the Formik form (`yupFormikValidate(schema)`, cast on save) and the Cancel / Add|Save footer; otherwise the button is added immediately.
+- `ActionButtonSettings` (`src/components/settings/ActionButtonSettings/`, in the settings panel's UI section) edits the stack with a `ConfigList`, the settings panel's styled wrapper around `DraggableList`. Rows are `ConfigListItem`s and the add buttons are `AddConfigItemButton`s (`src/components/settings/ConfigList/`). The [channel](channels.md) list uses the same list and rows. ⚠️ The editor displays the list **reversed** (bottom-of-stack first) with pinned buttons last, and reverses back on save. Dragging a pinned button above an unpinned one **unpins it** automatically. Dragging reorders only the list on screen: the new order is saved once, when the item's let go (`DraggableList`), rather than writing every order it passes through to Stash.
+- Adding a button: `createNewActionButtonConfig(definition, stackConfig)` creates the initial config, with the options its definition gives new buttons (`newButtonOptions`), e.g. `quick-tag`'s empty `tagId`. `create-marker`'s first button adds markers without defaults, and any after it starts with them switched on. If the definition has a `components.settings` form, an `ActionButtonSettingsModal` opens first. It's built on the shared `ConfigItemModal` (`src/components/settings/ConfigItemModal/`), which owns the Formik form (`yupFormikValidate(schema)`, cast on save) and the Cancel / Add|Save footer; otherwise the button is added immediately.
 - Editing a button's options re-opens the same modal with its saved config (the pen button, "Edit button settings", only appears for definitions with a `settings` component). Saving replaces the button where it is, at the top level or inside a folder. The modal reads "Add …"/"Add" when adding and "Edit …"/"Save" when editing; `ActionButtonSettings` tells it which by whether the button is already in the stack (new configs already have an id, so the id can't tell).
 - Buttons can be moved into/out of folders and pinned/unpinned via inline controls; folders can be created empty and deleted.
-- Special-cased buttons: the `settings` button can't be deleted or put in a folder, and `ui-visibility` can't be put in a folder (both must stay reachable). Only top-level items can be pinned.
-- `createNewActionButtonConfig` supplies per-type defaults — e.g. `quick-tag` needs a `tagId`, `create-marker` optionally gets `markerDefaults` (a second create-marker instance always gets them).
+- A definition can say its button can't be deleted (`isDeletable: false`) or put in a folder (`canBeInFolder: false`), for one that must stay reachable: `settings` can't be either, and `ui-visibility` can't be put in a folder. Only top-level items can be pinned.
 
 ## Button info
 
@@ -243,7 +245,7 @@ A button can explain what isn't obvious about it, like what holding it does or w
 1. Create `buttons/<Name>ActionButton.tsx`: the component (rendering `ActionButtonBase`) + `buttonDefinition`
 2. Write the `configSchema` extending `sharedActionButtonSchema`
 3. Register in `allButtonDefinition` (`buttons/index.tsx`)
-4. If it has options beyond the defaults: add a `components.settings` Formik form + defaults in `createNewActionButtonConfig` (`action-button-config.ts`)
+4. If it has options beyond the defaults: add a `components.settings` Formik form, and `newButtonOptions` giving what a new button starts with
 5. If the user should choose its icon: add an `iconId` field to the schema, add icons to the registry, add an `IconSelect` to the settings form
 6. Optionally add it to the default stack in `tvConfig.ts`, and set `isRepeatable` if multiple instances make sense
 7. If anything about using it isn't obvious (a hold, when it's hidden), add an `info` (see [Button info](#button-info))

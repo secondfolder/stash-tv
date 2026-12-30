@@ -2,7 +2,7 @@ import { useGetPlayer } from "../../../shared/hooks/usePlayer";
 import React, { useEffect, useMemo, useState } from "react";
 import * as yup from "yup";
 import ActionButtonBase, { ActionButtonIcon } from "../ActionButtonBase";
-import { createNewActionButtonConfig, sharedActionButtonSchema } from "../action-button-config";
+import { sharedActionButtonSchema } from "../action-button-config";
 
 import { type ActionButtonIconName, actionButtonIcons } from "../icons";
 import type { ActionButtonDefinitionInput } from "./index";
@@ -34,6 +34,9 @@ const configSchema = sharedActionButtonSchema.shape({
     })
     .nullable(),
 });
+
+/** The defaults for the markers a button adds, before any have been chosen */
+const emptyMarkerDefaults = { title: "", primaryTagId: "", tagIds: [] };
 
 export const buttonDefinition = {
   id,
@@ -81,6 +84,11 @@ export const buttonDefinition = {
     button: CreateMarkerActionButton,
     settings: SettingsForm,
   },
+  // The first adds markers with no defaults. Another's for markers that have some
+  newButtonOptions: ({ alreadyInStack }) =>
+    alreadyInStack
+      ? { iconId: "bookmark", markerDefaults: emptyMarkerDefaults }
+      : { iconId: "add-marker", markerDefaults: null },
   isRepeatable: true,
   configSchema,
 } as const satisfies ActionButtonDefinitionInput<yup.InferType<typeof configSchema>>;
@@ -184,12 +192,7 @@ function SettingsForm({ formik }: { formik: ReturnType<typeof useFormik<yup.Infe
           checked={Boolean(formik.values.markerDefaults)}
           label="Create with defaults"
           onChange={(event) =>
-            formik.setFieldValue(
-              "markerDefaults",
-              event.target.checked
-                ? createNewActionButtonConfig("create-marker", { includeMarkerDefaults: true }).markerDefaults
-                : null,
-            )
+            formik.setFieldValue("markerDefaults", event.target.checked ? emptyMarkerDefaults : null)
           }
         />
         <Form.Text className="text-muted">Create a marker immediately when clicked with pre-defined details.</Form.Text>

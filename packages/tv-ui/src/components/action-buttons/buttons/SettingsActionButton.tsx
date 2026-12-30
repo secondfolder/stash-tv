@@ -27,6 +27,8 @@ export const buttonDefinition = {
   configSchema: sharedActionButtonSchema.shape({
     buttonType: yup.string().oneOf([id]).required(),
   }),
+  isDeletable: false,
+  canBeInFolder: false,
 } as const satisfies ActionButtonDefinitionInput;
 
 export function SettingsActionButton() {

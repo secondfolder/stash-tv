@@ -20,8 +20,8 @@ test.afterEach(async ({ request }) => {
   await setTvConfig(request, null);
 });
 
-/** Drags the channel listed with the name by its handle to the middle of the other channel's row */
-async function dragChannel(page: Page, name: string, ontoName: string) {
+/** Drags the channel listed with the name by its handle to the middle of the other's row, calling `atEnd` before letting go */
+async function dragChannel(page: Page, name: string, ontoName: string, atEnd?: () => Promise<void>) {
   const channel = (channelName: string) =>
     page.locator(".ChannelList .channel").filter({ has: page.locator(".channel-name", { hasText: channelName }) });
   const handleBox = await box(channel(name).locator(".drag-handle svg"));
@@ -35,6 +35,7 @@ async function dragChannel(page: Page, name: string, ontoName: string) {
     await page.mouse.move(x, startY + ((endY - startY) * step) / 20);
     await page.waitForTimeout(20);
   }
+  await atEnd?.();
   await page.mouse.up();
 }
 
@@ -61,6 +62,38 @@ test("reorders the temporary channels among themselves, apart from the saved one
 
   await expect(listedChannels(page)).toHaveText(["All scenes", "All Markers", "Beta"]);
   await expect(page.locator(".ChannelList .temporary-channels .channel-name")).toHaveText(["All Markers", "Beta"]);
+});
+
+// @see docs/action-buttons.md § "Settings Integration"
+test("saves the channels' new order once, when the one dragged is let go", async ({ page, request }) => {
+  const channels = ["One", "Two", "Three", "Four"].map((name) => ({
+    id: name,
+    sources: [{ type: "item-list", entityType: "scene", name, ids: ["scene-5"] }],
+  }));
+  await setTvConfig(request, { channels, lastViewedChannelId: "One" });
+  await page.goto("/");
+  await currentSlide(page).getByRole("button", { name: "Settings" }).click();
+  await expect(listedChannels(page)).toHaveText(["One", "Two", "Three", "Four"]);
+  await stoppedMoving(page.locator(".ChannelList"));
+  const savedOrders: string[] = [];
+  page.on("request", (sent) => {
+    const body = sent.postData();
+    if (!body?.includes("mutation ConfigurePlugin")) return;
+    const order = ["One", "Two", "Three", "Four"].sort((a, b) => body.indexOf(`"${a}`) - body.indexOf(`"${b}`));
+    savedOrders.push(order.join(" "));
+  });
+
+  await dragChannel(page, "One", "Four", async () => {
+    await expect(listedChannels(page)).not.toHaveText(["One", "Two", "Three", "Four"]); // It's moved in the list…
+    expect(savedOrders).toEqual([]); // …but only there, so far
+  });
+
+  await expect(listedChannels(page)).toHaveText(["Two", "Three", "Four", "One"]);
+  await expect.poll(() => savedOrders).toHaveLength(1);
+  await page.reload();
+  await currentSlide(page).getByRole("button", { name: "Settings" }).click();
+  await expect(listedChannels(page)).toHaveText(["Two", "Three", "Four", "One"]);
+  expect(savedOrders).toHaveLength(1);
 });
 
 /**

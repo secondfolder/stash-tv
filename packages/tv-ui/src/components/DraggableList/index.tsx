@@ -1,4 +1,4 @@
-import React, { type ReactNode, useCallback, useState } from "react";
+import React, { type ReactNode, useCallback, useRef, useState } from "react";
 import { Reorder, useDragControls } from "framer-motion";
 import "./DraggableList.css";
 import cx, { type Argument as ClassNameArgs } from "classnames";
@@ -25,6 +25,7 @@ function DraggableListItem<Item>({
   nextNestingParent,
   previousNestingParent,
   updateList,
+  onDragEnd,
 }: {
   item: Item;
   items: Item[];
@@ -34,6 +35,7 @@ function DraggableListItem<Item>({
   nextNestingParent: Item | null;
   previousNestingParent: Item | null;
   updateList: (newList: Item[]) => void;
+  onDragEnd: () => void;
 }) {
   const controls = useDragControls();
 
@@ -55,6 +57,7 @@ function DraggableListItem<Item>({
       className={cx({ [draggableClassName]: !dragHandleInUse })}
       dragListener={!dragHandleInUse}
       dragControls={controls}
+      onDragEnd={onDragEnd}
     >
       {renderItem({
         item,
@@ -70,9 +73,10 @@ function DraggableListItem<Item>({
   );
 }
 
+/** A list whose items are reordered by dragging them. `onItemsOrderChange` is called once, when one's let go. */
 function DraggableList<Item>({
   className,
-  items,
+  items: savedItems,
   onItemsOrderChange,
   renderItem,
   getItemKey,
@@ -87,8 +91,22 @@ function DraggableList<Item>({
   nestingKey?: string;
   _nestingParent?: Item | null;
 }) {
+  // The order while an item's being dragged, which is only this list's until it's let go: saving every order it passed
+  // through wrote each to Stash. A ref too, as letting go can come before the last change is rendered
+  const [draggedOrder, setDraggedOrder] = useState<Item[] | null>(null);
+  const latestDraggedOrder = useRef<Item[] | null>(null);
+  const items = draggedOrder ?? savedItems;
+  const changeDraggedOrder = (order: Item[] | null) => {
+    latestDraggedOrder.current = order;
+    setDraggedOrder(order);
+  };
+  const saveDraggedOrder = () => {
+    if (latestDraggedOrder.current) onItemsOrderChange(latestDraggedOrder.current);
+    changeDraggedOrder(null);
+  };
+
   return (
-    <Reorder.Group axis="y" values={items} onReorder={onItemsOrderChange} className={cx("DraggableList", className)}>
+    <Reorder.Group axis="y" values={items} onReorder={changeDraggedOrder} className={cx("DraggableList", className)}>
       {items.map((item, index) => {
         let nestedList: Item[] | null = null;
         let nextNestingParent = null;
@@ -146,6 +164,7 @@ function DraggableList<Item>({
                 nextNestingParent={nextNestingParent}
                 previousNestingParent={previousNestingParent}
                 updateList={onItemsOrderChange}
+                onDragEnd={saveDraggedOrder}
               >
                 <DraggableList
                   className={cx("nested-draggable-list")}
@@ -169,6 +188,7 @@ function DraggableList<Item>({
             nextNestingParent={nextNestingParent}
             previousNestingParent={previousNestingParent}
             updateList={onItemsOrderChange}
+            onDragEnd={saveDraggedOrder}
           />
         );
       })}

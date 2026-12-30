@@ -34,6 +34,7 @@ export const buttonDefinition = {
     button: QuickTagActionButton,
     settings: SettingsForm,
   },
+  newButtonOptions: () => ({ iconId: "add-tag", tagId: "" }),
   isRepeatable: true,
   configSchema,
 } as const satisfies ActionButtonDefinitionInput<yup.InferType<typeof configSchema>>;

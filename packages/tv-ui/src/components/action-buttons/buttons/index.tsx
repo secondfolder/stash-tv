@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { ActionButtonIcon } from "../icons";
+import type { ActionButtonOptions } from "../action-button-config";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import type { MediaItem } from "../../../helpers/mediaItem";
 import type * as yup from "yup";
@@ -54,13 +55,26 @@ export type ActionButtonDefinitionInput<Config extends Record<string, unknown> =
     settings?: (props: { formik: ReturnType<typeof useFormik<Config>> }) => ReactNode;
   };
   configSchema: yup.AnyObjectSchema;
-  isRepeatable?: boolean; // Whether the action can be added to the action stack multiple times
+  /**
+   * A new button's options, for one that has some. `alreadyInStack` is whether the stack has a button of this type
+   * already (for a repeatable one).
+   */
+  newButtonOptions?: (context: { alreadyInStack: boolean }) => ActionButtonOptions<Config>;
+  /** Whether it can be added to the stack more than once. Not unless it says so */
+  isRepeatable?: boolean;
+  /** Whether it can be removed from the stack. It can unless it says not, for a button that must stay reachable */
+  isDeletable?: boolean;
+  /** Whether it can be put in a folder. It can unless it says not, for a button that must stay reachable */
+  canBeInFolder?: boolean;
   /**
    * What isn't obvious about the button, e.g. what holding it does or when it's hidden, shown by its ⓘ in the settings
    * (see docs/action-buttons.md § "Button info"). A component for info that depends on the button's settings.
    */
   info?: string | React.FC<{ config?: Record<string, unknown> }>;
 };
+
+/** A button's definition, whichever button it is (`any`, as each one's settings form takes only its own config) */
+export type AnyActionButtonDefinition = ActionButtonDefinitionInput<any>;
 
 export const allButtonDefinition = [
   changeChannelButtonDefinition,
@@ -101,10 +115,7 @@ export type ActionButtonConfig = yup.InferType<ActionButtonDefinition["configSch
  * {@link unknownActionButtonDefinition} fallback instead of throwing, keeping the app
  * rendering.
  */
-export function getActionButtonDefinition<ButtonType extends ActionButtonDefinition["id"]>(
-  type: ButtonType,
-): Extract<ActionButtonDefinition, { id: ButtonType }>;
-export function getActionButtonDefinition(type: string): ActionButtonDefinition | typeof unknownActionButtonDefinition;
-export function getActionButtonDefinition(type: string): ActionButtonDefinition | typeof unknownActionButtonDefinition {
-  return allButtonDefinition.find((def) => def.id === type) ?? unknownActionButtonDefinition;
+export function getActionButtonDefinition(type: string): AnyActionButtonDefinition {
+  const definitions: readonly AnyActionButtonDefinition[] = allButtonDefinition;
+  return definitions.find((definition) => definition.id === type) ?? unknownActionButtonDefinition;
 }

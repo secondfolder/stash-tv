@@ -97,8 +97,7 @@ export type ActionButtonIconSource =
   | React.Component
   // Image URL (data URL or path) rendered as an <img>
   | string;
-export type ActionButtonIcon =
-  ActionButtonIconSource | Record<string, ActionButtonIconSource> | React.FC<{ state: unknown }>;
+export type ActionButtonIcon = ActionButtonIconSource | Record<string, ActionButtonIconSource>;
 
 type ActionButtonIconDefinition = {
   states: Record<string, ActionButtonIconSource>;

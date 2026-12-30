@@ -1,5 +1,6 @@
 import * as yup from "yup";
-import type { ActionButtonConfig } from "./buttons";
+import type { ActionButtonConfig, AnyActionButtonDefinition } from "./buttons";
+import type { ActionButtonStackConfig } from "./ActionButtonStack";
 import { generateConfigId } from "../../base/config-ids";
 
 export const sharedActionButtonSchema = yup.object({
@@ -8,47 +9,24 @@ export const sharedActionButtonSchema = yup.object({
   pinned: yup.boolean().required(),
 });
 
-export const createNewActionButtonConfig = <ButtonType extends ActionButtonConfig["buttonType"]>(
-  type: ButtonType,
-  options?: { includeMarkerDefaults?: boolean },
-): Extract<ActionButtonConfig, { buttonType: ButtonType }> => {
-  const sharedDefaults = {
+type SharedActionButtonConfig = yup.InferType<typeof sharedActionButtonSchema>;
+
+/** The part of a button's config that's its own: what its settings form changes */
+export type ActionButtonOptions<Config> = Omit<Config, keyof SharedActionButtonConfig | "buttonType">;
+
+/** The config of a button newly added to a stack with the given config */
+export function createNewActionButtonConfig(
+  definition: AnyActionButtonDefinition,
+  stackConfig: ActionButtonStackConfig[],
+): ActionButtonConfig {
+  const alreadyInStack = stackConfig.some((config) => config.type === "button" && config.buttonType === definition.id);
+  const config = {
     id: generateConfigId(),
-    type: "button" as const,
+    type: "button",
     pinned: false,
+    buttonType: definition.id,
+    ...definition.newButtonOptions?.({ alreadyInStack }),
   };
-  const buttonType = type;
-  switch (buttonType) {
-    case "edit-tags":
-      return {
-        ...sharedDefaults,
-        buttonType,
-        pinnedTagIds: [],
-      } as unknown as Extract<ActionButtonConfig, { buttonType: ButtonType }>;
-    case "quick-tag":
-      return {
-        ...sharedDefaults,
-        buttonType: buttonType,
-        iconId: "add-tag",
-        tagId: "",
-      } as unknown as Extract<ActionButtonConfig, { buttonType: ButtonType }>;
-    case "create-marker":
-      return {
-        ...sharedDefaults,
-        buttonType: buttonType,
-        iconId: !options?.includeMarkerDefaults ? "add-marker" : "bookmark",
-        markerDefaults: options?.includeMarkerDefaults
-          ? {
-              title: "",
-              primaryTagId: "",
-              tagIds: [],
-            }
-          : null,
-      } as unknown as Extract<ActionButtonConfig, { buttonType: ButtonType }>;
-    default:
-      return {
-        ...sharedDefaults,
-        buttonType,
-      } as unknown as Extract<ActionButtonConfig, { buttonType: ButtonType }>;
-  }
-};
+  // Each definition's options are checked against its own schema, but not its id with them
+  return config as ActionButtonConfig;
+}

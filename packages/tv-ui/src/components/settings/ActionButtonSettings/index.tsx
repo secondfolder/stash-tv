@@ -11,7 +11,12 @@ import { AddConfigItemButton, ConfigList, ConfigListItem } from "../ConfigList";
 import { generateConfigId } from "../../../base/config-ids";
 import { ActionButtonSettingsModal } from "../ActionButtonSettingsModal";
 import { ActionButtonIcon, ActionButtonTitle } from "../../action-buttons/ActionButtonBase";
-import { type ActionButtonConfig, allButtonDefinition, getActionButtonDefinition } from "../../action-buttons/buttons";
+import {
+  type ActionButtonConfig,
+  type AnyActionButtonDefinition,
+  allButtonDefinition,
+  getActionButtonDefinition,
+} from "../../action-buttons/buttons";
 import { createNewActionButtonConfig } from "../../action-buttons/action-button-config";
 import type { ActionButtonStackConfig } from "../../action-buttons/ActionButtonStack";
 import { InfoButton } from "../InfoButton";
@@ -75,45 +80,21 @@ export function ActionButtonSettings() {
     }
   };
 
+  const addActionButton = (definition: AnyActionButtonDefinition) => {
+    const config = createNewActionButtonConfig(definition, actionButtonStackConfig);
+    if (definition.components.settings) setActionButtonDraft(config);
+    else setTvConfig("actionButtonStackConfig", [...actionButtonStackConfig, config]);
+  };
+
+  // All but those that can only be in the stack once and already are, in a folder or not
+  const buttonTypesInStack = new Set<string>(
+    actionButtonStackConfig
+      .flatMap((config) => (config.type === "folder" ? config.contents : [config]))
+      .map((config) => config.buttonType),
+  );
   const addableActionButtons = allButtonDefinition
-    .map((definition) => {
-      return {
-        definition,
-        isRepeatable: "isRepeatable" in definition && definition.isRepeatable,
-        add() {
-          const options = {
-            includeMarkerDefaults: false,
-          };
-          if (
-            definition.id === "create-marker" &&
-            actionButtonStackConfig.some((config) => config.type === "button" && config.buttonType === "create-marker")
-          ) {
-            options.includeMarkerDefaults = true;
-          }
-          const config = createNewActionButtonConfig(definition.id, options);
-
-          const buttonDefinition = getActionButtonDefinition(definition.id);
-
-          if ("settings" in buttonDefinition.components) {
-            setActionButtonDraft(config);
-          } else {
-            setTvConfig("actionButtonStackConfig", [...actionButtonStackConfig, config]);
-          }
-        },
-      };
-    })
-    // Exclude singleton button types that are already displayed
-    .filter(
-      (actionButton) =>
-        !actionButtonStackConfig.some(
-          (config) =>
-            (config.type === "button" && config.buttonType === actionButton.definition.id) ||
-            (config.type === "folder" &&
-              config.contents.some(
-                (config) => config.type === "button" && config.buttonType === actionButton.definition.id,
-              )),
-        ) || actionButton.isRepeatable,
-    );
+    .map((definition): AnyActionButtonDefinition => definition)
+    .filter((definition) => definition.isRepeatable || !buttonTypesInStack.has(definition.id));
 
   const editableActionButtonStackConfig = useMemo(
     () =>
@@ -213,17 +194,11 @@ export function ActionButtonSettings() {
               return null;
             }
             const buttonDefinition = getActionButtonDefinition(item.buttonType);
-            if (!buttonDefinition) {
-              logger.error(`No button definition found for action button config type ${item.buttonType}`, { item });
-              return null;
-            }
-
             const dragHandleProps = getDragHandleProps({ className: "drag-handle" });
-            const isDeletable = item.buttonType !== "settings";
+            const { isDeletable = true, canBeInFolder = true } = buttonDefinition;
             const isPinnable = !currentNestingParent;
             const isInsideFolder = currentNestingParent;
-            const canAddToFolder =
-              previousNestingParent && item.buttonType !== "settings" && item.buttonType !== "ui-visibility";
+            const canAddToFolder = previousNestingParent && canBeInFolder;
 
             return (
               <ConfigListItem
@@ -239,12 +214,12 @@ export function ActionButtonSettings() {
                 title={<ActionButtonTitle title={buttonDefinition.title} state="inactive" config={item} />}
                 controls={
                   <>
-                    {"info" in buttonDefinition && buttonDefinition.info && (
+                    {buttonDefinition.info && (
                       <InfoButton className="button-info" label="About this button">
                         <ActionButtonInfo info={buttonDefinition.info} config={item} />
                       </InfoButton>
                     )}
-                    {"settings" in buttonDefinition.components && (
+                    {buttonDefinition.components.settings && (
                       <Button
                         variant="link"
                         className={cx("settings", "muted")}
@@ -340,13 +315,13 @@ export function ActionButtonSettings() {
           getItemKey={(item) => item.id}
         />
         <div className="form-subgroup">
-          {addableActionButtons.map((actionButton) => (
+          {addableActionButtons.map((definition) => (
             <AddConfigItemButton
-              key={actionButton.definition.id}
+              key={definition.id}
               className="add-action-button"
-              onClick={() => actionButton.add()}
-              icon={<ActionButtonIcon iconDefinition={actionButton.definition.icon} state="inactive" size="small" />}
-              title={<ActionButtonTitle title={actionButton.definition.title} state="inactive" />}
+              onClick={() => addActionButton(definition)}
+              icon={<ActionButtonIcon iconDefinition={definition.icon} state="inactive" size="small" />}
+              title={<ActionButtonTitle title={definition.title} state="inactive" />}
             />
           ))}
           <AddConfigItemButton

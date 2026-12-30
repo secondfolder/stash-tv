@@ -35,6 +35,7 @@ export const buttonDefinition = {
     button: EditTagsActionButton,
     settings: SettingsForm,
   },
+  newButtonOptions: () => ({ pinnedTagIds: [] }),
   configSchema,
 } as const satisfies ActionButtonDefinitionInput<yup.InferType<typeof configSchema>>;
 

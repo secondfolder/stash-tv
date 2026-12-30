@@ -2,7 +2,7 @@ import React from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { fireEvent, waitFor } from "@testing-library/react";
-import type { ActionButtonDefinition } from "../../src/components/action-buttons/buttons";
+import type { ActionButtonIcon as ActionButtonIconDefinition } from "../../src/components/action-buttons/icons";
 
 // App modules are imported inside functions rather than here: integration tests must not import anything that creates
 // an Apollo client before the harness has pointed the API at the mock server (see docs/testing-unit-integration.md § "Gotchas"), and
@@ -17,7 +17,7 @@ import type { ActionButtonDefinition } from "../../src/components/action-buttons
  */
 export async function displayedIconState<State extends string>(
   actionButton: Element,
-  icon: ActionButtonDefinition["icon"],
+  icon: ActionButtonIconDefinition,
   states: readonly State[] = ["active", "inactive"] as unknown as readonly State[],
 ): Promise<State | null> {
   const rendered = actionButton.querySelector(".ActionButtonIcon")?.outerHTML;
@@ -31,7 +31,7 @@ export async function displayedIconState<State extends string>(
 /** The markup of a button's icon in the given state, rendered the way the DOM serialises it. */
 function renderIconMarkup(
   ActionButtonIcon: typeof import("../../src/components/action-buttons/ActionButtonBase").ActionButtonIcon,
-  icon: ActionButtonDefinition["icon"],
+  icon: ActionButtonIconDefinition,
   state: string,
 ) {
   const container = document.createElement("div");
