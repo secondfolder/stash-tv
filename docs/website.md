@@ -77,7 +77,7 @@ A visitor's library is theirs: whatever they change (ratings, markers, channels,
   - the credits in a scene's info
   - changes kept across a reload, until a reset
   - the credits and in-stash pages
-- **After each deploy**, `scripts/smoke-check.ts <url>` checks the deployed site: the redirect, the pages, the app's code, and a video's byte ranges. It's run on production and on each preview.
+- **After each deploy**, `scripts/smoke-check.ts <url>` checks the deployed site: the redirect, the pages, the app's code, and a video's byte ranges. It's run on production and on each preview. ⚠️ Cloudflare doesn't serve all of a new deploy's files at once: the new demo's page was served a second after a deploy while its code was still a 404. So a check that fails is retried, for up to a minute in all.
 
 ## Deploying
 

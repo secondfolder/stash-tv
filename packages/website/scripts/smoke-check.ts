@@ -19,29 +19,31 @@ const failures: string[] = [];
 /** Only Cloudflare applies `_headers`: `vite preview` doesn't */
 const onCloudflare = !["localhost", "127.0.0.1"].includes(new URL(site).hostname);
 
+/**
+ * A new deploy takes a few seconds to be served everywhere, and its files don't all arrive at once (the new demo's page
+ * was served before its code), so checks are retried until this long after starting
+ */
+const retryUntil = Date.now() + 60_000;
+const RETRY_DELAY_MS = 3000;
+
 async function check(description: string, run: () => Promise<string | undefined>) {
-  try {
-    const problem = await run();
-    console.log(`${problem ? "✗" : "✓"} ${description}${problem ? `: ${problem}` : ""}`);
-    if (problem) failures.push(description);
-  } catch (error) {
-    console.log(`✗ ${description}: ${error instanceof Error ? error.message : String(error)}`);
-    failures.push(description);
+  for (;;) {
+    const problem = await run().catch((error) => error instanceof Error ? error.message : String(error));
+    if (!problem) {
+      console.log(`✓ ${description}`);
+      return;
+    }
+    if (Date.now() + RETRY_DELAY_MS > retryUntil) {
+      console.log(`✗ ${description}: ${problem}`);
+      failures.push(description);
+      return;
+    }
+    console.log(`… ${description}: ${problem}, trying again`);
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
   }
 }
 
 const get = (path: string, init?: RequestInit) => fetch(new URL(path, site), { redirect: "manual", ...init });
-
-/** A new deploy can take a few seconds to be served everywhere: retry the first request until it is */
-async function waitForSite() {
-  for (let attempt = 1; ; attempt++) {
-    const response = await get("/demo/").catch(() => undefined);
-    if (response?.ok || attempt === 10) return;
-    await new Promise((resolve) => setTimeout(resolve, 3000));
-  }
-}
-
-await waitForSite();
 
 await check("/ redirects to the demo", async () => {
   const response = await get("/");
@@ -49,15 +51,16 @@ await check("/ redirects to the demo", async () => {
   if (response.status !== 302 || !location.endsWith("/demo/")) return `${response.status} to "${location}"`;
 });
 
-let demoHtml = "";
 await check("the demo's page is served", async () => {
   const response = await get("/demo/");
-  demoHtml = await response.text();
+  const demoHtml = await response.text();
   if (!response.ok) return `${response.status}`;
   if (!demoHtml.includes("<title>Stash TV demo</title>")) return "not the demo's page";
 });
 
 await check("the demo's code is served", async () => {
+  // Got again each try, as it might have been the last deploy's
+  const demoHtml = await (await get("/demo/")).text();
   const script = /<script type="module"[^>]* src="([^"]+)"/.exec(demoHtml)?.[1];
   if (!script) return "no script on the demo's page";
   const response = await get(new URL(script, new URL("/demo/", site)).pathname);
