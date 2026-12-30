@@ -142,7 +142,7 @@ export function ActionButtonSettings() {
       // If we move any pinned config items above a non-pinned one, unpin it.
       .map((config, index) => ({
         ...config,
-        pinned: config.pinned && index >= indexOfFirstNonPinned ? false : config.pinned,
+        pinned: config.pinned && (indexOfFirstNonPinned === -1 || index < indexOfFirstNonPinned),
       }))
     setTvConfig(
       "actionButtonStackConfig",

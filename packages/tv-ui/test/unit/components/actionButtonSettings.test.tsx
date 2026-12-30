@@ -146,3 +146,17 @@ describe("Button info", () => {
     expect(within(listItem("Show scene info")).queryByRole("button", { name: "About this button" })).not.toBeInTheDocument();
   });
 });
+
+describe("Pinning", () => {
+  /** @see docs/action-buttons.md § "Settings Integration" */
+  it("keeps every button pinned when the last unpinned one is", async () => {
+    act(() => useTvConfig.getState().set("actionButtonStackConfig", [
+      { id: "1", type: "button", buttonType: "ui-visibility", pinned: true },
+      { id: "2", type: "button", buttonType: "settings", pinned: false },
+    ]));
+
+    fireEvent.click(document.querySelector(".config-list-item .pin-button.muted")!);
+
+    expect(useTvConfig.getState().actionButtonStackConfig.map(({ pinned }) => pinned)).toEqual([true, true]);
+  });
+});
