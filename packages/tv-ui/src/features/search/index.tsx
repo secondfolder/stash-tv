@@ -4,13 +4,13 @@ import { Building, Film, Funnel, GeoAltFill, HeartFill, PersonFill, Search, TagF
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import TextUtils from "stash-ui/dist/src/utils/text";
 import TvChannelOutlineIcon from "../../assets/tv-channel-outline.svg?react";
-import { CommandPalette, type CommandPaletteItem } from "../CommandPalette";
+import { CommandPalette, type CommandPaletteItem } from "../../components/CommandPalette";
 import { useGlobalState } from "../../base/globalState";
 import { useTvConfig } from "../../config/tvConfig";
-import { setActiveChannel, showTemporarySource, useActiveChannel } from "../../features/channels/shown-filter";
-import { useChannelLabel, useSavedFilters } from "../../features/channels/useSavedFilters";
-import { onShortcut } from "../../features/input/shortcut-actions/input";
-import { useFeedback } from "../FeedbackOverlay";
+import { setActiveChannel, showTemporarySource, useActiveChannel } from "../channels/shown-filter";
+import { useChannelLabel, useSavedFilters } from "../channels/useSavedFilters";
+import { onShortcut } from "../input/shortcut-actions/input";
+import { useFeedback } from "../../components/FeedbackOverlay";
 import {
   channelForTarget,
   getChannelName,
@@ -19,20 +19,15 @@ import {
   getSourceTargetKey,
   type ChannelSource,
   type TemporaryFilter,
-} from "../../features/channels/channel-config";
-import { findChannel } from "../../features/channels/channel-lists";
-import {
-  getFilterEntityType,
-  inRandomOrder,
-  makeEntityFilter,
-  makeSearchFilter,
-} from "../../features/channels/temporary-filter";
+} from "../channels/channel-config";
+import { findChannel } from "../channels/channel-lists";
+import { getFilterEntityType, inRandomOrder, makeEntityFilter, makeSearchFilter } from "../channels/temporary-filter";
 import { useSearchResults } from "./useSearchResults";
 import { findTypedWords, rankMatches, type RankedFields } from "./rank-matches";
 import { addRecentSearch, getRecentSearchKey, type RecentSearch } from "./search-history";
 import { useShallow } from "zustand/react/shallow";
 import "./SearchPalette.scss";
-import { useChannelsState } from "../../features/channels/channelsState";
+import { useChannelsState } from "../channels/channelsState";
 
 /** How many results are listed under the two searches for the text, the best matches */
 const MAX_RESULTS = 15;

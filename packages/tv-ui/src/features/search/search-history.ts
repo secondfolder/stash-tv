@@ -1,4 +1,4 @@
-import { getSourceTargetKey, type ChannelSource } from "../../features/channels/channel-config";
+import { getSourceTargetKey, type ChannelSource } from "../channels/channel-config";
 
 /**
  * Something picked in the search, to pick again: a saved channel, by its id so changes to it are followed, or anything

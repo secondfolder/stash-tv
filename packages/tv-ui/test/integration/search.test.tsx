@@ -25,7 +25,7 @@ import {
 } from "./helpers/search";
 import type { ChannelConfig } from "../../src/features/channels/channel-config";
 import { allScenesChannel } from "../helpers/all-media";
-import { SEARCH_DEBOUNCE_MS } from "../../src/components/SearchPalette/useSearchResults";
+import { SEARCH_DEBOUNCE_MS } from "../../src/features/search/useSearchResults";
 
 const integration = setupIntegrationTest();
 

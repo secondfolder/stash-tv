@@ -2,7 +2,7 @@
 
 The search palette: a `CommandPalette` (see [keyboard shortcuts](keyboard-shortcuts.md) § "The command palette") where the user types what they're looking for and picks from suggestions, which the feed then shows.
 
-**Read this when:** touching `src/components/SearchPalette/`, the `search` action button or shortcut, or what a search shows in the feed.
+**Read this when:** touching `src/features/search/`, the `search` action button or shortcut, or what a search shows in the feed.
 
 ---
 

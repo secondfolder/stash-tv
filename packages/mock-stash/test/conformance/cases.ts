@@ -10,7 +10,7 @@ import {
   SearchScenesForTvDocument,
   SearchStudiosForTvDocument,
   SearchTagsForTvDocument,
-} from "../../../tv-ui/src/components/SearchPalette/search-queries";
+} from "../../../tv-ui/src/features/search/search-queries";
 import { PluginConfigDocument } from "../../../tv-ui/src/config/plugin-config-query";
 import {
   FindMarkersForItemListDocument,

@@ -12,7 +12,7 @@ import { useChannelLabel } from "../../features/channels/useSavedFilters";
 import { useShownFilterLoading, useShownFilterStatus } from "../../features/channels/useShownFilterLoading";
 import { useTrackPreviewLengths } from "../../shared/hooks/usePreviewLengths";
 import GuideOverlay from "../../components/GuideOverlay";
-import { SearchPalette } from "../../components/SearchPalette";
+import { SearchPalette } from "../../features/search";
 import { ErrorMessage } from "stash-ui/dist/src/components/Shared/ErrorMessage";
 import cx from "classnames";
 import { SettingsActionButton } from "../../features/action-buttons/buttons/SettingsActionButton";

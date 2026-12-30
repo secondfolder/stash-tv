@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { findTypedWords, rankMatches, type RankedFields } from "../../../src/components/SearchPalette/rank-matches";
+import { findTypedWords, rankMatches, type RankedFields } from "../../../src/features/search/rank-matches";
 
 const performer = (name: string, sceneCount: number, aliases: string[] = [], favorite = false): RankedFields => ({
   kind: "performer",

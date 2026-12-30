@@ -3,7 +3,7 @@ import { defaultLogLevel } from "../base/logging";
 import type { END_POSITION_OPTIONS, START_POSITION_OPTIONS } from "../base/constants";
 import type { ActionButtonStackConfig } from "../features/action-buttons/ActionButtonStack";
 import type { ChannelConfig, StartupChannel } from "../features/channels/channel-config";
-import type { RecentSearch } from "../components/SearchPalette/search-history";
+import type { RecentSearch } from "../features/search/search-history";
 import { defaultSceneInfoLayout } from "./default-scene-info-layout";
 import type { SceneInfoFieldOptionsConfig, SceneInfoLayout } from "../features/scene-info/SceneInfo/scene-info-config";
 import type { ShortcutBindingOverrides } from "../features/input/keyboard-shortcuts/definitions";

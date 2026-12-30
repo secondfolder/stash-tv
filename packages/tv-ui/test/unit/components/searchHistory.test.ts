@@ -6,11 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import {
-  addRecentSearch,
-  MAX_RECENT_SEARCHES,
-  type RecentSearch,
-} from "../../../src/components/SearchPalette/search-history";
+import { addRecentSearch, MAX_RECENT_SEARCHES, type RecentSearch } from "../../../src/features/search/search-history";
 import { inRandomOrder, makeEntityFilter, makeSearchFilter } from "../../../src/features/channels/temporary-filter";
 
 const textSearch = (
