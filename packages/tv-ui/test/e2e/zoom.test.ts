@@ -208,7 +208,7 @@ test("shows the video at the new size's scale in the frame the window is resized
   await expect.poll(() => shownAs(page)).toBe("cover");
 
   // How far short of covering the player the video is (0 when it covers it) at each width, as it's about to be painted:
-  // an observer created after the app's runs after it. (Resizes close together can be observed as one.)
+  // an observer created after the app's runs after it
   type Watched = Window & { shortOfCovering: [number, number][] };
   await currentSlide(page).evaluate((slide) => {
     const record = window as unknown as Watched;
@@ -225,12 +225,14 @@ test("shows the video at the new size's scale in the frame the window is resized
       record.shortOfCovering.push([player.offsetWidth, Math.round((1 - covering) * 100) / 100]);
     }).observe(player);
   });
-  for (const width of [2000, 1500, 1000, 600, 400]) await page.setViewportSize({ width, height: 800 });
-
   const shortOfCovering = () => page.evaluate(() => (window as unknown as Watched).shortOfCovering);
-  await expect.poll(async () => (await shortOfCovering()).at(-1)?.[0]).toBe(400);
+  for (const width of [2000, 1500, 1000, 600, 400]) {
+    await page.setViewportSize({ width, height: 800 });
+    // One at a time, as resizes close together can be observed as one
+    await expect.poll(async () => (await shortOfCovering()).at(-1)?.[0]).toBe(width);
+  }
+
   const recorded = await shortOfCovering();
-  expect(recorded.length).toBeGreaterThan(2);
   expect(recorded.filter(([, short]) => short !== 0)).toEqual([]);
 });
 
