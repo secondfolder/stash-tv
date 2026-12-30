@@ -443,6 +443,20 @@ test.describe('on a phone held sideways', () => {
     }
   });
 
+  test('has its tabs no further apart than on a wide screen', async ({ page, request }) => {
+    await bootGuide(page, request);
+    const tabs = guide(page).locator('.screen-tab');
+    const gap = async () => {
+      await settledAppBox(page);
+      const paddings = await tabs.first().evaluate(tab => parseFloat(getComputedStyle(tab).paddingRight) * 2);
+      const [first, second] = [await box(tabs.nth(0)), await box(tabs.nth(1))];
+      return second.x - first.x - first.width + paddings;
+    };
+    const small = await gap();
+    await page.setViewportSize(WIDE);
+    expect(small).toBeLessThanOrEqual(await gap() + 0.1);
+  });
+
   test('has only the shortcuts on their page', async ({ page, request }) => {
     await bootGuide(page, request);
     await goToGuidePage(page, 'Shortcuts');

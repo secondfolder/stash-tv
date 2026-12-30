@@ -292,8 +292,8 @@ scale and offset but not the turn: it's the way up the app is.
 
   &.one-at-a-time {
     nav { left: 4px; right: 56px; }
-    .screen-tabs { min-width: 100%; justify-content: space-between; }
-    .screen-tab { padding: 0 6px; font-size: 14px; }
+    /* As far apart as elsewhere, or closer where that's what it takes for them to fit */
+    .screen-tab { padding: 0 clamp(6px, (var(--page-width) - 470px) / 12, 12px); font-size: 14px; }
     .tap-areas { --above: calc(8px / var(--page-scale)); font-size: calc(1.1rem / var(--page-scale)); }
     .tap-area { padding: 0 0.2em; }
     .label { padding: 0.5em 0.35em; }

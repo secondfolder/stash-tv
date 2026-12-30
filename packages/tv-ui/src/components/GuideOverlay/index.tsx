@@ -348,6 +348,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   </div>;
   const style = {
     "--guide-text-size": `${guideTextSize(page)}px`,
+    "--page-width": `${page.width}px`,
     // Over the app, by its size
     "--region-icon-size": `${clamp(36, page.width * (frame?.scale ?? 1) * 0.064, 70)}px`,
     "--note-width": frame && !oneNote ? `${noteWidth(page, frame, layout, notes.length)}px` : undefined,
