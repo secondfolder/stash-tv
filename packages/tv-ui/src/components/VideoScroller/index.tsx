@@ -345,7 +345,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
     requestMediaItems(currentIndex - 2, currentIndex + 5);
   }, [currentIndex, total, requestMediaItems]);
 
-  // Move the window along once scrolling has brought the current slide near its edge (rare: only in a channel bigger
+  // Move the window along once scrolling has brought the current slide near its edge (only in a channel bigger
   // than the window, after scrolling a long way). The latest position, as currentIndex is throttled: after a jump
   // moves the window, currentIndex can still be the position jumped from, outside it.
   useEffect(() => {

@@ -1,10 +1,11 @@
 /**
  * How many positions `VideoScroller` lays out at once. With every position of a big channel laid out, the feed would be
  * taller than browsers allow an element to be (about 17.9 million px in Firefox, 33.5 million in Chrome and Safari).
+ * It's far smaller than that needs, as the browser lays out every position in it each time the feed moves.
  *
  * @see docs/media-loading.md § "The feed's window"
  */
-export const FEED_WINDOW_SIZE = 2000
+export const FEED_WINDOW_SIZE = 200
 
 /** How near the window's edge the current position can get, with more beyond it, before the window moves */
 export const FEED_WINDOW_MARGIN = 50

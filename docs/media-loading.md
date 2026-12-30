@@ -78,10 +78,12 @@ A collapsed position has no slide and takes no room in `VideoScroller`'s layout.
 
 ### The feed's window
 
-⚠️ **The feed lays out at most `FEED_WINDOW_SIZE` (2000) positions at once** (`src/helpers/feed-window.ts`). A big channel's positions laid out one after another would be taller than browsers allow an element to be: about 17.9 million px in Firefox, and 33.5 million in Chrome and Safari. At about 1000px a slide, that's under 18,000 slides in Firefox.
+⚠️ **The feed lays out at most `FEED_WINDOW_SIZE` (200) positions at once** (`src/helpers/feed-window.ts`). A big channel's positions laid out one after another would be taller than browsers allow an element to be: about 17.9 million px in Firefox, and 33.5 million in Chrome and Safari. At about 1000px a slide, that's under 18,000 slides in Firefox.
 
 - `VideoScroller` lays out the window's positions, centred on the current one (`feedWindow()`), and its scroll position counts from the window's start. A position's `data-index` and `MediaSlide`'s `index` are still absolute positions.
-- Most channels fit in one window, which then never moves.
+- **Why 200, when browsers allow far more:** the browser lays out every position in the window each time the feed moves. With 2000, that took about 500ms a swipe on a big channel, and with 200 about 110ms.
+- The feed's handle covers the whole channel whatever the window's size: it's sized and placed from the channel's full length ([thumbnail panels](thumbnail-panels.md)). `test/e2e/big-channel.test.ts` checks that, and swiping past the window's edge.
+- A channel that fits in one window never moves it.
 - **It moves** for a jump outside it, and once scrolling has stopped with the current slide within `FEED_WINDOW_MARGIN` (50) of an edge that has more of the feed beyond it. The layout effect that moves it scrolls the page to the current slide's new place before anything's painted, so nothing visibly moves.
 - The tests use a window of 4 (`test/integration/feed-gaps.test.tsx` mocks the module).
 

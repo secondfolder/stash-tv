@@ -318,3 +318,4 @@ All 2026-12-30, by Claude, unless they say otherwise.
 Things that would have been stopped for, with what was done instead.
 
 1. **Step 1, settings kept on the device:** if the few settings in the browser's own storage can't be read, they're ignored rather than shown as an error. Only things like the page's rotation and thumbnail sizes are lost.
+2. **Step 4, trying it on a real iPhone:** not done, as it needs a person with one. In a channel of a few hundred videos or more, swipe past the 150th and watch for a jump. If there is one, set `FEED_WINDOW_SIZE` to 500.

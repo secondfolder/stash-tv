@@ -407,7 +407,7 @@ The plugin version is injected at build time via `VITE_STASH_TV_VERSION` environ
 
 Where the perf-critical work lives:
 
-- `VideoScroller` — virtualizes the feed with `@tanstack/react-virtual`; only visible slides render, and it lays out at most a window of 2000 positions so a big channel isn't taller than browsers allow
+- `VideoScroller` — virtualizes the feed with `@tanstack/react-virtual`; only visible slides render, and it lays out at most a window of 200 positions so a big channel isn't taller than browsers allow
 - `useMediaItems` — on-demand pagination; slides read data with `useLiveMediaItem` (`useFragment`), so a cache update re-renders only the affected slide
 - `useOverflowIndicators` — memoized text overflow detection
 - Swipe gestures via `@use-gesture/react` (optimized for touch); resize/scroll handlers are throttled/debounced
