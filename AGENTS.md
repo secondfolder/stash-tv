@@ -252,7 +252,7 @@ Settings & UI Overlays:
 - **Look & feel:** match Stash's UI. Build UI from the same components Stash uses (react-bootstrap's `Button`, `Badge`, `Form`… or Stash's own components via `stash-ui/wrappers/`), or at least the same style (e.g. Stash's classes like `.tag-item`), rather than custom-styled lookalikes
 - **Minimum font size:** no text smaller than the equivalent of 14px, unless there's a specific reason for it to be, given in a comment beside it. ⚠️ That's `1rem`, not `0.875rem`: the page's root font size is 14px (Stash's), not 16px. So anything under `1rem`, or under `1em` in text of the usual size, is too small, (Bootstrap's `small`, `btn-sm`… are raised to it in `globals.scss`). Smaller on purpose: tags, which look as Stash's do (12px), the jump menu's narrow slices, and the gamepad diagram's labels in the settings. Icons don't count
 - **Search boxes:** use `SearchInput` (`src/components/SearchInput/`: a search icon, and a clear button once something's typed) rather than building one
-- **Icons:** use `react-bootstrap-icons`, as the rest of the interface does. ⚠️ Some older code still uses FontAwesome; don't add new FontAwesome icons
+- **Icons:** `react-bootstrap-icons` and FontAwesome are both fine, as they look alike. Where an icon matches one in Stash, use the one Stash does (FontAwesome)
 - **Types:** all Stash API types come from `stash-ui/dist/src/core/generated-graphql`
 - **Constants:** centralized in `src/constants/index.ts`
 
