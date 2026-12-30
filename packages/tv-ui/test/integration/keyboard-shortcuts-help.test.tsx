@@ -1,12 +1,12 @@
 /**
- * The keyboard shortcut list opens from the settings. (`?` opening it is unit tested, in
+ * The guide opens at its keyboard shortcut list from the settings. (`?` opening it is unit tested, in
  * test/unit/hooks/useShortcutListKey.test.tsx.)
  *
  * @see docs/keyboard-shortcuts.md § "Help text"
  */
 
 import { describe, expect, it } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { setupIntegrationTest, bootApp } from "./helpers/harness";
 import { openSettingsSection } from "../helpers/settingsPanel";
 
@@ -21,7 +21,8 @@ describe("Keyboard shortcuts help", () => {
     await openSettingsSection("Help / Info");
     fireEvent.click(await screen.findByRole("button", { name: "Show Keyboard Shortcuts" }));
 
-    expect(await screen.findByRole("dialog", { name: "Keyboard Shortcuts" })).toBeInTheDocument();
+    // The guide's beside <body>, which `screen` is only the inside of
+    expect(await within(document.documentElement).findByRole("region", { name: "Keyboard Shortcuts" })).toBeInTheDocument();
 
     await app.unmount();
   });

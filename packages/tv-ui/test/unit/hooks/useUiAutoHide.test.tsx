@@ -262,7 +262,6 @@ describe("useUiAutoHide", () => {
 
   it.each([
     ["the settings are open", () => useGlobalState.getState().set("showSettings", true)],
-    ["the keyboard shortcuts are open", () => useGlobalState.getState().set("keyboardShortcutsOpen", true)],
     ["the scene info panel is being edited", () => useGlobalState.getState().set("sceneInfoDraft", { layout: [], fieldOptions: {} })],
     ["a thumbnail panel is open", () => useGlobalState.getState().set("thumbnailPanel", { kind: "feed", columns: 1 })],
     ["the guide is showing", () => useTvConfig.getState().set("showGuideOverlay", true)],

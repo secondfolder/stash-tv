@@ -1,0 +1,44 @@
+import React from "react";
+import { useShortcutBindings } from "../../hooks/useKeyboardShortcuts";
+import { formatKeySequence } from "../../helpers/keyboard-shortcuts/key-sequences";
+import type { ShortcutActionId } from "../../helpers/shortcut-actions/actions";
+
+/** A keyboard shortcut a note mentions: its keys are always the user's own, and it's left out if they've taken them away */
+export type ShortcutHint = {
+  /** More than one for a pair that go together, like faster and slower */
+  actions: readonly ShortcutActionId[];
+  /** What it does, after its keys: "↓ next" */
+  does: string;
+  /** Its key's held down, rather than pressed */
+  held?: boolean;
+  /** Actions whose keys have to be held down while pressing it */
+  whileHolding?: readonly ShortcutActionId[];
+};
+
+const Key = ({ children }: { children: React.ReactNode }) => <kbd>{children}</kbd>;
+
+/** An action's key as the user has it, or nothing if they've taken it away */
+export function ShortcutKey({ action }: { action: ShortcutActionId }) {
+  const [keys] = useShortcutBindings()[action];
+  return keys ? <Key>{formatKeySequence(keys)}</Key> : null;
+}
+
+/** The keyboard shortcuts that go with a note, as the user has them, or nothing if none have keys */
+export function ShortcutHints({ hints }: { hints: readonly ShortcutHint[] }) {
+  const bindings = useShortcutBindings();
+  const shown = hints.filter(({ actions, whileHolding = [] }) =>
+    actions.some(action => bindings[action].length) && whileHolding.every(action => bindings[action].length));
+  if (!shown.length) return null;
+  return <p className="shortcuts">
+    <span className="sr-only">Keyboard shortcuts: </span>
+    {shown.map(({ actions, does, held, whileHolding }) => (
+      <span className="shortcut" key={does}>
+        {whileHolding && <>hold {whileHolding.map(action => <React.Fragment key={action}><ShortcutKey action={action} /> </React.Fragment>)}+ </>}
+        {held && "hold "}
+        {actions.filter(action => bindings[action].length).map((action, i) => (
+          <React.Fragment key={action}>{i > 0 && " "}<ShortcutKey action={action} /></React.Fragment>
+        ))} {does}
+      </span>
+    ))}
+  </p>;
+}

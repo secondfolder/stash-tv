@@ -1,21 +1,24 @@
 import React from "react";
-import { useGlobalState } from "../../store/globalState";
+import { type GuideLayout, type GuideScreenId, useGlobalState } from "../../store/globalState";
 import { type ActionButtonStackConfig } from "../action-buttons/ActionButtonStack";
 import { useTvConfig } from "../../store/tvConfig";
 import { useGestureDemos } from "../../store/gestureDemos";
-import { ANOTHER_FRAME, type Demonstration, dragToScrub, jumpInstead, leanLeft, pullUpFrames, slideToSpeed, tapFrame } from "./demonstrations";
-import type { ShortcutActionId } from "../../helpers/shortcut-actions/actions";
-
-/** An action's key as the user has it, or null if they've taken it away */
-type ShownKey = (actionId: ShortcutActionId) => React.ReactNode | null;
+import { ANOTHER_FRAME, type Demonstration, dragToScrub, holdAndSlide, pullUpFrames, tapFrame } from "./demonstrations";
+import type { ShortcutHint } from "./ShortcutHints";
 
 /** One thing the guide says about a screen, and what on the screen it's about */
 export type GuideNote = {
   /**
    * What it points at, as selectors: the first that's showing, looked for in the current slide first, then anywhere in
-   * the app. None for one about the whole screen
+   * the app. None for one that points at nothing. Beside the app, it's only shown while one of them is
    */
   target?: readonly string[];
+  /** Notes with the same slot take each other's place: the last whose target's showing is shown, or the first if none is */
+  slot?: string;
+  /** Left out while this is showing: it doesn't apply then, or what it points at is covered */
+  notWith?: string;
+  /** Left out where they're shown one at a time until its target's showing */
+  onlyWhileShown?: boolean;
   /** What opening in the app moves the guide to this note */
   shownWith?: string;
   /** What it points at is only there at times (during a gesture, say, which it says how to do), so isn't missing otherwise */
@@ -24,7 +27,7 @@ export type GuideNote = {
   demonstration?: Demonstration;
   /**
    * About where in the app what it's about will be, as fractions of its size, for something that comes and goes or
-   * moves: the note's placed by this so it stays still
+   * moves: the note's placed by this so it stays still, and keeps its place while it isn't shown
    */
   expectedAt?: [x: number, y: number];
   /** Whether what it's about is there at all with the user's action buttons. If not it's left out */
@@ -33,26 +36,37 @@ export type GuideNote = {
   at?: [x: number, y: number];
   /** Points with a dot, rather than outlining it */
   dot?: boolean;
-  /** Kept on the side the buttons are, whatever would balance the sides better */
-  buttonsSide?: boolean;
   /** Shown over the app with it, where notes are shown one at a time */
   overlay?: "swipe" | "tap-areas";
   /** Only where notes are shown one at a time: elsewhere it's shown over the app instead */
   singleOnly?: boolean;
   title: string;
-  /** With a finger, and with a mouse and keyboard where that's different */
+  /** With a touch screen, and without one where that's different */
   touch: React.ReactNode;
-  desktop?: React.ReactNode | ((key: ShownKey) => React.ReactNode);
+  desktop?: React.ReactNode;
+  /** The keyboard shortcuts for it, shown after its text, touch screen or not: a guide read on a phone is remembered later */
+  shortcuts?: readonly ShortcutHint[];
   /** Left out where notes are shown one at a time, to keep to the essentials */
   besideOnly?: boolean;
 };
 
+const RETURN_PIN = '[data-testid="TimelineFrames--return-pin"].shown';
+
 /** The frame the video's on, once it's been moved with the frames open */
-const PICKED_FRAME = '.MediaSlide:has([data-testid="TimelineFrames--return-pin"]) .timeline-frame.current';
+const PICKED_FRAME = `.MediaSlide:has(${RETURN_PIN}) .timeline-frame.current`;
 
-export type GuideScreenId = "watching" | "gestures" | "channels" | "overview" | "settings";
+/** The frames' tab, with the panel at one of its levels of rows, or all the way out */
+const FRAMES_TAB = ".timeline-frames-tab:not(.inside)";
+const FULL_FRAMES_TAB = ".timeline-frames-tab.inside";
 
-export type GuideStep = { id: string; title: string; notes: GuideNote[] };
+/** Buttons that, when they're there, always have options when held, whatever the device or video, best first */
+const ALWAYS_HOLDABLE = ["rotate", "zoom", "playback-rate", "change-channel"];
+/** ...and those that only sometimes do (volume doesn't on iOS) */
+const SOMETIMES_HOLDABLE = ["loop", "volume"];
+/** Not those in a folder's preview, which are only icons */
+const holdable = (buttonType: string) => `.ActionButton.has-hold-options.${buttonType}:not(.icon-only)`;
+
+export type GuideStep = { id: string; title: string; layout: GuideLayout; notes: GuideNote[] };
 
 export type GuideScreen = {
   id: GuideScreenId;
@@ -92,31 +106,39 @@ export const GUIDE_SCREENS: GuideScreen[] = [
     steps: [{
       id: "watching",
       title: "Watching",
+      layout: { notes: "both-sides", row: "caption" },
       notes: [
         {
-          target: [".MediaSlide.current-video"], at: [0.5, 0.08], dot: true, overlay: "swipe",
+          overlay: "swipe",
           title: "Next video",
           touch: <>Swipe up. Swipe down to go back.</>,
-          desktop: key => key("next")
-            ? <>Scroll, or press {key("next")}. {key("previous") && <>{key("previous")} goes back.</>}</>
-            : <>Scroll down. Scroll up to go back.</>,
+          desktop: <>Scroll down. Scroll up to go back.</>,
+          shortcuts: [{ actions: ["next"], does: "next" }, { actions: ["previous"], does: "back" }],
         },
         {
           overlay: "tap-areas", singleOnly: true,
           title: "Tap the video",
-          touch: <>The middle plays or pauses. The sides skip back and ahead.</>,
+          touch: <>Tap in one of these regions to control playback.</>,
+          desktop: <>Click in one of these regions to control playback.</>,
+          shortcuts: [
+            { actions: ["seek-backwards"], does: "skip back" },
+            { actions: ["play-pause"], does: "play or pause" },
+            { actions: ["seek-forwards"], does: "skip ahead" },
+          ],
         },
         {
-          target: [".ActionButton.volume", ".ActionButton.zoom"], available: hasButton("volume", "zoom"),
+          target: [...ALWAYS_HOLDABLE, ...SOMETIMES_HOLDABLE].map(holdable),
+          available: hasButton(...ALWAYS_HOLDABLE, ...SOMETIMES_HOLDABLE),
           shownWith: ".hold-side-panel",
           title: "Hold for more",
-          touch: <>Some buttons, like volume and zoom, open options when held.</>,
+          touch: <>Some buttons, like this one, open more options when held.</>,
         },
         {
           target: [".folder:has(.rate-scene)", ".folder"], available: items => items.some(({ type }) => type === "folder"),
           shownWith: ".folder.open",
           title: "Folders",
           touch: <>Four small icons are a folder of more buttons. Tap it to open it.</>,
+          desktop: <>Four small icons are a folder of more buttons. Click it to open it.</>,
         },
         {
           target: [".ActionButton.ui-visibility"], available: hasButton("ui-visibility"),
@@ -136,55 +158,110 @@ export const GUIDE_SCREENS: GuideScreen[] = [
       {
         id: "hold",
         title: "Hold the video",
+        layout: { notes: "both-sides", row: "steps" },
         notes: [
           {
-            target: [".HoldList.speeds .option:nth-child(3)"], shownWith: ".HoldList.speeds .option", mayBeAbsent: true,
-            demonstration: slideToSpeed, expectedAt: [0.6, 0.4],
-            title: "Slide to a speed",
-            touch: <>Hold the video, then slide up. It plays until you let go.</>,
-            desktop: key => key("jump-list") && key("skim-list") && key("seek-forwards")
-              ? <>Hold the mouse on the video, or hold {key("jump-list")} {key("skim-list")} {key("seek-forwards")}.</>
-              : <>Hold the mouse on the video, then slide up.</>,
+            demonstration: holdAndSlide, expectedAt: [0.3, 0.2],
+            title: "Hold the video",
+            touch: <>Tap and hold on the video to show the fast forward and rewind menu.</>,
+            desktop: <>Click and hold on the video to show the fast forward and rewind menu.</>,
+            shortcuts: [
+              { actions: ["seek-forwards"], held: true, does: "fast forward" },
+              { actions: ["seek-backwards"], held: true, does: "rewind" },
+            ],
           },
           {
-            target: [".HoldList.speeds .option.selected .skim-icon"],
-            shownWith: ".HoldList.speeds .option", mayBeAbsent: true,
-            demonstration: leanLeft, expectedAt: [0.4, 0.5],
-            title: "Lean left to rewind",
-            touch: <>Right of the middle plays forwards, left rewinds.</>,
-            desktop: key => <>Right of the middle plays forwards, left rewinds. {key("seek-backwards") && <>Or hold {key("seek-backwards")}.</>}</>,
+            slot: "across",
+            target: [".HoldList.speeds .option.selected"], shownWith: ".HoldList.speeds .option", mayBeAbsent: true,
+            demonstration: holdAndSlide, expectedAt: [0.4, 0.55],
+            title: "Slide left or right",
+            touch: <>Right to fast forward, left to rewind, at the selected speed. Let go to stop.</>,
           },
           {
-            target: [".HoldList .skip.forwards"], shownWith: ".HoldList .option", mayBeAbsent: true,
-            demonstration: jumpInstead, expectedAt: [0.6, 0.65],
+            slot: "across",
+            target: [".HoldList.jumps .option:nth-child(2)", ".HoldList.jumps .option"],
+            shownWith: ".HoldList.jumps .option", mayBeAbsent: true, onlyWhileShown: true, expectedAt: [0.4, 0.55],
+            title: "Jump by an amount",
+            touch: <>Tap an amount to jump by it. The jump buttons change which way.</>,
+            desktop: <>Click an amount to jump by it. The jump buttons change which way.</>,
+          },
+          {
+            target: [".HoldList.speeds .option:nth-child(4)", ".HoldList.speeds .option:nth-child(2)"],
+            notWith: ".HoldList.jumps .option", mayBeAbsent: true,
+            demonstration: holdAndSlide, expectedAt: [0.6, 0.3],
+            title: "Slide up or down",
+            touch: <>Changes the speed.</>,
+            shortcuts: [{
+              actions: ["list-increase", "list-decrease"], whileHolding: ["jump-list", "skim-list"], does: "change speed",
+            }],
+          },
+          {
+            slot: "skips",
+            target: [".HoldList.speeds .skip.forwards:not(.away)"], mayBeAbsent: true,
+            demonstration: holdAndSlide, expectedAt: [0.6, 0.7],
             title: "Jump instead",
-            touch: <>Let go on a skip button for exact jumps: 10 seconds, a frame, the next marker.</>,
-            desktop: key => <>Let go on a skip button for exact jumps{key("jump-list") && <>, or hold {key("jump-list")}</>}.</>,
+            touch: <>Slide to a jump button and let go, to jump by a set amount.</>,
+            shortcuts: [{ actions: ["jump-list"], held: true, does: "jump list" }],
+          },
+          {
+            slot: "skips",
+            target: [".HoldList.jumps .CloseIcon"], mayBeAbsent: true, onlyWhileShown: true, expectedAt: [0.6, 0.7],
+            title: "Close the jumps",
+            touch: <>They stay open to jump again. Tap here when you’re done.</>,
+            desktop: <>They stay open to jump again. Click here when you’re done.</>,
           },
         ],
       },
       {
         id: "scrub",
         title: "Find a moment",
+        layout: { notes: "below", row: "steps" },
         notes: [
           {
-            target: [".vjs-play-progress"], at: [1, 0.5], dot: true,
-            demonstration: dragToScrub, expectedAt: [0.3, 0.9],
+            // The knob follows the pointer, so it's where it's being dragged to
+            target: [".vjs-progress-control .vjs-mouse-display", ".vjs-play-progress"], at: [1, 0.5], dot: true,
+            notWith: FULL_FRAMES_TAB,
+            demonstration: dragToScrub, expectedAt: [0.1, 0.9],
             title: "Drag to scrub",
             touch: <>Drag along the bar to move through the video.</>,
           },
           {
-            target: [".timeline-frames-tab"], shownWith: ".timeline-frames-tab", mayBeAbsent: true,
-            demonstration: pullUpFrames, expectedAt: [0.6, 0.6],
+            slot: "bar",
+            target: [".vjs-progress-holder"], notWith: FULL_FRAMES_TAB,
+            demonstration: pullUpFrames, expectedAt: [0.3, 0.9],
             title: "Drag up for frames",
-            touch: <>Keep dragging up and frames appear. Pull further for a full grid.</>,
+            touch: <>Drag up from the bar to see frames from the video.</>,
           },
           {
-            target: [PICKED_FRAME, ...ANOTHER_FRAME], shownWith: ".timeline-frames-tab", mayBeAbsent: true,
+            slot: "bar",
+            target: [RETURN_PIN], shownWith: RETURN_PIN, mayBeAbsent: true, onlyWhileShown: true, expectedAt: [0.3, 0.9],
+            title: "Go back",
+            touch: <>Tap this pin to go back to where the video was.</>,
+            desktop: <>Click this pin to go back to where the video was.</>,
+          },
+          {
+            slot: "tab",
+            target: [FRAMES_TAB], shownWith: FRAMES_TAB, mayBeAbsent: true,
+            demonstration: pullUpFrames, expectedAt: [0.5, 0.6],
+            title: "More or fewer frames",
+            touch: <>Drag this up to show more, or down to hide them.</>,
+          },
+          {
+            slot: "tab",
+            target: [FULL_FRAMES_TAB], shownWith: FULL_FRAMES_TAB, mayBeAbsent: true, onlyWhileShown: true, expectedAt: [0.5, 0.6],
+            title: "Hide the frames",
+            touch: <>Drag this down to hide them.</>,
+          },
+          {
+            target: [PICKED_FRAME, ...ANOTHER_FRAME], mayBeAbsent: true,
             demonstration: tapFrame, expectedAt: [0.7, 0.8],
             title: "Tap a frame to go there",
-            touch: <>They stay open to try another. Tap the pin on the bar to go back.</>,
-            desktop: <>They stay open to try another. Click the pin on the bar to go back.</>,
+            touch: <>They stay open, so you can try another.</>,
+          },
+          {
+            target: [".hovered-frame-pin.shown"], mayBeAbsent: true, onlyWhileShown: true, expectedAt: [0.9, 0.9],
+            title: "Where the frame is",
+            touch: <>This pin marks where the frame you’re pointing at is.</>,
           },
         ],
       },
@@ -197,15 +274,19 @@ export const GUIDE_SCREENS: GuideScreen[] = [
     steps: [{
       id: "channels",
       title: "Channels",
+      layout: { notes: "buttons-side" },
       notes: [
         {
           target: [".channel.active"],
           title: "What you’re watching",
           touch: <>A channel is a filter or a list you made. Tap one to watch it.</>,
           desktop: <>A channel is a filter or a list you made. Click one to watch it.</>,
+          shortcuts: [{ actions: ["next-channel"], does: "next" }, { actions: ["previous-channel"], does: "previous" }],
         },
         {
-          target: [".channel:not(.active) .controls", ".ChannelFilterEditorHeader", ".ItemListEditorHeader"],
+          target: [
+            ".channel:not(.active) .controls", ".channel .controls", ".ChannelFilterEditorHeader", ".ItemListEditorHeader",
+          ],
           shownWith: ".ChannelFilterEditorHeader, .ItemListEditorHeader",
           title: "Change what’s in it",
           touch: <>The feed updates as you edit. Nothing’s saved until you say so.</>,
@@ -214,7 +295,8 @@ export const GUIDE_SCREENS: GuideScreen[] = [
           target: [".temporary-channels .channel"], mayBeAbsent: true,
           title: "Just for now",
           touch: <>Searches land here, and go when you close Stash TV. Tap + to keep one.</>,
-          desktop: key => <>Searches {key("search") && <>({key("search")}) </>}land here, and go when you close Stash TV. Click + to keep one.</>,
+          desktop: <>Searches land here, and go when you close Stash TV. Click + to keep one.</>,
+          shortcuts: [{ actions: ["search"], does: "search" }],
         },
         {
           target: [".add-channel"],
@@ -231,9 +313,10 @@ export const GUIDE_SCREENS: GuideScreen[] = [
     steps: [{
       id: "overview",
       title: "Overview",
+      layout: { notes: "buttons-side" },
       notes: [
         {
-          target: [".feed-overview-panel .channel-picker, .feed-overview-panel .title"],
+          target: [".feed-overview-panel .channel-picker"],
           title: "Switch channel",
           touch: <>Tap the name to pick another without leaving.</>,
           desktop: <>Click the name to pick another without leaving.</>,
@@ -249,13 +332,15 @@ export const GUIDE_SCREENS: GuideScreen[] = [
           target: [".feed-overview-tab"],
           title: "Pull for more",
           touch: <>Pull further out for more columns, then a full grid.</>,
-          desktop: key => <>Drag further out for more columns, then a full grid. {key("feed-overview") && <>Or press {key("feed-overview")}.</>}</>,
+          desktop: <>Drag further out for more columns, then a full grid.</>,
+          shortcuts: [{ actions: ["feed-overview"], does: "open or widen" }],
         },
         {
-          target: [".feed-handle"], at: [0.5, 0.75], buttonsSide: true,
+          target: [".feed-handle"], at: [0.5, 0.75],
           title: "It starts at the edge",
           touch: <>Pull the bar on the screen’s edge inwards. Slide it up or down to jump.</>,
           desktop: <>Drag the bar on the screen’s edge inwards. Slide it up or down to jump.</>,
+          shortcuts: [{ actions: ["first"], does: "first video" }, { actions: ["last"], does: "last" }],
         },
       ],
     }],
@@ -267,28 +352,39 @@ export const GUIDE_SCREENS: GuideScreen[] = [
     steps: [{
       id: "settings",
       title: "Settings",
+      layout: { notes: "buttons-side" },
       notes: [
         {
           target: [".SideDrawer .title-picker-toggle"],
           title: "More sections",
-          touch: <>Tap the title for channels, playback and help.</>,
+          touch: <>Tap the title for channels, playback, shortcuts and help.</>,
           desktop: <>Click the title for channels, playback, shortcuts and help.</>,
+          shortcuts: [{ actions: ["show-shortcuts"], does: "all shortcuts" }],
         },
         {
-          target: [".SideDrawer .Switch"],
+          target: [".SideDrawer .Switch:has(#left-handed-ui)"],
           title: "Left-handed?",
           touch: <>Moves the buttons to the other side.</>,
         },
         {
-          target: [".SideDrawer .ConfigList .config-list-item-row"],
-          title: "Your buttons",
+          // It's usually taller than the settings, so where it starts rather than its middle
+          target: [".SideDrawer .ActionButtonSettings"], at: [0.5, 0.15],
+          title: "Customise the visible action buttons",
           touch: <>Add, remove, reorder or pin any button on the video.</>,
         },
         {
+          expectedAt: [1, 1],
           title: "See this again",
-          touch: <>The guide is in Settings, under Help.</>,
+          touch: <>The guide is in Settings, under Help / Info.</>,
         },
       ],
     }],
+  },
+  {
+    id: "shortcuts",
+    title: "Shortcuts",
+    open: openScreen({}),
+    // Its list, KeyboardShortcutsList, rather than notes
+    steps: [{ id: "shortcuts", title: "Shortcuts", layout: { notes: "list" }, notes: [] }],
   },
 ];

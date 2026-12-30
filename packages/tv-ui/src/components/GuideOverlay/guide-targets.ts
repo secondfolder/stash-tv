@@ -11,8 +11,9 @@ const covers = ".command-palette, .modal.show, body .TitlePicker.expanded";
 /** Whether something's open over the app, so what's under it isn't missing, only waiting */
 export const isCovered = () => !!document.querySelector(covers);
 
-/** How much of something has to be showing for it to be pointed at */
+/** How much of something has to be showing for it to be pointed at: this share of it, or for something big, this many px */
 const MIN_SHOWN = 0.35;
+const MIN_SHOWN_PX = 90;
 
 /** Each selector's matches in the current slide, then anywhere in the app */
 function* candidates(selectors: readonly string[]) {
@@ -51,8 +52,8 @@ function shownBox(element: Element, page: { width: number, height: number }): Bo
     if (style.overflowX !== "visible" || style.overflowY !== "visible") shown = intersect(shown, parent.getBoundingClientRect());
   }
   if (!shown) return null;
-  const share = (part: number, all: number) => all ? part / all : 1;
-  return share(shown.width, whole.width) < MIN_SHOWN || share(shown.height, whole.height) < MIN_SHOWN ? null : shown;
+  const isEnough = (part: number, all: number) => !all || part / all >= MIN_SHOWN || part >= MIN_SHOWN_PX;
+  return isEnough(shown.width, whole.width) && isEnough(shown.height, whole.height) ? shown : null;
 }
 
 /** The first thing matching any of the selectors, in their order, that's showing, and the part of it that is */

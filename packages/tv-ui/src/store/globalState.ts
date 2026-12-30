@@ -62,7 +62,6 @@ type GlobalState = {
   sceneInfoDraft: { layout: SceneInfoLayout; fieldOptions: SceneInfoFieldOptionsConfig } | null;
   /** What the scene info panel's editor's pills show. Shared, like the draft, so it's kept moving to another slide */
   sceneInfoEditorPillContent: SceneInfoEditorPillContent;
-  keyboardShortcutsOpen: boolean;
   /** Whether the search palette is open */
   searchOpen: boolean;
   /** Whether a keyboard shortcut's key is being recorded in the settings, when no shortcut may fire */
@@ -82,6 +81,10 @@ type GlobalState = {
   uiIdleMediaItemId: string | null;
   /** Whether the guide's closing: the app's growing back, with the guide (`tvConfig.showGuideOverlay`) open until it has */
   guideClosing: boolean;
+  /** A page the guide's been asked to go to, until it has (see `openGuide()`) */
+  guidePageToOpen: GuideScreenId | null;
+  /** Where the guide wants the scaled app, for the page of it that's shown (see `useGuideFrame()`) */
+  guideLayout: GuideLayout;
   /**
    * Whether the last press (perhaps still under way) brought back an auto-hidden UI, so it does nothing to the control
    * it's on: set by `useUiAutoHide`
@@ -103,6 +106,20 @@ type GlobalState = {
   tvConfigLoaded: boolean;
 }
 
+export type GuideScreenId = "watching" | "gestures" | "channels" | "overview" | "settings" | "shortcuts";
+
+/** @see docs/guide.md § "Layouts" */
+export type GuideLayout = {
+  /**
+   * Beside or below the app, where its notes go: on both sides of it, all on the side the app's buttons and panels are
+   * on (away from which it's moved), or all below it. With a `list` in place of notes, the app makes way for that,
+   * smaller
+   */
+  notes: "both-sides" | "buttons-side" | "below" | "list";
+  /** What's in a row right above the app: a line about it, or buttons for the page's steps */
+  row?: "caption" | "steps";
+};
+
 export type ThumbnailPanelState = { kind: "feed"; columns: number | "grid" } | { kind: "timeline" } | null;
 
 type GlobalStateActions = {
@@ -123,13 +140,14 @@ const defaults = {
   sceneInfoOpen: false,
   sceneInfoDraft: null,
   sceneInfoEditorPillContent: "names",
-  keyboardShortcutsOpen: false,
   searchOpen: false,
   recordingShortcut: false,
   ratingSystem: RatingSystemType.Stars,
   currentMediaItemId: null,
   uiIdleMediaItemId: null,
   guideClosing: false,
+  guidePageToOpen: null,
+  guideLayout: { notes: "both-sides" },
   pressWokeUi: false,
   timelineUse: null,
   thumbnailPanel: null,

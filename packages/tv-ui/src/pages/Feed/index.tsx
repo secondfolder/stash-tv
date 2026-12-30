@@ -8,7 +8,6 @@ import { useMediaItems } from "../../hooks/useMediaItems";
 import { LoadingIndicator } from "stash-ui/wrappers/components/shared/LoadingIndicator";
 import { useMediaItemFilterLoading, useMediaItemFilters } from "../../hooks/useMediaItemFilters";
 import GuideOverlay from "../../components/GuideOverlay";
-import { KeyboardShortcutsInfo } from "../../components/settings/KeyboardShortcutsInfo";
 import { SearchPalette } from "../../components/SearchPalette";
 import { ErrorMessage } from "stash-ui/dist/src/components/Shared/ErrorMessage";
 import cx from "classnames";
@@ -32,9 +31,8 @@ const FeedPage: React.FC<FeedPageProps> = memo(({className}) => {
     showGuideOverlay: state.showGuideOverlay,
     set: state.set,
   })));
-  const { showSettings, keyboardShortcutsOpen, set: setGlobalState } = useGlobalState(useShallow(state => ({
+  const { showSettings, set: setGlobalState } = useGlobalState(useShallow(state => ({
     showSettings: state.showSettings,
-    keyboardShortcutsOpen: state.keyboardShortcutsOpen,
     set: state.set,
   })))
   // Here as the feed page is always mounted, so the active channel's filter is always loaded
@@ -148,10 +146,6 @@ const FeedPage: React.FC<FeedPageProps> = memo(({className}) => {
       </>}
     <SettingsPanel />
     {showGuideOverlay && <GuideOverlay onClose={() => setTvConfig("showGuideOverlay", false)} />}
-    <KeyboardShortcutsInfo
-      show={keyboardShortcutsOpen}
-      onHide={() => setGlobalState("keyboardShortcutsOpen", false)}
-    />
     <SearchPalette />
   </main>
   );

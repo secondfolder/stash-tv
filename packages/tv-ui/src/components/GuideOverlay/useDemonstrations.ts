@@ -103,7 +103,9 @@ export function useDemonstrations({ notes, autoplay, fingerRef, page }: {
 
   useEffect(() => {
     setStopped(false);
-    const demos = notes.filter((note): note is GuideNote & { demonstration: Demonstration } => !!note.demonstration);
+    // Each only once, if several notes are about the same one
+    const demos = notes.filter((note, i): note is GuideNote & { demonstration: Demonstration } =>
+      !!note.demonstration && notes.findIndex(({ demonstration }) => demonstration === note.demonstration) === i);
     const finger = fingerRef.current;
     if (!demos.length || !finger) return;
     if (isReplay) {
@@ -138,7 +140,7 @@ export function useDemonstrations({ notes, autoplay, fingerRef, page }: {
       for (let i = 0; !ended; i = (i + 1) % demos.length) {
         const app = useGestureDemos.getState();
         playing = app;
-        setCurrent(demos[i]);
+        if (demos.length > 1) setCurrent(demos[i]);
         const stage = createStage({
           finger,
           page,
@@ -182,7 +184,7 @@ export function useDemonstrations({ notes, autoplay, fingerRef, page }: {
   }, [notes, page, fingerRef, replay]);
 
   return {
-    /** The note whose gesture is being shown */
+    /** The note whose gesture is being shown, if there's more than one that's shown in turn */
     current,
     stopped,
     runningRef,

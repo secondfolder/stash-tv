@@ -3,6 +3,10 @@ import { useWindowSize } from "../../hooks/useWindowSize";
 import type { PageFrame } from "../../hooks/useViewportRotate";
 import { useSafeInsets } from "../../hooks/useSafeInsets";
 import { isSideways, type Point, type Rotation } from "../../helpers/viewport-rotation";
+import { clamp } from "../../helpers";
+import { type SafeInsets } from "../../hooks/useSafeInsets";
+import { type GuideLayout, useGlobalState } from "../../store/globalState";
+import { useTvConfig } from "../../store/tvConfig";
 
 type PageSize = { width: number, height: number };
 
@@ -10,13 +14,33 @@ type PageSize = { width: number, height: number };
 export const NAVIGATION_HEIGHT = 56;
 /** Room below the app for a note, where they're shown one at a time */
 const NOTE_HEIGHT = 144;
-/** Room on each side of the app for the notes, where they're all shown beside it */
+/** Room for the row above the app, or below it with one note at a time, if the page has one */
+const ROW_HEIGHT = 44;
+/** Room for notes, at the smallest text size: on each side of the app, all on one side of it, and below it */
 const SIDE_WIDTH = 230;
+const ONE_SIDE_WIDTH = 290;
+const BELOW_HEIGHT = 134;
+/** Between the app and the notes beside or below it, and between either and the screen's edge */
+export const NOTES_GAP = 30;
+const EDGE_GAP = 16;
+/** Between notes next to each other below the app */
+export const COLUMN_GAP = 20;
+/** Notes' widths, at the smallest text size. Lines much longer than this are harder to read */
+const NOTE_WIDTH = 184;
+const MAX_NOTE_WIDTH = 250;
+/** The notes' text size (px): bigger on a big screen, which has room for it and is seen from further away */
+const TEXT_SIZE = { min: 15, max: 22, perPageSize: 0.0057 };
 /** An upright page narrower than this would leave too little of itself for the app with notes on both sides */
 const ONE_NOTE_MAX_WIDTH = 920;
 
 /** Whether notes are shown one at a time, below the app, rather than all of them beside it: on an upright phone or tablet */
 export const showsOneNote = (page: PageSize) => page.width < ONE_NOTE_MAX_WIDTH && page.height > page.width;
+
+/** The size of the notes' text, by the size of the screen */
+export const guideTextSize = ({ width, height }: PageSize) => clamp(TEXT_SIZE.min, (width + height) * TEXT_SIZE.perPageSize, TEXT_SIZE.max);
+
+/** How much bigger than its smallest the text is, and what's sized to fit it */
+const textScale = (page: PageSize) => guideTextSize(page) / TEXT_SIZE.min;
 
 /** The size the page is laid out at, before it's turned */
 export function usePageSize(rotation: Rotation): PageSize {
@@ -31,22 +55,88 @@ export function usePageSize(rotation: Rotation): PageSize {
 /** The whole screen, as without a frame, which the app grows back to as the guide closes */
 const FULL_SCREEN: PageFrame = { scale: 1, x: 0, y: 0 };
 
+/** Where the app goes on the screen to leave room for the guide around it */
+export function guideFrame(page: PageSize, layout: GuideLayout, insets: SafeInsets, leftHanded: boolean): PageFrame {
+  const { width, height } = page;
+  /** The offset, from the middle, that puts the app's top at `top` */
+  const offsetForTop = (top: number, scale: number) => top - height * (1 - scale) / 2;
+  const underNavigation = insets.top + NAVIGATION_HEIGHT;
+  if (layout.notes === "list") {
+    // Out of the list's way, but big enough to see what a shortcut does
+    if (showsOneNote(page)) return { scale: 0.32, x: 0, y: offsetForTop(underNavigation + 4, 0.32) };
+    const edge = EDGE_GAP + (leftHanded ? insets.right : insets.left);
+    const scale = Math.min(0.45, (height - underNavigation - insets.bottom - EDGE_GAP) / height);
+    const offset = width * (1 - scale) / 2 - edge;
+    return { scale, x: leftHanded ? offset : -offset, y: NAVIGATION_HEIGHT / 2 - 4 };
+  }
+  if (showsOneNote(page)) {
+    // Right under the navigation, leaving the rest for the note, and the steps' buttons
+    const below = insets.bottom + NOTE_HEIGHT + (layout.row === "steps" ? ROW_HEIGHT : 0);
+    const scale = Math.min(0.75, (height - underNavigation - below) / height);
+    return { scale, x: 0, y: offsetForTop(underNavigation + 4, scale) };
+  }
+
+  const text = textScale(page);
+  const top = underNavigation + (layout.row ? ROW_HEIGHT * text : 0);
+  if (layout.notes === "below") {
+    const scale = Math.min(0.75, (height - top - insets.bottom - BELOW_HEIGHT * text) / height, (width - 2 * EDGE_GAP) / width);
+    return { scale, x: 0, y: offsetForTop(top, scale) };
+  }
+  const heightScale = (height - top - insets.bottom - EDGE_GAP) / height;
+  // In the middle of what's under the navigation, or lower if the row above it needs that
+  const centred = (scale: number) => Math.max(NAVIGATION_HEIGHT / 2 - 4, offsetForTop(top, scale));
+  if (layout.notes === "buttons-side") {
+    // Against the other edge of the screen
+    const edge = EDGE_GAP + (leftHanded ? insets.right : insets.left);
+    const scale = Math.min(0.75, heightScale, (width - edge - ONE_SIDE_WIDTH * text) / width);
+    const offset = width * (1 - scale) / 2 - edge;
+    return { scale, x: leftHanded ? offset : -offset, y: centred(scale) };
+  }
+  const scale = Math.min(0.72, heightScale, (width - 2 * SIDE_WIDTH * text) / width);
+  return { scale, x: 0, y: centred(scale) };
+}
+
 /** Where the app's shown while the guide's open (or `closing`), or null while it isn't */
 export function useGuideFrame(rotation: Rotation, open: boolean, closing = false): PageFrame | null {
   const page = usePageSize(rotation);
-  const { top: insetTop, bottom: insetBottom } = useSafeInsets();
+  const insets = useSafeInsets();
+  const layout = useGlobalState(state => state.guideLayout);
+  const leftHanded = useTvConfig(state => !!state.leftHandedUi);
   return useMemo(() => {
     if (!open) return null;
-    if (closing) return FULL_SCREEN;
-    const { width, height } = page;
-    if (showsOneNote(page)) {
-      // Right under the navigation, leaving the rest for the note
-      const scale = Math.min(0.75, (height - insetTop - insetBottom - NAVIGATION_HEIGHT - NOTE_HEIGHT) / height);
-      return { scale, x: 0, y: -height * (1 - scale) / 2 + insetTop + NAVIGATION_HEIGHT + 4 };
-    }
-    const scale = Math.min(0.72, (height - NAVIGATION_HEIGHT - 16) / height, (width - 2 * SIDE_WIDTH) / width);
-    return { scale, x: 0, y: NAVIGATION_HEIGHT / 2 - 4 };
-  }, [open, closing, page, insetTop, insetBottom]);
+    return closing ? FULL_SCREEN : guideFrame(page, layout, insets, leftHanded);
+  }, [open, closing, page, layout, insets, leftHanded]);
+}
+
+/** Where a list goes that's shown in place of notes: beside the app, or below it on an upright phone */
+export function listBox(page: PageSize, frame: PageFrame, insets: SafeInsets, leftHanded: boolean): React.CSSProperties {
+  const bottom = insets.bottom + EDGE_GAP;
+  const [left, right] = [insets.left + EDGE_GAP, insets.right + EDGE_GAP];
+  if (showsOneNote(page)) {
+    return { top: pageToGuide(frame, { x: 0, y: page.height }, page).y + EDGE_GAP, bottom, left, right };
+  }
+  const top = insets.top + NAVIGATION_HEIGHT + EDGE_GAP;
+  return leftHanded
+    ? { top, bottom, left, right: page.width - pageToGuide(frame, { x: 0, y: 0 }, page).x + NOTES_GAP }
+    : { top, bottom, right, left: pageToGuide(frame, { x: page.width, y: 0 }, page).x + NOTES_GAP };
+}
+
+/** How wide notes can be with all `count` of them shown around the app */
+export function noteWidth(page: PageSize, frame: PageFrame, { notes }: GuideLayout, count: number): number {
+  const max = MAX_NOTE_WIDTH * textScale(page);
+  if (notes === "below") return Math.min(max, (page.width - 2 * EDGE_GAP - (count - 1) * COLUMN_GAP) / count);
+  const beside = page.width * (1 - frame.scale) / 2 + Math.abs(frame.x) - NOTES_GAP - EDGE_GAP;
+  return Math.min(notes === "both-sides" ? NOTE_WIDTH * 1.25 * textScale(page) : max, beside);
+}
+
+/**
+ * The frame the app's in right now, on its way to another: `useViewportRotate()` transitions the properties it's set
+ * with. `frame`, where it's going, where they aren't set.
+ */
+export function currentFrame(frame: PageFrame): PageFrame {
+  const style = getComputedStyle(document.documentElement);
+  const [scale, x, y] = ["--page-scale", "--page-offset-x", "--page-offset-y"].map(name => parseFloat(style.getPropertyValue(name)));
+  return scale && !Number.isNaN(x + y) ? { scale, x, y } : frame;
 }
 
 /** Where a point on the page (as getBoundingClientRect() gives it) is on the guide's layer, which fills the screen */

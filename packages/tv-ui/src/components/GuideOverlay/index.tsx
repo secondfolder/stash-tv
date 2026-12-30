@@ -1,22 +1,28 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "react-bootstrap";
 import { ChevronLeft, ChevronRight, X } from "react-bootstrap-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faClockRotateLeft, faPlay } from "@fortawesome/free-solid-svg-icons";
 import cx from "classnames";
 import "./GuideOverlay.css";
-import { useGlobalState } from "../../store/globalState";
+import { type GuideLayout, type GuideScreenId, useGlobalState } from "../../store/globalState";
 import { useTvConfig } from "../../store/tvConfig";
-import { useShortcutBindings } from "../../hooks/useKeyboardShortcuts";
-import { formatKeySequence } from "../../helpers/keyboard-shortcuts/key-sequences";
-import type { ShortcutActionId } from "../../helpers/shortcut-actions/actions";
+import { clamp } from "../../helpers";
+import { hasTouchScreen } from "../../helpers/touch-screen";
+import { useSafeInsets } from "../../hooks/useSafeInsets";
+import { KeyboardShortcutsList } from "../KeyboardShortcutsList";
 import { PAGE_FRAME_TRANSITION_MS } from "../../hooks/useViewportRotate";
-import { showsOneNote, useGuideFrame, usePageSize } from "./guide-frame";
-import { GUIDE_SCREENS, type GuideNote, type GuideScreenId } from "./guide-screens";
-import { isCovered, scrollToTarget } from "./guide-targets";
+import { guideTextSize, listBox, noteWidth, showsOneNote, useGuideFrame, usePageSize } from "./guide-frame";
+import { GUIDE_SCREENS, type GuideNote } from "./guide-screens";
+import { findShown, isCovered, scrollToTarget } from "./guide-targets";
 import { GuideTabs } from "./GuideTabs";
+import { pickNotes } from "./pick-notes";
+import { ShortcutHints, ShortcutKey } from "./ShortcutHints";
 import { useDemonstrations } from "./useDemonstrations";
 import { useFollowApp } from "./useFollowApp";
 import { usePlacedNotes } from "./usePlacedNotes";
+import { useWatched } from "./useWatched";
 
 /** Closes the guide on Escape, unless it's for something opened over it */
 function useCloseOnEscape(onClose: () => void) {
@@ -25,8 +31,7 @@ function useCloseOnEscape(onClose: () => void) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.isComposing) return;
-      const { keyboardShortcutsOpen, searchOpen } = useGlobalState.getState();
-      if (keyboardShortcutsOpen || searchOpen || document.querySelector(".TitlePicker.expanded, .modal.show")) return;
+      if (useGlobalState.getState().searchOpen || document.querySelector(".TitlePicker.expanded, .modal.show")) return;
       onCloseRef.current();
     };
     // Captured, so what's open is still what it was when the key was pressed
@@ -75,15 +80,70 @@ function useLasting(value: boolean, delay: number) {
   return value && lasting;
 }
 
-/** Whether a finger was used last, rather than a mouse, which some screens have both of */
-function useTouch() {
-  const [touch, setTouch] = useState(() => window.matchMedia("(pointer: coarse)").matches);
+/**
+ * Has the app moved to where a step of the guide wants it, once nothing's pressed: moving it under a drag that's opened
+ * something (pulling out the feed overview) would move that drag. Returns the layout it's in.
+ */
+function useLayoutOfStep(layout: GuideLayout): GuideLayout {
+  const [pressed, setPressed] = useState(false);
   useEffect(() => {
-    const onPointerDown = (event: PointerEvent) => setTouch(event.pointerType !== "mouse");
-    window.addEventListener("pointerdown", onPointerDown, { capture: true });
-    return () => window.removeEventListener("pointerdown", onPointerDown, { capture: true });
+    const pointers = new Set<number>();
+    const onDown = ({ pointerId }: PointerEvent) => {
+      pointers.add(pointerId);
+      setPressed(true);
+    };
+    const onUp = ({ pointerId }: PointerEvent) => {
+      pointers.delete(pointerId);
+      setPressed(pointers.size > 0);
+    };
+    window.addEventListener("pointerdown", onDown, { capture: true });
+    window.addEventListener("pointerup", onUp, { capture: true });
+    window.addEventListener("pointercancel", onUp, { capture: true });
+    return () => {
+      window.removeEventListener("pointerdown", onDown, { capture: true });
+      window.removeEventListener("pointerup", onUp, { capture: true });
+      window.removeEventListener("pointercancel", onUp, { capture: true });
+    };
   }, []);
-  return touch;
+  // Before it's painted, so the notes aren't seen placed for the last one
+  useLayoutEffect(() => {
+    if (!pressed) useGlobalState.getState().set("guideLayout", layout);
+  }, [layout, pressed]);
+  return useGlobalState(state => state.guideLayout);
+}
+
+/** Where tapping the video does what, over it: the areas' names, and lines between them down to the progress bar */
+function TapAreas({ page, withShortcuts }: { page: { width: number, height: number }, withShortcuts: boolean }) {
+  const barTop = useWatched(() => findShown([".vjs-progress-holder"], page)?.y ?? null, null, [page]);
+  // The icons the guide has always had for these, though the rest of the interface's are Bootstrap's
+  const areas = [
+    { action: "seek-backwards", icon: <FontAwesomeIcon icon={faClockRotateLeft} />, name: "Skip back" },
+    { action: "play-pause", icon: <FontAwesomeIcon icon={faPlay} />, name: "Play or pause" },
+    { action: "seek-forwards", icon: <FontAwesomeIcon icon={faClockRotateLeft} flip="horizontal" />, name: "Skip ahead" },
+  ] as const;
+  return <div className="tap-areas" style={{ height: barTop ?? "90%" }} aria-hidden>
+    {areas.map(({ action, icon, name }) => <div className="tap-area" key={action}>
+      {icon}
+      <span>{name}</span>
+      {withShortcuts && <ShortcutKey action={action} />}
+    </div>)}
+    <i className="divider" /><i className="divider" />
+  </div>;
+}
+
+/**
+ * The title of the note last pressed, until something else is: only its text can be selected, or dragging out of it
+ * would select everything between it and wherever the pointer is
+ */
+function usePressedNote(): string | null {
+  const [pressed, setPressed] = useState<string | null>(null);
+  useEffect(() => {
+    const onDown = ({ target }: PointerEvent) =>
+      setPressed(target instanceof Element ? target.closest(".GuideOverlay .note")?.querySelector("h2")?.textContent ?? null : null);
+    window.addEventListener("pointerdown", onDown, { capture: true });
+    return () => window.removeEventListener("pointerdown", onDown, { capture: true });
+  }, []);
+  return pressed;
 }
 
 /** How long what a page or note opens takes to be there, to scroll in */
@@ -100,12 +160,14 @@ type Position = {
 
 const STEPS = GUIDE_SCREENS.flatMap((screen, screenIndex) => screen.steps.map((step, stepIndex) => ({ step, screenIndex, stepIndex })));
 
+const indexOfScreen = (screenId: GuideScreenId) => GUIDE_SCREENS.findIndex(({ id }) => id === screenId);
+
 /** The guide's screens with one that's about something the app has to be showing */
 const SCREENS_OF_APP: readonly GuideScreenId[] = ["channels", "overview", "settings"];
 
 /**
  * Shows how the app's used, around the app itself, which is scaled down (by `useGuideFrame()`) but still works. On an
- * upright phone it has one note at a time below the app, and elsewhere a page's notes on both sides of it.
+ * upright phone it has one note at a time below the app, and elsewhere a page's notes around it.
  *
  * @see docs/guide.md
  */
@@ -115,17 +177,20 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const viewportRotation = useTvConfig(state => state.viewportRotation);
   const page = usePageSize(viewportRotation);
   const oneNote = showsOneNote(page);
-  const frame = useGuideFrame(viewportRotation, true);
   const layerRef = useRef<HTMLDialogElement>(null);
   const fingerRef = useRef<HTMLDivElement>(null);
 
-  const touch = useTouch();
-  const bindings = useShortcutBindings();
-  const shownKey = (actionId: ShortcutActionId) => bindings[actionId][0] ? <kbd>{formatKeySequence(bindings[actionId][0])}</kbd> : null;
-  const noteText = ({ desktop, touch: touchText }: GuideNote) =>
-    touch || !desktop ? touchText : typeof desktop === "function" ? desktop(shownKey) : desktop;
+  const [touch] = useState(hasTouchScreen);
+  const noteContents = ({ title, desktop, touch: touchText, shortcuts }: GuideNote) => <>
+    <h2>{title}</h2>
+    <p>{touch ? touchText : desktop ?? touchText}</p>
+    {shortcuts && <ShortcutHints hints={shortcuts} />}
+  </>;
 
-  const [{ screenIndex, stepIndex, note: chosenNote, followed = false }, setPosition] = useState<Position>({ screenIndex: 0, stepIndex: 0 });
+  const [{ screenIndex, stepIndex, note: chosenNote, followed = false }, setPosition] = useState<Position>(() => ({
+    screenIndex: indexOfScreen(useGlobalState.getState().guidePageToOpen ?? "watching"),
+    stepIndex: 0,
+  }));
   const screen = GUIDE_SCREENS[screenIndex];
   const step = screen.steps[stepIndex];
   const goTo = (screenIndex: number, stepIndex = 0, note?: GuideNote) => {
@@ -133,7 +198,18 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     setPosition({ screenIndex, stepIndex, note });
   };
   useEffect(() => screen.open(), []);
+  // Asked for a page, as it's opened or once it's open already
+  const pageToOpen = useGlobalState(state => state.guidePageToOpen);
+  useEffect(() => {
+    if (!pageToOpen) return;
+    if (pageToOpen !== screen.id) goTo(indexOfScreen(pageToOpen));
+    useGlobalState.getState().set("guidePageToOpen", null);
+  }, [pageToOpen]);
+  const layout = useLayoutOfStep(step.layout);
+  const frame = useGuideFrame(viewportRotation, true);
 
+  // Not off the list of shortcuts, where they may be being tried, nor as it closes
+  const staysPut = screen.id === "shortcuts" || closing;
   // Opening something in the app moves the guide to its screen
   const appScreen = useAppScreen();
   const lastAppScreenRef = useRef(appScreen);
@@ -141,22 +217,35 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     // Only a change: the settings the guide was opened from are still open at first
     if (lastAppScreenRef.current === appScreen) return;
     lastAppScreenRef.current = appScreen;
+    if (staysPut) return;
     const shown = appScreen ?? (SCREENS_OF_APP.includes(screen.id) ? "watching" : screen.id);
-    if (shown !== screen.id) setPosition({ screenIndex: GUIDE_SCREENS.findIndex(({ id }) => id === shown), stepIndex: 0, followed: true });
+    if (shown !== screen.id) setPosition({ screenIndex: indexOfScreen(shown), stepIndex: 0, followed: true });
   }, [appScreen]);
 
   // Kept by the note rather than its number, as which there are can change under it: with the screen's shape, and the
   // user's own buttons
   const actionButtons = useTvConfig(state => state.actionButtonStackConfig);
-  const allNotes = useMemo(() => STEPS.flatMap(({ step, screenIndex, stepIndex }) => step.notes
+  const availableNotes = useMemo(() => STEPS.flatMap(({ step, screenIndex, stepIndex }) => step.notes
     .filter(note => note.available?.(actionButtons) !== false && !(oneNote ? note.besideOnly : note.singleOnly))
     .map(note => ({ note, screenIndex, stepIndex }))), [oneNote, actionButtons]);
-  const stepNotes = useMemo(
-    () => allNotes.filter(item => item.screenIndex === screenIndex && item.stepIndex === stepIndex).map(({ note }) => note),
-    [allNotes, screenIndex, stepIndex],
+  // Those that go with what the app's showing
+  const isShowing = (selectors: readonly string[]) => findShown(selectors, page) !== null;
+  const pickedTitles = useWatched(
+    () => pickNotes(availableNotes.map(({ note }) => note), isShowing, oneNote).map(({ title }) => title),
+    [],
+    [availableNotes, page, oneNote],
   );
-  const currentNote: GuideNote | undefined = stepNotes.find(note => note === chosenNote) ?? stepNotes[0];
-  const notes = useMemo(() => oneNote ? (currentNote ? [currentNote] : []) : stepNotes, [oneNote, currentNote, stepNotes]);
+  const allNotes = useMemo(() => availableNotes.filter(({ note }) => pickedTitles.includes(note.title)), [availableNotes, pickedTitles]);
+  const inStep = <Item extends { screenIndex: number, stepIndex: number, note: GuideNote }>(items: Item[]) =>
+    items.filter(item => item.screenIndex === screenIndex && item.stepIndex === stepIndex).map(({ note }) => note);
+  const stepNotes = useMemo(() => inStep(allNotes), [allNotes, screenIndex, stepIndex]);
+  // What it was about may have gone, or something else taken its place
+  const currentNote: GuideNote | undefined = stepNotes.find(note => note === chosenNote)
+    ?? stepNotes.find(note => note.slot && note.slot === chosenNote?.slot)
+    ?? stepNotes[0];
+  // The same one while its note is, whichever others are picked, or its demonstration would start over
+  const onlyNote = useMemo(() => currentNote ? [currentNote] : [], [currentNote]);
+  const notes = oneNote ? onlyNote : stepNotes;
   // They run on from one step and screen to the next
   const noteNumber = allNotes.findIndex(({ note }) => note === currentNote);
   const moveNote = (by: number) => {
@@ -164,20 +253,24 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     if (to) goTo(to.screenIndex, to.stepIndex, to.note);
   };
 
-  const demonstrations = useDemonstrations({ notes: closing ? NO_NOTES : notes, autoplay: !followed, fingerRef, page });
+  // Whichever of the step's notes are picked, or using the app would start its demonstrations over
+  const besideNotes = useMemo(() => inStep(availableNotes), [availableNotes, screenIndex, stepIndex]);
+  const demonstrations = useDemonstrations({ notes: closing ? NO_NOTES : oneNote ? notes : besideNotes, autoplay: !followed, fingerRef, page });
   // Only moves the guide: the app's already there
   useFollowApp({
-    notes: allNotes.map(({ note }) => note),
+    notes: availableNotes.map(({ note }) => note),
     current: currentNote,
     currentStep: stepNotes,
     page,
     ignoreRef: demonstrations.runningRef,
     onFollow: note => {
-      const to = allNotes.find(item => item.note === note);
-      if (to) setPosition({ ...to, followed: true });
+      const to = availableNotes.find(item => item.note === note);
+      if (to && !staysPut) setPosition({ ...to, followed: true });
     },
   });
-  const placed = usePlacedNotes({ layerRef, notes, frame, page, beside: !oneNote });
+  const leftHanded = useTvConfig(state => !!state.leftHandedUi);
+  const pressedNote = usePressedNote();
+  const placed = usePlacedNotes({ layerRef, notes, frame, page, layout: oneNote ? null : layout, leftHanded });
 
   const isMissing = oneNote && !!currentNote?.target && !currentNote.mayBeAbsent && !placed[0]?.ring && !placed[0]?.dot && !isCovered();
   // Once whatever's opening has had time to
@@ -198,13 +291,42 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const showAgain = demonstrations.stopped && <button type="button" className="show" onClick={demonstrations.showAgain}>Show me</button>;
   const showsTapAreas = oneNote ? currentNote?.overlay === "tap-areas" : step.id === "watching";
 
+  const insets = useSafeInsets();
+  const editShortcuts = () => {
+    close();
+    const { set } = useGlobalState.getState();
+    set("settingsSection", "keyboard-shortcuts");
+    set("showSettings", true);
+  };
+  const stepTabs = screen.steps.length > 1 && <div className="steps">
+    {screen.steps.map((item, i) => (
+      <button type="button" key={item.id} className={cx("step-tab", { active: i === stepIndex })} aria-current={i === stepIndex || undefined} onClick={() => goTo(screenIndex, i)}>{item.title}</button>
+    ))}
+    {!oneNote && showAgain}
+  </div>;
+  const caption = !oneNote && step.layout.row === "caption" && <div className="caption">
+    {touch ? "Tap" : "Click"} in one of these regions to control playback
+  </div>;
+  const style = {
+    "--guide-text-size": `${guideTextSize(page)}px`,
+    // Bigger, over the app, but fitting in a third of it
+    "--region-text-size": `${clamp(18, page.width * (frame?.scale ?? 1) * 0.032, 44)}px`,
+    "--note-width": frame && !oneNote ? `${noteWidth(page, frame, layout, notes.length)}px` : undefined,
+  } as React.CSSProperties;
+
   // Beside <body>, which is clipped to the app's frame and scrolls
   return createPortal(
-    <dialog className={cx("GuideOverlay", oneNote ? "one-at-a-time" : "beside", { closing })} data-testid="GuideOverlay" data-step={step.id} open ref={layerRef} aria-label="Guide">
-      <div className="frame">
-        {showsTapAreas && <div className="tap-areas" aria-hidden>
-          <span>Skip<br />back</span><span>Play or<br />pause</span><span>Skip<br />ahead</span>
-        </div>}
+    <dialog
+      className={cx("GuideOverlay", oneNote ? "one-at-a-time" : `beside notes-${layout.notes}`, { closing, "left-handed": leftHanded })}
+      data-testid="GuideOverlay"
+      data-step={step.id}
+      open
+      ref={layerRef}
+      aria-label="Guide"
+      style={style}
+    >
+      <div className="frame outline">
+        {showsTapAreas && <TapAreas page={page} withShortcuts={!oneNote} />}
         {oneNote && currentNote?.overlay === "swipe" && <svg className="swipe" viewBox="0 0 60 200" aria-hidden>
           <path d="M30 170V14M8 36L30 14L52 36" />
           <circle cx="30" cy="172" r="20" />
@@ -212,38 +334,36 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       </div>
 
       <nav>
-        <GuideTabs activeId={screen.id} onSelect={id => goTo(GUIDE_SCREENS.findIndex(item => item.id === id))}>
-          {!oneNote && screen.steps.length > 1 && <div className="steps">
-            {screen.steps.map((item, i) => (
-              <button type="button" key={item.id} className={cx("step-tab", { active: i === stepIndex })} onClick={() => goTo(screenIndex, i)}>{item.title}</button>
-            ))}
-          </div>}
-        </GuideTabs>
+        <GuideTabs activeId={screen.id} onSelect={id => goTo(indexOfScreen(id))} />
       </nav>
       <Button variant="link" className="close-guide" aria-label="Close the guide" onClick={close}><X /></Button>
 
       <svg className="marks" aria-hidden>
-        {placed.map(({ line }, i) => line && <path key={i} className="halo" d={line} />)}
-        {placed.map(({ line, dot }, i) => <g key={i}>
+        {placed.map(({ line, dot, ring }, i) => (line || dot || ring) && <g key={notes[i]?.title ?? i}>
+          {line && <path className="halo" d={line} />}
           {line && <path d={line} />}
           {dot && <circle cx={dot.x} cy={dot.y} r="4.5" />}
-        </g>)}
-        {placed.map(({ ring }, i) => ring && <g key={i} className="ring">
-          <rect className="halo" {...ring} rx="6" />
-          <rect {...ring} rx="6" />
+          {ring && <g className="ring">
+            <rect className="halo" {...ring} rx="6" />
+            <rect {...ring} rx="6" />
+          </g>}
         </g>)}
       </svg>
       {/* Over the app, in its coordinates */}
       <div className="frame">
         <div className="fingertip" data-testid="GuideOverlay--fingertip" ref={fingerRef} aria-hidden />
+        {(stepTabs || caption) && <div className="row">{stepTabs || caption}</div>}
       </div>
+
+      {screen.id === "shortcuts" && frame && <div className="shortcuts-list" style={listBox(page, frame, insets, leftHanded)}>
+        <KeyboardShortcutsList onEdit={editShortcuts} />
+      </div>}
 
       {oneNote
         ? currentNote && <div className="one-note">
           <Button variant="link" aria-label="Previous note" disabled={noteNumber === 0} onClick={() => moveNote(-1)}><ChevronLeft /></Button>
-          <div className="note" aria-live="polite">
-            <h2>{currentNote.title}</h2>
-            <p>{noteText(currentNote)}</p>
+          <div className={cx("note", { pressed: currentNote.title === pressedNote })} aria-live="polite">
+            {noteContents(currentNote)}
             {showsMissing
               ? <p className="missing">Not on screen right now. <button type="button" className="show" onClick={showMissing}>Show me</button></p>
               : showAgain}
@@ -256,14 +376,18 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         : notes.map((note, i) => (
           <div
             key={note.title}
-            className={cx("note", { "on-left": placed[i]?.onRight === false, demonstrated: note === demonstrations.current })}
+            className={cx("note", {
+              shown: placed[i]?.shown,
+              "on-left": placed[i]?.onRight === false,
+              demonstrated: note === demonstrations.current,
+              pressed: note.title === pressedNote,
+            })}
+            aria-hidden={!placed[i]?.shown || undefined}
             style={{ left: placed[i]?.left, top: placed[i]?.top }}
           >
-            <h2>{note.title}</h2>
-            <p>{noteText(note)}</p>
+            {noteContents(note)}
           </div>
         ))}
-      {!oneNote && showAgain && <div className="show-under-app">{showAgain}</div>}
     </dialog>,
     document.documentElement,
   );

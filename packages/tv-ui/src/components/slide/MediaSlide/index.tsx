@@ -380,11 +380,16 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   /* ------------------------------- Play/pause ------------------------------- */
 
   const isFirstMount = useFirstMountState()
+  // Closing the guide plays the video, unless it was paused already when that was opened
+  const pausedBeforeGuideRef = useRef(false);
   useEffect(() => {
     // Play/pause the video based only on viewport
     if (!videojsPlayerRef.current) return;
     if (isCurrentVideo) {
       if (!autoplay) return;
+      const stayPaused = pausedBeforeGuideRef.current;
+      pausedBeforeGuideRef.current = false;
+      if (stayPaused) return;
       videojsPlayerRef.current?.play();
     } else if (!isFirstMount) {
       const player = videojsPlayerRef.current;
@@ -444,7 +449,10 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
 
   useEffect(() => {
     if (!showGuideOverlay) return;
-    videojsPlayerRef.current?.pause();
+    const player = videojsPlayerRef.current;
+    // (Not one that's yet to play, when the guide's shown as the app opens)
+    pausedBeforeGuideRef.current = metadataLoaded && !!player?.paused();
+    player?.pause();
   }, [showGuideOverlay]);
 
   // The feed overview's grid covers the video, so it's paused while it's open and resumed when it closes, unless

@@ -1,7 +1,7 @@
 import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
-import { formatRatingDigitSlots, type ShortcutBindings } from "../../../helpers/keyboard-shortcuts/definitions";
-import { SHORTCUT_GROUPS, type ShortcutActionId, type ShortcutGroup } from "../../../helpers/shortcut-actions/actions";
-import { formatKeySequence } from "../../../helpers/keyboard-shortcuts/key-sequences";
+import { formatRatingDigitSlots, type ShortcutBindings } from "../../helpers/keyboard-shortcuts/definitions";
+import { SHORTCUT_GROUPS, type ShortcutActionId, type ShortcutGroup } from "../../helpers/shortcut-actions/actions";
+import { formatKeySequence } from "../../helpers/keyboard-shortcuts/key-sequences";
 
 /**
  * The keyboard shortcut list, written with the user's own keys. Where a shortcut matches one of Stash's, the wording

@@ -1,9 +1,9 @@
 import { type Page } from '@playwright/test';
 import { openSettingsSection } from './helpers/settings';
 import { test, expect } from './helpers/test';
-import { bootFeed, expectCurrentSlide, videoState } from './helpers/gestures';
+import { bootFeed, expectCurrentSlide, pauseCurrentVideo, videoState } from './helpers/gestures';
 import { box, currentIndex, currentSlide } from './helpers/feed';
-import { bootGuide, expectOutlined, goToGuidePage, goToNote, guide, guideButton, layoutBox, shownNote } from './helpers/guide';
+import { bootGuide, expectOutlined, goToGuidePage, goToGuideStep, goToNote, guide, guideButton, holdList, layoutBox, shownNote, shownNotes, timelinePanel } from './helpers/guide';
 import { setTvConfig } from './helpers/stash';
 
 /** @see docs/guide.md */
@@ -159,7 +159,8 @@ test.describe('one note at a time, on an upright phone', () => {
   test('outlines only what the note shown is about', async ({ page, request }) => {
     await bootGuide(page, request);
     await goToNote(page, 'Hold for more');
-    await expectOutlined(page, currentSlide(page).locator('.ActionButton.volume'));
+    // One that always has options, though the volume button above it often does too
+    await expectOutlined(page, currentSlide(page).locator('.ActionButton.rotate:not(.icon-only)'));
     await expect(guide(page).locator('.ring')).toHaveCount(1);
   });
 
@@ -234,3 +235,204 @@ async function makeLeftHanded(page: Page) {
   await goToGuidePage(page, 'Watching');
   await goToNote(page, 'Hide everything');
 }
+
+const WIDE = { width: 1280, height: 720 };
+
+/** Where the app's shown on the guide's layer */
+const appBox = (page: Page) => box(guide(page).locator('.frame.outline'));
+
+/** Waits for the app to have finished moving to where a page of the guide wants it */
+async function settledAppBox(page: Page) {
+  // It takes a couple of frames to start
+  await page.waitForTimeout(100);
+  await expect.poll(() => page.evaluate(() => document.documentElement.getAnimations().length)).toBe(0);
+  return appBox(page);
+}
+
+/** Drags the frames up from the progress bar, doing `beforeLettingGo` with them pulled out */
+async function pullUpFrames(page: Page, beforeLettingGo?: () => Promise<void>) {
+  const bar = await box(currentSlide(page).locator('.vjs-progress-holder'));
+  const x = bar.x + bar.width * 0.7;
+  await page.mouse.move(x, bar.y + bar.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x, bar.y - 165, { steps: 8 });
+  // How far out they go is measured once they're showing
+  await expect(timelinePanel(page)).toBeVisible();
+  await page.waitForTimeout(150);
+  await page.mouse.move(x, bar.y - 170, { steps: 3 });
+  await beforeLettingGo?.();
+  await page.mouse.up();
+}
+
+const centre = ({ x, y, width, height }: Awaited<ReturnType<typeof box>>) => [x + width / 2, y + height / 2] as const;
+
+// @see docs/guide.md § "Layouts"
+test.describe('around the app, on a wide screen', () => {
+  test.use({ viewport: WIDE });
+
+  for (const leftHanded of [false, true]) {
+    test(`moves the app away from the side the ${leftHanded ? 'left' : 'right'}-handed buttons and panels are on`, async ({ page, request }) => {
+      await bootGuide(page, request, { leftHandedUi: leftHanded });
+      const watching = await settledAppBox(page);
+      expect(watching.x + watching.width / 2).toBeCloseTo(WIDE.width / 2, -1);
+
+      for (const name of ['Channels', 'Overview', 'Settings']) {
+        await goToGuidePage(page, name);
+        await expect(guide(page).locator('.note.shown').first()).toBeVisible();
+        const app = await settledAppBox(page);
+        const space = [app.x, WIDE.width - app.x - app.width];
+        if (leftHanded) space.reverse();
+        expect(space[0], name).toBeLessThan(40);
+        expect(space[1], name).toBeGreaterThan(200);
+        for (const note of await guide(page).locator('.note.shown').all()) {
+          const { x, width } = await box(note);
+          if (leftHanded) expect(x + width, name).toBeLessThanOrEqual(app.x);
+          else expect(x, name).toBeGreaterThanOrEqual(app.x + app.width);
+        }
+      }
+    });
+  }
+
+  test('puts the notes about the progress bar below the app', async ({ page, request }) => {
+    await bootGuide(page, request);
+    await goToGuidePage(page, 'Gestures');
+    await goToGuideStep(page, 'Find a moment');
+    await expect(guide(page).locator('.note.shown').first()).toBeVisible();
+    const app = await settledAppBox(page);
+    for (const note of await guide(page).locator('.note.shown').all()) {
+      expect((await box(note)).y).toBeGreaterThanOrEqual(app.y + app.height);
+    }
+  });
+
+  test('doesn’t move the app under a drag that opens something', async ({ page, request }) => {
+    await bootGuide(page, request);
+    const before = await settledAppBox(page);
+    await pullUpFrames(page, async () => {
+      await expect(guide(page)).toHaveAttribute('data-step', 'scrub');
+      await page.waitForTimeout(400);
+      expect(await appBox(page)).toEqual(before);
+    });
+    await expect(timelinePanel(page)).toBeVisible();
+    expect((await settledAppBox(page)).y).toBeLessThan(before.y - 10);
+  });
+});
+
+// @see docs/guide.md § "Notes"
+test.describe('notes that go with what’s showing', () => {
+  test.use({ viewport: WIDE });
+
+  test('explains the menu once it’s open, then the jumps if they’re chosen', async ({ page, request }) => {
+    await bootGuide(page, request);
+    await goToGuidePage(page, 'Gestures');
+    const slide = await box(currentSlide(page));
+    await page.mouse.move(slide.x + slide.width / 2, slide.y + slide.height * 0.6);
+    await page.mouse.down();
+    await expect(shownNotes(page)).toHaveText(['Hold the video', 'Slide left or right', 'Slide up or down', 'Jump instead']);
+
+    const [x, y] = centre(await box(holdList(page).locator('.skip.forwards svg')));
+    await page.mouse.move(x, y, { steps: 5 });
+    await page.mouse.up();
+    await expect(holdList(page)).toHaveClass(/jumps/);
+    await expect(shownNotes(page)).toHaveText(['Hold the video', 'Jump by an amount', 'Close the jumps']);
+
+    // (Not click(): the player's what takes presses on the list)
+    const close = centre(await box(holdList(page).locator('.CloseIcon')));
+    await page.mouse.click(...close);
+    await expect(shownNotes(page)).toHaveText(['Hold the video']);
+  });
+
+  test('explains the frames, and their pins, while they’re there', async ({ page, request }) => {
+    await bootGuide(page, request);
+    await goToGuidePage(page, 'Gestures');
+    await goToGuideStep(page, 'Find a moment');
+    await settledAppBox(page);
+    await expect(shownNotes(page)).toHaveText(['Drag to scrub', 'Drag up for frames']);
+
+    await pullUpFrames(page);
+    await expect(shownNotes(page).filter({ hasText: 'More or fewer frames' })).toBeVisible();
+
+    const frame = currentSlide(page).locator('.timeline-frame').nth(6);
+    await frame.hover();
+    await expect(shownNotes(page).filter({ hasText: 'Where the frame is' })).toBeVisible();
+    await frame.click();
+    await expect(shownNotes(page).filter({ hasText: 'Go back' })).toBeVisible();
+    await expect(shownNotes(page).filter({ hasText: 'Drag up for frames' })).toHaveCount(0);
+
+    await currentSlide(page).locator('.timeline-frames-tab .tab-expand').click();
+    await expect(shownNotes(page).filter({ hasText: 'Hide the frames' })).toBeVisible();
+    await expect(shownNotes(page).filter({ hasText: 'More or fewer frames' })).toHaveCount(0);
+  });
+
+  test('hides one about a setting that’s scrolled away, or in another section', async ({ page, request }) => {
+    await bootGuide(page, request);
+    await goToGuidePage(page, 'Settings');
+    const leftHanded = shownNotes(page).filter({ hasText: 'Left-handed?' });
+    const buttons = shownNotes(page).filter({ hasText: 'Customise the visible action buttons' });
+    await expect(leftHanded).toBeVisible();
+    await page.locator('.SideDrawer .body').evaluate(body => { body.scrollTop = body.scrollHeight; });
+    await expect(leftHanded).toHaveCount(0);
+
+    await openSettingsSection(page, 'Media Player');
+    await expect(shownNotes(page)).toHaveText(['More sections', 'See this again']);
+    await expect(buttons).toHaveCount(0);
+  });
+
+  test('a note’s text can be selected without the rest of the page', async ({ page, request }) => {
+    await bootGuide(page, request);
+    const note = guide(page).locator('.note').first();
+    const text = note.locator('p').first();
+    await expect(text).toBeVisible();
+    await settledAppBox(page);
+    const { x, y, width, height } = await box(text);
+    await page.mouse.move(x + 2, y + 4);
+    await page.mouse.down();
+    // Past the end of the note, over the app
+    await page.mouse.move(x + width + 60, y + height - 4, { steps: 6 });
+    await page.mouse.up();
+    const selected = await page.evaluate(() => getSelection()?.toString().trim() ?? '');
+    expect(selected).not.toBe('');
+    expect((await note.innerText()).replace(/\s+/g, ' ')).toContain(selected.replace(/\s+/g, ' '));
+  });
+});
+
+// @see docs/guide.md § "Shortcuts page"
+test.describe('the shortcuts page', () => {
+  test.use({ viewport: WIDE });
+
+  test('opens with ?, and shortcuts can be tried from it', async ({ page, request }) => {
+    await bootFeed(page, request);
+    await page.keyboard.press('Shift+?');
+    await expect(guide(page)).toHaveAttribute('data-step', 'shortcuts');
+    const list = guide(page).getByRole('region', { name: 'Keyboard Shortcuts' });
+    await expect(list.getByText('Toggle fullscreen')).toBeAttached();
+    const app = await settledAppBox(page);
+    expect((await box(list)).x).toBeGreaterThanOrEqual(app.x + app.width);
+
+    await page.keyboard.press('v');
+    await expect(page.locator('.feed-overview-panel')).toBeInViewport();
+    await expect(guide(page)).toHaveAttribute('data-step', 'shortcuts');
+
+    await list.getByRole('button', { name: 'Edit shortcuts' }).click();
+    await expect(guide(page)).toHaveCount(0);
+    await expect(page.locator('.SideDrawer .title-picker-toggle')).toContainText('Keyboard Shortcuts');
+  });
+
+  test('leaves a video that was paused paused once it’s closed', async ({ page, request }) => {
+    await bootFeed(page, request);
+    const paused = async () => (await videoState(currentSlide(page))).paused;
+    const openAndClose = async () => {
+      await page.keyboard.press('Shift+?');
+      await expect(guide(page)).toBeVisible();
+      await expect.poll(paused).toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(guide(page)).toHaveCount(0);
+    };
+    await openAndClose();
+    await expect.poll(paused).toBe(false);
+
+    await pauseCurrentVideo(page);
+    await openAndClose();
+    await page.waitForTimeout(300);
+    expect(await paused()).toBe(true);
+  });
+});

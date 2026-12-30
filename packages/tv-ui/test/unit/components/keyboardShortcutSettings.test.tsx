@@ -296,7 +296,7 @@ describe("Keyboard shortcut settings", () => {
     expect(useGlobalState.getState().recordingShortcut).toBe(true);
     await userEvent.keyboard("?");
 
-    expect(useGlobalState.getState().keyboardShortcutsOpen).toBe(false);
+    expect(useGlobalState.getState().guidePageToOpen).toBeNull();
     await done(dialog);
     expect(useGlobalState.getState().recordingShortcut).toBe(false);
   });

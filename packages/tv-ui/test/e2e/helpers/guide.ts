@@ -10,6 +10,8 @@ export const guide = (page: Page) => page.getByTestId('GuideOverlay');
 export const fingertip = (page: Page) => page.getByTestId('GuideOverlay--fingertip');
 /** The heading of the note shown, where they're shown one at a time */
 export const shownNote = (page: Page) => guide(page).locator('.one-note h2');
+/** The headings of the notes shown around the app, where they're all shown */
+export const shownNotes = (page: Page) => guide(page).locator('.note.shown h2');
 export const guideButton = (page: Page, name: string) => guide(page).getByRole('button', { name, exact: true });
 
 /** Load the feed with the guide open, as on the first visit, and the video paused at its start */
@@ -31,6 +33,9 @@ export async function goToGuidePage(page: Page, name: string) {
     await guide(page).locator('.screen-tab', { hasText: name }).click();
   }
 }
+
+/** Go to a step of a page that has more than one */
+export const goToGuideStep = (page: Page, name: string) => guide(page).locator('.step-tab', { hasText: name }).click();
 
 /** Go on with the arrow to the note with this heading */
 export async function goToNote(page: Page, title: string) {

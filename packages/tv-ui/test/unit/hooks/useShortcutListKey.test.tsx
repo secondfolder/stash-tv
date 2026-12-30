@@ -1,5 +1,5 @@
 /**
- * `?` (or the key the user gives it) opens the keyboard shortcut list from anywhere in the feed, like Stash's `?` for
+ * `?` (or the key the user gives it) opens the guide's list of keyboard shortcuts from anywhere in the feed, like Stash's `?` for
  * its manual.
  *
  * @see docs/keyboard-shortcuts.md § "Where shortcuts live"
@@ -19,8 +19,16 @@ function Feed() {
   return <input aria-label="A text field" />;
 }
 
+/** Whether the guide's been opened, at its list of shortcuts */
+function expectShortcutsOpened(opened: boolean) {
+  expect(useTvConfig.getState().showGuideOverlay).toBe(opened);
+  expect(useGlobalState.getState().guidePageToOpen).toBe(opened ? "shortcuts" : null);
+}
+
 beforeEach(() => {
   resetStores();
+  // It's shown on the first visit
+  useTvConfig.getState().set("showGuideOverlay", false);
 });
 
 describe("useShortcutListKey", () => {
@@ -29,7 +37,7 @@ describe("useShortcutListKey", () => {
 
     await userEvent.keyboard("?");
 
-    expect(useGlobalState.getState().keyboardShortcutsOpen).toBe(true);
+    expectShortcutsOpened(true);
   });
 
   it("doesn't open it for a ? typed into a text field", async () => {
@@ -37,7 +45,7 @@ describe("useShortcutListKey", () => {
 
     await userEvent.type(screen.getByRole("textbox", { name: "A text field" }), "?");
 
-    expect(useGlobalState.getState().keyboardShortcutsOpen).toBe(false);
+    expectShortcutsOpened(false);
   });
 
   it("doesn't open it for ? with Ctrl, ⌘ or Alt held", async () => {
@@ -47,7 +55,7 @@ describe("useShortcutListKey", () => {
       await userEvent.keyboard(`{${modifier}>}?{/${modifier}}`);
     }
 
-    expect(useGlobalState.getState().keyboardShortcutsOpen).toBe(false);
+    expectShortcutsOpened(false);
   });
 
   // @see docs/keyboard-shortcuts.md § "The registry"
@@ -56,10 +64,10 @@ describe("useShortcutListKey", () => {
     render(<Feed />);
 
     await userEvent.keyboard("?");
-    expect(useGlobalState.getState().keyboardShortcutsOpen).toBe(false);
+    expectShortcutsOpened(false);
 
     await userEvent.keyboard("h");
-    expect(useGlobalState.getState().keyboardShortcutsOpen).toBe(true);
+    expectShortcutsOpened(true);
   });
 
   // @see docs/keyboard-shortcuts.md § "Changing shortcuts"
@@ -69,7 +77,7 @@ describe("useShortcutListKey", () => {
 
     await userEvent.keyboard("?");
 
-    expect(useGlobalState.getState().keyboardShortcutsOpen).toBe(false);
+    expectShortcutsOpened(false);
   });
 
   it("stops listening once unmounted", async () => {
@@ -77,6 +85,6 @@ describe("useShortcutListKey", () => {
 
     await userEvent.keyboard("?");
 
-    expect(useGlobalState.getState().keyboardShortcutsOpen).toBe(false);
+    expectShortcutsOpened(false);
   });
 });

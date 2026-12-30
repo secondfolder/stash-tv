@@ -1,0 +1,23 @@
+.KeyboardShortcutsList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  .list {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .btn { align-self: flex-start; }
+
+  h1, h2, h3, h4, h5 { font-size: 1.1em; font-weight: 600; margin: 0 0 4px; }
+  /* Or they'd be lost on the shaded rows */
+  code { background-color: rgb(255 255 255 / 0.14); }
+  table { width: 100%; margin-bottom: 20px; }
+  th, td { padding: 5px 12px 5px 0; vertical-align: top; }
+  /* The keys, as wide as each other whichever group they're in */
+  th:first-child, td:first-child { width: 42%; }
+}

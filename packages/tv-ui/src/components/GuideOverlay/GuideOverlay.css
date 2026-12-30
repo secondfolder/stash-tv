@@ -21,10 +21,19 @@ scale and offset but not the turn: it's the way up the app is.
   padding: 0;
   color: #f5f8fa;
   font-family: var(--font-family-sans-serif);
-  font-size: 15px;
+  font-size: var(--guide-text-size);
   line-height: 1.4;
+  /* Not the interface's own blue, so what's pointed out stands out from it */
+  --highlight: #ffc940;
+  --line-halo: rgb(0 0 0 / 0.55);
 
   button { pointer-events: auto; }
+  /* So their text can be selected: a press would otherwise go through to the page, and select all of it */
+  user-select: none;
+  -webkit-user-select: none;
+  .note { pointer-events: auto; user-select: text; -webkit-user-select: text; }
+  /* ...and stays in the one it was started in as it's dragged out of it */
+  &:has(.note.pressed) .note:not(.pressed) { user-select: none; -webkit-user-select: none; }
 
   /* In and out along with the app shrinking and growing back (useViewportRotate.css) */
   animation: guide-fade-in var(--page-transition-duration) ease-in-out;
@@ -41,27 +50,66 @@ scale and offset but not the turn: it's the way up the app is.
     inset: 0;
     transform: translate(var(--page-offset-x), var(--page-offset-y)) scale(var(--page-scale));
     border-radius: 20px;
-    box-shadow: 0 0 0 2px #5c7080;
+    &.outline { box-shadow: 0 0 0 2px #5c7080; }
   }
 
-  .tap-areas {
+  /* Right above or below the app, moving with it but at its own size */
+  .row {
     position: absolute;
-    inset: 30% 0 38%;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    text-align: center;
-    align-items: center;
-    font-size: calc(14px / var(--page-scale));
-    font-weight: 600;
-    line-height: 1.25;
-    text-shadow: 0 0 8px #000, 0 0 3px #000;
+    left: 50%;
+    bottom: 100%;
+    margin: 0;
+    width: max-content;
+    transform-origin: bottom center;
+    transform: translateX(-50%) scale(calc(1 / var(--page-scale)));
+    padding-bottom: 10px;
+  }
+  .caption { font-weight: 600; padding-bottom: 12px; }
 
-    span {
-      height: 100%;
-      display: grid;
-      place-items: center;
-      &:not(:first-child) { border-left: 2px dashed rgb(255 255 255 / 0.65); }
+  .tap-areas {
+    /* The lines go this far above the app, so they don't look like part of it */
+    --above: calc(16px / var(--page-scale));
+    position: absolute;
+    inset: 0 0 auto;
+    display: grid;
+    /* Above most of the action buttons */
+    grid-template: 22fr 78fr / repeat(3, 1fr);
+    text-align: center;
+    font-size: calc(var(--region-text-size) / var(--page-scale));
+    font-weight: 600;
+    line-height: 1.2;
+    text-shadow: 0 0 0.5em #000, 0 0 0.2em #000, 0 0 0.1em #000;
+
+    .tap-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35em;
+      grid-row: 2;
+      padding: 0 0.3em;
+      span { text-wrap: balance; }
+      svg { font-size: 2em; filter: drop-shadow(0 0 0.12em #000); }
+      kbd { font-size: 0.75em; text-shadow: none; box-shadow: 0 0 0.4em #000; }
     }
+    /* ...and clear of the rest */
+    .tap-area:nth-child(3) { padding-right: 60px; }
+
+    .divider {
+      position: absolute;
+      top: calc(-1 * var(--above));
+      bottom: calc(6px / var(--page-scale));
+      width: calc(2px / var(--page-scale));
+      left: calc(100% / 3);
+      translate: -50%;
+      background: repeating-linear-gradient(#fff 0 calc(7px / var(--page-scale)), transparent 0 calc(13px / var(--page-scale)));
+      filter: drop-shadow(0 0 calc(1.5px / var(--page-scale)) #000);
+      mask-image: linear-gradient(#000 calc(100% - 90px / var(--page-scale)), transparent);
+      & + .divider { left: calc(200% / 3); }
+    }
+  }
+  &.left-handed .tap-areas {
+    .tap-area:nth-child(3) { padding-right: 0.3em; }
+    .tap-area:nth-child(1) { padding-left: 60px; }
   }
 
   .swipe {
@@ -75,7 +123,7 @@ scale and offset but not the turn: it's the way up the app is.
     stroke-linecap: round;
     stroke-linejoin: round;
     filter: drop-shadow(0 0 5px #000);
-    circle { fill: rgb(72 175 240 / 0.75); }
+    circle { fill: rgb(255 201 64 / 0.75); }
   }
 
   /* Placed at its middle, by useDemonstrations() */
@@ -85,7 +133,7 @@ scale and offset but not the turn: it's the way up the app is.
     height: calc(38px / var(--page-scale));
     border-radius: 50%;
     border: calc(2px / var(--page-scale)) solid #fff;
-    background: rgb(72 175 240 / 0.45);
+    background: rgb(255 201 64 / 0.45);
     box-shadow: 0 0 6px 1px rgb(0 0 0 / 0.6);
     opacity: 0;
     transform: translate(-50%, -50%) scale(1.5);
@@ -165,6 +213,14 @@ scale and offset but not the turn: it's the way up the app is.
     font-size: 30px;
   }
 
+  .shortcuts-list {
+    position: absolute;
+    pointer-events: auto;
+    animation: guide-fade-in 0.2s 0.12s backwards;
+    font-size: 0.934em;
+    .KeyboardShortcutsList { height: 100%; }
+  }
+
   /* The outlines and dots over what the notes are about, and the lines to them */
   .marks {
     position: absolute;
@@ -176,34 +232,50 @@ scale and offset but not the turn: it's the way up the app is.
     stroke-width: 1.5;
     stroke-linejoin: round;
 
-    .halo { stroke: rgb(0 0 0 / 0.55); stroke-width: 4.5; }
-    .ring rect { stroke: #48aff0; stroke-width: 2; &.halo { stroke: rgb(0 0 0 / 0.55); stroke-width: 5; } }
-    circle { fill: #48aff0; stroke: #fff; stroke-width: 2; }
+    .halo { stroke: var(--line-halo); stroke-width: 4.5; }
+    .ring rect { stroke: var(--highlight); stroke-width: 2; &.halo { stroke: var(--line-halo); stroke-width: 5; } }
+    circle { fill: var(--highlight); stroke: #fff; stroke-width: 2; }
+    > g { animation: guide-fade-in 0.2s; }
   }
 
-  h2 { font-size: 15px; font-weight: 600; margin: 0 0 2px; line-height: 1.3; }
-  p { margin: 0; color: #ced9e0; font-size: 14px; }
-  kbd { background: #394b59; color: #fff; border-radius: 3px; padding: 1px 5px; font-size: 14px; }
-  .show { padding: 4px 8px; border: 0; background: none; color: #48aff0; font-size: 14.5px; }
+  h2 { font-size: 1em; font-weight: 600; margin: 0 0 2px; line-height: 1.3; }
+  /* 14px at its smallest */
+  p { margin: 0; color: #ced9e0; font-size: 0.934em; }
+  kbd { background: #394b59; color: #fff; border-radius: 3px; padding: 1px 5px; font-size: 1em; }
+  .shortcuts {
+    margin-top: 3px;
+    .shortcut:not(:last-child)::after { content: ", "; }
+    kbd { white-space: nowrap; }
+  }
+  .show { padding: 4px 8px; border: 0; background: none; color: #48aff0; font-size: 0.967em; }
 
   &.beside {
-    .note { position: absolute; width: 184px; &.on-left { text-align: right; } }
-    h2 { transition: color 0.2s; }
-    .demonstrated h2 { color: #48aff0; }
-    /* In the middle of the room left below the app, or over its bottom edge where there's hardly any */
-    .show-under-app {
+    .note {
       position: absolute;
-      inset: auto 0 6px;
-      text-align: center;
-      .show { background: #202b33; border-radius: 6px; }
+      width: var(--note-width);
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity 0.2s, visibility 0.2s;
+      @media (prefers-reduced-motion: reduce) { transition: none; }
+      /* Once the app's out of the way, if it's moving for them */
+      &.shown { visibility: visible; opacity: 1; transition-delay: 0.12s; }
+      &.on-left { text-align: right; }
     }
+    &.notes-below .note { text-align: center; text-wrap: balance; }
+    h2 { transition: color 0.2s; }
+    .demonstrated h2 { color: var(--highlight); }
+    /* Beside the steps' buttons, which stay in the middle */
+    .steps { position: relative; .show { position: absolute; left: 100%; margin-left: 8px; height: 100%; padding-block: 0; white-space: nowrap; } }
+    .step-tab { font-size: 0.934em; height: 2em; }
   }
 
   &.one-at-a-time {
     nav { left: 4px; right: 56px; }
     .screen-tabs { min-width: 100%; justify-content: space-between; }
     .screen-tab { padding: 0 6px; font-size: 14px; }
-    .tap-areas { inset: 25% 0; }
+    .tap-areas { --above: calc(8px / var(--page-scale)); }
+    /* Between the app and the note */
+    .row { bottom: auto; top: 100%; transform-origin: top center; padding: 10px 0 0; }
     .ring rect { stroke-width: 3; &.halo { stroke-width: 7; } }
 
     .one-note {
@@ -221,6 +293,7 @@ scale and offset but not the turn: it's the way up the app is.
     .note { text-align: center; text-wrap: balance; }
     h2 { font-size: 17px; }
     p { font-size: 14.5px; }
+    .note > .show { padding-block: 2px; }
     .missing { color: #a7b6c2; .show { padding: 4px; } }
 
     .dots {
@@ -235,4 +308,10 @@ scale and offset but not the turn: it's the way up the app is.
 
 @keyframes guide-fade-in {
   from { opacity: 0; }
+}
+
+/* Nor does it go on into the app */
+html:has(.GuideOverlay .note.pressed) body {
+  -webkit-user-select: none;
+  user-select: none;
 }

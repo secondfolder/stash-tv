@@ -1,6 +1,6 @@
 import { type HoldListDemo, type TimelineDemo } from "../../store/gestureDemos";
 import { useJumpMenuState } from "../../store/jumpMenuState";
-import { rowY, skipButtonOffset, skipButtonsY } from "../../helpers/hold-list-geometry";
+import { rowY } from "../../helpers/hold-list-geometry";
 import type { Point } from "../../helpers/viewport-rotation";
 import { currentSlide, findShownElement } from "./guide-targets";
 
@@ -40,41 +40,25 @@ async function holdVideo(stage: Stage, list: HoldListDemo) {
   if (!open) return null;
   const { layout } = open;
   return {
-    /** To a side of the third speed */
-    speed: (side: -1 | 1) => ({ x: held.x + side * LEAN, y: slide.y + rowY(layout, Math.min(2, layout.rowCount - 1)) }),
-    skipForwards: { x: slide.x + layout.labelsX + skipButtonOffset, y: slide.y + skipButtonsY(layout) },
+    /** To a side of a speed, by its row from where it's held */
+    speed: (row: number, side: -1 | 1) => ({ x: held.x + side * LEAN, y: slide.y + rowY(layout, Math.min(row, layout.rowCount - 1)) }),
   };
 }
 
-export const slideToSpeed: Demonstration = async (stage, { holdList }) => {
+/** Holds the video for the list of speeds, slides along it and to either side, and lets go */
+export const holdAndSlide: Demonstration = async (stage, { holdList }) => {
   const places = holdList && await holdVideo(stage, holdList);
   if (!places) return;
-  await stage.moveTo(places.speed(1), 900, holdList.pointAt);
-  await stage.rest(2000);
+  // Long enough for what's on it at first to be seen: the jump buttons go once it's off 1x
+  await stage.wait(1300);
+  await stage.moveTo(places.speed(0, 1), 500, holdList.pointAt);
+  await stage.wait(600);
+  await stage.moveTo(places.speed(2, 1), 900, holdList.pointAt);
+  await stage.wait(1200);
+  await stage.moveTo(places.speed(2, -1), 600, holdList.pointAt);
+  await stage.rest(1700);
   holdList.release();
   await stage.lift();
-};
-
-export const leanLeft: Demonstration = async (stage, { holdList }) => {
-  const places = holdList && await holdVideo(stage, holdList);
-  if (!places) return;
-  await stage.moveTo(places.speed(1), 700, holdList.pointAt);
-  await stage.wait(700);
-  await stage.moveTo(places.speed(-1), 600, holdList.pointAt);
-  await stage.rest(2000);
-  holdList.release();
-  await stage.lift();
-};
-
-export const jumpInstead: Demonstration = async (stage, { holdList }) => {
-  const places = holdList && await holdVideo(stage, holdList);
-  if (!places) return;
-  await stage.moveTo(places.skipForwards, 500, holdList.pointAt);
-  await stage.wait(700);
-  holdList.release();
-  await stage.lift();
-  await stage.rest(2400);
-  holdList.close();
 };
 
 /** Where a finger would be on the progress bar with the video at `position` */

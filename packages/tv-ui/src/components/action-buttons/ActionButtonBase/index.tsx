@@ -125,7 +125,12 @@ const ActionButtonBase = <State extends string>(props: ActionButtonBaseProps<Sta
 
   return (
     <div
-      className={cx("ActionButton", className, `state-${state}`, { 'left-handed': leftHandedUi, [`size-${size}`]: size })}
+      className={cx("ActionButton", className, `state-${state}`, {
+        'left-handed': leftHandedUi,
+        // Holding it does something: the guide points one out
+        "has-hold-options": holdForSidePanel && sidePanel,
+        [`size-${size}`]: size,
+      })}
       ref={tooltipRef}
     >
       {tooltip}

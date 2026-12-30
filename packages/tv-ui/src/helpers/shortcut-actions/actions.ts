@@ -3,7 +3,7 @@
  * applies. Each input device has its own bindings for them: the keyboard's defaults are in
  * `keyboard-shortcuts/definitions.ts`, the gamepad's presets in `gamepad/presets.ts`.
  *
- * Adding an action means adding it here, giving it default keys (and a help row in `KeyboardShortcutsInfo`).
+ * Adding an action means adding it here, giving it default keys (and a help row in `KeyboardShortcutsList`).
  *
  * @see docs/keyboard-shortcuts.md § "The registry"
  */

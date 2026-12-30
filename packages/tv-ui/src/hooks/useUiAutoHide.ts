@@ -79,7 +79,6 @@ export function useUiAutoHide() {
       || (using === "touch" && document.querySelector(UI_PANELS_SELECTOR) !== null)
       || document.querySelector<HTMLVideoElement>(".MediaSlide.current-video video")?.paused !== false
       || getGlobalState("showSettings")
-      || getGlobalState("keyboardShortcutsOpen")
       || getGlobalState("sceneInfoDraft") !== null
       || getGlobalState("thumbnailPanel") !== null
       || !!getGlobalState("timelineUse")?.seeking

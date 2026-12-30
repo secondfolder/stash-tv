@@ -2,7 +2,7 @@ import { type Page } from '@playwright/test';
 import { test, expect } from './helpers/test';
 import { seekCurrentVideo, videoState } from './helpers/gestures';
 import { box, currentSlide } from './helpers/feed';
-import { bootGuide, expectOutlined, fingertip, goToGuidePage, goToNote, guide, guideButton, holdList, shownNote, timelinePanel } from './helpers/guide';
+import { bootGuide, expectOutlined, fingertip, goToGuidePage, goToGuideStep, goToNote, guide, guideButton, holdList, shownNote, timelinePanel } from './helpers/guide';
 import { setTvConfig } from './helpers/stash';
 
 /** The guide showing gestures with the app's own UI. @see docs/guide.md § "Demonstrations" */
@@ -20,7 +20,7 @@ test.beforeEach(async ({ page, request }) => {
 const currentTime = async (page: Page) => (await videoState(currentSlide(page))).currentTime;
 
 test('holding the video: opens the list, slides to a speed and lets go, without playing', async ({ page }) => {
-  await goToNote(page, 'Slide to a speed');
+  await goToNote(page, 'Slide left or right');
   await expect(holdList(page).locator('.option.selected')).toContainText('2x', { timeout: 8000 });
   await expect(fingertip(page)).toHaveClass(/pressed/);
   await expect(guide(page).locator('.ring')).toHaveCount(1);
@@ -28,14 +28,8 @@ test('holding the video: opens the list, slides to a speed and lets go, without 
   await expect(holdList(page)).toHaveCount(0, { timeout: 8000 });
   expect(await currentTime(page)).toBeCloseTo(START, 1);
   // It stays on its note, and shows it again
-  await expect(shownNote(page)).toHaveText('Slide to a speed');
+  await expect(shownNote(page)).toHaveText('Slide left or right');
   await expect(holdList(page)).toBeVisible({ timeout: 8000 });
-});
-
-test('jumping: lets go on a skip button, leaving the jumps', async ({ page }) => {
-  await goToNote(page, 'Jump instead');
-  await expect(holdList(page)).toHaveClass(/jumps/, { timeout: 8000 });
-  await expect(holdList(page)).toHaveCount(0, { timeout: 8000 });
 });
 
 test('scrubbing: moves the video, and puts it back', async ({ page }) => {
@@ -69,7 +63,7 @@ test('closing the guide part way through puts the app back', async ({ page }) =>
 });
 
 test('trying the gesture stops it until it’s asked for again', async ({ page }) => {
-  await goToNote(page, 'Slide to a speed');
+  await goToNote(page, 'Slide left or right');
   await expect(holdList(page)).toBeVisible({ timeout: 8000 });
   const slide = await box(currentSlide(page));
   await page.mouse.move(slide.x + slide.width / 2, slide.y + slide.height * 0.7);
@@ -106,7 +100,7 @@ test('a frame can be tapped while they’re being shown', async ({ page }) => {
 
 test('with reduced motion, goes straight to what it ends on and stays there', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await goToNote(page, 'Slide to a speed');
+  await goToNote(page, 'Slide left or right');
   await expect(holdList(page).locator('.option.selected')).toContainText('2x', { timeout: 8000 });
   await page.waitForTimeout(3500);
   await expect(holdList(page).locator('.option.selected')).toContainText('2x');
@@ -117,12 +111,13 @@ test.describe('on a wide screen', () => {
 
   test('with all the notes beside the app, shows each in turn', async ({ page }) => {
     await goToGuidePage(page, 'Gestures');
+    await goToGuideStep(page, 'Find a moment');
     const shown = guide(page).locator('.demonstrated h2');
-    for (const title of ['Slide to a speed', 'Lean left to rewind', 'Jump instead']) await expect(shown).toHaveText(title, { timeout: 12000 });
+    for (const title of ['Drag to scrub', 'Drag up for frames', 'Tap a frame to go there']) await expect(shown).toHaveText(title, { timeout: 12000 });
     // They stay where they are as what they point at comes and goes
     const places = () => guide(page).locator('.note').evaluateAll(notes => notes.map(note => note.getAttribute('style')));
     const before = await places();
-    await expect(holdList(page)).toBeVisible({ timeout: 8000 });
+    await expect(shown).toHaveText('Drag to scrub', { timeout: 12000 });
     expect(await places()).toEqual(before);
   });
 });

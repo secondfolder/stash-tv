@@ -1,6 +1,5 @@
 /**
- * The keyboard shortcut list shows the user's own keys, only for Stash's configured rating system, and links to the
- * settings for changing them.
+ * The keyboard shortcut list shows the user's own keys, and only for Stash's configured rating system.
  *
  * @see docs/keyboard-shortcuts.md § "Help text"
  */
@@ -8,12 +7,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import React from "react";
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { RatingStarPrecision, RatingSystemType } from "stash-ui/dist/src/utils/rating";
-import { KeyboardShortcutsInfo } from "../../../src/components/settings/KeyboardShortcutsInfo";
-import { shortcutHelpMarkdown } from "../../../src/components/settings/KeyboardShortcutsInfo/help-text";
+import { KeyboardShortcutsList } from "../../../src/components/KeyboardShortcutsList";
+import { shortcutHelpMarkdown } from "../../../src/components/KeyboardShortcutsList/help-text";
 import { resolveShortcutBindings } from "../../../src/helpers/keyboard-shortcuts/definitions";
-import { useGlobalState } from "../../../src/store/globalState";
 import { useTvConfig } from "../../../src/store/tvConfig";
 import { useSyncRatingSystem } from "../../../src/hooks/useKeyboardShortcuts";
 import { freshStashConfiguration, WithStashConfiguration } from "../support/render";
@@ -30,7 +27,7 @@ beforeEach(() => {
 /** The shortcut list, with Stash's rating system kept in step as the feed does */
 function ShortcutList() {
   useSyncRatingSystem();
-  return <KeyboardShortcutsInfo show onHide={() => {}} />;
+  return <KeyboardShortcutsList onEdit={() => {}} />;
 }
 
 describe("keyboard shortcut help text", () => {
@@ -70,7 +67,7 @@ describe("keyboard shortcut help text", () => {
   });
 });
 
-describe("KeyboardShortcutsInfo", () => {
+describe("KeyboardShortcutsList", () => {
   it("renders the help text, defaulting to star ratings when Stash has no rating config", async () => {
     // A fresh install has no rating config
     render(<ShortcutList />, { wrapper: WithStashConfiguration });
@@ -93,27 +90,11 @@ describe("KeyboardShortcutsInfo", () => {
   });
 
   it("shows a key the user changes while it's open", async () => {
-    render(<KeyboardShortcutsInfo show onHide={() => {}} />, { wrapper: WithStashConfiguration });
+    render(<KeyboardShortcutsList onEdit={() => {}} />, { wrapper: WithStashConfiguration });
     await screen.findByText("r {1-5}");
 
     useTvConfig.getState().set("keyboardShortcuts", { "rate": ["g"] });
 
     expect(await screen.findByText("g {1-5}")).toBeInTheDocument();
-  });
-
-  // @see docs/keyboard-shortcuts.md § "Changing shortcuts"
-  it("opens the settings at the keyboard shortcuts when Edit shortcuts is pressed", async () => {
-    useGlobalState.getState().set("keyboardShortcutsOpen", true);
-    render(
-      <KeyboardShortcutsInfo show onHide={() => useGlobalState.getState().set("keyboardShortcutsOpen", false)} />,
-      { wrapper: WithStashConfiguration },
-    );
-
-    await userEvent.click(screen.getByRole("button", { name: "Edit shortcuts" }));
-
-    const state = useGlobalState.getState();
-    expect(state.keyboardShortcutsOpen).toBe(false);
-    expect(state.showSettings).toBe(true);
-    expect(state.settingsSection).toBe("keyboard-shortcuts");
   });
 });

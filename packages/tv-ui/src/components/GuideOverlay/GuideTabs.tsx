@@ -2,17 +2,16 @@ import React, { useRef, useState } from "react";
 import cx from "classnames";
 import { useResizeObserver } from "../../hooks/useResizeObserver";
 import TitlePicker from "../TitlePicker";
-import { GUIDE_SCREENS, type GuideScreenId } from "./guide-screens";
+import type { GuideScreenId } from "../../store/globalState";
+import { GUIDE_SCREENS } from "./guide-screens";
 
 /**
  * The guide's screens, as tabs, or where there isn't room for them all, a title that's a menu of them (a TitlePicker,
  * as the settings' section is)
  */
-export function GuideTabs({ activeId, onSelect, children }: {
+export function GuideTabs({ activeId, onSelect }: {
   activeId: GuideScreenId;
   onSelect: (id: GuideScreenId) => void;
-  /** Shown after them, given its room first */
-  children?: React.ReactNode;
 }) {
   const roomRef = useRef<HTMLDivElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -22,7 +21,7 @@ export function GuideTabs({ activeId, onSelect, children }: {
     if (roomRef.current && tabsRef.current) setCollapsed(tabsRef.current.offsetWidth > roomRef.current.offsetWidth);
   });
 
-  return <>
+  return (
     <div className={cx("screens", { collapsed })} ref={roomRef}>
       <div className="screen-tabs" ref={tabsRef} aria-hidden={collapsed || undefined}>
         {GUIDE_SCREENS.map(({ id, title }) => (
@@ -47,6 +46,5 @@ export function GuideTabs({ activeId, onSelect, children }: {
         listLabel="Guide pages"
       />}
     </div>
-    {children}
-  </>;
+  );
 }

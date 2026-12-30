@@ -81,7 +81,7 @@ src/components/settings/
 - A section's own settings are written in its component, as `Form.Group`s, which the panel spaces out in a column. A part big enough to need a component of its own (a list with modals, like `ChannelList` or `ActionButtonSettings`) goes in a folder of its own beside the sections, with its modal.
 - The shared controls are used outside the settings too (action buttons' options, the scene info panel's field options), so they stay at the top of `settings/` rather than in a section.
 - ⚠️ `.SettingsPanel .inline .text-muted` grows muted text along a row (`flex: 1 1 100px`), for a setting's description beside its control. Muted text in a column inside an `.inline` (as `ConfigListItem`'s title is) grows to 100px tall: the list editor's rows were, until they undid it.
-- `KeyboardShortcutsInfo` (the shortcut list) is rendered by `FeedPage`, not the panel (see [keyboard shortcuts](keyboard-shortcuts.md) § "Help text").
+- `KeyboardShortcutsList` (the shortcut list) is a page of the guide, not in the panel (see [guide](guide.md) § "Shortcuts page").
 
 ## Testing
 

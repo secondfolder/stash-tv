@@ -68,10 +68,11 @@ describe("Changing keyboard shortcuts", () => {
     const app = await bootApp();
 
     await userEvent.keyboard("?");
-    const dialog = await screen.findByRole("dialog", { name: "Keyboard Shortcuts" });
-    click(within(dialog).getByRole("button", { name: "Edit shortcuts" }));
+    // It's in the guide, which is beside <body>, and `screen` is only the inside of that
+    const inPage = within(document.documentElement);
+    click(await inPage.findByRole("button", { name: "Edit shortcuts" }));
 
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Keyboard Shortcuts" })).not.toBeInTheDocument());
+    await waitFor(() => expect(inPage.queryByRole("dialog", { name: "Guide" })).not.toBeInTheDocument());
     const { useGlobalState } = await import("../../src/store/globalState");
     expect(useGlobalState.getState().showSettings).toBe(true);
     expect(sectionPickerToggle()).toHaveTextContent("Keyboard Shortcuts");

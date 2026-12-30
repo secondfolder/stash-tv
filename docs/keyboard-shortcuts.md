@@ -116,7 +116,7 @@ So every shortcut works from a gamepad with no code of its own. The listeners:
 - **Next/previous channel**: `useChannelShortcuts()` (`src/hooks/useChannelStepping.ts`), called by `FeedPage`. It captures the keys and calls `handled()`, so ⌘↓ doesn't scroll the page and Video.js never sees the arrow. It ignores key repeats: each switch reloads the feed, so holding the keys mustn't race through the channels. See [channels](channels.md) § "Active channel".
 - **Search**: `SearchPalette`, rendered by `FeedPage`, `/` by default. It sets `globalState.searchOpen`, as the search action button does (see [search](search.md)).
 - **Help**: `useShortcutListKey()` (`src/hooks/`), called by `FeedPage`, `?` by default, mirroring Stash's `?` (which opens Stash's manual).
-  - It sets `globalState.keyboardShortcutsOpen`, which also backs the Settings → "Show Keyboard Shortcuts" button, so the modal is rendered by `FeedPage` rather than inside `SettingsPanel`.
+  - It opens the guide at its Shortcuts page (`openGuide("shortcuts")`), as the Settings → "Show Keyboard Shortcuts" button does (see [guide](guide.md) § "Shortcuts page").
 - **Rating**: `useRatingShortcuts()` (`src/hooks/rating/`). See [Rating shortcuts](#rating-shortcuts).
 - **The feed's thumbnails**: `FeedOverview`, `v` by default (see [thumbnail panels](thumbnail-panels.md) § "Keyboard and gamepad"). While they're showing it takes next/previous, first/last, the seek keys and play/pause, to move between them.
 
@@ -147,7 +147,7 @@ Keys are typed into a **command palette**: `ShortcutRecorder` (`src/components/s
 
 An action the user has changed gets a **Reset** button. **Reset all to default** clears `keyboardShortcuts`.
 
-The settings panel's open section is `globalState.settingsSection` (Channels by default), so other parts of the app can open Settings at a section (see [settings panel](settings-panel.md) § "Sections"). The help modal's **Edit shortcuts** button does this, opening Settings at Keyboard Shortcuts.
+The settings panel's open section is `globalState.settingsSection` (Channels by default), so other parts of the app can open Settings at a section (see [settings panel](settings-panel.md) § "Sections"). The guide's **Edit shortcuts** button does this, opening Settings at Keyboard Shortcuts.
 
 ### The command palette
 
@@ -171,12 +171,12 @@ The settings panel's open section is `globalState.settingsSection` (Channels by 
 
 ## Help text
 
-The shortcut list (`?`, or Settings → Help / Info → "Show Keyboard Shortcuts") is generated from the user's bindings. `shortcutHelpMarkdown()` (`src/components/settings/KeyboardShortcutsInfo/help-text.ts`) writes a markdown table per group, like Stash's own `KeyboardShortcuts.md` manual page:
+The shortcut list, a page of the [guide](guide.md) (`?`, or Settings → Help / Info → "Show Keyboard Shortcuts"), is generated from the user's bindings. `shortcutHelpMarkdown()` (`src/components/KeyboardShortcutsList/help-text.ts`) writes a markdown table per group, like Stash's own `KeyboardShortcuts.md` manual page:
 - It works from `HELP_ENTRIES`, each about one or more actions.
 - An entry is left out if one of its actions has no keys.
 - Entries describing more than a key press write it with the user's keys: holding a seek key, or the rating's keys then its digits for the rating system.
 
-`KeyboardShortcutsInfo` hands the markdown to Stash's `MarkdownPage` as a `data:` URL, since that component only accepts a URL to fetch. Its footer's **Edit shortcuts** button opens the settings section (see [Changing shortcuts](#changing-shortcuts)).
+`KeyboardShortcutsList` hands the markdown to Stash's `MarkdownPage` as a `data:` URL, since that component only accepts a URL to fetch. The **Edit shortcuts** button under it closes the guide and opens the settings section (see [Changing shortcuts](#changing-shortcuts)).
 
 ⚠️ **Any change that adds or removes a shortcut action, or changes what one does, must update `HELP_ENTRIES` in the same change.** Where a shortcut matches one of Stash's, reuse the wording from Stash's manual (`packages/stash-ui/stash/ui/v2.5/src/docs/en/Manual/KeyboardShortcuts.md`), so users see the same description in both apps.
 

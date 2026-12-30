@@ -160,7 +160,7 @@ export function ActionButtonSettings() {
         setActionButtonDraft(null)
       }}
     />}
-    <Form.Group>
+    <Form.Group className="ActionButtonSettings">
       <label>Action Buttons</label>
 
       <ConfigList<ActionButtonStackConfig>
