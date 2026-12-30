@@ -1,0 +1,4 @@
+# Commits git blame should skip (see docs/linting.md § "Formatting")
+
+# Format the code with Biome
+e360a198315314a3a1862cf92b3664b20838d58d
