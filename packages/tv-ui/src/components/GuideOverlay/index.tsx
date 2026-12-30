@@ -123,9 +123,11 @@ function TapAreas({ page, withShortcuts }: { page: { width: number, height: numb
   ] as const;
   return <div className="tap-areas" style={{ height: barTop ?? "90%" }} aria-hidden>
     {areas.map(({ action, icon, name }) => <div className="tap-area" key={action}>
-      {icon}
-      <span>{name}</span>
-      {withShortcuts && <ShortcutKey action={action} />}
+      <div className="label">
+        {icon}
+        <span>{name}</span>
+        {withShortcuts && <ShortcutKey action={action} />}
+      </div>
     </div>)}
     <i className="divider" /><i className="divider" />
   </div>;

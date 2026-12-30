@@ -179,6 +179,23 @@ test.describe('one note at a time, on an upright phone', () => {
     await expect(guide(page).locator('.ring')).toHaveCount(1);
   });
 
+  for (const [width, height] of [[390, 844], [320, 568], [568, 320]]) {
+    test(`keeps what tapping each part of the video does within that part, ${width}px wide`, async ({ page, request }) => {
+      await page.setViewportSize({ width, height });
+      await bootGuide(page, request);
+      await goToNote(page, 'Tap the video');
+      const app = await settledAppBox(page);
+      const labels = await guide(page).locator('.tap-area .label').all();
+      expect(labels).toHaveLength(3);
+      for (const [i, label] of labels.entries()) {
+        const { x, y, width } = await box(label);
+        expect(x).toBeGreaterThanOrEqual(app.x + app.width * i / 3);
+        expect(x + width).toBeLessThanOrEqual(app.x + app.width * (i + 1) / 3);
+        expect(y).toBeGreaterThan(app.y);
+      }
+    });
+  }
+
   test('tabs collapse into a menu when they don’t fit', async ({ page, request }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await bootGuide(page, request);

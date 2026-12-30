@@ -136,6 +136,8 @@ const openScreen = (state: { settings?: "channels" | "ui", overview?: boolean, k
 /** The feed overview closed, and open. It's still closed while it's being pulled out, until it's let go of */
 const CLOSED_OVERVIEW = '.FeedOverview[data-columns="0"]';
 const OPEN_OVERVIEW = '.FeedOverview:not([data-columns="0"])';
+/** ...and pulled all the way out, as a grid filling the screen */
+const FULL_OVERVIEW = '.FeedOverview[data-columns="grid"]';
 
 const hasButton = (...buttonTypes: string[]) => (actionButtons: readonly ActionButtonStackConfig[]) =>
   actionButtons.some(item => item.type === "button" && buttonTypes.includes(item.buttonType));
@@ -468,6 +470,7 @@ export const GUIDE_SCREENS: GuideScreen[] = [
           desktop: <>Click a video to go to it, or hold it for a preview.</>,
         },
         {
+          slot: "pull",
           target: [`${OPEN_OVERVIEW} .feed-overview-tab`],
           // As the one before's, so going back to this one, which opens it, doesn't then move to that
           shownWith: `${OPEN_OVERVIEW} .feed-overview-panel`,
@@ -476,6 +479,16 @@ export const GUIDE_SCREENS: GuideScreen[] = [
           touch: <>Pull further out for more columns, then a full grid.</>,
           desktop: <>Drag further out for more columns, then a full grid.</>,
           shortcuts: [{ actions: ["feed-overview"], does: "widen" }],
+        },
+        {
+          slot: "pull",
+          target: [`${FULL_OVERVIEW} .feed-overview-tab`],
+          shownWith: `${OPEN_OVERVIEW} .feed-overview-panel`,
+          open: openScreen({ overview: true }),
+          title: "Pull back to close",
+          touch: <>Pull this back a little for fewer columns, or all the way to close it.</>,
+          desktop: <>Drag this back a little for fewer columns, or all the way to close it.</>,
+          shortcuts: [{ actions: ["feed-overview"], does: "close" }],
         },
       ],
     }],

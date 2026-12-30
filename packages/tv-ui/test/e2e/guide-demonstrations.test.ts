@@ -211,6 +211,21 @@ test('the feed overview: pulls it out from closed, then goes on to what’s in i
   await expect(shownNote(page)).toHaveText('Hold a video to preview');
 });
 
+test('the note about pulling the overview out says how to close it once it’s all the way out', async ({ page }) => {
+  await goToGuidePage(page, 'Overview');
+  await goToNote(page, 'Pull for more');
+  await page.keyboard.press('v');
+  await expect(shownNote(page)).toHaveText('Pull back to close');
+  await expectOutlined(page, page.locator('.feed-overview-tab'));
+  // It's left all the way out for the note before
+  await guideButton(page, 'Previous note').click();
+  await expect(shownNote(page)).toHaveText('Hold a video to preview');
+  await guideButton(page, 'Next note').click();
+  await expect(shownNote(page)).toHaveText('Pull back to close');
+  await guideButton(page, 'Next note').click();
+  await expect(shownNote(page)).toHaveText('More sections');
+});
+
 test('leaving while the overview’s being pulled out closes it', async ({ page }) => {
   await goToGuidePage(page, 'Overview');
   await expect(overviewPanel(page)).toBeInViewport({ timeout: 8000 });
@@ -228,6 +243,7 @@ test.describe('on a wide screen', () => {
     await goToGuidePage(page, 'Overview');
     const closed = ['It starts at the edge'];
     const open = ['Hold a video to preview', 'Pull for more'];
+    const full = ['Hold a video to preview', 'Pull back to close'];
     await expect(shownNotes(page)).toHaveText(closed);
     const places = () => guide(page).locator('.note.shown').evaluateAll(notes => notes.map(note => note.getAttribute('style')));
     await expect(guide(page).locator('.ring')).toHaveCount(1);
@@ -240,7 +256,7 @@ test.describe('on a wide screen', () => {
     await expect(fingertip(page)).not.toHaveClass(/shown/);
 
     // To a grid, closed, then open again
-    for (const notes of [open, closed, open]) {
+    for (const notes of [full, closed, open]) {
       await page.keyboard.press('v');
       await expect(shownNotes(page)).toHaveText(notes);
       await expect(guide(page)).toHaveAttribute('data-step', 'overview');

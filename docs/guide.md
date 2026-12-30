@@ -14,7 +14,7 @@ The guide (`src/components/GuideOverlay/`) shows how the app's used around the a
 - **A `picture`** is a copy of what the note's about, beside its text, in place of the outline and line. The pins on the progress bar have one (`TimelineFrames/pins.tsx`): with lines to them too, there were so many crossing that none could be followed.
 - **Shown only while its target is**, or while something else is (`shownWhile`): "Hold a video to preview" stays for as long as the overview's open, pointing at nothing once the current video's tile is scrolled away, rather than going or pointing at another. Around the app a note isn't shown until what it's about is there, and goes when that's scrolled away, covered or in another settings section. One without a target is always shown. One at a time, a note says its target isn't showing instead, with a button to bring it back, unless it has `mayBeAbsent`.
 - **How the app should be for it** is its page's `open()`, or its own `open` where that's different, used one at a time. The Overview page starts with the overview closed, for its first note to show how it's opened; going to one of its other notes opens it.
-- **Notes that take each other's place** share a `slot`: the last one whose target's showing is shown (`pickNotes()`). So holding the video explains the list of speeds, and choosing a jump button swaps those notes for the jumps'. `notWith` hides a note while something else shows, and `onlyWhileShown` leaves one out of the one-at-a-time notes until it applies.
+- **Notes that take each other's place** share a `slot`: the last one whose target's showing is shown (`pickNotes()`). So holding the video explains the list of speeds, and choosing a jump button swaps those notes for the jumps'. The overview's "Pull for more" becomes "Pull back to close" once it's all the way out. `notWith` hides a note while something else shows, and `onlyWhileShown` leaves one out of the one-at-a-time notes until it applies.
 - **About a whole page:** Channels starts with a note saying what a channel is, with no target and an `expectedAt` at the app's top, so it's above the others. It's long, so its step has `longNotes` for more room below the app on a phone.
 - **Holdable buttons:** "Hold for more" prefers a button that always has options when held (`ALWAYS_HOLDABLE`) over one that only sometimes does.
 - `available` leaves a note about an action button out for users without that button.
@@ -49,7 +49,7 @@ Presses go through the guide's layer to the app, so one on the guide's own text 
 
 The app moves from one step's place to the next's with the same transition as it opens with, and the lines follow it. ⚠️ It waits while a pointer's down (`useLayoutOfStep()`): pulling up the frames from another page moves the guide to that step, and moving the app then would move it under the drag.
 
-Watching also names what tapping each third of the video does, over the app (`TapAreas`), with dotted lines between them that fade out before the progress bar, as that's not part of them.
+Watching also names what tapping each third of the video does, over the app (`TapAreas`), on dark backgrounds to be legible over any video, with dotted lines between them that fade out before the progress bar, as that's not part of them.
 
 The pages are tabs along the top, which collapse into a `TitlePicker`, as the settings' title is, when they don't fit. Escape closes the guide, unless something's open over it.
 
