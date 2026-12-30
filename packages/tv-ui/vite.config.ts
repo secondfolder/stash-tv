@@ -3,7 +3,7 @@ import svgr from "vite-plugin-svgr";
 import pkg from "../../package.json" with { type: "json" };
 import type { ClientRequest } from "http";
 import escapeStringRegexp from "escape-string-regexp";
-import { proxyPrefix } from "./src/constants";
+import { proxyPrefix } from "./src/base/constants";
 import { onRollupWarning } from "./vite.shared";
 
 export default defineConfig(({ mode }) => {

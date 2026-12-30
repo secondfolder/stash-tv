@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import type { RatingSystemType } from "stash-ui/dist/src/utils/rating";
 import { CommandPalette, CommandPaletteToken } from "../../CommandPalette";
 import { PLUS, THEN } from "../../ShortcutKeys";
-import { useGlobalState } from "../../../store/globalState";
-import { useTvConfig } from "../../../store/tvConfig";
+import { useGlobalState } from "../../../base/globalState";
+import { useTvConfig } from "../../../config/tvConfig";
 import {
   findClashingBindings,
   formatHeldWithKeys,

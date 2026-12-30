@@ -1,6 +1,6 @@
 import * as yup from "yup";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import { generateConfigId } from "../../helpers/config-ids";
+import { generateConfigId } from "../../base/config-ids";
 
 /**
  * A channel is an entry in the user's list of things the feed can show. It's made of one or more sources, each of

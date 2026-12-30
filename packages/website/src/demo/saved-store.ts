@@ -5,7 +5,7 @@ import {
   type MockStore,
   type SerializedStore,
 } from "mock-stash/src/browser";
-import { DEMO_RESET_EVENT } from "tv-ui/src/constants";
+import { DEMO_RESET_EVENT } from "tv-ui/src/base/constants";
 
 /**
  * Keeps each visitor's copy of the demo's data (the in-page mock's store) in `localStorage`, so what they change

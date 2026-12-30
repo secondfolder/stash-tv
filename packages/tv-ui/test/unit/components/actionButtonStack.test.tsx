@@ -16,7 +16,7 @@ import {
 } from "../../../src/components/action-buttons/ActionButtonStack";
 import { getActionButtonDefinition } from "../../../src/components/action-buttons/buttons";
 import { MediaItemStateContextProvider } from "../../../src/store/mediaItemState";
-import { useTvConfig } from "../../../src/store/tvConfig";
+import { useTvConfig } from "../../../src/config/tvConfig";
 import { displayedIconState } from "../../helpers/actionButtons";
 import { sceneMediaItem } from "../support/mediaItems";
 import { resetStores } from "../support/stores";

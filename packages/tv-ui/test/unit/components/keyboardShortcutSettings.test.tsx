@@ -12,8 +12,8 @@ import userEvent from "@testing-library/user-event";
 import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
 import { KeyboardShortcutSettings } from "../../../src/components/settings/sections/KeyboardShortcutSettings";
 import { useGuideKey } from "../../../src/hooks/useGuideKey";
-import { useGlobalState } from "../../../src/store/globalState";
-import { useTvConfig } from "../../../src/store/tvConfig";
+import { useGlobalState } from "../../../src/base/globalState";
+import { useTvConfig } from "../../../src/config/tvConfig";
 import { WithStashConfiguration } from "../support/render";
 import { resetStores } from "../support/stores";
 

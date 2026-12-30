@@ -130,7 +130,7 @@ describe("Google's Cast API", () => {
     await allPlayersReady(app);
     const player = videojs.getPlayer(app.rendered.container.querySelector("video-js")!.id)!;
     const clearMarkers = vi.spyOn(player.markers(), "clearMarkers");
-    const { useTvConfig } = await import("../../src/store/tvConfig");
+    const { useTvConfig } = await import("../../src/config/tvConfig");
     await act(async () => useTvConfig.getState().set("logLevel", "error"));
     expect(clearMarkers).not.toHaveBeenCalled();
     await app.unmount();

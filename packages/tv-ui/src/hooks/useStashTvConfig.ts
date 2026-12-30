@@ -1,6 +1,6 @@
 // Note: This is not really needed any more (except maybe be tv-plugin) as tvConfig.ts handles this. I should refactor it out at some point.
 
-import { PLUGIN_NAMESPACE } from "../constants";
+import { PLUGIN_NAMESPACE } from "../base/constants";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { type ApolloCache, type StoreObject, useMutation } from "@apollo/client";

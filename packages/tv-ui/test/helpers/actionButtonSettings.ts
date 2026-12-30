@@ -11,7 +11,7 @@ import { openSettingsSection } from "./settingsPanel";
 // before the harness has pointed the API at the mock server (see docs/testing-unit-integration.md § "Gotchas")
 
 export async function stackConfig() {
-  const { useTvConfig } = await import("../../src/store/tvConfig");
+  const { useTvConfig } = await import("../../src/config/tvConfig");
   return useTvConfig.getState().actionButtonStackConfig;
 }
 
@@ -22,7 +22,7 @@ export async function stackButtons() {
 
 /** Open the settings panel's action button settings (in its "UI" section) */
 export async function openActionButtonSettings() {
-  const { useGlobalState } = await import("../../src/store/globalState");
+  const { useGlobalState } = await import("../../src/base/globalState");
   await act(async () => useGlobalState.getState().set("showSettings", true));
   await openSettingsSection("UI");
   await screen.findByText("Action Buttons");

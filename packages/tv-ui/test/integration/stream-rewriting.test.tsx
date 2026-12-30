@@ -26,7 +26,7 @@ describe("Stream rewriting integration", () => {
   it("scenePreviewOnly rewrites scene streams to a single Direct stream", async () => {
     const app = await bootApp();
 
-    const { useTvConfig } = await import("../../src/store/tvConfig");
+    const { useTvConfig } = await import("../../src/config/tvConfig");
     const { set: setTvConfig } = useTvConfig.getState();
 
     // Dev options expose window.tvCurrentMediaItem

@@ -1,5 +1,5 @@
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import { useGlobalState } from "../../../store/globalState";
+import { useGlobalState } from "../../../base/globalState";
 import {
   type ChannelFilterPart,
   makeEmptySavedFilter,

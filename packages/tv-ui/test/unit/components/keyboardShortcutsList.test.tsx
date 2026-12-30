@@ -10,7 +10,7 @@ import { act, render, screen } from "@testing-library/react";
 import { RatingStarPrecision, RatingSystemType } from "stash-ui/dist/src/utils/rating";
 import { KeyboardShortcutsList } from "../../../src/components/KeyboardShortcutsList";
 import type { ShortcutBindingOverrides } from "../../../src/helpers/keyboard-shortcuts/definitions";
-import { useTvConfig } from "../../../src/store/tvConfig";
+import { useTvConfig } from "../../../src/config/tvConfig";
 import { useSyncRatingSystem } from "../../../src/hooks/useKeyboardShortcuts";
 import { freshStashConfiguration, WithStashConfiguration } from "../support/render";
 import { resetStores } from "../support/stores";

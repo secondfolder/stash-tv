@@ -1,5 +1,5 @@
-import { PLUGIN_NAMESPACE } from "../constants";
-import { getApolloClient } from "../hooks/getApolloClient";
+import { PLUGIN_NAMESPACE } from "../base/constants";
+import { getApolloClient } from "../base/getApolloClient";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 
 // Lazily created so that importing this module (which happens on any import of the tvConfig

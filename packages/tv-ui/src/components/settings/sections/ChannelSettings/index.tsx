@@ -1,6 +1,6 @@
 import React from "react";
 import { Form } from "react-bootstrap";
-import { useTvConfig } from "../../../../store/tvConfig";
+import { useTvConfig } from "../../../../config/tvConfig";
 import { useMediaItemFilters } from "../../../../hooks/useMediaItemFilters";
 import { useMediaItems } from "../../../../hooks/useMediaItems";
 import type { StartupChannel } from "../../../channels/channel-config";

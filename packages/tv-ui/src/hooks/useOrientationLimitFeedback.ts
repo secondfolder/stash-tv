@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { usePrevious } from "react-use";
-import { useTvConfig } from "../store/tvConfig";
+import { useTvConfig } from "../config/tvConfig";
 import { useFeedback } from "../components/FeedbackOverlay";
 import { useMediaItemFilters } from "./useMediaItemFilters";
 

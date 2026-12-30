@@ -1,5 +1,5 @@
-import { type GuideScreenId, useGlobalState } from "../store/globalState";
-import { useTvConfig } from "../store/tvConfig";
+import { type GuideScreenId, useGlobalState } from "../base/globalState";
+import { useTvConfig } from "../config/tvConfig";
 
 /** Opens the guide at one of its pages, or goes to it if it's open already */
 export function openGuide(page: GuideScreenId = "watching") {

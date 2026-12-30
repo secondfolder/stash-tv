@@ -2,7 +2,7 @@ import { act, fireEvent, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, vi } from "vitest";
 import { bootApp, type BootedApp } from "./harness";
-import type { useTvConfig } from "../../../src/store/tvConfig";
+import type { useTvConfig } from "../../../src/config/tvConfig";
 import type { ActionButtonConfig } from "../../../src/components/action-buttons/buttons";
 import type { ActionButtonStackConfig } from "../../../src/components/action-buttons/ActionButtonStack";
 import type { ChannelSource } from "../../../src/components/channels/channel-config";
@@ -17,13 +17,13 @@ export function click(element: HTMLElement) {
 
 /** The booted app's tvConfig store (imported only once the app's booted: see docs/testing-unit-integration.md § "Gotchas") */
 export async function tvConfig() {
-  const { useTvConfig } = await import("../../../src/store/tvConfig");
+  const { useTvConfig } = await import("../../../src/config/tvConfig");
   return useTvConfig.getState();
 }
 
 /** The temporary channels, kept in memory (globalState) rather than tvConfig (see docs/channels.md § "Temporary channels") */
 export async function temporaryChannels() {
-  const { useGlobalState } = await import("../../../src/store/globalState");
+  const { useGlobalState } = await import("../../../src/base/globalState");
   return useGlobalState.getState().temporaryChannels;
 }
 
@@ -40,9 +40,9 @@ export async function bootWithTvConfig(
   readyText?: string,
 ) {
   vi.resetModules();
-  const { useTvConfig } = await import("../../../src/store/tvConfig");
-  const { useGlobalState } = await import("../../../src/store/globalState");
-  const { stashConfigWritesSettled } = await import("../../../src/helpers/stash-config-storage");
+  const { useTvConfig } = await import("../../../src/config/tvConfig");
+  const { useGlobalState } = await import("../../../src/base/globalState");
+  const { stashConfigWritesSettled } = await import("../../../src/config/stash-config-storage");
   await waitFor(() => expect(useGlobalState.getState().tvConfigLoaded).toBe(true));
   configure(useTvConfig.getState());
   await stashConfigWritesSettled();
@@ -145,7 +145,7 @@ type OptionlessButtonType = ButtonOptions extends infer Options
  * button's options (e.g. `{ buttonType: "create-marker", iconId: "bookmark", markerDefaults: … }`).
  */
 export async function pinActionButtons(buttons: (OptionlessButtonType | ButtonOptions)[]) {
-  const { useTvConfig } = await import("../../../src/store/tvConfig");
+  const { useTvConfig } = await import("../../../src/config/tvConfig");
   await act(async () => {
     useTvConfig.getState().set(
       "actionButtonStackConfig",
@@ -167,7 +167,7 @@ export function displayedSideInfo(app: BootedApp, buttonType: string) {
  * if it were saved by a different version of Stash TV or edited by hand. For testing how buttons handle bad config.
  */
 export async function pinUncheckedActionButton(options: { buttonType: string } & Record<string, unknown>) {
-  const { useTvConfig } = await import("../../../src/store/tvConfig");
+  const { useTvConfig } = await import("../../../src/config/tvConfig");
   const config = { ...options, id: `${options.buttonType}-0`, type: "button", pinned: true };
   await act(async () => {
     // Persisted config is untrusted at runtime, which is exactly what this simulates, so it can't be typed as valid
@@ -177,7 +177,7 @@ export async function pinUncheckedActionButton(options: { buttonType: string } &
 
 /** Replace the action button stack with the given config */
 export async function setStackConfig(config: ActionButtonStackConfig[]) {
-  const { useTvConfig } = await import("../../../src/store/tvConfig");
+  const { useTvConfig } = await import("../../../src/config/tvConfig");
   await act(async () => useTvConfig.getState().set("actionButtonStackConfig", config));
 }
 

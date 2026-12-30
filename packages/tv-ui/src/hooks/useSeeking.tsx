@@ -5,7 +5,7 @@ import { useLatest } from "react-use";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBackward, faForward, faPause, faPlay, type IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import { useFeedback } from "../components/FeedbackOverlay";
-import { SKIP_BACK_GRACE_SECONDS } from "../constants";
+import { SKIP_BACK_GRACE_SECONDS } from "../base/constants";
 import { isPlayedSpeed, seekFeedback, showsThumbnail, type SeekIcon } from "../helpers/seek-speed";
 
 const icons: Record<SeekIcon, IconDefinition> = {

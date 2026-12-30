@@ -13,7 +13,7 @@ import {
   buttonDefinition as endPositionButtonDefinition,
 } from "../../../src/components/action-buttons/buttons/EndPositionActionButton";
 import { useFeedback } from "../../../src/components/FeedbackOverlay";
-import { useTvConfig } from "../../../src/store/tvConfig";
+import { useTvConfig } from "../../../src/config/tvConfig";
 import { resetStores } from "../support/stores";
 import { holdActionButton, isSidePanelOpen, sidePanel } from "../../helpers/actionButtons";
 

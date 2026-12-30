@@ -28,7 +28,7 @@ describe("Media items modifier function integration", () => {
     expect(initialContent).toContain("Aurora Ascending"); // scene-1
     expect(initialContent).toContain("Blueprint Boulevard"); // scene-2
 
-    const { useTvConfig } = await import("../../src/store/tvConfig");
+    const { useTvConfig } = await import("../../src/config/tvConfig");
     const { set: setTvConfig } = useTvConfig.getState();
 
     await act(async () => {

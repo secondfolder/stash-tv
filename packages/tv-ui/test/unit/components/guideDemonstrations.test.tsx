@@ -13,7 +13,7 @@ import {
   useGestureDemos,
   type VideoDemo,
 } from "../../../src/store/gestureDemos";
-import { useGlobalState } from "../../../src/store/globalState";
+import { useGlobalState } from "../../../src/base/globalState";
 
 /** When the guide's demonstrations run and stop. @see docs/guide.md § "Demonstrations" */
 

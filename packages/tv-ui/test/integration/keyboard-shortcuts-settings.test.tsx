@@ -74,7 +74,7 @@ describe("Changing keyboard shortcuts", () => {
     click(await inPage.findByRole("button", { name: "Edit shortcuts" }));
 
     await waitFor(() => expect(inPage.queryByRole("dialog", { name: "Guide" })).not.toBeInTheDocument());
-    const { useGlobalState } = await import("../../src/store/globalState");
+    const { useGlobalState } = await import("../../src/base/globalState");
     expect(useGlobalState.getState().showSettings).toBe(true);
     expect(sectionPickerToggle()).toHaveTextContent("Keyboard Shortcuts");
     expect(sectionItem("Keyboard Shortcuts")).toHaveAttribute("aria-current", "true");

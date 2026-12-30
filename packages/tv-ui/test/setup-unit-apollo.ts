@@ -17,7 +17,7 @@ import { vi } from "vitest";
 // `data.configuration.plugins`, so `{ data: {} }` would throw.
 const emptyConfigResult = () => ({ data: { configuration: { plugins: {} } } });
 
-vi.mock("../src/hooks/getApolloClient", () => ({
+vi.mock("../src/base/getApolloClient", () => ({
   getApolloClient: vi.fn(() => ({
     query: vi.fn(() => Promise.resolve(emptyConfigResult())),
     mutate: vi.fn(() => Promise.resolve({ data: {} })),

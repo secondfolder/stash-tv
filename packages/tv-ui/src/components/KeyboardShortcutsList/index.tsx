@@ -1,7 +1,7 @@
 import React from "react";
 import { Button } from "react-bootstrap";
 import { useShortcutBindings } from "../../hooks/useKeyboardShortcuts";
-import { useGlobalState } from "../../store/globalState";
+import { useGlobalState } from "../../base/globalState";
 import { shortcutHelp } from "./help-text";
 import "./KeyboardShortcutsList.css";
 

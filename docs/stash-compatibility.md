@@ -26,7 +26,7 @@ Stash TV's React has to be the version of the Stash UI code it reuses: React 18 
 
 ## Adapting queries to the server
 
-`src/helpers/stash-schema-compat.ts` adapts each operation to the connected server:
+`src/base/stash-schema-compat.ts` adapts each operation to the connected server:
 
 - Before the first operation goes out, the server's schema is loaded by introspection, through Stash's own link (so with its URL and credentials).
 - `adaptDocumentToSchema` leaves out of each operation what the schema lacks: fields, arguments, fragments on unknown types, then anything left empty or unused by that (a field selecting nothing, a fragment no longer spread, a variable no longer used). An operation the schema has everything for is sent unchanged, so on develop nothing changes.

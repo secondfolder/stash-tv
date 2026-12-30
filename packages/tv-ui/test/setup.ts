@@ -3,6 +3,7 @@ import { afterEach, afterAll, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { ApolloClient, InMemoryCache } from "@apollo/client";
+import type { Client } from "graphql-ws";
 
 // --- Apollo WebSocket client lifecycle management ----------------------------
 //

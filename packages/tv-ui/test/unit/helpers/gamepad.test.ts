@@ -28,7 +28,7 @@ import {
   onShortcut,
   type ShortcutTrigger,
 } from "../../../src/helpers/shortcut-actions/input";
-import { useGlobalState } from "../../../src/store/globalState";
+import { useGlobalState } from "../../../src/base/globalState";
 
 /**
  * Gamepads: what their controls are bound to, how each frame read from one becomes shortcut actions, and how those

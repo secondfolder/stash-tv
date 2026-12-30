@@ -1,6 +1,6 @@
 import React from "react";
 import * as yup from "yup";
-import { useTvConfig } from "../../../store/tvConfig";
+import { useTvConfig } from "../../../config/tvConfig";
 import ActionButtonBase from "../ActionButtonBase";
 import { faEllipsisVertical } from "@fortawesome/free-solid-svg-icons";
 import VerticalEllipsisOutlineIcon from "../../../assets/vertical-ellipsis-outline.svg?react";

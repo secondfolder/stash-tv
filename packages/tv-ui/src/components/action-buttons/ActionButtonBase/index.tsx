@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useRef } from "react";
 import cx from "classnames";
 import "./ActionButtonBase.css";
-import { useTvConfig } from "../../../store/tvConfig";
+import { useTvConfig } from "../../../config/tvConfig";
 import { actionButtonIcons, type ActionButtonIconSource } from "../icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { getLogger } from "@logtape/logtape";

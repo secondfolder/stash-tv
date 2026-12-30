@@ -1,6 +1,6 @@
 import type React from "react";
-import { useTvConfig } from "../../../store/tvConfig";
-import type { SettingsSection } from "../../../store/globalState";
+import { useTvConfig } from "../../../config/tvConfig";
+import type { SettingsSection } from "../../../base/globalState";
 import { useGamepadStatus } from "../../../hooks/useGamepadStatus";
 import { ChannelSettings } from "./ChannelSettings";
 import { MediaPlayerSettings } from "./MediaPlayerSettings";

@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { act } from "@testing-library/react";
-import { useGlobalState } from "../../../src/store/globalState";
+import { useGlobalState } from "../../../src/base/globalState";
 import { resetStores, setTvConfigLoaded } from "../support/stores";
 
 /**

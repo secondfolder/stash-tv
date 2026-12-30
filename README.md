@@ -132,7 +132,7 @@ schema so that we can optimise what data we fetch from the API. At first we load
 bottom of the list of loaded media we load some more. The code for loading media is abstracted out into a hook
 (`useMediaItems()` in `packages/tv-ui/src/hooks/useMediaItems.ts`).
 
-Config for Stash TV is mostly stored in Stash's database via a Zustand store in `packages/tv-ui/src/store/tvConfig.ts`.
+Config for Stash TV is mostly stored in Stash's database via a Zustand store in `packages/tv-ui/src/config/tvConfig.ts`.
 
 Stash's ScenePlayer component is in some ways tightly coupled to Stash's codebase so
 `packages/tv-ui/src/components/ScenePlayer` is a wrapper around it that tries to make it a little more contained and

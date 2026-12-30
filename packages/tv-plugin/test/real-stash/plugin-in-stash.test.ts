@@ -1,5 +1,5 @@
 import { stashGql } from "../../../mock-stash/src/real-stash";
-import { PLUGIN_NAMESPACE, STASH_QUEUE_SCENE_PARAM } from "../../../tv-ui/src/constants";
+import { PLUGIN_NAMESPACE, STASH_QUEUE_SCENE_PARAM } from "../../../tv-ui/src/base/constants";
 import { APP_PATH, expect, skipWithoutDocker, test } from "./fixtures";
 
 /**

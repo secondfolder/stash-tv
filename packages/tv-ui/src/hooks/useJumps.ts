@@ -6,7 +6,7 @@ import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import TextUtils from "stash-ui/dist/src/utils/text";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { useFeedback } from "../components/FeedbackOverlay";
-import { SKIP_BACK_GRACE_SECONDS } from "../constants";
+import { SKIP_BACK_GRACE_SECONDS } from "../base/constants";
 import type { MediaItem } from "../helpers/mediaItem";
 import {
   frameJumpTime,

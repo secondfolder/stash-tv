@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type GestureDemos, useGestureDemos } from "../../store/gestureDemos";
-import { useGlobalState } from "../../store/globalState";
+import { useGlobalState } from "../../base/globalState";
 import { useJumpListState } from "../../store/jumpListState";
 import { onGamepadUse } from "../../helpers/shortcut-actions/input";
 import type { Point } from "../../helpers/viewport-rotation";

@@ -5,7 +5,7 @@ import { ArrowClockwise, ArrowCounterclockwise } from "react-bootstrap-icons";
 import type { useFormik } from "formik";
 import { getLogger } from "@logtape/logtape";
 import cx from "classnames";
-import { useTvConfig } from "../../../store/tvConfig";
+import { useTvConfig } from "../../../config/tvConfig";
 import { useOptionalMediaItemState } from "../../../store/mediaItemState";
 import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";

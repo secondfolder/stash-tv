@@ -27,7 +27,7 @@ yarn test                                      # all tv-ui tests (unit + integra
 yarn test test/unit/                           # unit only
 yarn test test/integration/                    # integration only
 yarn test --project integration-stash-develop  # integration against one Stash version only (develop, latest-release, previous-release)
-yarn test test/unit/store/globalState.test.ts  # one file
+yarn test test/unit/base/globalState.test.ts  # one file
 yarn test --watch                              # watch mode
 yarn test --coverage                           # coverage report
 yarn test:e2e                                  # E2E tests (servers are managed for you), against the latest release
@@ -43,7 +43,7 @@ The whole suite takes a long time, so while working on a change run only the tes
 ```bash
 grep -rl '@see docs/thumbnail-panels.md' test   # every unit and integration test of a feature (the doc you'd read for it, see AGENTS.md § "Documentation")
 ls test/integration test/e2e | grep -i overview  # by name, which also finds E2E tests (they rarely cite docs)
-npx vitest related --run --project unit src/store/globalState.ts   # unit tests importing the changed files
+npx vitest related --run --project unit src/base/globalState.ts   # unit tests importing the changed files
 ```
 
 ⚠️ `vitest related` is no use for the integration tests: they all boot the whole app (`test/integration/helpers/harness.tsx` imports `App`), so the import graph says nothing about which of them matter. Find those by doc or name.

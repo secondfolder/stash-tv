@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { isListOpen } from "../store/jumpListState";
 import { useGamepadState } from "../store/gamepadState";
-import { useTvConfig } from "../store/tvConfig";
-import { useGlobalState } from "../store/globalState";
+import { useTvConfig } from "../config/tvConfig";
+import { useGlobalState } from "../base/globalState";
 import { resolveGamepadBindings } from "../helpers/gamepad/bindings";
 import { controllerLayout, type ControlId } from "../helpers/gamepad/controls";
 import { controlsDown, initialGamepadReadState, readGamepad, type GamepadReadState } from "../helpers/gamepad/reader";

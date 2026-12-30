@@ -12,7 +12,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { setupIntegrationTest, savedTvConfig, serverOCount, type BootedApp } from "./helpers/harness";
 import { bootWithTvConfig, currentSlide, goToNextSlide, sceneIdOf } from "./helpers/feed";
 import { click, clickEdit, DATE, editorLines, save, SIMPLE_LAYOUT } from "../helpers/sceneInfo";
-import type { useTvConfig } from "../../src/store/tvConfig";
+import type { useTvConfig } from "../../src/config/tvConfig";
 
 const integration = setupIntegrationTest();
 
@@ -23,7 +23,7 @@ function bootWithLayout(layout: ReturnType<typeof useTvConfig.getState>["sceneIn
 
 /** The current slide's info panel, opened */
 async function openPanel(app: BootedApp) {
-  const { useGlobalState } = await import("../../src/store/globalState");
+  const { useGlobalState } = await import("../../src/base/globalState");
   await act(async () => useGlobalState.getState().set("sceneInfoOpen", true));
   return panel(app);
 }

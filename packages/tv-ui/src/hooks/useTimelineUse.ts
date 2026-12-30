@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLatest } from "react-use";
-import { useGlobalState } from "../store/globalState";
-import { useTvConfig } from "../store/tvConfig";
+import { useGlobalState } from "../base/globalState";
+import { useTvConfig } from "../config/tvConfig";
 
 /** How long markers stay shown after the timeline's used, in seconds, when the UI isn't set to auto-hide */
 const DEFAULT_LINGER_SECONDS = 3;

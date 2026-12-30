@@ -2,7 +2,7 @@ import { useApolloClient, type ApolloClient, type NormalizedCacheObject } from "
 import { useEffect, useMemo } from "react";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { ListFilterModel } from "stash-ui/dist/src/models/list-filter/filter";
-import { useTvConfig } from "../store/tvConfig";
+import { useTvConfig } from "../config/tvConfig";
 import { useWindowSize } from "./useWindowSize";
 import { create } from "zustand";
 import { useConditionalMemo } from "./useMemoConditional";
@@ -28,7 +28,7 @@ import { getStashQueue, removeStashQueueParamsFromUrl } from "../components/chan
 import { getQueryStringFilter } from "../components/channels/query-string-filter";
 // biome-ignore lint/suspicious/noImportCycles: goes once what the feed shows is worked out outside hooks
 import { getCurrentFeedPosition, resumeFeedAt, startFeedAt } from "./useMediaItems";
-import { useGlobalState } from "../store/globalState";
+import { useGlobalState } from "../base/globalState";
 import {
   draftKey,
   getChannelDraft,

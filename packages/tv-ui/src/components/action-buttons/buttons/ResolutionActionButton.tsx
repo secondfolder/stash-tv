@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import * as yup from "yup";
-import { useTvConfig } from "../../../store/tvConfig";
+import { useTvConfig } from "../../../config/tvConfig";
 import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
 

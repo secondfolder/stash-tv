@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render } from "@testing-library/react";
 import { useGamepad } from "../../../src/hooks/useGamepad";
 import { useGamepadState } from "../../../src/store/gamepadState";
-import { useTvConfig } from "../../../src/store/tvConfig";
+import { useTvConfig } from "../../../src/config/tvConfig";
 import { GAMEPAD_ACTION_EVENT, type GamepadActionDetail } from "../../../src/helpers/shortcut-actions/input";
 import { resetStores } from "../support/stores";
 

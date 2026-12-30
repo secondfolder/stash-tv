@@ -11,7 +11,7 @@ import type { GuideNote } from "../../../src/components/GuideOverlay/guide-scree
 import { pickNotes } from "../../../src/components/GuideOverlay/pick-notes";
 import { spreadOut } from "../../../src/components/GuideOverlay/usePlacedNotes";
 import { ShortcutHints, type ShortcutHint } from "../../../src/components/GuideOverlay/ShortcutHints";
-import { useTvConfig } from "../../../src/store/tvConfig";
+import { useTvConfig } from "../../../src/config/tvConfig";
 import { resetStores } from "../support/stores";
 
 beforeEach(() => resetStores());

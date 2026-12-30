@@ -1,6 +1,6 @@
 import { ApolloClient, ApolloLink, InMemoryCache } from "@apollo/client";
 import { getClient } from "stash-ui/dist/src/core/StashService";
-import { createStashSchemaCompatLink, loadStashSchema } from "../helpers/stash-schema-compat";
+import { createStashSchemaCompatLink, loadStashSchema } from "./stash-schema-compat";
 
 const clientsWithCompatLink = new WeakSet<ApolloClient<unknown>>();
 

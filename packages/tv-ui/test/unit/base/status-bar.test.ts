@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { drawsBehindStatusBar } from "../../../src/helpers/status-bar";
+import { drawsBehindStatusBar } from "../../../src/base/status-bar";
 
 const iPhone = (browser: string) =>
   `Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${browser}`;

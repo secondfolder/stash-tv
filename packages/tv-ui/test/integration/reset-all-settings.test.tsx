@@ -25,7 +25,7 @@ describe("Reset All Settings", () => {
       config.set("showDevOptions", true);
     });
     await waitFor(() => expect(savedTvConfig(integration).showDevOptions).toBe(true));
-    const { useGlobalState } = await import("../../src/store/globalState");
+    const { useGlobalState } = await import("../../src/base/globalState");
     await act(async () => useGlobalState.getState().set("showSettings", true));
     await openSettingsSection("Developer Options");
 

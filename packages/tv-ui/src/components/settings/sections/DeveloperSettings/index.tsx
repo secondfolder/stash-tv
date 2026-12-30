@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Button, Form } from "react-bootstrap";
 import type { LogLevel } from "@logtape/logtape";
-import { type DebuggingInfo, useTvConfig } from "../../../../store/tvConfig";
-import { getLoggers } from "../../../../helpers/logging";
+import { type DebuggingInfo, useTvConfig } from "../../../../config/tvConfig";
+import { getLoggers } from "../../../../base/logging";
 import { getFunctionFromString } from "../../../../helpers/getFunctionFromString";
-import { resetStashTvConfig } from "../../../../helpers/stash-config-storage";
+import { resetStashTvConfig } from "../../../../config/stash-config-storage";
 import Select from "../../Select";
 import Switch from "../../Switch";
 import { videoJsEvents } from "./video-js-events";

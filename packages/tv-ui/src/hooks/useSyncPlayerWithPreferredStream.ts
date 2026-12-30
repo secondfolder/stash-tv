@@ -5,7 +5,7 @@ import {
   DEFAULT_STREAM_LABEL,
   getBestMatchingVideoSource,
 } from "../components/ScenePlayer/video.js/source-selector-access";
-import { useTvConfig } from "../store/tvConfig";
+import { useTvConfig } from "../config/tvConfig";
 
 export function useSyncPlayerWithPreferredStream({
   playerRef,

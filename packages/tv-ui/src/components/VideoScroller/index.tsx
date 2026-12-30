@@ -2,7 +2,7 @@ import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useReduc
 import "./VideoScroller.scss";
 import MediaSlide from "../slide/MediaSlide";
 import cx from "classnames";
-import { useTvConfig } from "../../store/tvConfig";
+import { useTvConfig } from "../../config/tvConfig";
 import { useVirtualizer, useWindowVirtualizer, windowScroll, elementScroll } from "@tanstack/react-virtual";
 import throttle from "throttleit";
 import { clamp } from "../../helpers";
@@ -14,7 +14,7 @@ import FeedPlaceholder from "../slide/FeedPlaceholder";
 import { useWindowSize } from "../../hooks/useWindowSize";
 import hashObject from "object-hash";
 import { getLogger } from "@logtape/logtape";
-import { useGlobalState } from "../../store/globalState";
+import { useGlobalState } from "../../base/globalState";
 import { useJumpListState } from "../../store/jumpListState";
 import { onShortcut } from "../../helpers/shortcut-actions/input";
 import { useShallow } from "zustand/react/shallow";

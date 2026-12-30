@@ -4,8 +4,8 @@ import { waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import GuideOverlay from "../../../src/components/GuideOverlay";
 import { openGuide } from "../../../src/helpers/open-guide";
-import { useGlobalState } from "../../../src/store/globalState";
-import { useTvConfig } from "../../../src/store/tvConfig";
+import { useGlobalState } from "../../../src/base/globalState";
+import { useTvConfig } from "../../../src/config/tvConfig";
 import { renderOnSlide } from "../support/render";
 import { resetStores } from "../support/stores";
 

@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useLatest } from "react-use";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
-import { useGlobalState } from "../../store/globalState";
+import { useGlobalState } from "../../base/globalState";
 import { onShortcut } from "../../helpers/shortcut-actions/input";
 import { useSetRating } from "./useSetRating";
 

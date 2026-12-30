@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { act, waitFor } from "@testing-library/react";
-import { useTvConfig } from "../../../src/store/tvConfig";
+import { useTvConfig } from "../../../src/config/tvConfig";
 import { resetStores, setTvConfigLoaded } from "../support/stores";
 
 /**
@@ -20,7 +20,7 @@ const { apolloMutate } = vi.hoisted(() => ({
   apolloMutate: vi.fn((_options: { variables: { input: Record<string, string> } }) => Promise.resolve({ data: {} })),
 }));
 
-vi.mock("../../../src/hooks/getApolloClient", () => ({
+vi.mock("../../../src/base/getApolloClient", () => ({
   getApolloClient: vi.fn(() => ({
     query: vi.fn(() => Promise.resolve({ data: { configuration: { plugins: {} } } })),
     mutate: apolloMutate,

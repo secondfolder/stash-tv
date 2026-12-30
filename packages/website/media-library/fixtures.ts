@@ -8,7 +8,7 @@ import type {
   StudioRecord,
   TagRecord,
 } from "mock-stash/src/browser";
-import { PLUGIN_NAMESPACE, TV_CONFIG_STORAGE_KEY, TV_CONFIG_VERSION } from "tv-ui/src/constants";
+import { PLUGIN_NAMESPACE, TV_CONFIG_STORAGE_KEY, TV_CONFIG_VERSION } from "tv-ui/src/base/constants";
 import { defaultSceneInfoLayout } from "tv-ui/src/components/slide/SceneInfo/default-layout";
 import type { SceneInfoLayout } from "tv-ui/src/components/slide/SceneInfo/scene-info-config";
 import sourcesFile from "./sources.json";

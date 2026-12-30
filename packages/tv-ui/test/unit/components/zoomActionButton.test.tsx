@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 // RTL cleanup runs centrally in test/setup.ts
 import { buttonDefinition, ZoomActionButton } from "../../../src/components/action-buttons/buttons/ZoomActionButton";
 import { MediaItemStateContextProvider } from "../../../src/store/mediaItemState";
-import { useTvConfig } from "../../../src/store/tvConfig";
+import { useTvConfig } from "../../../src/config/tvConfig";
 import { getVideoZoomOptions, resolveVideoZoomLevel, type VideoZoomLevel } from "../../../src/helpers/video-zoom";
 import type { VideoZoom } from "../../../src/hooks/useVideoZoom";
 import { resetStores } from "../support/stores";

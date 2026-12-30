@@ -1,7 +1,7 @@
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { useSaveFilter } from "stash-ui/dist/src/core/StashService";
-import { useTvConfig } from "../store/tvConfig";
-import { generateConfigId } from "../helpers/config-ids";
+import { useTvConfig } from "../config/tvConfig";
+import { generateConfigId } from "../base/config-ids";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import {
   type ChannelConfig,

@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 // RTL cleanup runs centrally in test/setup.ts
 import { LoopActionButton } from "../../../src/components/action-buttons/buttons/LoopActionButton";
 import { MediaItemStateContextProvider } from "../../../src/store/mediaItemState";
-import { useTvConfig } from "../../../src/store/tvConfig";
+import { useTvConfig } from "../../../src/config/tvConfig";
 import type { CustomLoop } from "../../../src/hooks/useCustomLoop";
 import { resetStores } from "../support/stores";
 import { holdActionButton, isSidePanelOpen, sidePanel } from "../../helpers/actionButtons";

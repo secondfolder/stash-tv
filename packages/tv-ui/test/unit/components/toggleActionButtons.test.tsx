@@ -8,8 +8,8 @@ import { SettingsActionButton } from "../../../src/components/action-buttons/but
 import { LoopActionButton } from "../../../src/components/action-buttons/buttons/LoopActionButton";
 import { FullscreenActionButton } from "../../../src/components/action-buttons/buttons/FullscreenActionButton";
 import { ShowSceneInfoActionButton } from "../../../src/components/action-buttons/buttons/ShowSceneInfoActionButton";
-import { useTvConfig } from "../../../src/store/tvConfig";
-import { useGlobalState } from "../../../src/store/globalState";
+import { useTvConfig } from "../../../src/config/tvConfig";
+import { useGlobalState } from "../../../src/base/globalState";
 import { resetStores } from "../support/stores";
 
 /**

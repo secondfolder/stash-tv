@@ -54,9 +54,9 @@ async function preloadAppModules() {
   await loadFreshAppModules();
   // The tvConfig store asks the server for its config as it's imported. Let that finish, so it's not still going on, nor
   // counted, in the first test.
-  const { useGlobalState } = await import("../../../src/store/globalState");
+  const { useGlobalState } = await import("../../../src/base/globalState");
   await waitFor(() => expect(useGlobalState.getState().tvConfigLoaded).toBe(true));
-  const { stashConfigWritesSettled } = await import("../../../src/helpers/stash-config-storage");
+  const { stashConfigWritesSettled } = await import("../../../src/config/stash-config-storage");
   await stashConfigWritesSettled();
   server.resetRequestCounts();
 }
@@ -154,7 +154,7 @@ export async function loadFreshAppModules() {
 
 export interface BootedApp {
   rendered: ReturnType<typeof render>;
-  apolloClient: Awaited<ReturnType<typeof import("../../../src/hooks/getApolloClient").getApolloClient>>;
+  apolloClient: Awaited<ReturnType<typeof import("../../../src/base/getApolloClient").getApolloClient>>;
   /**
    * Unmount the app, then wait for the config saves it started to reach the server, so a boot after it starts with
    * them (Apollo clients are deliberately not stopped — see setupIntegrationTest).
@@ -172,8 +172,8 @@ export interface BootedApp {
  */
 export async function bootApp(readyText = "Aurora Ascending"): Promise<BootedApp> {
   const { default: App } = await loadFreshAppModules();
-  const { getApolloClient } = await import("../../../src/hooks/getApolloClient");
-  const { stashConfigWritesSettled } = await import("../../../src/helpers/stash-config-storage");
+  const { getApolloClient } = await import("../../../src/base/getApolloClient");
+  const { stashConfigWritesSettled } = await import("../../../src/config/stash-config-storage");
   configWritesSettledPerBoot.push(stashConfigWritesSettled);
 
   const apolloClient = getApolloClient();

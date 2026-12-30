@@ -5,8 +5,8 @@ import { useSafeInsets } from "../../hooks/useSafeInsets";
 import { isSideways, type Point, type Rotation } from "../../helpers/viewport-rotation";
 import { clamp } from "../../helpers";
 import type { SafeInsets } from "../../hooks/useSafeInsets";
-import { type GuideLayout, useGlobalState } from "../../store/globalState";
-import { useTvConfig } from "../../store/tvConfig";
+import { type GuideLayout, useGlobalState } from "../../base/globalState";
+import { useTvConfig } from "../../config/tvConfig";
 
 type PageSize = { width: number; height: number };
 

@@ -5,7 +5,7 @@ import type { SceneDataFragment } from "stash-ui/dist/src/core/generated-graphql
 import { markersPlayingAt } from "../helpers/markers";
 import { markerEndTime } from "../helpers/mediaItem";
 import { useDefaultMarkerLength } from "./useDefaultMarkerLength";
-import { useTvConfig } from "../store/tvConfig";
+import { useTvConfig } from "../config/tvConfig";
 
 type SceneMarker = SceneDataFragment["scene_markers"][number];
 export type LoopRange = { start: number; end: number };

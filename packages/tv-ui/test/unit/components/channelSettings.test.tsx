@@ -12,8 +12,8 @@ import userEvent from "@testing-library/user-event";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import SettingsPanel from "../../../src/components/settings/SettingsPanel";
 import type { ChannelConfig } from "../../../src/components/channels/channel-config";
-import { useTvConfig } from "../../../src/store/tvConfig";
-import { useGlobalState } from "../../../src/store/globalState";
+import { useTvConfig } from "../../../src/config/tvConfig";
+import { useGlobalState } from "../../../src/base/globalState";
 import { useMediaItemFilterLoading } from "../../../src/hooks/useMediaItemFilters";
 import {
   allMarkersChannel,

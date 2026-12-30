@@ -8,7 +8,7 @@ import {
   PlaybackRateActionButton,
   buttonDefinition,
 } from "../../../src/components/action-buttons/buttons/PlaybackRateActionButton";
-import { useTvConfig } from "../../../src/store/tvConfig";
+import { useTvConfig } from "../../../src/config/tvConfig";
 import { resetStores } from "../support/stores";
 import {
   actionButtonRoot,

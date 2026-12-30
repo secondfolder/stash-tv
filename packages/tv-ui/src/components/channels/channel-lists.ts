@@ -1,7 +1,7 @@
 import { useMemo } from "react";
-import { useTvConfig } from "../../store/tvConfig";
-import { useGlobalState } from "../../store/globalState";
-import { generateConfigId } from "../../helpers/config-ids";
+import { useTvConfig } from "../../config/tvConfig";
+import { useGlobalState } from "../../base/globalState";
+import { generateConfigId } from "../../base/config-ids";
 import { discardChannelDraft, draftKey } from "./channel-drafts";
 import { type ChannelConfig, type ChannelSource, type ChannelSourceTarget, getSourceTargetKey } from "./channel-config";
 

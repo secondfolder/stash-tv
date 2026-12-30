@@ -90,7 +90,7 @@ Channels for showing something for now without adding it to the saved channels. 
 
 The plugin adds a Stash TV logo button to the controls of the Queue tab on Stash's scene page, left of the previous/next/random buttons. It opens Stash TV in a new tab showing that queue in a temporary channel ("Scenes: Queue"), at the scene Stash was playing.
 
-- **Stash's queue is in its URL**, and the button passes it on: Stash TV's link plus the scene page's queue params (`STASH_QUEUE_PARAMS` in `src/constants`, built by `getQueueTvLink()` in the plugin), read when it's clicked so it follows the queue as the user moves through it. Its other params (`t`, `autoplay`, `continue`) are left out. The scene playing (from the page's path, `/scenes/<id>`) is added as `scene` (`STASH_QUEUE_SCENE_PARAM`).
+- **Stash's queue is in its URL**, and the button passes it on: Stash TV's link plus the scene page's queue params (`STASH_QUEUE_PARAMS` in `src/base/constants`, built by `getQueueTvLink()` in the plugin), read when it's clicked so it follows the queue as the user moves through it. Its other params (`t`, `autoplay`, `continue`) are left out. The scene playing (from the page's path, `/scenes/<id>`) is added as `scene` (`STASH_QUEUE_SCENE_PARAM`).
 - **Two kinds of queue**, both read with Stash's own `SceneQueue.fromQueryParameters` (`getStashQueue()` in `src/components/channels/stash-queue.ts`):
   - played from a scene list: a filter (`qsort`, `qsortd`, `qfq`, `qfc`), which becomes the temporary filter. Its page (`qfp`) is dropped, as the feed paginates itself: it starts at the top of the queue.
   - hand-picked scenes ("Play selected"): repeated `qs` ids, which become a list of those scenes (an `item-list` source, each once), so it keeps their order, can be edited in the list editor and saved (see "Lists of scenes or markers").
@@ -113,7 +113,7 @@ saved filter in Stash first, by putting the filter straight in Stash TV's own pa
 
 - **Reuses Stash's own filter query-string format** - the same `c`, `sortby`, `sortdir`, `disp`, `q`, `p`, `z`,
   `perPage` params a native Scenes or Scene Markers page URL already has (`QUERY_STRING_FILTER_PARAMS` in
-  `src/constants`). The easiest way to build one: open the Scenes (or Scene Markers) page in Stash with the
+  `src/base/constants`). The easiest way to build one: open the Scenes (or Scene Markers) page in Stash with the
   filter/sort wanted, copy the query string straight out of the address bar, and append it to Stash TV's URL
   unchanged.
 - **Read with `getQueryStringFilter()`** (`src/components/channels/query-string-filter.ts`), using Stash's own

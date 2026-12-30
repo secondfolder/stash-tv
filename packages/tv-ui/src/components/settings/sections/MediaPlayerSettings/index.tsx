@@ -1,7 +1,7 @@
 import ISO6391 from "iso-639-1";
 import React, { useMemo, useState } from "react";
 import { Card, Form, Nav, Tab } from "react-bootstrap";
-import { useTvConfig } from "../../../../store/tvConfig";
+import { useTvConfig } from "../../../../config/tvConfig";
 import useStashTvConfig from "../../../../hooks/useStashTvConfig";
 import { useCurrentChannelEntityType } from "../../../../hooks/useMediaItemFilters";
 import { usePlaybackPositionOptions } from "../../../../hooks/usePlaybackPositionOptions";

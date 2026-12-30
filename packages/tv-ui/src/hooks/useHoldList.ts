@@ -13,7 +13,7 @@ import {
 import type { JumpDirection } from "../helpers/jump-options";
 import { onCloseMenu } from "../helpers/shortcut-actions/input";
 import type { Point } from "../helpers/viewport-rotation";
-import { useGlobalState } from "../store/globalState";
+import { useGlobalState } from "../base/globalState";
 import { useJumpListState, type HoldList } from "../store/jumpListState";
 import { getPageScale } from "./useViewportRotate";
 import { jumpWithFeedback, type Jumps } from "./useJumps";

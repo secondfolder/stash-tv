@@ -1,7 +1,7 @@
 import React from "react";
 import escapeStringRegexp from "escape-string-regexp";
 import { objectTitle } from "stash-ui/dist/src/core/files";
-import { proxyPrefix } from "../../../../constants";
+import { proxyPrefix } from "../../../../base/constants";
 import { defineField, Field, type SceneInfoFieldProps } from "./shared";
 import { getStashUrl } from "../../../../helpers/getStashOrigin";
 

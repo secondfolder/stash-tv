@@ -155,7 +155,7 @@ The project uses a monorepo structure with Yarn workspaces. The three packages b
   - `src/store/` - Zustand stores for global and TV configuration state
   - `src/pages/Feed/` - Main feed page implementation
   - `src/helpers/` - Utility functions and helpers
-  - `src/constants/` - Constants, filter defaults, plugin namespace
+  - `src/base/constants/` - Constants, filter defaults, plugin namespace
   - `src/styles/` - Global CSS styles
   - `test/` - Test fixtures (e.g., video-cache)
 
@@ -264,7 +264,7 @@ Settings & UI Overlays:
 - **Search boxes:** use `SearchInput` (`src/components/SearchInput/`: a search icon, and a clear button once something's typed) rather than building one
 - **Icons:** `react-bootstrap-icons` and FontAwesome are both fine, as they look alike. Where an icon matches one in Stash, use the one Stash does (FontAwesome)
 - **Types:** all Stash API types come from `stash-ui/dist/src/core/generated-graphql`
-- **Constants:** centralized in `src/constants/index.ts`
+- **Constants:** centralized in `src/base/constants/index.ts`
 
 ### Naming Conventions
 
@@ -370,7 +370,7 @@ Conventional Commits (Commitlint-enforced); Semantic Release automates versionin
 
 ⚠️ **Plugin runs in Stash's iframe context.** Access to Stash APIs via `window.PluginApi`. Some browser features may be restricted.
 
-⚠️ **`packages/tv-plugin/main.tsx` runs in every Stash page, so import only side-effect-free modules from tv-ui** (e.g. `src/constants`, types). Everything it imports is bundled into the plugin. Importing the tvConfig store once pulled in the store, Apollo and a second copy of Stash's `StashService`, and started them up inside Stash's own UI. Use `PluginApi` for Stash's client and components. A tv-plugin test fails if the store or `StashService` gets loaded.
+⚠️ **`packages/tv-plugin/main.tsx` runs in every Stash page, so import only side-effect-free modules from tv-ui** (e.g. `src/base/constants`, types). Everything it imports is bundled into the plugin. Importing the tvConfig store once pulled in the store, Apollo and a second copy of Stash's `StashService`, and started them up inside Stash's own UI. Use `PluginApi` for Stash's client and components. A tv-plugin test fails if the store or `StashService` gets loaded.
 
 ⚠️ **After changing Stash's config, evict its cached `Configuration` query** (`PluginApi.utils.StashService.evictQueries`, as `evictConfiguration()` in `main.tsx` does), as Stash's own settings do. Otherwise what shows it, like the nav bar, keeps the old config until the page reloads: the TV link the plugin adds on its first run didn't appear until then.
 

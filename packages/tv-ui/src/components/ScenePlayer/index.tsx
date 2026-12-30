@@ -8,7 +8,7 @@ import { completeChromecastTech } from "./video.js/chromecast-tech";
 import { addVideoJsHook } from "./video.js/global-additions";
 import { moveStreamToFront } from "./video.js/source-selector-access";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import { useTvConfig } from "../../store/tvConfig";
+import { useTvConfig } from "../../config/tvConfig";
 import "videojs-offset";
 import "./video.js/pause-loading-plugin";
 import "./video.js/hide-stale-frames-plugin";

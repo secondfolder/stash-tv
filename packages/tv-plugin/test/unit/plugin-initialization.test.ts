@@ -16,7 +16,7 @@ vi.mock("stash-ui/dist/src/core/StashService", () => {
   loadedForbiddenModules.add("stash-ui StashService");
   return {};
 });
-vi.mock("../../../tv-ui/src/store/tvConfig", () => {
+vi.mock("../../../tv-ui/src/config/tvConfig", () => {
   loadedForbiddenModules.add("tv-ui tvConfig store");
   return {};
 });

@@ -18,7 +18,7 @@ export const allMarkersChannel: ChannelConfig = {
 };
 
 export async function openChannelSettings() {
-  const { useGlobalState } = await import("../../src/store/globalState");
+  const { useGlobalState } = await import("../../src/base/globalState");
   await act(async () => useGlobalState.getState().set("showSettings", true));
   // The section the panel opens at
   await screen.findByText("Channel on Startup");

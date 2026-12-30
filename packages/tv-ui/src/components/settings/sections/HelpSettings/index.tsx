@@ -3,7 +3,7 @@ import { faHeart } from "@fortawesome/free-solid-svg-icons";
 import React from "react";
 import { Button, Form } from "react-bootstrap";
 import { openGuide } from "../../../../helpers/open-guide";
-import { isDemo } from "../../../../constants/demo";
+import { isDemo } from "../../../../base/constants/demo";
 import { CREDITS_URL, INSTALL_URL, resetDemo } from "../../../../helpers/demo";
 
 /** The settings panel's Help / Info section: the guide, the shortcut list, resetting the website's demo (only there), the version, and how to donate */

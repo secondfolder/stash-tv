@@ -1,6 +1,6 @@
 import React from "react";
 import * as yup from "yup";
-import { useTvConfig } from "../../../store/tvConfig";
+import { useTvConfig } from "../../../config/tvConfig";
 import { sharedActionButtonSchema } from "../action-button-config";
 import LocationPlayIcon from "../../../assets/location-play-outline.svg?react";
 import type { ActionButtonDefinitionInput } from "./index";

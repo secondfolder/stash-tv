@@ -1,4 +1,4 @@
-import { useGlobalState } from "../../store/globalState";
+import { useGlobalState } from "../../base/globalState";
 import { isListOpen } from "../../store/jumpListState";
 import { matchShortcut, matchShortcutKey, shortcutDigits } from "../../hooks/useKeyboardShortcuts";
 import { isTypingTarget } from "../keyboard-shortcuts/key-combos";

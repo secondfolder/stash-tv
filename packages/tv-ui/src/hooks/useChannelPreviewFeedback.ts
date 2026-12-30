@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useFeedback } from "../components/FeedbackOverlay";
 import { getChannelName } from "../components/channels/channel-config";
-import { useGlobalState } from "../store/globalState";
+import { useGlobalState } from "../base/globalState";
 import { useMediaItemFilters } from "./useMediaItemFilters";
 import { useShallow } from "zustand/react/shallow";
 

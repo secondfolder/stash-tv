@@ -4,7 +4,7 @@ import "./MediaSlide.scss";
 import ScenePlayer from "../../ScenePlayer";
 import type { VideoJsPlayer } from "video.js";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import { useTvConfig } from "../../../store/tvConfig";
+import { useTvConfig } from "../../../config/tvConfig";
 import CrtEffect from "../../CrtEffect";
 import type { MediaItem, MediaItemRef } from "../../../hooks/useMediaItems";
 import { markerEndTime } from "../../../helpers/mediaItem";
@@ -54,7 +54,7 @@ import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { useFirstMountState, useLatest } from "react-use";
 import { MediaItemStateContextProvider } from "../../../store/mediaItemState";
 import { useDeleteMediaItemDialog } from "../../../hooks/useDeleteMediaItemDialog";
-import { useGlobalState } from "../../../store/globalState";
+import { useGlobalState } from "../../../base/globalState";
 import { useCurrentOpenPopover } from "../../PopoverPanel";
 import { useMediaItemTags } from "../../../hooks/useMediaItemTags";
 import { EditTagsContents } from "../../EditTagsContents";
@@ -222,7 +222,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   // Even if we don't use this state setting it means we can make sure a render occurs right after the player has
   // a duration which is important for certain elements that use the duration when rendering like the end timestamp
   // indicator
-  const [, setMetadataLoaded] = useState(false);
+  const [metadataLoaded, setMetadataLoaded] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
 
   const [loadingDeferred, setLoadingDeferred] = useState(props.currentlyScrolling);

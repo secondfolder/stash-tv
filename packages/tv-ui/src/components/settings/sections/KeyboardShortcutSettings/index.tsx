@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { Badge, Button, Form } from "react-bootstrap";
 import { PlusLg, XLg } from "react-bootstrap-icons";
-import { useTvConfig } from "../../../../store/tvConfig";
-import { useGlobalState } from "../../../../store/globalState";
+import { useTvConfig } from "../../../../config/tvConfig";
+import { useGlobalState } from "../../../../base/globalState";
 import { useShortcutBindings } from "../../../../hooks/useKeyboardShortcuts";
 import {
   defaultShortcutBindings,

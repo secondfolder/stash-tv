@@ -19,7 +19,7 @@ describe("Config persistence integration", () => {
   it("rehydrates config set through the app store on a fresh boot", async () => {
     // First boot: set a Stash-persisted config value through the app's store
     const first = await bootApp();
-    const { useTvConfig } = await import("../../src/store/tvConfig");
+    const { useTvConfig } = await import("../../src/config/tvConfig");
     const { set: setTvConfig } = useTvConfig.getState();
 
     await act(async () => {
@@ -39,7 +39,7 @@ describe("Config persistence integration", () => {
 
     // Second boot (fresh modules): the store hydrates from the server config
     const second = await bootApp();
-    const { useTvConfig: freshTvConfig } = await import("../../src/store/tvConfig");
+    const { useTvConfig: freshTvConfig } = await import("../../src/config/tvConfig");
     await waitFor(
       () => {
         expect(freshTvConfig.getState().get("volume")).toBe(0.75);

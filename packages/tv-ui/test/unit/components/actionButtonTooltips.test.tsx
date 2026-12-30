@@ -12,8 +12,8 @@ import { LoopActionButton } from "../../../src/components/action-buttons/buttons
 import { ActionButtonStack } from "../../../src/components/action-buttons/ActionButtonStack";
 import { HOVER_TOOLTIP_DELAY } from "../../../src/hooks/useHoverTooltip";
 import { MediaItemStateContextProvider } from "../../../src/store/mediaItemState";
-import { useTvConfig } from "../../../src/store/tvConfig";
-import { useGlobalState } from "../../../src/store/globalState";
+import { useTvConfig } from "../../../src/config/tvConfig";
+import { useGlobalState } from "../../../src/base/globalState";
 import { sceneMediaItem } from "../support/mediaItems";
 import { resetStores } from "../support/stores";
 

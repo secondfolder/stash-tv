@@ -8,7 +8,7 @@ import { SceneInfoFieldOptionsModal } from "./SceneInfoFieldOptionsModal";
 import { LineLayoutEditor } from "../../LineLayoutEditor";
 import { replaceItem } from "../../LineLayoutEditor/line-layout";
 import { useWindowSize } from "../../../hooks/useWindowSize";
-import { useGlobalState } from "../../../store/globalState";
+import { useGlobalState } from "../../../base/globalState";
 import {
   entryField,
   entryKey,

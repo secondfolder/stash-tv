@@ -10,8 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useUiAutoHide } from "../../../src/hooks/useUiAutoHide";
 import { useUiVisible } from "../../../src/hooks/useUiVisible";
-import { useGlobalState } from "../../../src/store/globalState";
-import { useTvConfig } from "../../../src/store/tvConfig";
+import { useGlobalState } from "../../../src/base/globalState";
+import { useTvConfig } from "../../../src/config/tvConfig";
 import { resetStores } from "../support/stores";
 
 const DELAY_MS = 3000;

@@ -3,7 +3,7 @@ import cx from "classnames";
 import type { VideoJsPlayer } from "video.js";
 import "./JumpList.scss";
 import { useWindowSize } from "../../hooks/useWindowSize";
-import { useGlobalState } from "../../store/globalState";
+import { useGlobalState } from "../../base/globalState";
 import type { Jumps } from "../../hooks/useJumps";
 import type { JumpDirection } from "../../helpers/jump-options";
 import { JumpOptionLabel, MarkerTarget } from "./JumpOptionLabel";

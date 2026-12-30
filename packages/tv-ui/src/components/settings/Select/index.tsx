@@ -11,7 +11,7 @@ import RSSelect, {
 import { useMedia } from "react-use";
 import cx from "classnames";
 import "./Select.css";
-import { useTvConfig } from "../../../store/tvConfig";
+import { useTvConfig } from "../../../config/tvConfig";
 
 // @ts-expect-error -- why-did-you-render doesn't type this properly but it does consume this
 RSSelect.whyDidYouRender = {

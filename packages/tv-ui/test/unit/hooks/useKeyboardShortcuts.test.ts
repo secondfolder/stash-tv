@@ -8,9 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
 import { matchShortcut, shortcutDigits, trackHeldKeys } from "../../../src/hooks/useKeyboardShortcuts";
 import type { ShortcutActionId } from "../../../src/helpers/shortcut-actions/actions";
-import { useGlobalState } from "../../../src/store/globalState";
+import { useGlobalState } from "../../../src/base/globalState";
 import { useJumpListState } from "../../../src/store/jumpListState";
-import { useTvConfig } from "../../../src/store/tvConfig";
+import { useTvConfig } from "../../../src/config/tvConfig";
 import { resetStores } from "../support/stores";
 
 /** Press a key, giving which of the actions it's for */

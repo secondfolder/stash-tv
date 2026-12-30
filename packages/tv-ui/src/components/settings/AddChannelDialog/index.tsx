@@ -4,7 +4,7 @@ import { ChevronRight, DashLg, ListUl, PlayFill, PlusLg } from "react-bootstrap-
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import cx from "classnames";
 import { motion, type Transition, useReducedMotion } from "framer-motion";
-import { useTvConfig } from "../../../store/tvConfig";
+import { useTvConfig } from "../../../config/tvConfig";
 import { showTemporarySource, useMediaItemFilters } from "../../../hooks/useMediaItemFilters";
 import { useChannelListEditing } from "../../../hooks/useChannelListEditing";
 import {
@@ -12,7 +12,7 @@ import {
   getChannelTargetOptions,
   getSourceTargetKey,
 } from "../../channels/channel-config";
-import { useGlobalState } from "../../../store/globalState";
+import { useGlobalState } from "../../../base/globalState";
 import { FIND_SAVED_FILTER_FROM, startNewChannel } from "../ChannelFilterEditor";
 import { startNewItemList } from "../../channels/item-lists";
 import { ChoiceButtons } from "../ChoiceButtons";

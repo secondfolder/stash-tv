@@ -1,7 +1,7 @@
 import React from "react";
 import { act, screen } from "@testing-library/react";
 import SceneInfo from "../../../src/components/slide/SceneInfo";
-import { useTvConfig } from "../../../src/store/tvConfig";
+import { useTvConfig } from "../../../src/config/tvConfig";
 import { clickEdit, PERFORMER, TAG, TITLE } from "../../helpers/sceneInfo";
 import { sceneMediaItem } from "./mediaItems";
 import { renderOnSlide } from "./render";

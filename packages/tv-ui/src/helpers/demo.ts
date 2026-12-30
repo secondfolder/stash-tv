@@ -1,5 +1,5 @@
-import { DEMO_RESET_EVENT } from "../constants";
-import { stashConfigWritesSettled } from "./stash-config-storage";
+import { DEMO_RESET_EVENT } from "../base/constants";
+import { stashConfigWritesSettled } from "../config/stash-config-storage";
 
 /** Where the demo sends people to install Stash TV (its Help settings) */
 export const INSTALL_URL = "https://github.com/secondfolder/stash-tv#installation";

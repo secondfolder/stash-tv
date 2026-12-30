@@ -1,6 +1,6 @@
 import * as yup from "yup";
 import type { ActionButtonConfig } from "./buttons";
-import { generateConfigId } from "../../helpers/config-ids";
+import { generateConfigId } from "../../base/config-ids";
 
 export const sharedActionButtonSchema = yup.object({
   id: yup.string().required(),

@@ -1,6 +1,6 @@
 import React from "react";
 import { Form } from "react-bootstrap";
-import { useTvConfig } from "../../../../store/tvConfig";
+import { useTvConfig } from "../../../../config/tvConfig";
 import Select from "../../Select";
 import Switch from "../../Switch";
 import { ActionButtonSettings } from "../../ActionButtonSettings";

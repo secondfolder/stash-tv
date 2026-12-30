@@ -8,7 +8,7 @@ import { gestureArea, holdDelay, type GestureArea } from "../helpers/seek-speed"
 import type { Point } from "../helpers/viewport-rotation";
 import type { Jumps } from "./useJumps";
 import type { HoldListControls } from "./useHoldList";
-import { useGlobalState } from "../store/globalState";
+import { useGlobalState } from "../base/globalState";
 
 type Press = {
   /** The third of the video it's in, for a tap */

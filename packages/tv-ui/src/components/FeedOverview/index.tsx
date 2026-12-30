@@ -20,8 +20,8 @@ import { usePanelPull } from "../../hooks/usePanelPull";
 import { useLatest } from "react-use";
 import { onShortcut } from "../../helpers/shortcut-actions/input";
 import { useMediaItemFilters } from "../../hooks/useMediaItemFilters";
-import { useTvConfig } from "../../store/tvConfig";
-import { useGlobalState } from "../../store/globalState";
+import { useTvConfig } from "../../config/tvConfig";
+import { useGlobalState } from "../../base/globalState";
 import { type OverviewDemo, useOfferGestureDemo } from "../../store/gestureDemos";
 import { clamp } from "../../helpers";
 import {

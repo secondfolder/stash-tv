@@ -5,8 +5,8 @@ import { motion } from "framer-motion";
 import cx from "classnames";
 import { Button } from "react-bootstrap";
 import { Pencil } from "react-bootstrap-icons";
-import { useTvConfig } from "../../../store/tvConfig";
-import { useGlobalState } from "../../../store/globalState";
+import { useTvConfig } from "../../../config/tvConfig";
+import { useGlobalState } from "../../../base/globalState";
 import { SceneInfoField } from "./fields";
 import { FieldMorphKeyContext } from "./fields/shared";
 import {

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 // By path rather than as "mock-stash": Playwright only compiles TypeScript outside node_modules
 import { canRunRealStash, startRealStash, stashGql, type RealStash } from "../../../mock-stash/src/real-stash";
 import type { StashVersion } from "../../../mock-stash/src/stash-versions";
-import { PLUGIN_NAMESPACE } from "../../../tv-ui/src/constants";
+import { PLUGIN_NAMESPACE } from "../../../tv-ui/src/base/constants";
 
 /**
  * Fixtures for testing the built plugin inside a real Stash: each worker starts the real Stash of its project's version

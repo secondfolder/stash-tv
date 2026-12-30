@@ -7,7 +7,7 @@ import {
   VolumeActionButton,
   buttonDefinition,
 } from "../../../src/components/action-buttons/buttons/VolumeActionButton";
-import { useTvConfig } from "../../../src/store/tvConfig";
+import { useTvConfig } from "../../../src/config/tvConfig";
 import { resetStores } from "../support/stores";
 import { actionButtonRoot, displayedIconState, holdActionButton, isSidePanelOpen } from "../../helpers/actionButtons";
 

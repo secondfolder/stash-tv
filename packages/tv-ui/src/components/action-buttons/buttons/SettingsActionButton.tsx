@@ -6,7 +6,7 @@ import cx from "classnames";
 import { sharedActionButtonSchema } from "../action-button-config";
 import { faGear } from "@fortawesome/free-solid-svg-icons";
 import CogOutlineIcon from "../../../assets/cog-outline.svg?react";
-import { useGlobalState } from "../../../store/globalState";
+import { useGlobalState } from "../../../base/globalState";
 import { useShallow } from "zustand/react/shallow";
 
 const id = "settings";

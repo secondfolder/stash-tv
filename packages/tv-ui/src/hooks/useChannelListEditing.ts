@@ -1,4 +1,4 @@
-import { useTvConfig } from "../store/tvConfig";
+import { useTvConfig } from "../config/tvConfig";
 import { useChannelFilterSaving } from "./useChannelFilterSaving";
 import {
   type ChannelConfig,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createDefaultFixtures } from "mock-stash";
 import { createStore } from "mock-stash/src/store";
-import { DEMO_RESET_EVENT } from "tv-ui/src/constants";
+import { DEMO_RESET_EVENT } from "tv-ui/src/base/constants";
 import { fixturesHash, savedStore } from "../src/demo/saved-store";
 
 /**

@@ -6,7 +6,7 @@ import type { LoopRange } from "../../../hooks/useCustomLoop";
 import { clamp } from "../../../helpers";
 import { rotateMovement } from "../../../helpers/viewport-rotation";
 import { useResizeObserver } from "../../../hooks/useResizeObserver";
-import { useTvConfig } from "../../../store/tvConfig";
+import { useTvConfig } from "../../../config/tvConfig";
 import Pin from "../../Pin";
 import "./LoopPins.scss";
 

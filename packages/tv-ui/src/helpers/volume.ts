@@ -1,5 +1,5 @@
-import { useGlobalState } from "../store/globalState";
-import { useTvConfig } from "../store/tvConfig";
+import { useGlobalState } from "../base/globalState";
+import { useTvConfig } from "../config/tvConfig";
 
 /**
  * Mute, or unmute back to the volume it was muted at (set with the `volume` button's slider; full volume if nothing's

@@ -8,7 +8,7 @@ import {
   RotateActionButton,
 } from "../../../src/components/action-buttons/buttons/RotateActionButton";
 import { MediaItemStateContextProvider } from "../../../src/store/mediaItemState";
-import { useTvConfig } from "../../../src/store/tvConfig";
+import { useTvConfig } from "../../../src/config/tvConfig";
 import { isSideways, type Rotation } from "../../../src/helpers/viewport-rotation";
 import { resetStores } from "../support/stores";
 import {

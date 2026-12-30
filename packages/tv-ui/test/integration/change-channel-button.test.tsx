@@ -52,7 +52,7 @@ describe("Change channel button", () => {
   it("is in the default stack but hidden while there's only one channel", async () => {
     // New users have the default stack and a single "All scenes" channel
     const app = await bootApp();
-    const { useTvConfig } = await import("../../src/store/tvConfig");
+    const { useTvConfig } = await import("../../src/config/tvConfig");
     expect(useTvConfig.getState().actionButtonStackConfig).toContainEqual(
       expect.objectContaining({ type: "button", buttonType: "change-channel" }),
     );

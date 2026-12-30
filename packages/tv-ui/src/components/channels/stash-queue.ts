@@ -1,7 +1,7 @@
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { SceneQueue } from "stash-ui/dist/src/models/sceneQueue";
 import type { ChannelSourceTarget } from "./channel-config";
-import { STASH_QUEUE_PARAMS, STASH_QUEUE_SCENE_PARAM } from "../../constants";
+import { STASH_QUEUE_PARAMS, STASH_QUEUE_SCENE_PARAM } from "../../base/constants";
 import type { FeedStart } from "../../hooks/useMediaItems";
 
 /**

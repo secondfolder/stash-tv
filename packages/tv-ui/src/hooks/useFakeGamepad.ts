@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useTvConfig } from "../store/tvConfig";
+import { useTvConfig } from "../config/tvConfig";
 import { CONTROLS, type ControllerLayout, type ControlId } from "../helpers/gamepad/controls";
 
 /**

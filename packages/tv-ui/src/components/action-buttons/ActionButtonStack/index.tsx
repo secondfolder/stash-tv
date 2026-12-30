@@ -1,5 +1,5 @@
 import React, { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useTvConfig } from "../../../store/tvConfig";
+import { useTvConfig } from "../../../config/tvConfig";
 import cx from "classnames";
 import "./ActionButtonStack.css";
 import useOverflowIndicators from "../../../hooks/useOverflowIndicators";
@@ -18,7 +18,7 @@ import { ChevronRight } from "react-bootstrap-icons";
 import { animateFolderIcons } from "./folderIconAnimation";
 import { useUiVisible } from "../../../hooks/useUiVisible";
 import { useHoverTooltip } from "../../../hooks/useHoverTooltip";
-import { useGlobalState } from "../../../store/globalState";
+import { useGlobalState } from "../../../base/globalState";
 import { useShallow } from "zustand/react/shallow";
 
 const logger = getLogger(["stash-tv", "ActionButtonStack"]);

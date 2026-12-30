@@ -134,7 +134,7 @@ Some buttons step through the options of a multi-option setting instead of toggl
 - The button's `state` is the current option's value, and the title (built by `cycleOptionTitle`) is the current option's label, e.g. "Play from the beginning". The icon is fixed (a location pin with a play / stop symbol) so the button is recognisable whatever is selected.
 - The current option's `shortLabel` is shown as `sideInfo` beside the button, except for the option that leaves playback unchanged (`beginning` / `video-end`, passed as `unlabelledValue`). So the label only appears when the button is changing where playback starts or ends.
 - ⚠️ The settings list renders every button in the `"inactive"` state, which isn't an option value, so the title falls back to a generic name ("Change start point").
-- The option lists (`START_POSITION_OPTIONS` / `END_POSITION_OPTIONS` in `src/constants/`) are shared with the settings panel's selects, and the tvConfig types are derived from them. Add an option there (with a `shortLabel` for the side label) and both the select and the button pick it up.
+- The option lists (`START_POSITION_OPTIONS` / `END_POSITION_OPTIONS` in `src/base/constants/`) are shared with the settings panel's selects, and the tvConfig types are derived from them. Add an option there (with a `shortLabel` for the side label) and both the select and the button pick it up.
 - An option's `label` and `shortLabel` can be functions of `PlaybackPositionLabelContext`. For example, fixed-length reads "Play for 1 minute 30 seconds" with a "1 minute 30 seconds" side label, using `tvConfig.playLength` ("full length" when unset, since the whole scene then plays). Read the options through `usePlaybackPositionOptions()` (`src/hooks/`), which resolves both to strings; don't use the constants directly where a label is displayed (react-select, for one, expects string labels). That's also why `cycleOptionTitle` takes a hook rather than an options array.
 - ⚠️ `usePlaybackPositionOptions()` has an explicit return type on purpose. tvConfig's types depend on the button definitions, whose titles call this hook, so an inferred return type (which would come from `useTvConfig`) makes the types circular. That shows up as a long list of unrelated "implicitly has type 'any'" errors across the action buttons.
 - These settings only apply to scenes (markers always play their whole clip), so both buttons render nothing while the current channel plays markers (`useCurrentChannelEntityType()`, which reads only the loaded filter's mode, so it's cheap enough for every slide's buttons rather than `useMediaItemFilters()`), and their [info](#button-info) says so. The settings panel shows them under Scenes in the Media Player section's scene and marker settings (see [settings panel](settings-panel.md) § "Scene and marker settings"), and hides them in scene preview-only mode, where the buttons still show and change the setting with no visible effect.
@@ -211,8 +211,8 @@ What each remaining button does, as the tests check it. Buttons not listed here 
 { id: "12", type: "folder", pinned: false, contents: [ /* ActionButtonConfig[] */ ] }
 ```
 
-- Defaults live in `defaults.actionButtonStackConfig` in `src/store/tvConfig.ts` — add new buttons here if they should ship enabled.
-- Every button and folder needs a **unique `id`** — used as the React key and to match edits in the settings UI. New ones get `generateConfigId()` (`src/helpers/config-ids.ts`).
+- Defaults live in `defaults.actionButtonStackConfig` in `src/config/tvConfig.ts` — add new buttons here if they should ship enabled.
+- Every button and folder needs a **unique `id`** — used as the React key and to match edits in the settings UI. New ones get `generateConfigId()` (`src/base/config-ids.ts`).
 - Persists through tvConfig's hybrid storage (see [state & config](state-and-config.md)); a legacy migration renames the old `actionButtonsConfig` key.
 
 ## Settings Integration

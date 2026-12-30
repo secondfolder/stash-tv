@@ -11,7 +11,7 @@ import {
   mediaItemFromEntity,
 } from "../helpers/mediaItem";
 import { makeMediaItemPreviewOnly } from "../helpers/makeMediaItemPreviewOnly";
-import { useTvConfig } from "../store/tvConfig";
+import { useTvConfig } from "../config/tvConfig";
 import { usePreviewLengths } from "./usePreviewLengths";
 import { useDefaultMarkerLength } from "./useDefaultMarkerLength";
 import { useShallow } from "zustand/react/shallow";

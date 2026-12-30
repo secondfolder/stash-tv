@@ -1,7 +1,7 @@
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { ListFilterModel } from "stash-ui/dist/src/models/list-filter/filter";
 import type { TemporaryFilter } from "./channel-config";
-import { QUERY_STRING_FILTER_ENTITY_TYPE_PARAM, QUERY_STRING_FILTER_PARAMS } from "../../constants";
+import { QUERY_STRING_FILTER_ENTITY_TYPE_PARAM, QUERY_STRING_FILTER_PARAMS } from "../../base/constants";
 
 /**
  * Letting another plugin link into the feed with a filter, in a temporary channel, via Stash TV's own page URL.

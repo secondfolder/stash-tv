@@ -7,7 +7,7 @@ import { shortestFixedJump, type JumpDirection } from "../helpers/jump-options";
 import { onAnalogSeek, onCloseMenu, onJumpDirection, onShortcut } from "../helpers/shortcut-actions/input";
 import { stickPressThreshold, stickReleaseThreshold } from "../helpers/gamepad/reader";
 import type { JumpListDemo } from "../store/gestureDemos";
-import { useGlobalState } from "../store/globalState";
+import { useGlobalState } from "../base/globalState";
 import { isCloseSelected, optionCount, useJumpListState, type JumpList } from "../store/jumpListState";
 import { jumpWithFeedback, type Jumps } from "./useJumps";
 import type { Seeking } from "./useSeeking";

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
-import { END_POSITION_OPTIONS, type PlaybackPositionLabelContext, START_POSITION_OPTIONS } from "../constants";
+import { END_POSITION_OPTIONS, type PlaybackPositionLabelContext, START_POSITION_OPTIONS } from "../base/constants";
 import { formatDuration } from "../helpers";
-import { useTvConfig } from "../store/tvConfig";
+import { useTvConfig } from "../config/tvConfig";
 
 type LabelSource = string | ((context: PlaybackPositionLabelContext) => string);
 

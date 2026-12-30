@@ -25,7 +25,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { PLUGIN_NAMESPACE, TV_CONFIG_STORAGE_KEY } from "../../../src/constants";
+import { PLUGIN_NAMESPACE, TV_CONFIG_STORAGE_KEY } from "../../../src/base/constants";
 
 // The Apollo client must be mocked: hydration reads the Stash-side config
 // through it, and unit tests must never make real network requests.
@@ -33,7 +33,7 @@ const { apolloQuery } = vi.hoisted(() => ({
   apolloQuery: vi.fn((): Promise<unknown> => Promise.resolve({ data: { configuration: { plugins: {} } } })),
 }));
 
-vi.mock("../../../src/hooks/getApolloClient", () => ({
+vi.mock("../../../src/base/getApolloClient", () => ({
   getApolloClient: vi.fn(() => ({
     query: apolloQuery,
     mutate: vi.fn(() => Promise.resolve({ data: {} })),
@@ -61,8 +61,8 @@ function seedStashState(version: number, state: Record<string, unknown>) {
 /** Re-import the store fresh so it rehydrates from the seeded state. */
 async function reimportStore() {
   vi.resetModules();
-  const { useTvConfig } = await import("../../../src/store/tvConfig");
-  const { useGlobalState } = await import("../../../src/store/globalState");
+  const { useTvConfig } = await import("../../../src/config/tvConfig");
+  const { useGlobalState } = await import("../../../src/base/globalState");
   await vi.waitFor(() => {
     expect(useGlobalState.getState().tvConfigLoaded).toBe(true);
   });

@@ -11,7 +11,7 @@ import {
   setChannelDraft,
 } from "../../../src/components/channels/channel-drafts";
 import type { ChannelConfig, TemporaryFilter } from "../../../src/components/channels/channel-config";
-import { useGlobalState } from "../../../src/store/globalState";
+import { useGlobalState } from "../../../src/base/globalState";
 import type { CriterionValue, ModifierCriterion } from "stash-ui/dist/src/models/list-filter/criteria/criterion";
 
 /**

@@ -45,7 +45,7 @@ describe("Recent searches", () => {
     await openWithShortcut();
     click(suggestion(await typeSearch("carol"), "Performer", "Carol Chase"));
     await waitFor(async () => expect((await tvConfig()).recentSearches).toHaveLength(2));
-    const { stashConfigWritesSettled } = await import("../../src/helpers/stash-config-storage");
+    const { stashConfigWritesSettled } = await import("../../src/config/stash-config-storage");
     await stashConfigWritesSettled();
     await app.unmount();
 

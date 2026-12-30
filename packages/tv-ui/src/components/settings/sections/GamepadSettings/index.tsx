@@ -5,7 +5,7 @@ import "./GamepadSettings.scss";
 import Select from "../../Select";
 import { ChoiceButtons } from "../../ChoiceButtons";
 import { GamepadDiagram } from "../../../GamepadDiagram";
-import { useTvConfig } from "../../../../store/tvConfig";
+import { useTvConfig } from "../../../../config/tvConfig";
 import { useGamepadState } from "../../../../store/gamepadState";
 import {
   getShortcutAction,

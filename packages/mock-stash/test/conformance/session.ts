@@ -6,7 +6,7 @@ import type { StashVersion } from "../../src/stash-versions";
 import { getStashSchema } from "../../src/schema";
 // The app's own adapting of its operations to the server's schema, so a case sends a version what the app would
 // (leaving out what an older release lacks). From tv-ui's source, as the app's behaviour is what's being reproduced.
-import { adaptDocumentToSchema, adaptVariablesToSchema } from "../../../tv-ui/src/helpers/stash-schema-compat";
+import { adaptDocumentToSchema, adaptVariablesToSchema } from "../../../tv-ui/src/base/stash-schema-compat";
 import { ENTITY_TYPES, translateFilterIds, type EntityType, type IdMap } from "../../src/id-map";
 import type { ConformanceCase, Ids } from "./case";
 

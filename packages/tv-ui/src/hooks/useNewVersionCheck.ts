@@ -2,7 +2,7 @@ import { gql, type TypedDocumentNode, useApolloClient } from "@apollo/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getLogger } from "@logtape/logtape";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import { PLUGIN_NAMESPACE } from "../constants";
+import { PLUGIN_NAMESPACE } from "../base/constants";
 
 const logger = getLogger(["stash-tv", "NewVersionCheck"]);
 

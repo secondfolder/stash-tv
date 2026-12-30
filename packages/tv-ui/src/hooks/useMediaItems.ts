@@ -6,7 +6,7 @@ import { type ApolloClient, InMemoryCache, useApolloClient } from "@apollo/clien
 import { create } from "zustand";
 import hashObject from "object-hash";
 import { getLogger } from "@logtape/logtape";
-import { useTvConfig } from "../store/tvConfig";
+import { useTvConfig } from "../config/tvConfig";
 import { getFunctionFromString } from "../helpers/getFunctionFromString";
 import {
   type MediaItem,

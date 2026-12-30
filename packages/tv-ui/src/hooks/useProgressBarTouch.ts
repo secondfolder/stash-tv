@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useLatest } from "react-use";
 import type { VideoJsPlayer } from "video.js";
-import { useGlobalState } from "../store/globalState";
+import { useGlobalState } from "../base/globalState";
 import { holdDelay } from "../helpers/seek-speed";
 
 /** How far along the progress bar a finger must move before it's scrubbing, in px */

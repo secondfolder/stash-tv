@@ -4,7 +4,7 @@ import {
   STASH_QUEUE_PARAMS,
   STASH_QUEUE_SCENE_PARAM,
   TV_CONFIG_STORAGE_KEY,
-} from "../tv-ui/src/constants";
+} from "../tv-ui/src/base/constants";
 import type { StashTvConfig } from "../tv-ui/src/hooks/useStashTvConfig";
 import type { ConfigDataFragment, ConfigInterfaceResult } from "stash-ui/dist/src/core/generated-graphql.js";
 import type { CheckboxGroup } from "stash-ui/dist/src/components/Settings/SettingsInterfacePanel/CheckboxGroup";

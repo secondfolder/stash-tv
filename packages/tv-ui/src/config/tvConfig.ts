@@ -1,18 +1,18 @@
 import type { LogLevel } from "@logtape/logtape";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { defaultLogLevel } from "../helpers/logging";
-import { StashConfigRequestError, stashConfigStorage } from "../helpers/stash-config-storage";
-import { useGlobalState } from "./globalState";
+import { defaultLogLevel } from "../base/logging";
+import { StashConfigRequestError, stashConfigStorage } from "./stash-config-storage";
+import { useGlobalState } from "../base/globalState";
 import type { ActionButtonStackConfig } from "../components/action-buttons/ActionButtonStack";
 import type { ChannelConfig, StartupChannel } from "../components/channels/channel-config";
-import { generateConfigId } from "../helpers/config-ids";
+import { generateConfigId } from "../base/config-ids";
 import {
   type END_POSITION_OPTIONS,
   type START_POSITION_OPTIONS,
   TV_CONFIG_STORAGE_KEY,
   TV_CONFIG_VERSION,
-} from "../constants";
+} from "../base/constants";
 import type { RecentSearch } from "../components/SearchPalette/search-history";
 import { defaultSceneInfoLayout } from "../components/slide/SceneInfo/default-layout";
 import type { SceneInfoFieldOptionsConfig, SceneInfoLayout } from "../components/slide/SceneInfo/scene-info-config";

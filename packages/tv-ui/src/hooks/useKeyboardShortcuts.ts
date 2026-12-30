@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from "react";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { defaultRatingSystemOptions } from "stash-ui/dist/src/utils/rating";
-import { useTvConfig } from "../store/tvConfig";
-import { useGlobalState } from "../store/globalState";
+import { useTvConfig } from "../config/tvConfig";
+import { useGlobalState } from "../base/globalState";
 import { useJumpListState } from "../store/jumpListState";
 import {
   comboMatchesStep,

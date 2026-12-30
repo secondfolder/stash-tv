@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { useTvConfig } from "../store/tvConfig";
-import { useGlobalState } from "../store/globalState";
+import { useTvConfig } from "../config/tvConfig";
+import { useGlobalState } from "../base/globalState";
 import { useShallow } from "zustand/react/shallow";
 
 declare global {

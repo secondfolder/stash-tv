@@ -13,7 +13,7 @@ import {
   adaptDocumentToSchema,
   adaptVariablesToSchema,
   fillMissingFields,
-} from "../../../src/helpers/stash-schema-compat";
+} from "../../../src/base/stash-schema-compat";
 
 const developSchema = buildSchema(loadStashTypeDefinitions("develop"), { assumeValidSDL: true });
 const releases = STASH_VERSIONS.filter((version) => version !== "develop");

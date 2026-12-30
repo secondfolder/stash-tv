@@ -15,7 +15,7 @@ export const FIRST_SCENE_DATE = "14 February 2025";
 export async function bootWithPanelOpenShowing(fields: string[]) {
   const layout = [["title"], ["date"], ...fields.map((field) => [field])];
   const app = await bootWithTvConfig((tvConfig) => tvConfig.set("sceneInfoLayout", layout), FIRST_SCENE_DATE);
-  const { useGlobalState } = await import("../../../src/store/globalState");
+  const { useGlobalState } = await import("../../../src/base/globalState");
   await act(async () => useGlobalState.getState().set("sceneInfoOpen", true));
   return app;
 }

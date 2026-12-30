@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useLatest } from "react-use";
 import { onStick } from "../helpers/shortcut-actions/input";
 import { stickSkim, type StickSkim } from "../helpers/stick-skim";
-import { useGlobalState } from "../store/globalState";
+import { useGlobalState } from "../base/globalState";
 import { useJumpListState } from "../store/jumpListState";
 import { isWholeStickPushed } from "./whole-stick";
 import type { Jumps } from "./useJumps";

@@ -14,7 +14,7 @@ import { alphaChannel } from "./helpers/channel-settings";
 setupIntegrationTest();
 
 async function openGrid() {
-  const { useGlobalState } = await import("../../src/store/globalState");
+  const { useGlobalState } = await import("../../src/base/globalState");
   act(() => useGlobalState.getState().set("thumbnailPanel", { kind: "feed", columns: "grid" }));
   return useGlobalState;
 }
@@ -69,7 +69,7 @@ describe("Feed overview", () => {
   /** @see docs/thumbnail-panels.md § "Keyboard and gamepad" */
   it("shows the strip, then the grid, then closes, with its shortcut", async () => {
     const app = await bootApp();
-    const { useGlobalState } = await import("../../src/store/globalState");
+    const { useGlobalState } = await import("../../src/base/globalState");
 
     await userEvent.keyboard("v");
     expect(useGlobalState.getState().thumbnailPanel).toEqual({ kind: "feed", columns: 1 });

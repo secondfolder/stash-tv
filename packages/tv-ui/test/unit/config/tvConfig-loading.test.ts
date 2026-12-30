@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PLUGIN_NAMESPACE, TV_CONFIG_STORAGE_KEY, TV_CONFIG_VERSION } from "../../../src/constants";
+import { PLUGIN_NAMESPACE, TV_CONFIG_STORAGE_KEY, TV_CONFIG_VERSION } from "../../../src/base/constants";
 
 /**
  * What tvConfig does when its settings can't be loaded: above all, that it never saves over them.
@@ -12,7 +12,7 @@ const { apolloQuery, apolloMutate } = vi.hoisted(() => ({
   apolloMutate: vi.fn(() => Promise.resolve({ data: {} })),
 }));
 
-vi.mock("../../../src/hooks/getApolloClient", () => ({
+vi.mock("../../../src/base/getApolloClient", () => ({
   getApolloClient: () => ({ query: apolloQuery, mutate: apolloMutate, stop: vi.fn() }),
 }));
 
@@ -27,8 +27,8 @@ const savedState = (state: Record<string, unknown>, version = TV_CONFIG_VERSION)
 /** Import the stores fresh, so tvConfig loads, and wait until it has or couldn't */
 async function loadStores() {
   vi.resetModules();
-  const { useTvConfig, reloadTvConfig } = await import("../../../src/store/tvConfig");
-  const { useGlobalState } = await import("../../../src/store/globalState");
+  const { useTvConfig, reloadTvConfig } = await import("../../../src/config/tvConfig");
+  const { useGlobalState } = await import("../../../src/base/globalState");
   await vi.waitFor(() => {
     const { tvConfigLoaded, tvConfigError } = useGlobalState.getState();
     expect(tvConfigLoaded || tvConfigError !== null).toBe(true);
@@ -40,7 +40,7 @@ async function loadStores() {
 async function changeSettings(useTvConfig: Awaited<ReturnType<typeof loadStores>>["useTvConfig"]) {
   useTvConfig.getState().set("volume", 0.4);
   useTvConfig.getState().setToDefault("pageSize");
-  const { stashConfigWritesSettled } = await import("../../../src/helpers/stash-config-storage");
+  const { stashConfigWritesSettled } = await import("../../../src/config/stash-config-storage");
   await stashConfigWritesSettled();
   await Promise.resolve();
 }

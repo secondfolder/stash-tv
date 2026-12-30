@@ -6,7 +6,7 @@ import {
   isPreferredStream,
   type VideoSource,
 } from "../components/ScenePlayer/video.js/source-selector-access";
-import { useTvConfig } from "../store/tvConfig";
+import { useTvConfig } from "../config/tvConfig";
 
 /**
  * Tracks the source selector plugin's stream selection for the given player.
