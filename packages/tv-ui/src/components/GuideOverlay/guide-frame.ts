@@ -12,8 +12,10 @@ type PageSize = { width: number, height: number };
 
 /** Room above the app for the guide's navigation */
 export const NAVIGATION_HEIGHT = 56;
-/** Room below the app for a note, where they're shown one at a time */
-const NOTE_HEIGHT = 144;
+/** How high a note is where they're shown one at a time, below the app: more in a step with a long one */
+export const oneNoteHeight = ({ longNotes }: GuideLayout) => longNotes ? 164 : 132;
+/** Between that and the app */
+const ONE_NOTE_GAP = 12;
 /** Room for the row above the app, if the page has one */
 const ROW_HEIGHT = 44;
 /** Room for the steps' buttons, on two lines, and the one to show a gesture again, below the app with one note at a time */
@@ -37,6 +39,9 @@ const ONE_NOTE_MAX_WIDTH = 920;
 
 /** Whether notes are shown one at a time, below the app, rather than all of them beside it: on an upright phone or tablet */
 export const showsOneNote = (page: PageSize) => page.width < ONE_NOTE_MAX_WIDTH && page.height > page.width;
+
+/** Whether there's only just room beside the app for the notes about what's on it */
+export const isShort = (page: PageSize) => page.height < 500;
 
 /** The size of the notes' text, by the size of the screen */
 export const guideTextSize = ({ width, height }: PageSize) => clamp(TEXT_SIZE.min, (width + height) * TEXT_SIZE.perPageSize, TEXT_SIZE.max);
@@ -73,7 +78,7 @@ export function guideFrame(page: PageSize, layout: GuideLayout, insets: SafeInse
   }
   if (showsOneNote(page)) {
     // Right under the navigation, leaving the rest for the note, and the steps' buttons
-    const below = insets.bottom + NOTE_HEIGHT + (layout.row === "steps" ? STEPS_HEIGHT : 0);
+    const below = insets.bottom + oneNoteHeight(layout) + ONE_NOTE_GAP + (layout.row === "steps" ? STEPS_HEIGHT : 0);
     const scale = Math.min(0.75, (height - underNavigation - below) / height);
     return { scale, x: 0, y: offsetForTop(underNavigation + 4, scale) };
   }

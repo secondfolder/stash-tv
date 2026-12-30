@@ -77,7 +77,7 @@ test('pressing a list’s key while it’s being shown gives the user their own'
   await page.keyboard.up('Shift');
   await expect(jumpList(page)).toHaveCount(0);
   // Below the steps' buttons, not in the note
-  const again = await box(guideButton(page, 'Show gesture again'));
+  const again = await box(guideButton(page, 'Show shortcut again'));
   const steps = await box(guide(page).locator('.steps'));
   expect(again.y).toBeGreaterThanOrEqual(steps.y + steps.height - 1);
   expect(again.y + again.height).toBeLessThanOrEqual((await box(guide(page).locator('.one-note'))).y + 1);

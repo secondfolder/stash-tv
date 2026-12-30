@@ -311,7 +311,7 @@ scale and offset but not the turn: it's the way up the app is.
       inset: auto 4px calc(var(--safe-inset-bottom) + 8px);
       max-width: 520px;
       margin: 0 auto;
-      height: 132px;
+      height: var(--one-note-height);
       display: grid;
       grid-template: 1fr 10px / 44px 1fr 44px;
       gap: 0 8px;

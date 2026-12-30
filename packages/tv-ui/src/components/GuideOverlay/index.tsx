@@ -13,7 +13,7 @@ import { hasTouchScreen } from "../../helpers/touch-screen";
 import { useSafeInsets } from "../../hooks/useSafeInsets";
 import { KeyboardShortcutsList } from "../KeyboardShortcutsList";
 import { PAGE_FRAME_TRANSITION_MS } from "../../hooks/useViewportRotate";
-import { guideTextSize, listBox, noteWidth, showsOneNote, useGuideFrame, usePageSize } from "./guide-frame";
+import { guideTextSize, isShort, listBox, noteWidth, oneNoteHeight, showsOneNote, useGuideFrame, usePageSize } from "./guide-frame";
 import { GUIDE_SCREENS, type GuideNote } from "./guide-screens";
 import { findShown, isCovered, scrollToTarget } from "./guide-targets";
 import { GuideTabs } from "./GuideTabs";
@@ -195,6 +195,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const viewportRotation = useTvConfig(state => state.viewportRotation);
   const page = usePageSize(viewportRotation);
   const oneNote = showsOneNote(page);
+  const short = isShort(page);
   const layerRef = useRef<HTMLDialogElement>(null);
   const fingerRef = useRef<HTMLDivElement>(null);
 
@@ -245,8 +246,8 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   // user's own buttons
   const actionButtons = useTvConfig(state => state.actionButtonStackConfig);
   const availableNotes = useMemo(() => STEPS.flatMap(({ step, screenIndex, stepIndex }) => step.notes
-    .filter(note => note.available?.(actionButtons) !== false && !(oneNote ? note.besideOnly : note.singleOnly))
-    .map(note => ({ note, screenIndex, stepIndex }))), [oneNote, actionButtons]);
+    .filter(note => note.available?.(actionButtons) !== false && !(oneNote ? note.besideOnly : note.singleOnly || (short && note.needsHeight)))
+    .map(note => ({ note, screenIndex, stepIndex }))), [oneNote, short, actionButtons]);
   // Those that go with what the app's showing
   const isShowing = (selectors: readonly string[]) => findShown(selectors, page) !== null;
   const pickedTitles = useWatched(
@@ -307,7 +308,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     const { target } = currentNote;
     setTimeout(() => scrollToTarget(target), OPENING_MS);
   };
-  const showAgain = demonstrations.stopped && <button type="button" className="show" onClick={demonstrations.showAgain}>Show gesture again</button>;
+  const showAgain = demonstrations.stopped && <button type="button" className="show" onClick={demonstrations.showAgain}>Show {step.demonstrates ?? "gesture"} again</button>;
   const showsTapAreas = oneNote ? currentNote?.overlay === "tap-areas" : step.id === "watching";
 
   const insets = useSafeInsets();
@@ -332,6 +333,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     "--guide-text-size": `${guideTextSize(page)}px`,
     // Over the app, by its size
     "--region-icon-size": `${clamp(36, page.width * (frame?.scale ?? 1) * 0.064, 70)}px`,
+    "--one-note-height": `${oneNoteHeight(layout)}px`,
     "--note-width": frame && !oneNote ? `${noteWidth(page, frame, layout, notes.length)}px` : undefined,
   } as React.CSSProperties;
 

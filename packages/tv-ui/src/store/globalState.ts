@@ -118,6 +118,8 @@ export type GuideLayout = {
   notes: "both-sides" | "buttons-side" | "below" | "list";
   /** What's in a row right above the app: a line about it, or buttons for the page's steps */
   row?: "caption" | "steps";
+  /** Whether any of its notes needs more room than most, where they're shown one at a time */
+  longNotes?: boolean;
 };
 
 export type ThumbnailPanelState = { kind: "feed"; columns: number | "grid" } | { kind: "timeline" } | null;

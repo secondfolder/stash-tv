@@ -317,6 +317,31 @@ test.describe('around the app, on a wide screen', () => {
   });
 });
 
+// @see docs/guide.md § "Layouts"
+test.describe('on a small phone', () => {
+  test.use({ viewport: { width: 360, height: 640 } });
+
+  test('has room below the app for the longest note', async ({ page, request }) => {
+    await bootGuide(page, request);
+    await goToGuidePage(page, 'Channels');
+    await expect(shownNote(page)).toHaveText('What’s a channel?');
+    const app = await settledAppBox(page);
+    const note = await box(guide(page).locator('.one-note .note'));
+    expect(note.y).toBeGreaterThanOrEqual(app.y + app.height);
+    expect(note.y + note.height).toBeLessThanOrEqual((await box(guide(page).locator('.dots'))).y + 1);
+  });
+});
+
+test.describe('on a phone held sideways', () => {
+  test.use({ viewport: { width: 844, height: 390 } });
+
+  test('leaves out what a channel is, to fit the notes about the list', async ({ page, request }) => {
+    await bootGuide(page, request);
+    await goToGuidePage(page, 'Channels');
+    await expect(shownNotes(page)).toHaveText(['What you’re watching', 'Change what’s in it', 'Add your own']);
+  });
+});
+
 // @see docs/guide.md § "Notes"
 test.describe('notes that go with what’s showing', () => {
   test.use({ viewport: WIDE });
@@ -339,6 +364,19 @@ test.describe('notes that go with what’s showing', () => {
     const close = centre(await box(holdList(page).locator('.CloseIcon')));
     await page.mouse.click(...close);
     await expect(shownNotes(page)).toHaveText(['Hold the video']);
+  });
+
+  test('says what a channel is above the notes about the list of them', async ({ page, request }) => {
+    await bootGuide(page, request);
+    await goToGuidePage(page, 'Channels');
+    const about = guide(page).locator('.note.shown', { hasText: 'What’s a channel?' });
+    const active = guide(page).locator('.note.shown', { hasText: 'What you’re watching' });
+    await expect(active).toContainText(/Click one to watch it or press .+ to view the next channel and .+ to view the previous\./);
+    await settledAppBox(page);
+    const { y, height } = await box(about);
+    for (const note of await guide(page).locator('.note.shown').all()) {
+      if (await note.textContent() !== await about.textContent()) expect((await box(note)).y).toBeGreaterThanOrEqual(y + height);
+    }
   });
 
   test('explains the lists on a keyboard once they’re open, then how to close one that’s kept open', async ({ page, request }) => {

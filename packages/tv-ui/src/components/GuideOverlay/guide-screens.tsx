@@ -57,6 +57,8 @@ export type GuideNote = {
   shortcuts?: readonly ShortcutHint[];
   /** Left out where notes are shown one at a time, to keep to the essentials */
   besideOnly?: boolean;
+  /** Left out around the app on a screen too short for it as well as the others, like a phone on its side */
+  needsHeight?: boolean;
 };
 
 const RETURN_PIN = '[data-testid="TimelineFrames--return-pin"].shown';
@@ -71,6 +73,11 @@ const inUse = (list: string) => `${list} .arrow.held, ${list} .close-row`;
 /** In place of how to use a key the user's taken away */
 const NO_KEY = <>It has no key right now. Give it one in the settings, under Keyboard Shortcuts.</>;
 
+const CHANNEL_KEYS = <WithKeys actions={["next-channel", "previous-channel"]} otherwise={null}>
+  {" "}or press <ShortcutKey action="next-channel" /> to view the next channel
+  and <ShortcutKey action="previous-channel" /> to view the previous
+</WithKeys>;
+
 /** The frames' tab, with the panel at one of its levels of rows, or all the way out */
 const FRAMES_TAB = ".timeline-frames-tab:not(.inside)";
 const FULL_FRAMES_TAB = ".timeline-frames-tab.inside";
@@ -82,7 +89,14 @@ const SOMETIMES_HOLDABLE = ["loop", "volume"];
 /** Not those in a folder's preview, which are only icons */
 const holdable = (buttonType: string) => `.ActionButton.has-hold-options.${buttonType}:not(.icon-only)`;
 
-export type GuideStep = { id: string; title: string; layout: GuideLayout; notes: GuideNote[] };
+export type GuideStep = {
+  id: string;
+  title: string;
+  layout: GuideLayout;
+  notes: GuideNote[];
+  /** What its demonstrations are of, for the button to show them again: a gesture unless it says */
+  demonstrates?: "shortcut";
+};
 
 export type GuideScreen = {
   id: GuideScreenId;
@@ -231,6 +245,7 @@ export const GUIDE_SCREENS: GuideScreen[] = [
       {
         id: "keys",
         title: "Desktop quick seek",
+        demonstrates: "shortcut",
         layout: { notes: "both-sides", row: "steps" },
         notes: [
           {
@@ -361,14 +376,22 @@ export const GUIDE_SCREENS: GuideScreen[] = [
     steps: [{
       id: "channels",
       title: "Channels",
-      layout: { notes: "buttons-side" },
+      layout: { notes: "buttons-side", longNotes: true },
       notes: [
+        {
+          // About the whole page rather than anything on it, so above the others
+          expectedAt: [1, 0], needsHeight: true,
+          title: "What’s a channel?",
+          touch: <>
+            A channel controls which videos are shown in the feed, and in what order. Generally it’s based on a scene or
+            marker filter saved in Stash, but it can also be a playlist of videos you’ve picked yourself.
+          </>,
+        },
         {
           target: [".channel.active"],
           title: "What you’re watching",
-          touch: <>A channel is a filter or a list you made. Tap one to watch it.</>,
-          desktop: <>A channel is a filter or a list you made. Click one to watch it.</>,
-          shortcuts: [{ actions: ["next-channel"], does: "next" }, { actions: ["previous-channel"], does: "previous" }],
+          touch: <>Tap one to watch it{CHANNEL_KEYS}.</>,
+          desktop: <>Click one to watch it{CHANNEL_KEYS}.</>,
         },
         {
           target: [
