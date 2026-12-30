@@ -195,6 +195,17 @@ A looping video (the `loop` button, or Stash's own "maximum loop duration" for s
 
 Tests: `test/e2e/gesture-controls-looping.test.ts`, and `test/unit/components/frameAccurateLoopPlugin.test.ts`.
 
+### How the shortcuts that seek work
+
+What the seek keys, the lists' keys and a gamepad's sticks do depends on what's held, what's open and how long ago each was pressed. That's all in one state machine, `shortcutSeeking()` (`src/helpers/shortcut-seeking.ts`): given how things are, what's happened (a press, a release, a stick moving, a timer running out, the page losing focus) and what the video offers, it gives how things are now and what to do (seek, skip, jump, play or pause, start a timer). It does nothing itself, so what happens can be followed, and tested, without a video.
+
+`useShortcutSeeking()` listens for the shortcuts and runs the timers, sending each as an event, and does what comes back. To change what a key does, change the state machine. Only a new kind of input or effect needs the hook changed.
+
+- ⚠️ The list that's open is in `useJumpListState`, as `JumpList` draws it and other things change it (skimming with a stick closes it, and the next slide takes on one that's kept open). So the hook gives the state machine the store's each time, rather than the one it last returned.
+- The state is shown in the store before the effects are carried out, as a jump can change slide.
+
+Tests: `test/unit/hooks/useShortcutSeeking.test.tsx`, and `test/e2e/keyboard-seeking.test.ts` and `gamepad.test.ts` with a video.
+
 ### Looping part of a video
 
 Holding the `loop` button opens a panel for looping only part of the video (`useCustomLoop()`), in place of looping all of it:
