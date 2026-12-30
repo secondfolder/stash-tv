@@ -216,6 +216,47 @@ test.describe("Timeline frames", () => {
     expect(Math.abs((await box(panel(page))).height - height)).toBeLessThan(1);
   });
 
+  test("with it still settling, pressing the progress bar leaves it to carry on to where it was going", async ({
+    page,
+  }) => {
+    await openStrip(page);
+    const settled = await box(panel(page));
+    const bar = await box(progressBar(page));
+
+    await currentSlide(page)
+      .getByTestId("TimelineFrames--backdrop")
+      .click({ position: { x: 5, y: 100 } });
+    await expect(panel(page)).toHaveCount(0);
+    await page.evaluate(
+      async (y) => {
+        const find = (selector: string) => document.querySelector<HTMLElement>(`.current-video ${selector}`)!;
+        const progressControl = find(".vjs-progress-control");
+        const point = { bubbles: true, pointerType: "touch", pointerId: 9, clientX: 300 };
+        const drag = (type: string, clientY: number) =>
+          progressControl.dispatchEvent(new PointerEvent(type, { ...point, clientY }));
+        const capture = Element.prototype.setPointerCapture;
+        Element.prototype.setPointerCapture = () => {}; // There's no real pointer to capture
+        const nextFrame = () => new Promise(requestAnimationFrame);
+        // Pulled most of the way to the strip and let go, for it to settle the rest of the way
+        drag("pointerdown", y);
+        for (let up = 20; up <= 200; up += 20) {
+          drag("pointermove", y - up);
+          await nextFrame();
+        }
+        drag("pointerup", y - 200);
+        await nextFrame();
+        await nextFrame();
+        drag("pointerdown", y);
+        drag("pointerup", y);
+        Element.prototype.setPointerCapture = capture;
+      },
+      bar.y + bar.height / 2,
+    );
+    await page.waitForTimeout(500);
+
+    expect((await box(panel(page))).height).toBeCloseTo(settled.height, 0);
+  });
+
   test("dragged along with a mouse, the strip scrolls", async ({ page }) => {
     await narrowScreen(page);
     await scrubThenDragUp(page, 0.5, 0.5, 250);

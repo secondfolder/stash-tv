@@ -345,6 +345,38 @@ test.describe("Feed overview", () => {
     expect(gridColumns).toBeGreaterThan(1);
   });
 
+  test("pressed while it's still settling, without being dragged, it carries on to where it was going", async ({
+    page,
+  }) => {
+    await pullTo(page, 200);
+    const column = await settledWidth(page);
+    await page.getByTestId("FeedOverview--backdrop").click({ position: { x: 5, y: 300 } });
+    await expect(panel(page)).toHaveCount(0);
+
+    // Pressed part way there from inside the page, as it settles in less time than Playwright's calls may take
+    const pressedAt = await page.evaluate(async () => {
+      const find = (testId: string) => document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
+      const press = (element: HTMLElement) => {
+        for (const type of ["pointerdown", "pointerup"])
+          element.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: "touch", pointerId: 9 }));
+      };
+      const capture = Element.prototype.setPointerCapture;
+      Element.prototype.setPointerCapture = () => {}; // There's no real pointer to capture
+      press(find("FeedOverview--handle")!);
+      let width = 0;
+      for (let frame = 0; frame < 60 && width < 40; frame++) {
+        await new Promise(requestAnimationFrame);
+        width = find("ThumbnailPanel")?.getBoundingClientRect().width ?? 0;
+      }
+      press(find("ThumbnailPanel")!);
+      Element.prototype.setPointerCapture = capture;
+      return width;
+    });
+    expect(pressedAt).toBeLessThan(column);
+
+    expect(await settledWidth(page)).toBe(column);
+  });
+
   test("pulled further it adds columns, keeping the thumbnails' size, and settles on the nearest", async ({ page }) => {
     await pullTo(page, 140);
     await expect(currentTile(page)).toBeVisible();

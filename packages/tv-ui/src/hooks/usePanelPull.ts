@@ -35,24 +35,27 @@ export function usePanelPull(stops: readonly PanelStop[], lines: PanelLines) {
     if (animationRef.current) cancelAnimationFrame(animationRef.current);
     animationRef.current = undefined;
   }, []);
-  useEffect(() => stopAnimation, []);
+  useEffect(() => stopAnimation, [stopAnimation]);
 
-  const settleTo = useCallback((target: number) => {
-    stopAnimation();
-    const from = extentRef.current;
-    if (from === target) return;
-    if (prefersReducedMotion()) {
-      setExtent(target);
-      return;
-    }
-    const start = performance.now();
-    const step = (now: number) => {
-      const progress = Math.min(1, (now - start) / SETTLE_DURATION);
-      setExtent(from + (target - from) * (1 - Math.pow(1 - progress, 3)));
-      animationRef.current = progress < 1 ? requestAnimationFrame(step) : undefined;
-    };
-    animationRef.current = requestAnimationFrame(step);
-  }, []);
+  const settleTo = useCallback(
+    (target: number) => {
+      stopAnimation();
+      const from = extentRef.current;
+      if (from === target) return;
+      if (prefersReducedMotion()) {
+        setExtent(target);
+        return;
+      }
+      const start = performance.now();
+      const step = (now: number) => {
+        const progress = Math.min(1, (now - start) / SETTLE_DURATION);
+        setExtent(from + (target - from) * (1 - Math.pow(1 - progress, 3)));
+        animationRef.current = progress < 1 ? requestAnimationFrame(step) : undefined;
+      };
+      animationRef.current = requestAnimationFrame(step);
+    },
+    [stopAnimation],
+  );
 
   // A pull's panel follows the pointer, easing over the jump when the rubber band gives and it moves to the next stop
   const followTargetRef = useRef(0);
@@ -91,16 +94,16 @@ export function usePanelPull(stops: readonly PanelStop[], lines: PanelLines) {
     settledLinesRef.current = lines;
     if (sameLines) setExtent(stateStop.extent);
     else settleTo(stateStop.extent);
-  }, [stateStop.extent, lines]);
+  }, [stateStop.extent, lines, settleTo]);
 
   // Let go with the panel closed right under it, its tab (detached, see-through) fades out, rather than going at once:
   // the feature keeps the panel for as long
   const [fadingOut, setFadingOut] = useState(false);
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout>>();
-  const stopFading = () => {
+  const stopFading = useCallback(() => {
     clearTimeout(fadeTimerRef.current);
     setFadingOut(false);
-  };
+  }, []);
   useEffect(() => () => clearTimeout(fadeTimerRef.current), []);
 
   /** A pull starts, from where the panel is: it stops where it was going */
@@ -108,7 +111,7 @@ export function usePanelPull(stops: readonly PanelStop[], lines: PanelLines) {
     stopFading();
     stopAnimation();
     pullRef.current = { direction: 0, at: extentRef.current };
-  }, []);
+  }, [stopAnimation, stopFading]);
 
   /** The pull has the panel `pulled` out, unheld: it's shown held to the nearest stop. Returns that stop's index */
   const pull = (pulled: number) => {
@@ -155,7 +158,7 @@ export function usePanelPull(stops: readonly PanelStop[], lines: PanelLines) {
     setPullIndex(undefined);
     extentRef.current = 0;
     setExtent(0);
-  }, []);
+  }, [stopAnimation, stopFading]);
 
   // The lines laid out: those of the stop a pull is nearest (the first stop's while it's nearest closed, peeking),
   // otherwise the stop it's at or settling on. Closing keeps the lines it had while it slides away
@@ -179,8 +182,6 @@ export function usePanelPull(stops: readonly PanelStop[], lines: PanelLines) {
     /** Whether it's settling closed, let go or closed (its tab goes once it's out of sight) */
     closing: pullIndex === undefined && stateStop.extent === 0 && extent > 0,
     layoutStop,
-    settleTo,
-    stopAnimation,
     startPull,
     pull,
     endPull,

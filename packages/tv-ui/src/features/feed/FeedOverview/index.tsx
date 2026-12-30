@@ -11,12 +11,12 @@ import { useWindowSize } from "../../../hooks/useWindowSize";
 import { useResizeObserver } from "../../../hooks/useResizeObserver";
 import { useSafeInsets } from "../../../hooks/useSafeInsets";
 import { useDraftValue } from "../../../hooks/useDraftValue";
+import { usePanelDrag } from "../../../hooks/usePanelDrag";
 import { usePanelPull } from "../../../hooks/usePanelPull";
 import { useLatest } from "react-use";
 import { onShortcut } from "../../../helpers/shortcut-actions/input";
 import { useTvConfig } from "../../../config/tvConfig";
 import { useGlobalState } from "../../../base/globalState";
-import { type OverviewDemo, useOfferGestureDemo } from "../../../store/gestureDemos";
 import { clamp } from "../../../helpers";
 import {
   HANDLE_MIN_LENGTH,
@@ -38,13 +38,12 @@ import ThumbnailPanel, {
 import ThumbnailPanelHeader from "../../../components/ThumbnailPanelHeader";
 import { mediaItemThumbnail, shownIndexOf, shownPositions } from "./feed-overview-items";
 import { useActionButtonsBeside } from "./useActionButtonsBeside";
+import { useOverviewDemo } from "./useOverviewDemo";
 import HandleBar from "./HandleBar";
 import Pin from "../../../components/Pin";
 import { useShallow } from "zustand/react/shallow";
 import "./FeedOverview.scss";
 
-/** How far a press must move before it counts as a drag, and which way */
-const DRAG_THRESHOLD = 5;
 /** How long what's shown waits for the pointer or the panel to settle before fetching it */
 const FETCH_DELAY = 150;
 /** Thumbnails are about as tall as a widescreen video */
@@ -64,25 +63,6 @@ export const FEED_OVERVIEW_THUMBNAIL_WIDTH_RANGE = [100, 360] as const;
  * empties, unmounting the overview, and fills again with the new channel's), rather than closing as for any other
  */
 let keepingOpenThroughChannelChange = false;
-
-type Drag = {
-  pointerId: number;
-  x: number;
-  y: number;
-  extent: number;
-  /** "pull" resizes the panel, "jump" moves through the channel. "scroll" leaves the press to the panel's scrolling */
-  mode: "undecided" | "pull" | "jump" | "scroll";
-  /** Whether a vertical drag jumps (from the handle) or is left to scroll (from the edge or the panel) */
-  verticalJumps: boolean;
-  /** Where on the handle it was pressed, from its top: dragging the open panel's scroll thumb keeps that spot under the pointer */
-  grabOffset: number;
-  /** Which way a jump was last moving, and where it was then: a rubber band gives way all the way to the item it's
-   * heading for */
-  direction: number;
-  lastAt: number;
-  /** What a press that doesn't move does */
-  onTap?: () => void;
-};
 
 type FeedOverviewProps = {
   /** The channels to choose from in its header, as they're listed */
@@ -159,12 +139,21 @@ const FeedOverview: React.FC<FeedOverviewProps> = ({ channels, shownChannelId, o
   );
 
   // How far the panel is pulled out: its columns' extent, or where a pull has it, easing between them
-  const { extent, extentRef, layoutStop, closing, fadingOut, stopAnimation, startPull, pull, endPull } = usePanelPull(
-    stops,
-    panelColumns,
-  );
-  const dragRef = useRef<Drag>();
-  const [dragging, setDragging] = useState(false);
+  const panelPull = usePanelPull(stops, panelColumns);
+  const { extent, layoutStop, closing, fadingOut } = panelPull;
+  const {
+    dragHandlers,
+    dragging: draggedByPointer,
+    justDragged,
+  } = usePanelDrag({
+    panel: panelPull,
+    axis: "x",
+    // Pulled from where it shows: the safe area's edge while it's closed (or not yet past it), as the panel's extent
+    // includes the safe area beside it, and the handle's at its edge. From 0, a pull had to go the safe area's width
+    // further to bring out a column.
+    extentAfter: (from, moved) => clamp(0, Math.max(from, edgeInset) + moved * inwards, fullExtent),
+    onLetGo: setPanelColumns,
+  });
 
   // Close it when the channel or its filter changes, unless the channel was chosen from its header
   const feedSourceKey = useFeedSourceKey();
@@ -177,7 +166,7 @@ const FeedOverview: React.FC<FeedOverviewProps> = ({ channels, shownChannelId, o
       return;
     }
     if (useGlobalState.getState().thumbnailPanel?.kind === "feed") setPanelColumns(0);
-  }, [feedSourceKey]);
+  }, [feedSourceKey, setPanelColumns]);
   const chooseChannel = (channelId: string) => {
     if (channelId === shownChannelId) return;
     keepingOpenThroughChannelChange = true;
@@ -266,6 +255,20 @@ const FeedOverview: React.FC<FeedOverviewProps> = ({ channels, shownChannelId, o
       ? (jump?.shownAt ?? currentShownIndex) / (shown.length - 1)
       : 0;
   const handleTop = clamp(0, handleFraction, 1) * Math.max(0, track.height - handleHeight);
+  const pulledByDemo = useOverviewDemo(
+    { available: shown.length > 0 },
+    {
+      handle: {
+        x: leftHandedUi ? edgeInset + 6 : viewportWidth - edgeInset - 6,
+        y: track.top + handleTop + handleHeight / 2,
+      },
+      firstColumn: { distance: stops[1].extent - edgeInset, inwards },
+      startPull: panelPull.startPull,
+      pull: (distance) => panelPull.pull(clamp(0, edgeInset + distance, fullExtent)),
+      endPull: (cancelled) => setPanelColumns(panelPull.endPull(cancelled).lines),
+    },
+  );
+  const dragging = draggedByPointer || pulledByDemo;
   /** How far through the track `clientY` is, for the handle's middle (or the spot it was grabbed) to be there */
   const trackFractionAt = (clientY: number, grabOffset = handleHeight / 2) =>
     clamp(0, (clientY - track.top - grabOffset) / Math.max(1, track.height - handleHeight), 1);
@@ -293,138 +296,54 @@ const FeedOverview: React.FC<FeedOverviewProps> = ({ channels, shownChannelId, o
       : `polygon(0 0, 100% 0, 100% ${top}px, ${reach}px ${top}px, ${reach}px ${bottom}px, 100% ${bottom}px, 100% 100%, 0 100%)`;
   })();
 
-  /**
-   * `captureAtOnce`: the handle and the edge are small, so a quick drag leaves them before it's decided which way it's
-   * going: they keep the pointer from the start. The panel waits, so a tap on a thumbnail is still the thumbnail's.
-   */
-  const startDrag = (
-    event: React.PointerEvent<HTMLElement>,
-    verticalJumps: boolean,
-    captureAtOnce: boolean,
-    onTap?: () => void,
-  ) => {
-    if (event.pointerType !== "touch" && event.button !== 0) return;
-    stopAnimation();
-    if (captureAtOnce) event.currentTarget.setPointerCapture(event.pointerId);
-    const grabOffset = clamp(0, event.clientY - (track.top + handleTop), handleHeight);
-    // Pulled from where it shows: the safe area's edge while it's closed (or not yet past it), as the panel's extent
-    // includes the safe area beside it, and the handle's at its edge. From 0, a pull had to go the safe area's width
-    // further to bring out a column.
-    const startExtent = Math.max(extentRef.current, edgeInset);
-    dragRef.current = {
-      pointerId: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-      extent: startExtent,
-      mode: "undecided",
-      verticalJumps,
-      grabOffset,
-      onTap,
-      direction: 0,
-      lastAt: 0,
-    };
-  };
-  const moveDrag = (event: React.PointerEvent<HTMLElement>) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    if (drag.mode === "undecided") {
-      const dx = event.clientX - drag.x;
-      const dy = event.clientY - drag.y;
-      if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
-      drag.mode = Math.abs(dx) > Math.abs(dy) ? "pull" : drag.verticalJumps ? "jump" : "scroll";
-      if (drag.mode === "scroll") return;
-      // Keep the pointer once it's ours, so a pull or jump carries on wherever it goes
-      if (!event.currentTarget.hasPointerCapture(event.pointerId))
-        event.currentTarget.setPointerCapture(event.pointerId);
-      setDragging(true);
-      drag.lastAt = drag.y;
-      if (drag.mode === "pull") startPull();
-    }
-    if (drag.mode === "pull") {
-      // Held to the nearest stop by a rubber band, until it's nearer the next
-      pull(clamp(0, drag.extent + (event.clientX - drag.x) * inwards, fullExtent));
-      return;
-    }
-    // Which way it's heading, ignoring a pixel's wobble
-    if (Math.abs(event.clientY - drag.lastAt) >= 1) {
-      drag.direction = Math.sign(event.clientY - drag.lastAt);
-      drag.lastAt = event.clientY;
-    }
-    if (drag.mode === "jump" && open) {
-      panelRef.current?.scrollToFraction(trackFractionAt(event.clientY, drag.grabOffset));
-    } else if (drag.mode === "jump") {
-      // Held to the nearest item by a rubber band, so it moves as it's dragged rather than sitting still, then jumping
-      const along = trackFractionAt(event.clientY) * Math.max(0, shown.length - 1);
-      setJump({ target: Math.round(along), shownAt: rubberBandToWhole(along, drag.direction) });
-    }
-  };
-  const endDrag = (event: React.PointerEvent<HTMLElement>, cancelled: boolean) => {
-    const drag = dragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    dragRef.current = undefined;
-    setDragging(false);
-    setJump(undefined);
-    // The click that comes with letting go mustn't play the thumbnail it lands on
-    if (drag.mode !== "undecided") lastDragEndRef.current = performance.now();
-    if (drag.mode === "pull") {
-      setPanelColumns(endPull(cancelled).lines);
-    } else if (drag.mode === "jump" && !cancelled && !open) {
-      const target = shown[Math.round(trackFractionAt(event.clientY) * Math.max(0, shown.length - 1))];
-      if (target !== undefined) jumpToPosition(target);
-    } else if (drag.mode === "undecided" && !cancelled) {
-      drag.onTap?.();
-    }
-  };
-  const lastDragEndRef = useRef(0);
-  const playTile = (shownIndex: number) => {
-    if (performance.now() - lastDragEndRef.current < 100) return;
-    const position = shown[shownIndex];
-    if (position === undefined) return;
-    jumpToPosition(position);
-    setPanelColumns(0);
-  };
-
-  // The guide showing how it's pulled out, with no pointer
-  const demoPullingRef = useRef(false);
-  const latestForDemo = useLatest({
-    handle: {
-      x: leftHandedUi ? edgeInset + 6 : viewportWidth - edgeInset - 6,
-      y: track.top + handleTop + handleHeight / 2,
+  // Dragging the handle up or down jumps through the channel, or scrolls the open panel, as its scroll thumb
+  const jumpDragRef = useRef<{
+    /** Where on the handle it was pressed, from its top: scrolling the panel keeps that spot under the pointer */
+    grabOffset: number;
+    /** Which way it was last moving, and where it was then: a rubber band gives way all the way to the item it's
+     * heading for */
+    direction: number;
+    lastAt: number;
+  }>({ grabOffset: 0, direction: 0, lastAt: 0 });
+  /** How far through the items shown `clientY` is, from the first at 0 */
+  const itemsAlongAt = (clientY: number) => trackFractionAt(clientY) * Math.max(0, shown.length - 1);
+  const jumpDrag = {
+    onPress(event: React.PointerEvent) {
+      const grabOffset = clamp(0, event.clientY - (track.top + handleTop), handleHeight);
+      jumpDragRef.current = { grabOffset, direction: 0, lastAt: event.clientY };
     },
-    firstColumn: { distance: stops[1].extent - edgeInset, inwards } as const,
-    pull: (distance: number) => pull(clamp(0, edgeInset + distance, fullExtent)),
-    endPull: (cancelled: boolean) => setPanelColumns(endPull(cancelled).lines),
-  });
-  const demo = useMemo((): OverviewDemo => {
-    const end = (cancelled: boolean) => {
-      if (!demoPullingRef.current) return;
-      demoPullingRef.current = false;
-      setDragging(false);
-      latestForDemo.current.endPull(cancelled);
-    };
-    return {
-      handle: () => latestForDemo.current.handle,
-      firstColumn: () => latestForDemo.current.firstColumn,
-      pull(distance) {
-        if (!demoPullingRef.current) {
-          demoPullingRef.current = true;
-          setDragging(true);
-          startPull();
-        }
-        latestForDemo.current.pull(distance);
-      },
-      letGo: () => end(false),
-      cancel: () => end(true),
-    };
-  }, []);
-  useOfferGestureDemo("overview", shown.length > 0 ? demo : null);
+    onMove({ clientY }: React.PointerEvent) {
+      const drag = jumpDragRef.current;
+      if (open) {
+        panelRef.current?.scrollToFraction(trackFractionAt(clientY, drag.grabOffset));
+        return;
+      }
+      // Which way it's heading, ignoring a pixel's wobble
+      if (Math.abs(clientY - drag.lastAt) >= 1) {
+        drag.direction = Math.sign(clientY - drag.lastAt);
+        drag.lastAt = clientY;
+      }
+      // Held to the nearest item by a rubber band, so it moves as it's dragged rather than sitting still, then jumping
+      const along = itemsAlongAt(clientY);
+      setJump({ target: Math.round(along), shownAt: rubberBandToWhole(along, drag.direction) });
+    },
+    onEnd({ clientY }: React.PointerEvent, cancelled: boolean) {
+      setJump(undefined);
+      if (cancelled || open) return;
+      const target = shown[Math.round(itemsAlongAt(clientY))];
+      if (target !== undefined) jumpToPosition(target);
+    },
+  };
 
-  const dragHandlers = (verticalJumps: boolean, captureAtOnce: boolean, onTap?: () => void) => ({
-    onPointerDown: (event: React.PointerEvent<HTMLElement>) => startDrag(event, verticalJumps, captureAtOnce, onTap),
-    onPointerMove: moveDrag,
-    onPointerUp: (event: React.PointerEvent<HTMLElement>) => endDrag(event, false),
-    onPointerCancel: (event: React.PointerEvent<HTMLElement>) => endDrag(event, true),
-  });
+  const playTile = useCallback(
+    (shownIndex: number) => {
+      const position = shown[shownIndex];
+      if (position === undefined) return;
+      jumpToPosition(position);
+      setPanelColumns(0);
+    },
+    [shown, setPanelColumns],
+  );
 
   // The keyboard (or a gamepad): the feed-overview action shows a column, then the grid, then closes it. While it's
   // open, the next/previous actions move the selection a row, the seek actions a thumbnail, first/last to
@@ -461,7 +380,6 @@ const FeedOverview: React.FC<FeedOverviewProps> = ({ channels, shownChannelId, o
           trigger.handled();
           const from = selected ?? currentShownIndex;
           if (action === "play-pause") {
-            lastDragEndRef.current = 0;
             playTile(from);
             return;
           }
@@ -479,7 +397,7 @@ const FeedOverview: React.FC<FeedOverviewProps> = ({ channels, shownChannelId, o
         },
         { capture: true },
       ),
-    [],
+    [setPanelColumns],
   );
 
   const renderTile = useCallback(
@@ -493,11 +411,14 @@ const FeedOverview: React.FC<FeedOverviewProps> = ({ channels, shownChannelId, o
           current={position === currentPosition}
           selected={shownIndex === selected}
           style={style}
-          onPlay={playTile}
+          onPlay={(index) => {
+            // The click that comes with letting go of a drag mustn't play the thumbnail it lands on
+            if (!justDragged()) playTile(index);
+          }}
         />
       );
     },
-    [shown, positions, currentPosition, selected],
+    [shown, positions, currentPosition, selected, playTile, justDragged],
   );
 
   if (shown.length === 0) return null;
@@ -535,7 +456,7 @@ const FeedOverview: React.FC<FeedOverviewProps> = ({ channels, shownChannelId, o
     >
       {!open && !viewportRotation && (
         // A pull can start anywhere along the edge, even with the UI hidden. Vertical swipes here still scroll the feed
-        <div className="feed-edge" data-testid="FeedOverview--edge" {...dragHandlers(false, true)} />
+        <div className="feed-edge" data-testid="FeedOverview--edge" {...dragHandlers({ captureAtOnce: true })} />
       )}
       {(open || dragging || fadingOut) && (
         // Kept while it's dragged, even right back into the edge: gone, it would never hear the pointer let go
@@ -612,17 +533,17 @@ const FeedOverview: React.FC<FeedOverviewProps> = ({ channels, shownChannelId, o
             "data-testid": "FeedOverview--tab",
             expand: {
               "data-testid": "FeedOverview--expand",
-              ...dragHandlers(false, true, () => setPanelColumns("grid")),
+              ...dragHandlers({ captureAtOnce: true, onTap: () => setPanelColumns("grid") }),
             },
             collapse: {
               "data-testid": "FeedOverview--collapse",
-              ...dragHandlers(false, true, () => setPanelColumns(0)),
+              ...dragHandlers({ captureAtOnce: true, onTap: () => setPanelColumns(0) }),
             },
-            grip: { "data-testid": "FeedOverview--grip", ...dragHandlers(false, true) },
+            grip: { "data-testid": "FeedOverview--grip", ...dragHandlers({ captureAtOnce: true }) },
           }}
           closing={closing}
           tabFadingOut={fadingOut}
-          {...dragHandlers(false, false)}
+          {...dragHandlers()}
         />
       )}
       <div
@@ -662,7 +583,11 @@ const FeedOverview: React.FC<FeedOverviewProps> = ({ channels, shownChannelId, o
             } as React.CSSProperties
           }
           // A tap on the handle opens a column
-          {...dragHandlers(true, true, open ? undefined : () => setPanelColumns(1))}
+          {...dragHandlers({
+            captureAtOnce: true,
+            across: jumpDrag,
+            onTap: open ? undefined : () => setPanelColumns(1),
+          })}
         >
           {/* What takes presses: notched where it's beside the action buttons. The handle's own pointer events come
           from it, leaving what it shows (the tab slid out on hover) free to go over the buttons, unclipped */}
