@@ -163,12 +163,7 @@ export default function CrtEffect({strength = 1, infoText = "AV-1", ...props}: P
     }
   }, [enabled, strength, smoothInsetX, smoothInsetY])
 
-  const glitchedBandsCount = 14
-  const glitchedBandsMaxXOffset = 20 * (strength - 0.76) * (1/(1 - 0.76))
-  const glitchedBandsHeight = 2
-  const glitchSpikePoint = 0.2
   const [contentHeight, setContentHeight] = useState(0)
-  const glitchHeight = glitchedBandsCount * glitchedBandsHeight
   const glitchTravelSpeed = 20 // px/s
   const glitchedBandsYOffset = useMotionValue(-glitchHeight)
 
@@ -185,34 +180,6 @@ export default function CrtEffect({strength = 1, infoText = "AV-1", ...props}: P
 
     return () => animation.stop();
   }, [contentHeight, animating]);
-
-  /**
-   * Glitch-style spike-dip-decay function
-   * - Sharp dip below 0
-   * - Sharp spike above 0
-   * - Slowly decays back toward 0, reaching near 0 at tEnd
-   *
-   * @param {number} t - time since the glitch started
-   * @param {number} amplitude - maximum deviation
-   * @param {number} spikeDuration - duration of the initial spike-dip
-   * @param {number} tEnd - time at which the decay should be approximately 0
-   * @param {number} epsilon - threshold for "effectively 0" (optional, default 0.01*amplitude)
-   * @returns {number} value at time t
-   */
-  function glitchSpike(t: number, amplitude = 1, spikeDuration = 0.05, tEnd = 15, epsilon = 0.01) {
-    const pi = Math.PI;
-
-    if (t < spikeDuration) {
-      // spike-dip phase: sine from -1 to 1
-      const spike = Math.sin((t / spikeDuration) * pi * 2); // -1 -> 1
-      return spike * amplitude;
-    } else {
-      // Calculate decayRate so the value reaches ~0 at tEnd
-      const decayRate = (tEnd - spikeDuration) / Math.log(amplitude / epsilon);
-      // Exponential decay from the maximum spike
-      return amplitude * Math.exp(-(t - spikeDuration) / decayRate);
-    }
-  }
 
   return (
     <div className={cx("CrtEffect", `strength-${strengthDiscreet}`, `tv-${tvState}`, { "disabled": !enabled && tvState !== "turning-off" })} ref={rootElmRef}>
@@ -232,65 +199,109 @@ export default function CrtEffect({strength = 1, infoText = "AV-1", ...props}: P
         </div>
       </div>
       <div className="physical-screen"></div>
-      <svg width="0" height="0" style={{position: "absolute"}}>
-        <filter id="lineShift" x="0" y="0" width="100%" height="100%">
-          {strength >= 0.8 && <>
-            {/* Create masks for each scan line we're going to offset*/}
-            <feFlood floodColor="black" result="black" />
-            <feFlood floodColor="white" result="white" />
-            {new Array(glitchedBandsCount).fill(null).map((_, i) => (
-              <GlitchBandMask
-                bandsTop={glitchedBandsYOffset}
-                offset={i * glitchedBandsHeight}
-                height={glitchedBandsHeight}
-                result={`bandMask${i + 1}`}
-                key={i}
-              />
-            ))}
-            {/* Hide the section in the signal where the bands are so that where they are offset is transparent */}
-            <GlitchBandMask bandsTop={glitchedBandsYOffset} offset={0} height={glitchHeight} result="allBandsMask" />
-            <feComposite
-              in="SourceGraphic"
-              in2="allBandsMask"
-              operator="out"
-              result="maskedSource"
-            />
-            {/* Create scan line from mask */}
-            {new Array(glitchedBandsCount).fill(null).map((_, i) => (
-              <feComposite
-              in={`SourceGraphic`}
-              in2={`bandMask${glitchedBandsCount - i}`}
-              operator="in"
-              result={`scanline${i + 1}`}
-              key={i}
-              />
-            ))}
-            {/* Offset scanlines horizontally */}
-            {new Array(glitchedBandsCount).fill(null).map((_, i) => (
-              <feOffset
-                in={`scanline${i + 1}`}
-                dx={glitchSpike(glitchedBandsCount - i, glitchedBandsMaxXOffset, glitchedBandsCount * glitchSpikePoint, glitchedBandsCount, 0.9)}
-                dy="0"
-                key={i}
-                result={`scanline${i + 1}`}
-              />
-            ))}
-            {/* Composite the shifted band back over original */}
-            {new Array(glitchedBandsCount).fill(null).map((_, i) => (
-              <feComposite
-                in={`scanline${i + 1}`}
-                in2={i === 0 ? "maskedSource" : `output`}
-                operator="over"
-                result="output"
-                key={i}
-              />
-            ))}
-          </>}
-        </filter>
-      </svg>
+      <GlitchFilter strength={strength} bandsTop={glitchedBandsYOffset} />
     </div>
   );
 }
+
+const glitchedBandsCount = 14
+const glitchedBandsHeight = 2
+const glitchSpikePoint = 0.2
+const glitchHeight = glitchedBandsCount * glitchedBandsHeight
+
+/**
+ * Glitch-style spike-dip-decay function
+ * - Sharp dip below 0
+ * - Sharp spike above 0
+ * - Slowly decays back toward 0, reaching near 0 at tEnd
+ *
+ * @param {number} t - time since the glitch started
+ * @param {number} amplitude - maximum deviation
+ * @param {number} spikeDuration - duration of the initial spike-dip
+ * @param {number} tEnd - time at which the decay should be approximately 0
+ * @param {number} epsilon - threshold for "effectively 0" (optional, default 0.01*amplitude)
+ * @returns {number} value at time t
+ */
+function glitchSpike(t: number, amplitude = 1, spikeDuration = 0.05, tEnd = 15, epsilon = 0.01) {
+  const pi = Math.PI;
+
+  if (t < spikeDuration) {
+    // spike-dip phase: sine from -1 to 1
+    const spike = Math.sin((t / spikeDuration) * pi * 2); // -1 -> 1
+    return spike * amplitude;
+  } else {
+    // Calculate decayRate so the value reaches ~0 at tEnd
+    const decayRate = (tEnd - spikeDuration) / Math.log(amplitude / epsilon);
+    // Exponential decay from the maximum spike
+    return amplitude * Math.exp(-(t - spikeDuration) / decayRate);
+  }
+}
+
+/**
+ * The filter shifting bands of the picture sideways, at the higher strengths. Memoised as it's about 60 elements in every
+ * slide, whether or not the effect's on, and the slide redraws often
+ */
+const GlitchFilter = React.memo(function GlitchFilter({ strength, bandsTop }: { strength: number, bandsTop: MotionValue<number> }) {
+  const glitchedBandsMaxXOffset = 20 * (strength - 0.76) * (1/(1 - 0.76))
+  return (
+    <svg width="0" height="0" style={{position: "absolute"}}>
+      <filter id="lineShift" x="0" y="0" width="100%" height="100%">
+        {strength >= 0.8 && <>
+          {/* Create masks for each scan line we're going to offset*/}
+          <feFlood floodColor="black" result="black" />
+          <feFlood floodColor="white" result="white" />
+          {new Array(glitchedBandsCount).fill(null).map((_, i) => (
+            <GlitchBandMask
+              bandsTop={bandsTop}
+              offset={i * glitchedBandsHeight}
+              height={glitchedBandsHeight}
+              result={`bandMask${i + 1}`}
+              key={i}
+            />
+          ))}
+          {/* Hide the section in the signal where the bands are so that where they are offset is transparent */}
+          <GlitchBandMask bandsTop={bandsTop} offset={0} height={glitchHeight} result="allBandsMask" />
+          <feComposite
+            in="SourceGraphic"
+            in2="allBandsMask"
+            operator="out"
+            result="maskedSource"
+          />
+          {/* Create scan line from mask */}
+          {new Array(glitchedBandsCount).fill(null).map((_, i) => (
+            <feComposite
+            in={`SourceGraphic`}
+            in2={`bandMask${glitchedBandsCount - i}`}
+            operator="in"
+            result={`scanline${i + 1}`}
+            key={i}
+            />
+          ))}
+          {/* Offset scanlines horizontally */}
+          {new Array(glitchedBandsCount).fill(null).map((_, i) => (
+            <feOffset
+              in={`scanline${i + 1}`}
+              dx={glitchSpike(glitchedBandsCount - i, glitchedBandsMaxXOffset, glitchedBandsCount * glitchSpikePoint, glitchedBandsCount, 0.9)}
+              dy="0"
+              key={i}
+              result={`scanline${i + 1}`}
+            />
+          ))}
+          {/* Composite the shifted band back over original */}
+          {new Array(glitchedBandsCount).fill(null).map((_, i) => (
+            <feComposite
+              in={`scanline${i + 1}`}
+              in2={i === 0 ? "maskedSource" : `output`}
+              operator="over"
+              result="output"
+              key={i}
+            />
+          ))}
+        </>}
+      </filter>
+    </svg>
+  );
+});
 
 /** A mask of the area `offset` below the top of the glitched bands, moving down the screen with them */
 function GlitchBandMask({ bandsTop, offset, height, result }: {

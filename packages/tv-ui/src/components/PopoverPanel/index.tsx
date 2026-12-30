@@ -6,7 +6,7 @@ import { OverlayTriggerProps } from "react-bootstrap/esm/OverlayTrigger";
 import { create } from "zustand";
 import { MenuShouldScrollIntoViewContext } from "stash-ui/dist/src/components/Shared/FilterSelect";
 import { useTvConfig } from "../../store/tvConfig";
-import { hasMediaItemStateContext, useMediaItemState } from "../../store/mediaItemState";
+import { useOptionalMediaItemState } from "../../store/mediaItemState";
 import { applyArrowHideModifier } from "../../helpers/popper-modifiers/applyArrowHide";
 import { setMaxSizeModifier } from "../../helpers/popper-modifiers/setMaxSize";
 import { updateOnResizeModifier } from "../../helpers/popper-modifiers/updateOnResize";
@@ -48,14 +48,9 @@ export const PopoverPanel = ({
   const leftHandedUi = useTvConfig(state => state.leftHandedUi);
   const id = `popover-panel-${useId()}`
   const isOpen = id === currentOpenPopover
-  let boundary
   // Action buttons can be placed outside of a MediaSlide instance
-  if (hasMediaItemStateContext()) {
-    const { mediaSlideElementRef } = useMediaItemState()
-    boundary = mediaSlideElementRef.current ?? undefined
-  } else {
-    boundary = undefined
-  }
+  const mediaSlideElementRef = useOptionalMediaItemState(state => state.mediaSlideElementRef)
+  const boundary = mediaSlideElementRef?.current ?? undefined
   const preventOverflowModifier = usePreventOverflowModifier({
     boundary: boundary,
     accountForKeyboard: true,

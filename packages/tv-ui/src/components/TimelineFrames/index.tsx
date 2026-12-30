@@ -300,7 +300,7 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
   };
   const latestShowClose = useRef({ show, close });
   latestShowClose.current = { show, close };
-  const { set: setMediaItemState } = useMediaItemState();
+  const setMediaItemState = useMediaItemState(state => state.set);
   useEffect(() => {
     setMediaItemState("timelineFrames", {
       open,

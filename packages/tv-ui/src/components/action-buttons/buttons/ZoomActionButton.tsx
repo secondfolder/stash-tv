@@ -1,7 +1,7 @@
 import React from "react"
 import * as yup from "yup";
 import { useTvConfig } from "../../../store/tvConfig";
-import { hasMediaItemStateContext, useMediaItemState } from "../../../store/mediaItemState";
+import { useOptionalMediaItemState } from "../../../store/mediaItemState";
 import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
 import ZoomIcon from "../../../assets/zoom.svg?react";
@@ -53,7 +53,7 @@ export function ZoomActionButton() {
     set: state.set,
   })));
   // Outside a slide (e.g. in a story) there's no video, so every level is offered
-  const videoZoom = hasMediaItemStateContext() ? useMediaItemState().videoZoom : null;
+  const videoZoom = useOptionalMediaItemState(state => state.videoZoom);
   const currentLevel = videoZoom?.level ?? videoZoomLevel;
   const cycleVideoZoom = useCycleVideoZoom(videoZoom);
 

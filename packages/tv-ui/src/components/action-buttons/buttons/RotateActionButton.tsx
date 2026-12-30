@@ -6,7 +6,7 @@ import { useFormik } from "formik";
 import { getLogger } from "@logtape/logtape";
 import cx from "classnames";
 import { useTvConfig } from "../../../store/tvConfig";
-import { hasMediaItemStateContext, useMediaItemState } from "../../../store/mediaItemState";
+import { useOptionalMediaItemState } from "../../../store/mediaItemState";
 import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
 import PortraitOutlineIcon from '../../../assets/portrait-rotation-outline.svg?react';
@@ -125,7 +125,7 @@ export function RotateActionButton({
     set: state.set,
   })));
   // Outside a slide (e.g. in a story) there's no video to turn
-  const videoRotation = hasMediaItemStateContext() ? useMediaItemState().videoRotation : null;
+  const videoRotation = useOptionalMediaItemState(state => state.videoRotation);
   // The window's size is the turned page's, so turned sideways the screen's own orientation is the other one
   const { orientation } = useWindowSize();
   const screenOrientation = rotatedOrientation(orientation, viewportRotation);

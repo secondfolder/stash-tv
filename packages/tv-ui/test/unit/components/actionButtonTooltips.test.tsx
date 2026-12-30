@@ -124,6 +124,7 @@ describe("Action button tooltips", () => {
           sceneInfoOpen={false}
           setSceneInfoOpen={() => {}}
           playerRef={{ current: null }}
+        player={null}
         />
       </MediaItemStateContextProvider>
     );

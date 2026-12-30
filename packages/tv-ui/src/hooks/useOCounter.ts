@@ -9,7 +9,8 @@ import { useMediaItemState } from "../store/mediaItemState";
  * shown, which they show with a solid icon rather than an outline.
  */
 export function useOCounter(scene: GQL.SceneDataFragment) {
-  const { preIncrementOCounterValue, set: setMediaItemState } = useMediaItemState()
+  const preIncrementOCounterValue = useMediaItemState(state => state.preIncrementOCounterValue)
+  const setMediaItemState = useMediaItemState(state => state.set)
   const count = scene.o_counter ?? 0
   const incremented = count > preIncrementOCounterValue
   const [increment] = useSceneIncrementO(scene.id);

@@ -37,10 +37,15 @@ export type Props = {
   sceneInfoOpen: boolean;
   setSceneInfoOpen: (open: boolean) => void;
   playerRef: React.RefObject<VideoJsPlayer>;
+  /**
+   * The player `playerRef` holds, or null until it's ready. The buttons read the ref as they render, and this has them
+   * render again when it changes
+   */
+  player: VideoJsPlayer | null;
   onMediaItemDeleted?: () => void;
 }
 
-export function ActionButtonStack({mediaItem, sceneInfoOpen, setSceneInfoOpen, playerRef, onMediaItemDeleted}: Props) {
+export const ActionButtonStack = React.memo(function ActionButtonStack({mediaItem, sceneInfoOpen, setSceneInfoOpen, playerRef, onMediaItemDeleted}: Props) {
   const {
     leftHandedUi,
     actionButtonStackConfig,
@@ -55,7 +60,7 @@ export function ActionButtonStack({mediaItem, sceneInfoOpen, setSceneInfoOpen, p
   // While the slide's timeline frames are open their backdrop covers the stack, but not the buttons beside the control
   // bar, which it stops at to leave the progress bar pressable. So a press on any button is the backdrop's: it closes
   // them and never reaches the button
-  const { timelineFrames } = useMediaItemState();
+  const timelineFrames = useMediaItemState(state => state.timelineFrames);
   const behindTimelineFrames = timelineFrames?.open ? {
     onPointerDownCapture: (event: React.PointerEvent) => event.stopPropagation(),
     onClickCapture: (event: React.MouseEvent) => {
@@ -130,7 +135,7 @@ export function ActionButtonStack({mediaItem, sceneInfoOpen, setSceneInfoOpen, p
       </div>
     </div>
   )
-}
+})
 
 const Folder = ({
   folderConfig,
@@ -151,7 +156,11 @@ const Folder = ({
   const preventOverflowModifier = usePreventOverflowModifier({
     boundary: playerRef.current?.el(),
   })
-  const { openFolderId, mediaSlideElementRef, set: setMediaItemState } = useMediaItemState()
+  const { openFolderId, mediaSlideElementRef, setMediaItemState } = useMediaItemState(state => ({
+    openFolderId: state.openFolderId,
+    mediaSlideElementRef: state.mediaSlideElementRef,
+    setMediaItemState: state.set,
+  }))
   const id = `action-button-stack-folder-${folderConfig.id}`
   const isOpen = id === openFolderId
   const offscreenModifier = useOffscreenModifier({

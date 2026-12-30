@@ -40,6 +40,12 @@ useTvConfig.setState({ volume: 0.5 });
 
 ⚠️ **Pass every store hook a selector of just what the component reads**, never call it bare. That's these stores and every other Zustand store in the app too (`useFeedback`, `useMediaItemFilters()`'s filter state, the channel drafts…): `useTvConfig(state => state.volume)`, or for several values `useTvConfig(useShallow(state => ({ volume: state.volume, set: state.set })))` (`useShallow` from `zustand/react/shallow`). Called bare (`const { volume } = useTvConfig()`), the selector is the whole state, which is a new object after every `set` of anything, so the component re-renders on every change to the store: destructuring only picks what's read after subscribing. Every slide read globalState bare, so each swipe (which sets `currentMediaItemId`) re-rendered every slide and the whole feed page. Outside React, read with `useTvConfig.getState()`.
 
+The slide's own state (`useMediaItemState`) takes one too, and won't work without. `useOptionalMediaItemState` is the same for what's also shown outside a slide, such as in the settings, where it gives null.
+
+Values a slide puts in its state must stay the same object until something in them changes, as `useCustomLoop()`'s does, since a new one redraws everything reading it. For the same reason what's biggest in a slide (`ActionButtonStack`, `SceneInfo` and the CRT effect's filter) is memoised, so give it stable props. Together these took a swipe from about 8,600 component renders to 900. An E2E test (`feed-renders.test.ts`) fails if it climbs back.
+
+⚠️ A memoised component doesn't render again when a ref's contents change. The action buttons read `playerRef` as they render, so `ActionButtonStack` is given the `player` as well.
+
 ### The `tvConfigLoaded` Guard
 
 🚫 Never modify global state before `tvConfigLoaded` is true. `globalState`'s setters warn and no-op if called pre-init; `App.tsx` renders nothing until the config has loaded.

@@ -37,7 +37,7 @@ export const buttonDefinition = {
  * @see docs/thumbnail-panels.md § "Timeline frames"
  */
 export function TimelineFramesActionButton() {
-  const { timelineFrames } = useMediaItemState();
+  const timelineFrames = useMediaItemState(state => state.timelineFrames);
   if (!timelineFrames) return null
   return <ActionButtonBase
     state={timelineFrames.open ? "active" : "inactive"}

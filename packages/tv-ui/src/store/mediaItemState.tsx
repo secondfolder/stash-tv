@@ -1,6 +1,7 @@
 import React from "react"
 import { createContext, ReactNode, useContext, useLayoutEffect, useMemo } from 'react';
 import { createStore, useStore } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
 import type { VideoZoom } from '../hooks/useVideoZoom';
 import type { CustomLoop } from '../hooks/useCustomLoop';
 import type { Rotation } from '../helpers/viewport-rotation';
@@ -97,13 +98,23 @@ export const MediaItemStateContextProvider = (
   )
 }
 
-export function hasMediaItemStateContext() {
-  const store = useContext(MediaItemStateContext);
-  return Boolean(store)
-}
+export type MediaItemStoreState = MediaItemState & MediaItemStateActions;
 
-export function useMediaItemState() {
+/**
+ * Something from the slide's state. Rerenders only when what the selector gives changes: one value, or an object of
+ * several (compared by its values).
+ */
+export function useMediaItemState<Selected>(selector: (state: MediaItemStoreState) => Selected): Selected {
   const store = useContext(MediaItemStateContext);
   if (!store) throw new Error('useMediaItemState must be used within a MediaItemStateContext.Provider');
-  return useStore(store)
+  return useStore(store, useShallow(selector));
+}
+
+const noSlide = createMediaItemStore({});
+
+/** `useMediaItemState()` for what can also be shown outside a slide (e.g. in the settings), where it gives null */
+export function useOptionalMediaItemState<Selected>(selector: (state: MediaItemStoreState) => Selected): Selected | null {
+  const store = useContext(MediaItemStateContext);
+  const selected = useStore(store ?? noSlide, useShallow(selector));
+  return store ? selected : null;
 }

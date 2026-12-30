@@ -10,7 +10,7 @@ import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
 import { Button } from "react-bootstrap";
 import { GeoAltFill, PinAngleFill } from "react-bootstrap-icons";
-import { hasMediaItemStateContext, useMediaItemState } from "../../../store/mediaItemState";
+import { useOptionalMediaItemState } from "../../../store/mediaItemState";
 import { type CustomLoop, toggleLooping } from "../../../hooks/useCustomLoop";
 import { markerLabel, sortMarkersByStartTime } from "../../../helpers/markers";
 
@@ -44,7 +44,7 @@ export const buttonDefinition = {
 export function LoopActionButton() {
   const looping = useTvConfig(state => state.looping);
   // Outside a slide (e.g. in a story) there's no video to loop part of
-  const customLoop = hasMediaItemStateContext() ? useMediaItemState().customLoop : null;
+  const customLoop = useOptionalMediaItemState(state => state.customLoop);
 
   return <ActionButtonBase
     state={looping || customLoop?.range ? "active" : "inactive"}

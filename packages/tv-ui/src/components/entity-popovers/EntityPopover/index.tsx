@@ -3,7 +3,7 @@ import cx from "classnames";
 import { Button, Overlay, Popover } from "react-bootstrap";
 import { Options as PopperOptions } from "@popperjs/core";
 import { useCurrentOpenPopover } from "../../PopoverPanel";
-import { hasMediaItemStateContext, useMediaItemState } from "../../../store/mediaItemState";
+import { useOptionalMediaItemState } from "../../../store/mediaItemState";
 import { usePreventOverflowModifier } from "../../../hooks/usePreventOverflowModifier";
 import { useOutsideClickModifier } from "../../../hooks/useOutsideClickModifier";
 import { useOffscreenModifier } from "../../../hooks/useOffscreenModifier";
@@ -114,12 +114,9 @@ export function EntityPopover({
     }
   }
 
-  let boundary
   // Popovers can be used outside of a MediaSlide instance
-  if (hasMediaItemStateContext()) {
-    const { mediaSlideElementRef } = useMediaItemState()
-    boundary = mediaSlideElementRef.current ?? undefined
-  }
+  const mediaSlideElementRef = useOptionalMediaItemState(state => state.mediaSlideElementRef)
+  const boundary = mediaSlideElementRef?.current ?? undefined
   const preventOverflowModifier = usePreventOverflowModifier({ boundary })
   const outsideClickModifier = useOutsideClickModifier({ onOutsideClick: close })
   const offscreenModifier = useOffscreenModifier({ onOffscreen: close })

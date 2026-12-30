@@ -5,7 +5,8 @@ import {
   createMediaItemStore,
   MediaItemStateContextProvider,
   useMediaItemState,
-  hasMediaItemStateContext,
+  useOptionalMediaItemState,
+  type MediaItemStoreState,
 } from "../../../src/store/mediaItemState";
 
 /**
@@ -52,15 +53,15 @@ describe("mediaItemState store", () => {
 });
 
 describe("MediaItemStateContext", () => {
-  function Probe({ onChange }: { onChange: (state: ReturnType<typeof useMediaItemState>) => void }) {
-    const state = useMediaItemState();
+  function Probe({ onChange }: { onChange: (state: MediaItemStoreState) => void }) {
+    const state = useMediaItemState((state) => state);
     onChange(state);
     return null;
   }
 
   it("provides an independent store per provider mount", () => {
-    const seen1: ReturnType<typeof useMediaItemState>[] = [];
-    const seen2: ReturnType<typeof useMediaItemState>[] = [];
+    const seen1: MediaItemStoreState[] = [];
+    const seen2: MediaItemStoreState[] = [];
 
     act(() => {
       render(
@@ -97,24 +98,34 @@ describe("MediaItemStateContext", () => {
     console.error = consoleError;
   });
 
-  it("hasMediaItemStateContext reports provider presence", () => {
-    function ContextFlag({ onChange }: { onChange: (has: boolean) => void }) {
-      onChange(hasMediaItemStateContext());
+  it("useOptionalMediaItemState gives null outside a provider", () => {
+    const seen: (string | null)[] = [];
+    const Folder = () => {
+      seen.push(useOptionalMediaItemState((state) => state.openFolderId));
       return null;
-    }
+    };
 
-    let outsideProvider = false;
-    let insideProvider = false;
-    render(
-      <div>
-        <ContextFlag onChange={(has) => (outsideProvider = has)} />
-        <MediaItemStateContextProvider>
-          <ContextFlag onChange={(has) => (insideProvider = has)} />
-        </MediaItemStateContextProvider>
-      </div>
-    );
+    render(<Folder />);
+    render(<MediaItemStateContextProvider initialValues={{ openFolderId: "a" }}><Folder /></MediaItemStateContextProvider>);
 
-    expect(outsideProvider).toBe(false);
-    expect(insideProvider).toBe(true);
+    expect(seen).toEqual([null, "a"]);
+  });
+
+  /** @see docs/state-and-config.md § "Reading a store: always with a selector" */
+  it("rerenders a component only when what it selects changes", () => {
+    let renders = 0;
+    let set!: MediaItemStoreState["set"];
+    const Folder = () => {
+      const state = useMediaItemState((state) => ({ openFolderId: state.openFolderId, set: state.set }));
+      set = state.set;
+      renders++;
+      return null;
+    };
+    render(<MediaItemStateContextProvider><Folder /></MediaItemStateContextProvider>);
+
+    act(() => set("preIncrementOCounterValue", 3));
+    expect(renders).toBe(1);
+    act(() => set("openFolderId", "a"));
+    expect(renders).toBe(2);
   });
 });

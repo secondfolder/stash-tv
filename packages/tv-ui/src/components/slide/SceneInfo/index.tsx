@@ -146,7 +146,7 @@ const SceneInfo = forwardRef(({scene, open, className, style, onExternalLinkClic
   }
 );
 
-export default SceneInfo
+export default React.memo(SceneInfo)
 
 const spacerSizes = ["small", "medium", "big"] as const;
 

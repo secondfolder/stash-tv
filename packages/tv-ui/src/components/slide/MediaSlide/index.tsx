@@ -614,6 +614,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   /* ------------------------------- Scene info ------------------------------- */
 
   const sceneInfoPanelRef = useRef(null);
+  const pausePlayer = useCallback(() => videojsPlayerRef.current?.pause(), []);
 
   /* ---------------------------- Keyboard shortcuts --------------------------- */
 
@@ -954,13 +955,14 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
             ref={sceneInfoPanelRef}
             scene={scene}
             open={sceneInfoOpen}
-            onExternalLinkClick={() => videojsPlayerRef.current?.pause()}
+            onExternalLinkClick={pausePlayer}
           />
           <ActionButtonStack
             mediaItem={props.mediaItem}
             sceneInfoOpen={sceneInfoOpen}
             setSceneInfoOpen={setSceneInfoOpen}
             playerRef={videojsPlayerRef}
+            player={playerReady ? videojsPlayerRef.current : null}
             onMediaItemDeleted={handleMediaItemDeleted}
           />
           {isCurrentVideo && <>

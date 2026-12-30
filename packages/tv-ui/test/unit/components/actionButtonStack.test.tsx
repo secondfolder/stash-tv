@@ -32,6 +32,7 @@ function renderStack(config: ActionButtonStackConfig[]) {
         sceneInfoOpen={false}
         setSceneInfoOpen={() => {}}
         playerRef={{ current: null }}
+        player={null}
       />
     </MediaItemStateContextProvider>
   );

@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useMemo, useState } from "react";
+import { useLatest } from "react-use";
 import { type VideoJsPlayer } from "video.js";
 import type { SceneDataFragment } from "stash-ui/dist/src/core/generated-graphql";
 import { markersPlayingAt } from "../helpers/markers";
@@ -64,11 +65,10 @@ export function useCustomLoop({ playerRef, scene, clip, previewOnly, playWholeSc
     if (time < start || time >= end) player.currentTime(start - offset);
   };
 
-  return {
-    range,
-    type: range && selection ? selection.type : null,
-    markerId: loopedMarker?.id ?? null,
-    /** The markers covering where the video is now */
+  const type = range && selection ? selection.type : null;
+  const markerId = loopedMarker?.id ?? null;
+
+  const latestActions = useLatest({
     getMarkersHere: () => {
       const time = playerRef.current?.currentTime();
       return time === undefined ? [] : markersPlayingAt(scene, time + clipStart, defaultMarkerLength);
@@ -79,7 +79,6 @@ export function useCustomLoop({ playerRef, scene, clip, previewOnly, playWholeSc
       if (outsideClip) playWholeScene();
       loop({ type: "marker", markerId: marker.id }, range, outsideClip ? 0 : clipStart);
     },
-    /** Loop a stretch around where the video is now */
     loopManually: () => {
       const player = playerRef.current;
       const duration = player?.duration();
@@ -91,13 +90,25 @@ export function useCustomLoop({ playerRef, scene, clip, previewOnly, playWholeSc
         end: Math.min(duration, time + MANUAL_LOOP_REACH_SECONDS) + clipStart,
       });
     },
-    /** Change the stretch looped by hand, given in the player's time */
     setManualRange: ({ start, end }: LoopRange) => {
       const range = { start: start + clipStart, end: end + clipStart };
       loop({ type: "manual", ...range }, range, clipStart);
     },
+  });
+  // Each always the same function, doing what the latest render's would
+  const actions = useMemo(() => ({
+    /** The markers covering where the video is now */
+    getMarkersHere: () => latestActions.current.getMarkersHere(),
+    loopMarker: (marker: SceneMarker) => latestActions.current.loopMarker(marker),
+    /** Loop a stretch around where the video is now */
+    loopManually: () => latestActions.current.loopManually(),
+    /** Change the stretch looped by hand, given in the player's time */
+    setManualRange: (range: LoopRange) => latestActions.current.setManualRange(range),
     clear: () => setSelection(null),
-  };
+  }), []);
+
+  // The same object until the loop changes, as the slide's state holds it: a new one redraws what reads it
+  return useMemo(() => ({ range, type, markerId, ...actions }), [range, type, markerId, actions]);
 }
 
 export type CustomLoop = ReturnType<typeof useCustomLoop>;
