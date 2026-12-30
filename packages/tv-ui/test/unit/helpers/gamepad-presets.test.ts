@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GAMEPAD_PRESETS } from "../../../src/helpers/gamepad/presets";
-import { keepOldPreset } from "../../../src/helpers/gamepad/preset-changes";
+import { keepOldPreset } from "../../../src/config/gamepad-preset-changes";
 import type { GamepadBindings } from "../../../src/helpers/gamepad/bindings";
 
 /**

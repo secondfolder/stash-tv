@@ -1,5 +1,5 @@
-import type { GamepadBindings, GamepadMapping } from "./bindings";
-import type { GamepadPresetId } from "./presets";
+import type { GamepadBindings, GamepadMapping } from "../helpers/gamepad/bindings";
+import type { GamepadPresetId } from "../helpers/gamepad/presets";
 
 /**
  * For a tvConfig migration step that changes a preset's bindings in a way that would upset someone used to them (moving

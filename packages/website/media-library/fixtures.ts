@@ -9,7 +9,7 @@ import type {
   TagRecord,
 } from "mock-stash/src/browser";
 import { PLUGIN_NAMESPACE, TV_CONFIG_STORAGE_KEY, TV_CONFIG_VERSION } from "tv-ui/src/base/constants";
-import { defaultSceneInfoLayout } from "tv-ui/src/components/slide/SceneInfo/default-layout";
+import { defaultSceneInfoLayout } from "tv-ui/src/config/default-scene-info-layout";
 import type { SceneInfoLayout } from "tv-ui/src/components/slide/SceneInfo/scene-info-config";
 import sourcesFile from "./sources.json";
 import type { MediaFacts, MediaFactsFile, Source, Sources } from "./types";

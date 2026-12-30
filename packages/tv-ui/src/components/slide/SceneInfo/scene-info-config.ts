@@ -128,7 +128,7 @@ export function resolveFieldOptions(
 }
 
 // The default layout is in a module of its own, which imports no components, for the tvConfig store
-export { defaultSceneInfoLayout } from "./default-layout";
+export { defaultSceneInfoLayout } from "../../../config/default-scene-info-layout";
 
 /** The known fields that aren't in the layout, which can be added to it, in their usual order */
 export function fieldsNotInLayout(layout: SceneInfoLayout): SceneInfoFieldId[] {

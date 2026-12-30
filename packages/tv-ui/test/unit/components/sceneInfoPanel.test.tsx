@@ -9,7 +9,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { screen, within } from "@testing-library/react";
 // From the module of its own, not the panel's config: that imports the fields, and with them Stash's API client
-import { defaultSceneInfoLayout } from "../../../src/components/slide/SceneInfo/default-layout";
+import { defaultSceneInfoLayout } from "../../../src/config/default-scene-info-layout";
 import {
   click,
   DATE,

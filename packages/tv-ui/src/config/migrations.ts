@@ -1,7 +1,7 @@
 import { TV_CONFIG_VERSION } from "../base/constants";
 import { generateConfigId } from "../base/config-ids";
 import type { ChannelConfig } from "../features/channels/channel-config";
-import { keepOldPreset, standardPresetBeforeV10 } from "../helpers/gamepad/preset-changes";
+import { keepOldPreset, standardPresetBeforeV10 } from "./gamepad-preset-changes";
 
 type SavedState = Record<string, unknown>;
 

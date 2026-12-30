@@ -3,7 +3,11 @@
  * needs it: the fields' definitions import their components, and with them the Stash API client (StashService), which
  * connects as it's imported.
  */
-import type { SceneInfoFieldInstance, SceneInfoFieldOptions, SceneInfoLayout } from "./scene-info-config";
+import type {
+  SceneInfoFieldInstance,
+  SceneInfoFieldOptions,
+  SceneInfoLayout,
+} from "../components/slide/SceneInfo/scene-info-config";
 
 /** A spacer in the default layout. Its id need only be unique in the layout. */
 function defaultSpacer(id: number, size: SceneInfoFieldOptions["spacer"]["size"]): SceneInfoFieldInstance {

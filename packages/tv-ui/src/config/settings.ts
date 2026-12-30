@@ -4,7 +4,7 @@ import type { END_POSITION_OPTIONS, START_POSITION_OPTIONS } from "../base/const
 import type { ActionButtonStackConfig } from "../features/action-buttons/ActionButtonStack";
 import type { ChannelConfig, StartupChannel } from "../features/channels/channel-config";
 import type { RecentSearch } from "../components/SearchPalette/search-history";
-import { defaultSceneInfoLayout } from "../components/slide/SceneInfo/default-layout";
+import { defaultSceneInfoLayout } from "./default-scene-info-layout";
 import type { SceneInfoFieldOptionsConfig, SceneInfoLayout } from "../components/slide/SceneInfo/scene-info-config";
 import type { ShortcutBindingOverrides } from "../helpers/keyboard-shortcuts/definitions";
 import type { GamepadMapping } from "../helpers/gamepad/bindings";
