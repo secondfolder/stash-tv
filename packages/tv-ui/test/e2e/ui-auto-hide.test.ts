@@ -1,4 +1,4 @@
-import { type Locator, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { setTvConfig } from './helpers/stash';
 import { bootFeed, expectCurrentSlide, pauseCurrentVideo, seekCurrentVideo, touchPointer, videoState } from './helpers/gestures';
 import { box, currentIndex, currentSlide, slideAt } from './helpers/feed';

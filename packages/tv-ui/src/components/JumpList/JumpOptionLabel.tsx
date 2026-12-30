@@ -1,6 +1,6 @@
 import React, { useEffect, useReducer } from "react";
 import { GeoAltFill } from "react-bootstrap-icons";
-import { type VideoJsPlayer } from "video.js";
+import type { VideoJsPlayer } from "video.js";
 import "./JumpOptionLabel.scss";
 import type { Jumps } from "../../hooks/useJumps";
 import type { JumpDirection, JumpOption } from "../../helpers/jump-options";

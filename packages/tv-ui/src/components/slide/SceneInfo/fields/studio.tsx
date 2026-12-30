@@ -1,9 +1,9 @@
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import React, { useEffect, useState } from "react";
 import { getLogger } from "@logtape/logtape";
 import { ChevronLeft } from "react-bootstrap-icons";
 import { queryFindStudio } from "stash-ui/dist/src/core/StashService";
-import { defineField, Field, SceneInfoFieldProps } from "./shared";
+import { defineField, Field, type SceneInfoFieldProps } from "./shared";
 import { StudioPopover } from "../../../entity-popovers/StudioPopover";
 import { getStashUrl } from "../../../../helpers/getStashOrigin";
 

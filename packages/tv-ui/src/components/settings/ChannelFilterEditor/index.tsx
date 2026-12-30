@@ -7,7 +7,7 @@ import { useGlobalState } from "../../../store/globalState";
 import { useTvConfig } from "../../../store/tvConfig";
 import { needsNameToSave, useChannelFilterSaving } from "../../../hooks/useChannelFilterSaving";
 import { showTemporaryFilter } from "../../../hooks/useMediaItemFilters";
-import { ChannelFilterPart, TemporaryFilter } from "../../channels/channel-config";
+import type { ChannelFilterPart, TemporaryFilter } from "../../channels/channel-config";
 import { discardChannelDraft, draftKey } from "../../channels/channel-drafts";
 import { FilterEditor, passOnWaitingChanges } from "../../FilterEditor";
 import { FLOW_ROWS } from "../../FilterEditor/useFlowColumns";
@@ -19,7 +19,7 @@ import { useSceneFilterField } from "./SceneFilterField";
 import { FIND_SAVED_FILTER_FROM, makeNewFilter, openChannelFilterPart } from "./channel-filter-editing";
 
 export { FIND_SAVED_FILTER_FROM, makeNewFilter, openChannelFilterPart }
-import { DRAWER_COLUMN_WIDTH, DrawerLayout, useDrawerColumns } from "../SideDrawer/drawer-columns";
+import { DRAWER_COLUMN_WIDTH, type DrawerLayout, useDrawerColumns } from "../SideDrawer/drawer-columns";
 import "./ChannelFilterEditor.scss";
 
 /**

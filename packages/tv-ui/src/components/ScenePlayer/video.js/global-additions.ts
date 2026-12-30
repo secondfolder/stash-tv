@@ -42,7 +42,7 @@ export function addVideoJsHook(
 }
 
 /** Add middleware to Video.js (`videojs.use()`), replacing the one added under the same key before */
-export function useVideoJsMiddleware(key: string, type: string, middleware: Parameters<typeof videojs.use>[1]) {
+export function addVideoJsMiddleware(key: string, type: string, middleware: Parameters<typeof videojs.use>[1]) {
   const delegate = delegateToLatest(`middleware:${type}:${key}`, middleware);
   if (delegate) videojs.use(type, delegate);
 }

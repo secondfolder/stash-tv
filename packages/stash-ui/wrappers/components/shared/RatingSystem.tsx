@@ -1,6 +1,6 @@
 import React from "react";
 import cx from "classnames";
-import { RatingSystem as StashRatingSystem, IRatingSystemProps } from "stash-ui/dist/src/components/Shared/Rating/RatingSystem";
+import { RatingSystem as StashRatingSystem, type IRatingSystemProps } from "stash-ui/dist/src/components/Shared/Rating/RatingSystem";
 import "stash-ui/dist/src/components/Shared/Rating/styles.css";
 import { useConfigurationContext } from "../../../dist/src/hooks/Config";
 import { convertToRatingFormat, defaultRatingSystemOptions, RatingSystemType } from "../../../dist/src/utils/rating";

@@ -3,7 +3,7 @@
 import "./CrtEffect.scss";
 import React, { useEffect, useRef, useState } from "react";
 import cx from "classnames";
-import { animate, useMotionValue, motion, MotionValue, useSpring, useTransform } from "framer-motion";
+import { animate, useMotionValue, motion, type MotionValue, useSpring, useTransform } from "framer-motion";
 
 type Props = {
   enabled?: boolean;

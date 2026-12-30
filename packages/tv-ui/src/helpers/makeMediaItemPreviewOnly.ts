@@ -1,5 +1,5 @@
 import { getLogger } from "@logtape/logtape";
-import { MediaItem, stashDefaultMarkerLength } from "./mediaItem";
+import { type MediaItem, stashDefaultMarkerLength } from "./mediaItem";
 
 const logger = getLogger(["stash-tv", "makeMediaItemPreviewOnly"]);
 

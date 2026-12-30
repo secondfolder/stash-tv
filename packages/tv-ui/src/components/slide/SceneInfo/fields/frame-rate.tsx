@@ -1,6 +1,6 @@
 import React from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { defineField, Field, SceneInfoFieldProps } from "./shared";
+import { defineField, Field, type SceneInfoFieldProps } from "./shared";
 
 function FrameRateField({ scene }: SceneInfoFieldProps) {
   const intl = useIntl();

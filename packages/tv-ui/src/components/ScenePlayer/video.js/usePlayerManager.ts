@@ -1,7 +1,7 @@
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import { MediaItem } from "../../../hooks/useMediaItems";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type { MediaItem } from "../../../hooks/useMediaItems";
 import { useEffect, useMemo, useRef } from "react";
-import videojs, { VideoJsPlayerOptions, type VideoJsPlayer } from "video.js";
+import videojs, { type VideoJsPlayerOptions, type VideoJsPlayer } from "video.js";
 import { addVideoJsHook } from "./global-additions";
 
 const mediaItemPlayerCounter: Record<string, number> = {}

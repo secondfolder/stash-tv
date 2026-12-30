@@ -1,4 +1,4 @@
-import { type APIRequestContext, type Locator, type Page } from '@playwright/test';
+import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { test, expect } from './helpers/test';
 import { createTags, destroyTags, graphql, setTvConfig } from './helpers/stash';
 import { expectUsableOnScreen, stoppedMoving } from './helpers/layout';

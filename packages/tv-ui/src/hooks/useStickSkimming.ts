@@ -5,8 +5,8 @@ import { stickSkim, type StickSkim } from "../helpers/stick-skim";
 import { useGlobalState } from "../store/globalState";
 import { useJumpListState } from "../store/jumpListState";
 import { isWholeStickPushed } from "./whole-stick";
-import { type Jumps } from "./useJumps";
-import { type Seeking } from "./useSeeking";
+import type { Jumps } from "./useJumps";
+import type { Seeking } from "./useSeeking";
 
 /**
  * Skims through the current slide's video with a gamepad's stick, one that's used as a whole for playback rates: which

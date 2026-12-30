@@ -1,6 +1,6 @@
 import { useGlobalState } from "../../store/globalState";
 import { showTemporarySource } from "../../hooks/useMediaItemFilters";
-import { ChannelSourceEntityType, ItemListSource, NEW_LIST_NAME } from "./channel-config";
+import { type ChannelSourceEntityType, type ItemListSource, NEW_LIST_NAME } from "./channel-config";
 import { updateChannel } from "./channel-lists";
 
 /**

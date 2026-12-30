@@ -2,8 +2,8 @@ import React from "react";
 import { CriterionModifier } from "stash-ui/dist/src/core/generated-graphql";
 import {
   BooleanCriterion,
-  Criterion,
-  CriterionValue,
+  type Criterion,
+  type CriterionValue,
   DateCriterion,
   DurationCriterion,
   IHierarchicalLabeledIdCriterion,

@@ -10,7 +10,7 @@ import { useTvConfig } from "../../../store/tvConfig";
 import { useGlobalState } from "../../../store/globalState";
 import { useMediaItemFilters } from "../../../hooks/useMediaItemFilters";
 import { useChannelStepping } from "../../../hooks/useChannelStepping";
-import { ChannelConfig, getChannelName } from "../../channels/channel-config";
+import { type ChannelConfig, getChannelName } from "../../channels/channel-config";
 
 const id = "change-channel";
 

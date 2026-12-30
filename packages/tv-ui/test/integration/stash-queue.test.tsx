@@ -12,7 +12,7 @@ import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { ListFilterModel } from "stash-ui/dist/src/models/list-filter/filter";
 import { SceneQueue } from "stash-ui/dist/src/models/sceneQueue";
 import { savedTvConfig } from "./helpers/harness";
-import { bootWithTvConfig, currentSlide, feedDoesNotShow, feedShows, sceneIdOf, slides, temporaryChannels, tvConfig } from "./helpers/feed";
+import { bootWithTvConfig, currentSlide, feedDoesNotShow, feedShows, sceneIdOf, slides, temporaryChannels, type tvConfig } from "./helpers/feed";
 import { setupChannelSettingsTest, ALPHA_SCENE, alphaChannel } from "./helpers/channel-settings";
 
 const integration = setupChannelSettingsTest();

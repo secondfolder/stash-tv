@@ -1,9 +1,9 @@
 import React from "react";
 import { Person, PersonFill } from "react-bootstrap-icons";
 import { sortPerformers } from "../../../../helpers";
-import { labelOption, OptionsOf } from "../field-options";
+import { labelOption, type OptionsOf } from "../field-options";
 import { PerformerPopover } from "../../../entity-popovers/PerformerPopover";
-import { defineField, Field, joinAsSentence, labelProps, SceneInfoFieldProps } from "./shared";
+import { defineField, Field, joinAsSentence, labelProps, type SceneInfoFieldProps } from "./shared";
 import { getStashUrl } from "../../../../helpers/getStashOrigin";
 
 const schema = {

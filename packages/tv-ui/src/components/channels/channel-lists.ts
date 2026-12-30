@@ -3,7 +3,7 @@ import { useTvConfig } from "../../store/tvConfig";
 import { useGlobalState } from "../../store/globalState";
 import { generateConfigId } from "../../helpers/config-ids";
 import { discardChannelDraft, draftKey } from "./channel-drafts";
-import { ChannelConfig, ChannelSource, ChannelSourceTarget, getSourceTargetKey } from "./channel-config";
+import { type ChannelConfig, type ChannelSource, type ChannelSourceTarget, getSourceTargetKey } from "./channel-config";
 
 /**
  * The two lists of channels: the saved ones (tvConfig's `channels`, persisted in Stash) and the temporary ones

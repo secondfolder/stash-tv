@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef } from "react";
-import { type VideoJsPlayer } from "video.js";
-import { type Logger } from "@logtape/logtape";
+import type { VideoJsPlayer } from "video.js";
+import type { Logger } from "@logtape/logtape";
 import { useLatest } from "react-use";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBackward, faForward, faPause, faPlay, type IconDefinition } from "@fortawesome/free-solid-svg-icons";

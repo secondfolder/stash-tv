@@ -1,4 +1,4 @@
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import "./SceneInfo.css"
 import React, { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
@@ -15,10 +15,10 @@ import {
   entryKey,
   isKnownField,
   resolveFieldOptions,
-  SceneInfoFieldOptions,
-  SceneInfoFieldOptionsConfig,
-  SceneInfoLayout,
-  SceneInfoLayoutEntry,
+  type SceneInfoFieldOptions,
+  type SceneInfoFieldOptionsConfig,
+  type SceneInfoLayout,
+  type SceneInfoLayoutEntry,
 } from "./scene-info-config";
 import { SceneInfoEditor } from "./SceneInfoEditor";
 import { useResizeObserver } from "../../../hooks/useResizeObserver";

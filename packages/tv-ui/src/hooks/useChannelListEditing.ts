@@ -1,6 +1,6 @@
 import { useTvConfig } from "../store/tvConfig";
 import { useChannelFilterSaving } from "./useChannelFilterSaving";
-import { ChannelConfig, ChannelSourceTarget, createChannelFromTarget } from "../components/channels/channel-config";
+import { type ChannelConfig, type ChannelSourceTarget, createChannelFromTarget } from "../components/channels/channel-config";
 import {
   findTemporaryChannelShowing,
   isTemporaryChannel,

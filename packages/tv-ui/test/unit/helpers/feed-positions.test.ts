@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  FeedEntry,
+  type FeedEntry,
   missingPages,
   nearestShownPosition,
   placePage,

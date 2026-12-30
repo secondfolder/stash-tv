@@ -1,7 +1,7 @@
-import React, { ReactNode, useCallback, useState } from "react";
+import React, { type ReactNode, useCallback, useState } from "react";
 import { Reorder, useDragControls } from "framer-motion";
 import "./DraggableList.css"
-import cx, {Argument as ClassNameArgs} from "classnames";
+import cx, {type Argument as ClassNameArgs} from "classnames";
 
 type GetDragHandleProps = (props?: {className?: ClassNameArgs}) => { onPointerDown: (e: React.PointerEvent) => void }
 type RenderItemProps<Item> = {

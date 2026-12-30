@@ -1,11 +1,11 @@
-import React, { ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTvConfig } from "../../../store/tvConfig";
 import cx from "classnames";
 import "./ActionButtonStack.css";
 import useOverflowIndicators from "../../../hooks/useOverflowIndicators";
 import { getLogger } from "@logtape/logtape";
-import { MediaItem } from "../../../hooks/useMediaItems";
-import { VideoJsPlayer } from "video.js";
+import type { MediaItem } from "../../../hooks/useMediaItems";
+import type { VideoJsPlayer } from "video.js";
 import type { ActionButtonConfig } from "../buttons/index";
 import { getActionButtonDefinition } from "../buttons";
 import { ActionButtonFolderContext } from "../ActionButtonBase";

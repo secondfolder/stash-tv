@@ -1,6 +1,6 @@
-import React, { ReactNode } from "react";
-import Select, { SelectProps } from "../Select";
-import { components, GroupBase, MenuListProps, OptionProps, SingleValueProps } from "react-select";
+import React, { type ReactNode } from "react";
+import Select, { type SelectProps } from "../Select";
+import { components, type GroupBase, type MenuListProps, type OptionProps, type SingleValueProps } from "react-select";
 
 type IconOption = { label: ReactNode };
 

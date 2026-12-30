@@ -9,7 +9,7 @@ import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
 import useStashTvConfig from "../../../hooks/useStashTvConfig";
 import ISO6391 from "iso-639-1";
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useShallow } from "zustand/react/shallow";
 
 const id = "subtitles";

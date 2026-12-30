@@ -277,6 +277,72 @@
   resolved "https://registry.yarnpkg.com/@bcoe/v8-coverage/-/v8-coverage-1.0.2.tgz#bbe12dca5b4ef983a0d0af4b07b9bc90ea0ababa"
   integrity sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==
 
+"@biomejs/biome@2.6.12":
+  version "2.6.12"
+  resolved "https://registry.yarnpkg.com/@biomejs/biome/-/biome-2.6.12.tgz#93ff8e6d9fe94757242cc44cce4a1e8f0369a1a2"
+  integrity sha512-gOBoblH1yDwGDBlg0uk8lc+Gwynfcj38FzUljRRR+6bG8m+ehK+FjRf3NbrcwRR90v3/4lBs09/Whmfzx+viRA==
+  optionalDependencies:
+    "@biomejs/cli-android-arm64" "2.6.12"
+    "@biomejs/cli-android-x64" "2.6.12"
+    "@biomejs/cli-darwin-arm64" "2.6.12"
+    "@biomejs/cli-darwin-x64" "2.6.12"
+    "@biomejs/cli-linux-arm64" "2.6.12"
+    "@biomejs/cli-linux-arm64-musl" "2.6.12"
+    "@biomejs/cli-linux-x64" "2.6.12"
+    "@biomejs/cli-linux-x64-musl" "2.6.12"
+    "@biomejs/cli-win32-arm64" "2.6.12"
+    "@biomejs/cli-win32-x64" "2.6.12"
+
+"@biomejs/cli-android-arm64@2.6.12":
+  version "2.6.12"
+  resolved "https://registry.yarnpkg.com/@biomejs/cli-android-arm64/-/cli-android-arm64-2.6.12.tgz#40b04db648b422d60c28191071b6e2c4828e0a2d"
+  integrity sha512-IomsLUHUkuYpYpouD7AYqECfCM46xsyXemo7xjkd5C+zlcSJvjIPPa0wzzGfTfmCBUiC+rKuW9sXYn0Vfk8tpw==
+
+"@biomejs/cli-android-x64@2.6.12":
+  version "2.6.12"
+  resolved "https://registry.yarnpkg.com/@biomejs/cli-android-x64/-/cli-android-x64-2.6.12.tgz#70bb68d5f119f006f089f0169878653aa12ae0e3"
+  integrity sha512-z28SizvS6u+HPCfK/S+3nTGYFyOiGxIopQfJpEJ3aoVqeGNxeFr5pT1lW7BVVMtLNa0z7ksjcee+n75V/rvg+A==
+
+"@biomejs/cli-darwin-arm64@2.6.12":
+  version "2.6.12"
+  resolved "https://registry.yarnpkg.com/@biomejs/cli-darwin-arm64/-/cli-darwin-arm64-2.6.12.tgz#738152be7698865f2c861e3a4713b7cbe864835e"
+  integrity sha512-vr6zQkC+ZFPbKWaoO4PKNPy/mW/zRT+OoEj4GiZhWuRQqZKECen+VY9RVeWYl6gTkiuOIQFsrjOA1M9jtimF9A==
+
+"@biomejs/cli-darwin-x64@2.6.12":
+  version "2.6.12"
+  resolved "https://registry.yarnpkg.com/@biomejs/cli-darwin-x64/-/cli-darwin-x64-2.6.12.tgz#e04702cb1f49c6bf01ca3ef5927ddceecfd89b34"
+  integrity sha512-+BJVm/dCeYKnWnlsnM1NKt1Gaix31R3NN9BP9T9gTIxJe81nLmeqmtRoaD2EVdcUzmf24y5HltNxStKZA+KUGQ==
+
+"@biomejs/cli-linux-arm64-musl@2.6.12":
+  version "2.6.12"
+  resolved "https://registry.yarnpkg.com/@biomejs/cli-linux-arm64-musl/-/cli-linux-arm64-musl-2.6.12.tgz#341163709228150a4eda04c4acb4c00870fd00fd"
+  integrity sha512-Bb+f8G090Id/nwU0JZ5wim/B5yvc8WneKrvKuSkHhBjohMhPPLB470HkcZFXMVUHo9+wDafyCwA7JdARsNTkqQ==
+
+"@biomejs/cli-linux-arm64@2.6.12":
+  version "2.6.12"
+  resolved "https://registry.yarnpkg.com/@biomejs/cli-linux-arm64/-/cli-linux-arm64-2.6.12.tgz#1bb34989d8f9c2078253ccc0cd9aa7278281ba80"
+  integrity sha512-svID4XcOK/+/UHp6g0zdxoomMs2lNKFBVq3/92w95FGUV3AWfcA6Oi/Rl8pqT6h0kUPFqlZTtd/oSlyXQIuIBQ==
+
+"@biomejs/cli-linux-x64-musl@2.6.12":
+  version "2.6.12"
+  resolved "https://registry.yarnpkg.com/@biomejs/cli-linux-x64-musl/-/cli-linux-x64-musl-2.6.12.tgz#8306de926630eadf3cde1684ac5857f10c8f6ae3"
+  integrity sha512-VJfiN8dhl4X3OIqFPEArb4mDpZIkXZIQ87QuldjNgECPm7qJBYTpWxzGKHK+e5dTEYf7VxMgObzASAUZiQK2DA==
+
+"@biomejs/cli-linux-x64@2.6.12":
+  version "2.6.12"
+  resolved "https://registry.yarnpkg.com/@biomejs/cli-linux-x64/-/cli-linux-x64-2.6.12.tgz#98af2675a6f1567a2872c5bfe229dd826f9d1c94"
+  integrity sha512-EcrU1ZkYOeGu6lzA5SGqtb2VwJlU3oYg9s5e5X8stKwcPO6KnOT4pZnMAxq6T9iTUbOgT1v5TG2jLjKkM3dTAg==
+
+"@biomejs/cli-win32-arm64@2.6.12":
+  version "2.6.12"
+  resolved "https://registry.yarnpkg.com/@biomejs/cli-win32-arm64/-/cli-win32-arm64-2.6.12.tgz#18d268f0183abe0e0ce7e190077ccdfea65089a0"
+  integrity sha512-1vENcqyuHk6T7BhHofv5WwEjqJe4l2GFYEsSuWdLPqeliWMuS4/DLJ7tE759KlVukKcX9W1+u22Wngfr/7w5lQ==
+
+"@biomejs/cli-win32-x64@2.6.12":
+  version "2.6.12"
+  resolved "https://registry.yarnpkg.com/@biomejs/cli-win32-x64/-/cli-win32-x64-2.6.12.tgz#7fd91c1c1e76a27b1d5f2d5477721ed4bc57e7e7"
+  integrity sha512-qhKrlRlhBo0gnkcWEgewBMBnq9Czv79vZvywR6PtVPO72KLdLF5pjsL+tOSSxXeCtHCCjObsEg+RLjF3L33sNw==
+
 "@blaineam/videojs-vr@^3.3.0":
   version "3.3.0"
   resolved "https://registry.yarnpkg.com/@blaineam/videojs-vr/-/videojs-vr-3.3.0.tgz#f18d496be0e3a7edd985a67ccd416bf3cf7854d5"

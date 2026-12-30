@@ -2,7 +2,7 @@ import React, { useEffect, useId } from "react";
 import cx from "classnames";
 import "./PopoverPanel.css";
 import { OverlayTrigger, Popover } from "react-bootstrap";
-import { OverlayTriggerProps } from "react-bootstrap/esm/OverlayTrigger";
+import type { OverlayTriggerProps } from "react-bootstrap/esm/OverlayTrigger";
 import { create } from "zustand";
 import { MenuShouldScrollIntoViewContext } from "stash-ui/dist/src/components/Shared/FilterSelect";
 import { useTvConfig } from "../../store/tvConfig";

@@ -1,4 +1,4 @@
-import { type VideoJsPlayer } from "video.js";
+import type { VideoJsPlayer } from "video.js";
 
 /**
  * Changes which stretch of its video a player with the videojs-offset plugin plays, or has it play all of it (null),

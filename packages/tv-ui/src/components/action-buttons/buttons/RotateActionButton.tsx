@@ -2,7 +2,7 @@ import React from "react"
 import * as yup from "yup";
 import { Button, Form } from "react-bootstrap";
 import { ArrowClockwise, ArrowCounterclockwise } from "react-bootstrap-icons";
-import { useFormik } from "formik";
+import type { useFormik } from "formik";
 import { getLogger } from "@logtape/logtape";
 import cx from "classnames";
 import { useTvConfig } from "../../../store/tvConfig";

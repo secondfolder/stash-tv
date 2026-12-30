@@ -11,9 +11,9 @@ import { AddConfigItemButton, ConfigList, ConfigListItem } from "../ConfigList";
 import { generateConfigId } from "../../../helpers/config-ids";
 import { ActionButtonSettingsModal } from "../ActionButtonSettingsModal";
 import { ActionButtonIcon, ActionButtonTitle } from "../../action-buttons/ActionButtonBase";
-import { ActionButtonConfig, allButtonDefinition, getActionButtonDefinition } from "../../action-buttons/buttons";
+import { type ActionButtonConfig, allButtonDefinition, getActionButtonDefinition } from "../../action-buttons/buttons";
 import { createNewActionButtonConfig } from "../../action-buttons/action-button-config";
-import { ActionButtonStackConfig } from "../../action-buttons/ActionButtonStack";
+import type { ActionButtonStackConfig } from "../../action-buttons/ActionButtonStack";
 import { InfoButton } from "../InfoButton";
 import { useShallow } from "zustand/react/shallow";
 

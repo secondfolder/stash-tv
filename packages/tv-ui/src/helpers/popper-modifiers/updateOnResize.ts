@@ -1,4 +1,4 @@
-import { Options as PopperOptions } from '@popperjs/core';
+import type { Options as PopperOptions } from '@popperjs/core';
 
 /**
  * Re-position the popper whenever its size changes, e.g. when a side panel swaps a short list for a long form. Popper

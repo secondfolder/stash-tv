@@ -12,7 +12,7 @@ import { defaultRatingSystemOptions } from "stash-ui/dist/src/utils/rating";
 import { RatingSystem } from "stash-ui/wrappers/components/shared/RatingSystem";
 import { useSetRating } from "../../../hooks/rating/useSetRating";
 import { formatRating } from "../../../helpers/rating";
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 
 const id = "rate-scene";
 

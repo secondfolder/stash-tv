@@ -1,6 +1,6 @@
 import React from "react"
 import { Badge, Button } from "react-bootstrap"
-import { SlimTag } from "../../EditTagSelectionForm"
+import type { SlimTag } from "../../EditTagSelectionForm"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { faPlus } from "@fortawesome/free-solid-svg-icons"
 import cx from "classnames"

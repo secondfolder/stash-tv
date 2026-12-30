@@ -1,4 +1,4 @@
-import React, { ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion, useDragControls, useReducedMotion } from "framer-motion";
 import cx from "classnames";
 import "./DraggableGrid.css";

@@ -12,15 +12,15 @@ import { useDraftValue } from "../../../hooks/useDraftValue";
 import { useChannelFilterSaving } from "../../../hooks/useChannelFilterSaving";
 import { useMediaItemFilters } from "../../../hooks/useMediaItemFilters";
 import { jumpToPosition, useCurrentFeedPosition } from "../../../hooks/useMediaItems";
-import { ChannelSourceEntityType, ItemListSource } from "../../channels/channel-config";
+import type { ChannelSourceEntityType, ItemListSource } from "../../channels/channel-config";
 import { useChannel } from "../../channels/channel-lists";
 import { addIds, updateItemList } from "../../channels/item-lists";
 import { ConfigListItem } from "../ConfigList";
 import DraggableGrid from "../../DraggableGrid";
-import { DRAWER_COLUMN_WIDTH, DrawerLayout, useDrawerColumns } from "../SideDrawer/drawer-columns";
+import { DRAWER_COLUMN_WIDTH, type DrawerLayout, useDrawerColumns } from "../SideDrawer/drawer-columns";
 import { SearchInput } from "../../SearchInput";
 import { useFeedback } from "../../FeedbackOverlay";
-import { fetchListItems, ListItemInfo, searchListItems } from "./item-list-queries";
+import { fetchListItems, type ListItemInfo, searchListItems } from "./item-list-queries";
 import "./ItemListEditor.scss";
 
 /**

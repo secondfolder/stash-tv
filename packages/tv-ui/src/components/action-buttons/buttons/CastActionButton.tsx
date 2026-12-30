@@ -6,7 +6,7 @@ import { Cast } from "react-bootstrap-icons";
 import CastFillIcon from "../../../assets/cast-fill.svg?react";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
-import { VideoJsPlayer } from "video.js";
+import type { VideoJsPlayer } from "video.js";
 import { Button } from "react-bootstrap";
 import { useCastMethods } from "../../../hooks/useCastMethods";
 

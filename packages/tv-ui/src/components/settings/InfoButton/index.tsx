@@ -1,4 +1,4 @@
-import React, { ReactNode, useId } from "react";
+import React, { type ReactNode, useId } from "react";
 import { Button, OverlayTrigger, Popover } from "react-bootstrap";
 import { InfoCircle } from "react-bootstrap-icons";
 import cx from "classnames";

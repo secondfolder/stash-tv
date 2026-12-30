@@ -12,7 +12,7 @@ import { AddChannelDialog } from "../AddChannelDialog";
 import { AddAsChannelButton } from "../AddAsChannelButton";
 import { useGlobalState } from "../../../store/globalState";
 import { draftKey, getEffectiveSource, useChannelDrafts } from "../../channels/channel-drafts";
-import { ChannelConfig, getChannelName } from "../../channels/channel-config";
+import { type ChannelConfig, getChannelName } from "../../channels/channel-config";
 import "./ChannelList.scss";
 
 /**

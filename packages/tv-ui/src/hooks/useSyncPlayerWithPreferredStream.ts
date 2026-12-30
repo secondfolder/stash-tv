@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { VideoJsPlayer } from "video.js";
+import type { VideoJsPlayer } from "video.js";
 import {
   switchSceneStream,
   DEFAULT_STREAM_LABEL,

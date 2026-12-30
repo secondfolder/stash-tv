@@ -1,16 +1,16 @@
-import React, { ReactNode, useEffect, useMemo, useState } from "react"
+import React, { useEffect, useState } from "react"
 import * as yup from "yup";
 import ActionButtonBase, { ActionButtonIcon } from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
-import { ActionButtonIconName, actionButtonIcons } from "../icons";
+import { type ActionButtonIconName, actionButtonIcons } from "../icons";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
 import { queryFindTagsByIDForSelect } from "stash-ui/dist/src/core/StashService";
 import { useMediaItemTags } from "../../../hooks/useMediaItemTags";
-import { MediaItem } from "../../../hooks/useMediaItems";
+import type { MediaItem } from "../../../hooks/useMediaItems";
 import { getLogger } from "@logtape/logtape";
-import { Tag } from "stash-ui/wrappers/components/TagSelect";
-import { useFormik } from "formik";
+import type { Tag } from "stash-ui/wrappers/components/TagSelect";
+import type { useFormik } from "formik";
 import { Form } from "react-bootstrap";
 import { TagIdSelect } from "stash-ui/wrappers/components/TagIdSelect";
 import { IconSelect } from "../../settings/IconSelect";
@@ -27,33 +27,7 @@ const configSchema = sharedActionButtonSchema.shape({
 
 export const buttonDefinition = {
   id,
-  title: ({state, config}: {state: string, config?: Record<string, unknown>}) => {
-    const [tag, setTag] = useState<Tag>()
-    if (config && config.buttonType !== id) {
-      logger.error("Invalid config for quick tag action button title {*}", { config })
-      return <strong>?</strong>
-    }
-    const tagId = config && 'tagId' in config && typeof config.tagId === 'string'
-      ? config.tagId
-      : null
-    useEffect(() => {
-      if (!tagId) return
-      queryFindTagsByIDForSelect([tagId])
-        .then(result => result.data.findTags.tags[0] && setTag(result.data.findTags.tags[0]))
-    }, [tagId])
-    if (state === "active") {
-      return <>
-        {tag ? `Remove "${tag.name}" from scene/marker` : "Remove tag from scene/marker"}
-      </>
-    } else if (state === "inactive") {
-      return <>
-        {tag ? `Add "${tag.name}" to scene/marker` : "Add tag to scene/marker"}
-      </>
-    } else {
-      logger.error("Unexpected state in QuickTagActionButton title function", {state})
-      return <strong>?</strong>
-    }
-  },
+  title: QuickTagTitle,
   icon: actionButtonIcons["add-tag"].states,
   info: "Adds its tag to the scene or marker, or removes it if it's already there.",
   components: {
@@ -64,6 +38,34 @@ export const buttonDefinition = {
   configSchema,
 } as const satisfies ActionButtonDefinitionInput<yup.InferType<typeof configSchema>>;
 
+function QuickTagTitle({state, config}: {state: string, config?: Record<string, unknown>}) {
+  const [tag, setTag] = useState<Tag>()
+  const isConfigValid = !config || config.buttonType === id
+  const tagId = isConfigValid && typeof config?.tagId === "string" ? config.tagId : null
+  useEffect(() => {
+    if (!tagId) return
+    queryFindTagsByIDForSelect([tagId])
+      .then(result => result.data.findTags.tags[0] && setTag(result.data.findTags.tags[0]))
+  }, [tagId])
+
+  if (!isConfigValid) {
+    logger.error("Invalid config for quick tag action button title {*}", { config })
+    return <strong>?</strong>
+  }
+  if (state === "active") {
+    return <>
+      {tag ? `Remove "${tag.name}" from scene/marker` : "Remove tag from scene/marker"}
+    </>
+  } else if (state === "inactive") {
+    return <>
+      {tag ? `Add "${tag.name}" to scene/marker` : "Add tag to scene/marker"}
+    </>
+  } else {
+    logger.error("Unexpected state in QuickTagActionButton title function", {state})
+    return <strong>?</strong>
+  }
+}
+
 export function QuickTagActionButton({
   config,
   mediaItem
@@ -71,43 +73,31 @@ export function QuickTagActionButton({
   config: Record<string, unknown>,
   mediaItem: MediaItem
 }) {
-  let parsedConfig
   try {
-    parsedConfig = buttonDefinition.configSchema.validateSync(config)
+    const { tagId } = buttonDefinition.configSchema.validateSync(config)
+    return <QuickTagButton config={config} tagId={tagId} mediaItem={mediaItem} />
   } catch (error) {
     logger.error("Invalid config for quick tag action button", { error, config })
     return <strong>?</strong>
   }
-  const [tagName, setTagName] = useState<string>(`Tag ID: ${parsedConfig.tagId}`);
-  let mediaItemHasTag: boolean
-  let sidePanel: ReactNode = null
-  const {addTag, removeTag} = useMediaItemTags(mediaItem);
+}
+
+function QuickTagButton({ config, tagId, mediaItem }: { config: Record<string, unknown>, tagId: string, mediaItem: MediaItem }) {
+  const [tagName, setTagName] = useState<string>(`Tag ID: ${tagId}`);
+  const { tags, primaryTag, addTag, removeTag } = useMediaItemTags(mediaItem);
 
   useEffect(() => {
-    queryFindTagsByIDForSelect([parsedConfig.tagId])
+    queryFindTagsByIDForSelect([tagId])
       .then(result => setTagName(result.data.findTags.tags[0]?.name || tagName))
-  }, [parsedConfig.tagId])
+  }, [tagId])
 
-
-  if (mediaItem.entityType === "scene") {
-    const scene = mediaItem.entity
-    mediaItemHasTag = useMemo(() => scene.tags.some(t => t.id === parsedConfig.tagId), [scene.tags, parsedConfig.tagId])
-  } else if (mediaItem.entityType === "marker") {
-    const marker = mediaItem.entity
-    mediaItemHasTag = useMemo(
-      () => marker.tags.some(t => t.id === parsedConfig.tagId) || marker.primary_tag.id === parsedConfig.tagId,
-      [marker.tags, parsedConfig.tagId]
-    )
-    sidePanel = marker.primary_tag.id == parsedConfig.tagId
-      ? <>
-        Marker's primary tag is "{tagName}" and a markers's primary tag cannot be removed.
-      </>
-      : null;
-  } else {
-    mediaItem satisfies never
-    logger.error("QuickTagActionButton rendered for unsupported media item type", {mediaItem})
-    return null
-  }
+  const isPrimaryTag = primaryTag?.id === tagId
+  const mediaItemHasTag = isPrimaryTag || tags.some(tag => tag.id === tagId)
+  const sidePanel = isPrimaryTag
+    ? <>
+      Marker's primary tag is "{tagName}" and a markers's primary tag cannot be removed.
+    </>
+    : null;
 
   return <ActionButtonBase
     state={mediaItemHasTag ? "active" : "inactive"}
@@ -118,8 +108,8 @@ export function QuickTagActionButton({
     onClick={({toggleSidePanel}) => {
       // The side panel only exists to explain why the tag can't be removed
       if (sidePanel) toggleSidePanel()
-      else if (mediaItemHasTag) removeTag(parsedConfig.tagId)
-      else addTag(parsedConfig.tagId)
+      else if (mediaItemHasTag) removeTag(tagId)
+      else addTag(tagId)
     }}
     sidePanel={sidePanel}
     config={config}

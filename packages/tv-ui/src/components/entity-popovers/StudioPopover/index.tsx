@@ -2,7 +2,7 @@ import React from "react";
 import cx from "classnames";
 import { useFindStudio } from "stash-ui/dist/src/core/StashService";
 import { StudioCard } from "stash-ui/wrappers/components/StudioCard";
-import { EntityPopover, EntityPopoverTriggerProps } from "../EntityPopover";
+import { EntityPopover, type EntityPopoverTriggerProps } from "../EntityPopover";
 import { EntityActions } from "../entity-actions";
 import { EntityPopoverCard } from "../EntityPopoverCard";
 import { hasDefaultImage } from "../helpers";

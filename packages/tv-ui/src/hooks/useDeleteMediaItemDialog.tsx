@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { DeleteScenesDialog } from "stash-ui/dist/src/components/Scenes/DeleteScenesDialog";
 import { DeleteSceneMarkersDialog } from "stash-ui/dist/src/components/Scenes/DeleteSceneMarkersDialog";
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { getLogger } from "@logtape/logtape";
-import { MediaItem } from "./useMediaItems";
+import type { MediaItem } from "./useMediaItems";
 
 const logger = getLogger(["stash-tv", "useDeleteMediaItemDialog"]);
 

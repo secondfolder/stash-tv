@@ -1,4 +1,4 @@
-import { type VideoJsPlayer } from 'video.js';
+import type { VideoJsPlayer } from 'video.js';
 import { icon } from '@fortawesome/fontawesome-svg-core'
 import { faPlay } from '@fortawesome/free-solid-svg-icons'
 

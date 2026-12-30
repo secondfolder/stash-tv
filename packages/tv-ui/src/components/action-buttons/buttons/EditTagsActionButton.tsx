@@ -7,13 +7,13 @@ import { actionButtonIcons } from "../icons";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
 import { useMediaItemTags } from "../../../hooks/useMediaItemTags";
-import { MediaItem } from "../../../hooks/useMediaItems";
+import type { MediaItem } from "../../../hooks/useMediaItems";
 import { EditTagsContents } from "../../EditTagsContents";
 import { getLogger } from "@logtape/logtape";
-import { useFormik } from "formik";
+import type { useFormik } from "formik";
 import { Form } from "react-bootstrap";
 import { TagIdSelect } from "stash-ui/wrappers/components/TagIdSelect";
-import { Tag } from "stash-ui/wrappers/components/TagSelect";
+import type { Tag } from "stash-ui/wrappers/components/TagSelect";
 
 const logger = getLogger(["stash-tv", "EditTagsActionButton"])
 

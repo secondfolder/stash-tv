@@ -1,7 +1,7 @@
-import { defineConfig, loadEnv, ProxyOptions, UserConfig } from "vite";
+import { defineConfig, loadEnv, type ProxyOptions, type UserConfig } from "vite";
 import svgr from 'vite-plugin-svgr';
 import pkg from "../../package.json" with { type: "json" };
-import { ClientRequest } from "http";
+import type { ClientRequest } from "http";
 import escapeStringRegexp from 'escape-string-regexp';
 import { proxyPrefix } from "./src/constants";
 import { onRollupWarning } from "./vite.shared";

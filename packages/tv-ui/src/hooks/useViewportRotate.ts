@@ -131,13 +131,14 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
     Element.prototype
   );
 
-  window.visualViewport && usePropertyRemap(
+  usePropertyRemap(
     window.visualViewport,
     {
       width: 'height',
       height: 'width'
     },
-    VisualViewport.prototype
+    // (Some browsers have none, nor its class)
+    window.visualViewport ? VisualViewport.prototype : null
   );
 
   /** Where a point on the screen is on the page */
@@ -269,12 +270,12 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
   }, [rotation, scaled])
 
   function usePropertyRemap<ObjectToModify extends object, ParentObject extends ObjectToModify>(
-    parentObject: ParentObject,
+    parentObject: ParentObject | null,
     propertyMap: Partial<Record<keyof ObjectToModify, keyof ObjectToModify | (() => ObjectToModify[keyof ObjectToModify])>>,
-    objectToModify: ObjectToModify = parentObject
+    objectToModify: ObjectToModify | null = parentObject
   ) {
     useEffectKeen(() => {
-      if (!sideways) return;
+      if (!sideways || !parentObject || !objectToModify) return;
 
       return propertyRemap(
         parentObject,

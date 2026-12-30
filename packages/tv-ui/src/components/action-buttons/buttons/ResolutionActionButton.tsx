@@ -8,7 +8,7 @@ import ResolutionIcon from "../../../assets/resolution.svg?react";
 import ResolutionOutlineIcon from "../../../assets/resolution-outline.svg?react";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
-import { VideoJsPlayer } from "video.js";
+import type { VideoJsPlayer } from "video.js";
 import { Button } from "react-bootstrap";
 import {
   groupVideoSourcesByResolution,
@@ -17,7 +17,7 @@ import {
   switchSceneStream,
   DEFAULT_STREAM_LABEL,
   getOriginalVideoDetails,
-  VideoSource,
+  type VideoSource,
 } from "../../ScenePlayer/video.js/source-selector-access";
 import { useSceneStreamSelection } from "../../../hooks/useSceneStreamSelection";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";

@@ -4,7 +4,7 @@
 import { PLUGIN_NAMESPACE } from "../constants";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
-import { ApolloCache, StoreObject, useMutation } from "@apollo/client";
+import { type ApolloCache, type StoreObject, useMutation } from "@apollo/client";
 
 /** Config saved in Stash but managed and only use by Stash TV */
 export type StashTvConfig = {

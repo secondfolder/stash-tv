@@ -1,0 +1,144 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "**",
+      "!packages/stash-ui/stash",
+      "!packages/stash-ui/patches",
+      "!packages/stash-ui/src",
+      "!**/dist"
+    ]
+  },
+  "plugins": [
+    "./biome-plugins/store-selector.grit"
+  ],
+  "javascript": {
+    "jsxRuntime": "reactClassic"
+  },
+  "formatter": {
+    "enabled": false
+  },
+  "assist": {
+    "enabled": false
+  },
+  "linter": {
+    "rules": {
+      "preset": "none",
+      "style": {
+        "useImportType": "error"
+      },
+      "correctness": {
+        "noUnusedImports": "error",
+        "noUndeclaredDependencies": "error",
+        "useHookAtTopLevel": "error",
+        "useExhaustiveDependencies": {
+          "level": "error",
+          "options": {
+            "hooks": [
+              {
+                "name": "useLatest",
+                "stableResult": true
+              },
+              {
+                "name": "useGetterRef",
+                "stableResult": true
+              }
+            ]
+          }
+        }
+      },
+      "suspicious": {
+        "noImportCycles": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "packages/mock-stash/**"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "useHookAtTopLevel": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "packages/stash-ui/wrappers/components/shared/RatingNumber.tsx",
+        "packages/tv-ui/src/components/CommandPalette/index.tsx",
+        "packages/tv-ui/src/components/CrtEffect/index.tsx",
+        "packages/tv-ui/src/components/DraggableGrid/index.tsx",
+        "packages/tv-ui/src/components/DraggableList/index.tsx",
+        "packages/tv-ui/src/components/EditTagSelectionForm/index.tsx",
+        "packages/tv-ui/src/components/FeedOverview/index.tsx",
+        "packages/tv-ui/src/components/FilterEditor/ResolutionSlider.tsx",
+        "packages/tv-ui/src/components/FilterEditor/index.tsx",
+        "packages/tv-ui/src/components/FilterEditor/useFlowColumns.ts",
+        "packages/tv-ui/src/components/GuideOverlay/index.tsx",
+        "packages/tv-ui/src/components/GuideOverlay/useDemonstrations.ts",
+        "packages/tv-ui/src/components/JumpList/JumpOptionLabel.tsx",
+        "packages/tv-ui/src/components/LineLayoutEditor/index.tsx",
+        "packages/tv-ui/src/components/ScenePlayer/index.tsx",
+        "packages/tv-ui/src/components/ScenePlayer/video.js/usePlayerManager.ts",
+        "packages/tv-ui/src/components/ThumbnailPanel/index.tsx",
+        "packages/tv-ui/src/components/ThumbnailPanelHeader/index.tsx",
+        "packages/tv-ui/src/components/TimelineFrames/index.tsx",
+        "packages/tv-ui/src/components/TitlePicker/index.tsx",
+        "packages/tv-ui/src/components/VideoScroller/index.tsx",
+        "packages/tv-ui/src/components/action-buttons/ActionButtonBase/index.tsx",
+        "packages/tv-ui/src/components/action-buttons/ActionButtonStack/index.tsx",
+        "packages/tv-ui/src/components/action-buttons/buttons/CreateMarkerActionButton.tsx",
+        "packages/tv-ui/src/components/action-buttons/buttons/QuickTagActionButton.tsx",
+        "packages/tv-ui/src/components/action-buttons/buttons/ResolutionActionButton.tsx",
+        "packages/tv-ui/src/components/settings/ActionButtonSettingsModal/index.tsx",
+        "packages/tv-ui/src/components/settings/ItemListEditor/index.tsx",
+        "packages/tv-ui/src/components/settings/SideDrawer/index.tsx",
+        "packages/tv-ui/src/components/slide/MediaSlide/index.tsx",
+        "packages/tv-ui/src/components/slide/SceneInfo/index.tsx",
+        "packages/tv-ui/src/hooks/useChannelPreviewFeedback.ts",
+        "packages/tv-ui/src/hooks/useCustomLoop.ts",
+        "packages/tv-ui/src/hooks/useDevConsoleHelpers.ts",
+        "packages/tv-ui/src/hooks/useDraftValue.ts",
+        "packages/tv-ui/src/hooks/useEasedValue.ts",
+        "packages/tv-ui/src/hooks/useFollowChromecast.ts",
+        "packages/tv-ui/src/hooks/useGestureControls.tsx",
+        "packages/tv-ui/src/hooks/useGetterRef.ts",
+        "packages/tv-ui/src/hooks/useHoldList.ts",
+        "packages/tv-ui/src/hooks/useMediaItemFilters.ts",
+        "packages/tv-ui/src/hooks/useMemoConditional.ts",
+        "packages/tv-ui/src/hooks/useMorphTransition.ts",
+        "packages/tv-ui/src/hooks/useOCounter.ts",
+        "packages/tv-ui/src/hooks/useOrientationLimitFeedback.ts",
+        "packages/tv-ui/src/hooks/useOverflowIndicators.tsx",
+        "packages/tv-ui/src/hooks/usePanelPull.ts",
+        "packages/tv-ui/src/hooks/usePictureInPicture.ts",
+        "packages/tv-ui/src/hooks/usePreventOverflowModifier.ts",
+        "packages/tv-ui/src/hooks/useResizeObserver.ts",
+        "packages/tv-ui/src/hooks/useSeeking.tsx",
+        "packages/tv-ui/src/hooks/useShortcutSeeking.ts",
+        "packages/tv-ui/src/hooks/useSyncPlayerWithPreferredStream.ts",
+        "packages/tv-ui/src/hooks/useTimelineUse.ts",
+        "packages/tv-ui/src/hooks/useVideoZoom.ts",
+        "packages/tv-ui/src/hooks/useViewportRotate.ts",
+        "packages/tv-ui/src/pages/Feed/index.tsx",
+        "packages/tv-ui/src/store/mediaItemState.tsx",
+        "packages/tv-ui/test/unit/components/followChromecast.test.tsx"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "useExhaustiveDependencies": "off"
+          }
+        }
+      }
+    }
+  ]
+}

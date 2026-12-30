@@ -1,6 +1,6 @@
 import { getLogger } from "@logtape/logtape";
-import videojs, { VideoJsPlayer } from "video.js";
-import { addVideoJsHook, useVideoJsMiddleware } from "./global-additions";
+import videojs, { type VideoJsPlayer } from "video.js";
+import { addVideoJsHook, addVideoJsMiddleware } from "./global-additions";
 import { UAParser } from "ua-parser-js";
 import testVideo from '../../../assets/1x1_10bit.webm?url';
 
@@ -224,7 +224,7 @@ function pauseLoadingMiddleware(player: VideoJsPlayer) {
   }
 }
 
-useVideoJsMiddleware("pause-loading", "*", pauseLoadingMiddleware);
+addVideoJsMiddleware("pause-loading", "*", pauseLoadingMiddleware);
 
 addVideoJsHook('pause-loading', 'beforeerror', (player: VideoJsPlayer, error: unknown) => {
   // Replacing the source with an empty string to force the browser to stop loading results in an error being

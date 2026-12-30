@@ -1,4 +1,4 @@
-import { RefObject, useCallback, useEffect, useLayoutEffect, useReducer, useRef } from "react";
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useReducer, useRef } from "react";
 import { layoutOffset, layoutSize } from "../helpers/layoutOffset";
 import { prefersReducedMotion } from "../helpers/reduced-motion";
 

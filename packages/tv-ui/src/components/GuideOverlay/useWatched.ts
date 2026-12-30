@@ -17,6 +17,7 @@ export function useWatched<Value>(read: () => Value, initial: Value, deps: React
     };
     update();
     return () => cancelAnimationFrame(request);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what `read` uses is the caller's to say
   }, deps);
   return value;
 }

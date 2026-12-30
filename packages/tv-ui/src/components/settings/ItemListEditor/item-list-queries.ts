@@ -1,5 +1,5 @@
 import { gql, type ApolloClient, type TypedDocumentNode } from "@apollo/client";
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import type { ChannelSourceEntityType } from "../../channels/channel-config";
 import { fetchByIdsSkippingMissing } from "../../../helpers/fetch-by-ids";
 

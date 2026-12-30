@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { getLogger } from "@logtape/logtape";
-import { ActionButtonConfig, allButtonDefinition, getActionButtonDefinition } from "../../action-buttons/buttons";
+import { type ActionButtonConfig, allButtonDefinition, getActionButtonDefinition } from "../../action-buttons/buttons";
 import { ActionButtonIcon, ActionButtonTitle } from "../../action-buttons/ActionButtonBase";
 import { ConfigItemModal } from "../ConfigItemModal";
 

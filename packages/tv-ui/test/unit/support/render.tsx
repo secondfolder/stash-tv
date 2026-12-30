@@ -1,8 +1,8 @@
-import React, { ReactElement, ReactNode } from "react";
+import React, { type ReactElement, type ReactNode } from "react";
 import { render } from "@testing-library/react";
 import { MockedProvider } from "@apollo/client/testing";
 import { buildConfiguration, createDefaultFixtures, createStore } from "mock-stash";
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { ConfigurationProvider } from "stash-ui/dist/src/hooks/Config";
 import { ToastProvider } from "stash-ui/dist/src/hooks/Toast";
 import { AppIntlProvider } from "../../../src/app/AppIntlProvider";

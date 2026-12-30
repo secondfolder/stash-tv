@@ -1,7 +1,7 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { PLUGIN_NAMESPACE, STASH_QUEUE_PARAMS, STASH_QUEUE_SCENE_PARAM, TV_CONFIG_STORAGE_KEY } from "../tv-ui/src/constants";
-import { StashTvConfig } from "../tv-ui/src/hooks/useStashTvConfig"
-import { ConfigDataFragment, ConfigInterfaceResult } from "stash-ui/dist/src/core/generated-graphql.js";
+import type { StashTvConfig } from "../tv-ui/src/hooks/useStashTvConfig"
+import type { ConfigDataFragment, ConfigInterfaceResult } from "stash-ui/dist/src/core/generated-graphql.js";
 import type { CheckboxGroup } from "stash-ui/dist/src/components/Settings/SettingsInterfacePanel/CheckboxGroup";
 import type { ListFilterModel } from "stash-ui/dist/src/models/list-filter/filter";
 import StashTvLogo from "../tv-ui/src/assets/stash-tv-logo.svg?react";
@@ -54,7 +54,7 @@ patch.instead(
     const [settingResetError, setSettingResetError] = React.useState<string | null>(null);
     const [stashTvConfig, setStashTvConfig] = PluginApi.React.useState<StashTvConfig | null>(null);
 
-    if (props.pluginID !== PLUGIN_NAMESPACE) return <Original {...props} />;
+    const isStashTv = props.pluginID === PLUGIN_NAMESPACE;
 
     const resetStashTvSettings = async () => {
       setSettingResetComplete(false);
@@ -70,8 +70,9 @@ patch.instead(
     }
 
     PluginApi.React.useEffect(() => {
+      if (!isStashTv) return;
       getStashConfig().then(config => setStashTvConfig(config.plugins[PLUGIN_NAMESPACE]));
-    }, [])
+    }, [isStashTv])
 
     const isDevOptionsEnabled = PluginApi.React.useMemo(
       () => {
@@ -86,6 +87,8 @@ patch.instead(
       },
       [stashTvConfig]
     );
+
+    if (!isStashTv) return <Original {...props} />;
 
     // A single element rather than an array, as with the ScenePage patch below
     return (

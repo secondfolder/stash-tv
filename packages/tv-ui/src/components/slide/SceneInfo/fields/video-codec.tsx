@@ -1,5 +1,5 @@
 import React from "react";
-import { defineField, Field, SceneInfoFieldProps } from "./shared";
+import { defineField, Field, type SceneInfoFieldProps } from "./shared";
 
 function VideoCodecField({ scene }: SceneInfoFieldProps) {
   const videoCodec = scene.files[0]?.video_codec;

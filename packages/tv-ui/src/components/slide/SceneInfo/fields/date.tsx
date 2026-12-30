@@ -1,6 +1,6 @@
 import React from "react";
 import { FormattedDate } from "react-intl";
-import { defineField, Field, SceneInfoFieldProps } from "./shared";
+import { defineField, Field, type SceneInfoFieldProps } from "./shared";
 
 function DateField({ scene }: SceneInfoFieldProps) {
   if (!scene.date) return null;

@@ -5,7 +5,7 @@ import BootstrapModalBody from "react-bootstrap/esm/ModalBody";
 import BootstrapModalTitle from "react-bootstrap/esm/ModalTitle";
 import BootstrapModalFooter from "react-bootstrap/esm/ModalFooter";
 import BootstrapModalDialog from "react-bootstrap/esm/ModalDialog";
-import { BsPrefixRefForwardingComponent } from 'react-bootstrap/esm/helpers';
+import type { BsPrefixRefForwardingComponent } from 'react-bootstrap/esm/helpers';
 import cx from "classnames";
 import "./Modal.css";
 

@@ -4,7 +4,7 @@ import type { PageFrame } from "../../hooks/useViewportRotate";
 import { useSafeInsets } from "../../hooks/useSafeInsets";
 import { isSideways, type Point, type Rotation } from "../../helpers/viewport-rotation";
 import { clamp } from "../../helpers";
-import { type SafeInsets } from "../../hooks/useSafeInsets";
+import type { SafeInsets } from "../../hooks/useSafeInsets";
 import { type GuideLayout, useGlobalState } from "../../store/globalState";
 import { useTvConfig } from "../../store/tvConfig";
 

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from "react-dom";
 import cx from "classnames";
 import type { VideoJsPlayer } from "video.js";
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useTvConfig } from "../../store/tvConfig";
 import { useGlobalState } from "../../store/globalState";
 import { useMediaItemState } from "../../store/mediaItemState";
@@ -11,17 +11,17 @@ import { useDraftValue } from "../../hooks/useDraftValue";
 import { usePanelPull } from "../../hooks/usePanelPull";
 import { clamp } from "../../helpers";
 import {
-  PanelLines,
-  PanelStop,
+  type PanelLines,
+  type PanelStop,
   columnsFor,
   rowsAcross,
   rowsLayout,
   spreadAcross,
   centredAlong,
 } from "../../helpers/thumbnail-panel";
-import { SpriteFrame, everyNthFrame, frameIndexAt, frameStepFor, frameSteps, loadSpriteFrames, spriteSize } from "../../helpers/thumbnails-vtt";
+import { type SpriteFrame, everyNthFrame, frameIndexAt, frameStepFor, frameSteps, loadSpriteFrames, spriteSize } from "../../helpers/thumbnails-vtt";
 import { HoveredFramePin, ReturnPin } from "./pins";
-import ThumbnailPanel, { ThumbnailPanelHandle } from "../ThumbnailPanel";
+import ThumbnailPanel, { type ThumbnailPanelHandle } from "../ThumbnailPanel";
 import ThumbnailPanelHeader, { ThumbnailPanelHeaderSlider } from "../ThumbnailPanelHeader";
 import { INSIDE_TAB_LENGTH, TAB_WIDTH } from "../ThumbnailPanelTab";
 import { useFeedback } from "../FeedbackOverlay";

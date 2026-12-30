@@ -1,5 +1,5 @@
 import React from "react";
-import { defineField, Field, SceneInfoFieldProps } from "./shared";
+import { defineField, Field, type SceneInfoFieldProps } from "./shared";
 
 function DirectorField({ scene }: SceneInfoFieldProps) {
   if (!scene.director) return null;

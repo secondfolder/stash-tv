@@ -1,5 +1,5 @@
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import React, { createContext, ReactNode, useContext } from "react";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import React, { createContext, type ReactNode, useContext } from "react";
 import cx from "classnames";
 import type { LabelOption, LabelStyle, OptionsOf, OptionsSchema } from "../field-options";
 

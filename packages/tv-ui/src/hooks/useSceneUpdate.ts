@@ -5,10 +5,10 @@ import * as GQL from "stash-ui/dist/src/core/generated-graphql";
  * to the Apollo cache. This provides instant feedback to the user without
  * waiting for the network request to complete.
  *
- * @param scene - The scene object to use as the base for optimistic response
+ * @param scene - The scene to use as the base for the optimistic response, or null with none to update
  * @returns A wrapped mutation function that adds optimisticResponse automatically
  */
-export function useSceneUpdate(scene: GQL.SceneDataFragment) {
+export function useSceneUpdate(scene: GQL.SceneDataFragment | null) {
   const [mutation, mutationResult] = GQL.useSceneUpdateMutation({
     update(cache, result) {
       if (!result.data?.sceneUpdate) return;
@@ -19,6 +19,7 @@ export function useSceneUpdate(scene: GQL.SceneDataFragment) {
     options: Parameters<typeof mutation>[0] | undefined
   ) => {
     const finalOptions = options || {};
+    if (!scene) return mutation(finalOptions);
 
     return mutation({
       ...finalOptions,

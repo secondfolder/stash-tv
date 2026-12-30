@@ -1,6 +1,6 @@
 import React from "react";
 import {
-  IconDefinition as FontAwesomeIconDefinition,
+  type IconDefinition as FontAwesomeIconDefinition,
   faTag,
   faLocationDot,
 } from "@fortawesome/free-solid-svg-icons";
@@ -40,7 +40,7 @@ import {
   HandThumbsUpFill,
   HandThumbsDown,
   HandThumbsDownFill,
-  Icon as BootstrapIcon,
+  type Icon as BootstrapIcon,
   ArchiveFill,
   Archive,
   Backpack3,

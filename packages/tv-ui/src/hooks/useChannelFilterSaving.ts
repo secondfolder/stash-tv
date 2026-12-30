@@ -2,15 +2,15 @@ import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { useSaveFilter } from "stash-ui/dist/src/core/StashService";
 import { useTvConfig } from "../store/tvConfig";
 import { generateConfigId } from "../helpers/config-ids";
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import {
-  ChannelConfig,
-  ChannelFilterPart,
-  ChannelSource,
+  type ChannelConfig,
+  type ChannelFilterPart,
+  type ChannelSource,
   getEditableSource,
   isRandomSort,
   NEW_FILTER_NAME,
-  TemporaryFilter,
+  type TemporaryFilter,
   withEditableSource,
 } from "../components/channels/channel-config";
 import { discardChannelDraft, draftKey, getChannelDraft, makeFilterModel } from "../components/channels/channel-drafts";

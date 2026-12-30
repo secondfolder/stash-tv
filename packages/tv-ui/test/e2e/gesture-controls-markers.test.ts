@@ -10,7 +10,7 @@ import {
   videoState,
   type Pointer,
 } from './helpers/gestures';
-import { type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from './helpers/test';
 import { currentIndex, currentSlide } from './helpers/feed';
 import { allMarkersChannel } from '../helpers/all-media';

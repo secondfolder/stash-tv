@@ -1,8 +1,8 @@
 import { useMemo } from "react";
-import { type VideoJsPlayer } from "video.js";
-import { type Logger } from "@logtape/logtape";
+import type { VideoJsPlayer } from "video.js";
+import type { Logger } from "@logtape/logtape";
 import { useLatest } from "react-use";
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import TextUtils from "stash-ui/dist/src/utils/text";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { useFeedback } from "../components/FeedbackOverlay";

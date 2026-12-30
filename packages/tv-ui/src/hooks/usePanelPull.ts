@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { PanelLines, PanelStop, TAB_FADE_OUT_DURATION, rubberBandBetween, stopIndexOf } from "../helpers/thumbnail-panel";
+import { type PanelLines, type PanelStop, TAB_FADE_OUT_DURATION, rubberBandBetween, stopIndexOf } from "../helpers/thumbnail-panel";
 import { prefersReducedMotion } from "../helpers/reduced-motion";
 
 /** How long a panel takes to settle on a stop */

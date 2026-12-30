@@ -1,7 +1,7 @@
 import React from "react";
 import { Eye, EyeFill } from "react-bootstrap-icons";
-import { labelOption, OptionsOf } from "../field-options";
-import { defineField, Field, labelProps, SceneInfoFieldProps } from "./shared";
+import { labelOption, type OptionsOf } from "../field-options";
+import { defineField, Field, labelProps, type SceneInfoFieldProps } from "./shared";
 
 const schema = {
   /** Labelled with an eye icon (an outline until the scene's been played) or the field's name */

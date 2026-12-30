@@ -6,7 +6,8 @@ import { sharedActionButtonSchema } from "../action-button-config";
 import { actionButtonIcons } from "../icons";
 import type { ActionButtonDefinitionInput } from "./index";
 import { useSceneUpdate } from "../../../hooks/useSceneUpdate";
-import { MediaItem } from "../../../hooks/useMediaItems";
+import type { MediaItem } from "../../../hooks/useMediaItems";
+import type { SceneDataFragment } from "stash-ui/dist/src/core/generated-graphql";
 
 const id = "set-organized";
 
@@ -31,7 +32,10 @@ export function SetOrganizedActionButton({
   mediaItem: MediaItem
 }) {
   if (mediaItem.entityType !== "scene") return null
-  const scene = mediaItem.entity
+  return <SetSceneOrganizedButton scene={mediaItem.entity} />
+}
+
+function SetSceneOrganizedButton({ scene }: { scene: SceneDataFragment }) {
   const [updateScene] = useSceneUpdate(scene);
   function setOrganized(newOrganized: boolean) {
     updateScene({

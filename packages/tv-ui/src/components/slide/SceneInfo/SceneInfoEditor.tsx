@@ -1,4 +1,4 @@
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import React, { useMemo, useState } from "react";
 import cx from "classnames";
 import { Button, ButtonGroup } from "react-bootstrap";
@@ -20,11 +20,11 @@ import {
   newFieldInstance,
   noValueLabel,
   resolveFieldOptions,
-  SceneInfoEditorPillContent,
-  SceneInfoFieldOptions,
-  SceneInfoFieldOptionsConfig,
-  SceneInfoLayout,
-  SceneInfoLayoutEntry,
+  type SceneInfoEditorPillContent,
+  type SceneInfoFieldOptions,
+  type SceneInfoFieldOptionsConfig,
+  type SceneInfoLayout,
+  type SceneInfoLayoutEntry,
 } from "./scene-info-config";
 import { useShallow } from "zustand/react/shallow";
 

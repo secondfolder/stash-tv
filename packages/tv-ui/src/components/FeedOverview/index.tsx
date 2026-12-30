@@ -19,8 +19,8 @@ import { type OverviewDemo, useOfferGestureDemo } from "../../store/gestureDemos
 import { clamp } from "../../helpers";
 import {
   HANDLE_MIN_LENGTH,
-  PanelLines,
-  PanelStop,
+  type PanelLines,
+  type PanelStop,
   acrossFor,
   columnsFor,
   handleLength,
@@ -32,7 +32,7 @@ import {
 import { getChannelName } from "../channels/channel-config";
 import { useAllChannels } from "../channels/channel-lists";
 import TitlePicker from "../TitlePicker";
-import ThumbnailPanel, { ThumbnailPanelHandle, ThumbnailPanelScroll } from "../ThumbnailPanel";
+import ThumbnailPanel, { type ThumbnailPanelHandle, type ThumbnailPanelScroll } from "../ThumbnailPanel";
 import ThumbnailPanelHeader from "../ThumbnailPanelHeader";
 import { mediaItemThumbnail, shownIndexOf, shownPositions } from "./feed-overview-items";
 import { useActionButtonsBeside } from "./useActionButtonsBeside";

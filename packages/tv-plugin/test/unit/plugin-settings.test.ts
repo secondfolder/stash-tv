@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { afterPatchArgs, flatten, type MockReactElement } from "./plugin-api-mock";
+import { afterPatchArgs, flatten, } from "./plugin-api-mock";
 import { importPlugin } from "./test-harness";
 
 const Original = () => "original";

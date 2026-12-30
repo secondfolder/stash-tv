@@ -2,8 +2,8 @@ import React, { useEffect, useId, useMemo, useState } from "react";
 import { Button, Form } from "react-bootstrap";
 import { CheckCircleFill, DashLg, PlusLg, XCircle, XCircleFill } from "react-bootstrap-icons";
 import { CriterionModifier, useFindTagsForSelectQuery } from "stash-ui/dist/src/core/generated-graphql";
-import { TagsCriterion } from "stash-ui/dist/src/models/list-filter/criteria/tags";
-import { IHierarchicalLabelValue, ILabeledId } from "stash-ui/dist/src/models/list-filter/types";
+import type { TagsCriterion } from "stash-ui/dist/src/models/list-filter/criteria/tags";
+import type { IHierarchicalLabelValue, ILabeledId } from "stash-ui/dist/src/models/list-filter/types";
 import { sortByRelevance } from "stash-ui/dist/src/utils/query";
 import { SearchInput } from "../SearchInput";
 

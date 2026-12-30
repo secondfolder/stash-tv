@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { VideoJsPlayer } from "video.js";
+import type { VideoJsPlayer } from "video.js";
 import {
   getDisplayableVideoSources,
   getSelectedVideoSource,

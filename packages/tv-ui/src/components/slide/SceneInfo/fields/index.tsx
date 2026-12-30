@@ -1,6 +1,6 @@
 import React from "react";
 import type { OptionsOf } from "../field-options";
-import { SceneInfoFieldDefinition, SceneInfoFieldProps } from "./shared";
+import type { SceneInfoFieldDefinition, SceneInfoFieldProps } from "./shared";
 import { fieldDefinition as studio } from "./studio";
 import { fieldDefinition as title } from "./title";
 import { fieldDefinition as performers } from "./performers";

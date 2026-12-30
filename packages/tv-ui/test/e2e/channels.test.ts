@@ -1,9 +1,9 @@
-import { type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { test, expect } from './helpers/test';
 import { createSceneFilters, destroySavedFilters, setTvConfig } from './helpers/stash';
 import { box, currentSlide } from './helpers/feed';
 import { stoppedMoving } from './helpers/layout';
-import { allMarkersChannel, allScenesChannel } from '../helpers/all-media';
+import { allScenesChannel } from '../helpers/all-media';
 
 /**
  * E2E tests: reordering channels in the Settings tab, which needs pointer events and layout.

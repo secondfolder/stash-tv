@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { editChannelFilter } from "../../../hooks/useMediaItemFilters";
-import { ChannelFilterPart, getAllMediaSourceName, getEditableSource, makeAllMediaFilter, TemporaryFilter } from "../../channels/channel-config";
+import { type ChannelFilterPart, getAllMediaSourceName, getEditableSource, makeAllMediaFilter, type TemporaryFilter } from "../../channels/channel-config";
 import { useChannel } from "../../channels/channel-lists";
 import { draftKey, normalizeFilter, useChannelDraft } from "../../channels/channel-drafts";
 

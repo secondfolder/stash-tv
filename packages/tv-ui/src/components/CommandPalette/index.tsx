@@ -1,4 +1,4 @@
-import React, { ReactNode, useEffect, useId, useRef, useState } from "react";
+import React, { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button, Spinner } from "react-bootstrap";
 import { XLg } from "react-bootstrap-icons";
 import type { ButtonVariant } from "react-bootstrap/esm/types";

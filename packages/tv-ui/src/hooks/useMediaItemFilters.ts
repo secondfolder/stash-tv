@@ -10,8 +10,8 @@ import { useConditionalMemo } from "./useMemoConditional";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { useFindSavedFilters } from "stash-ui/dist/src/core/StashService";
 import {
-  ChannelConfig,
-  ChannelSourceTarget,
+  type ChannelConfig,
+  type ChannelSourceTarget,
   entityTypeToFilterMode,
   filterModeToEntityType,
   getEditableSource,
@@ -19,14 +19,15 @@ import {
   isRandomSort,
   makeAllMediaFilter,
   makeEmptySavedFilter,
-  ChannelFilterPart,
-  StartupChannel,
-  TemporaryFilter,
+  type ChannelFilterPart,
+  type StartupChannel,
+  type TemporaryFilter,
   withEditableSource,
 } from "../components/channels/channel-config";
 import { getOrAddTemporaryChannel, updateChannel, useAllChannels } from "../components/channels/channel-lists";
 import { getStashQueue, removeStashQueueParamsFromUrl } from "../components/channels/stash-queue";
 import { getQueryStringFilter } from "../components/channels/query-string-filter";
+// biome-ignore lint/suspicious/noImportCycles: goes once what the feed shows is worked out outside hooks
 import { getCurrentFeedPosition, resumeFeedAt, startFeedAt } from "./useMediaItems";
 import { useGlobalState } from "../store/globalState";
 import {

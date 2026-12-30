@@ -4,7 +4,7 @@ import { PlusLg } from "react-bootstrap-icons";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useFindSavedFilters } from "stash-ui/dist/src/core/StashService";
 import { needsNameToSave, useChannelFilterSaving } from "../../../hooks/useChannelFilterSaving";
-import { ChannelConfig, getEditableSource } from "../../channels/channel-config";
+import { type ChannelConfig, getEditableSource } from "../../channels/channel-config";
 import { useFeedback } from "../../FeedbackOverlay";
 import { SaveAsNewDialog } from "../SaveAsNewDialog";
 

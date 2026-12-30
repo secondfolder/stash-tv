@@ -1,5 +1,5 @@
-import React, { ReactNode } from "react";
-import { IntlProvider, CustomFormats } from "react-intl";
+import React, { type ReactNode } from "react";
+import { IntlProvider, type CustomFormats } from "react-intl";
 import englishMessages from "stash-ui/dist/src/locales/en-GB.json";
 import flattenMessages from "stash-ui/dist/src/utils/flattenMessages";
 

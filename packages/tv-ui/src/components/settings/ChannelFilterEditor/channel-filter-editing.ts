@@ -1,6 +1,6 @@
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useGlobalState } from "../../../store/globalState";
-import { ChannelFilterPart, makeEmptySavedFilter, NEW_FILTER_NAME, TemporaryFilter } from "../../channels/channel-config";
+import { type ChannelFilterPart, makeEmptySavedFilter, NEW_FILTER_NAME, type TemporaryFilter } from "../../channels/channel-config";
 
 /** A new filter of the mode, showing everything, to start a new channel from */
 export function makeNewFilter(mode: GQL.FilterMode): TemporaryFilter {

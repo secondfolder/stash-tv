@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { END_POSITION_OPTIONS, PlaybackPositionLabelContext, START_POSITION_OPTIONS } from "../constants";
+import { END_POSITION_OPTIONS, type PlaybackPositionLabelContext, START_POSITION_OPTIONS } from "../constants";
 import { formatDuration } from "../helpers";
 import { useTvConfig } from "../store/tvConfig";
 

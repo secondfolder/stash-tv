@@ -1,5 +1,5 @@
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import { ApolloCache, gql } from "@apollo/client";
+import { type ApolloCache, gql } from "@apollo/client";
 
 export type MarkerForTv = GQL.FindSceneMarkersForTvQuery["findSceneMarkers"]["scene_markers"][number]
 

@@ -1,5 +1,5 @@
-import { type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
-import { graphql, setTvConfig } from './helpers/stash';
+import type { APIRequestContext, Page, TestInfo } from '@playwright/test';
+import { graphql, } from './helpers/stash';
 import { bootFeed, waitForPlayback } from './helpers/gestures';
 import { expect, test as baseTest } from './helpers/test';
 import { MOCK_STASH_TENANT_COOKIE, MOCK_STASH_TENANT_HEADER } from 'mock-stash/src/tenant';

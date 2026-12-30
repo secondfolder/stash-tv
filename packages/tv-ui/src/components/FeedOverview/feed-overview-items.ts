@@ -1,6 +1,6 @@
 import { objectTitle } from "stash-ui/dist/src/core/files";
 import type { MediaItem } from "../../helpers/mediaItem";
-import { FeedPositions, isCollapsed } from "../../helpers/feed-positions";
+import { type FeedPositions, isCollapsed } from "../../helpers/feed-positions";
 
 /** What a thumbnail shows for an item: its screenshot, its title, and the short clip played while it's held */
 export function mediaItemThumbnail(item: MediaItem): { image: string | undefined; title: string; preview: string | undefined } {

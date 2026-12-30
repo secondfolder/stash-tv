@@ -4,8 +4,8 @@ import { defaultRatingSystemOptions, RatingSystemType } from "stash-ui/dist/src/
 import { RatingSystem } from "stash-ui/wrappers/components/shared/RatingSystem";
 import { formatRating } from "../../../../helpers/rating";
 import { useSetRating } from "../../../../hooks/rating/useSetRating";
-import { choice, OptionsOf } from "../field-options";
-import { defineField, Field, SceneInfoFieldProps } from "./shared";
+import { choice, type OptionsOf } from "../field-options";
+import { defineField, Field, type SceneInfoFieldProps } from "./shared";
 
 const schema = {
   /** As Stash's rating stars (or number), which set the rating, or as text */

@@ -1,5 +1,5 @@
 import React from "react";
-import { defineField, Field, SceneInfoFieldProps } from "./shared";
+import { defineField, Field, type SceneInfoFieldProps } from "./shared";
 
 function CodeField({ scene }: SceneInfoFieldProps) {
   if (!scene.code) return null;

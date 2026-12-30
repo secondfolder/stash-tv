@@ -9,7 +9,7 @@
  */
 
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { type MockReactElement } from "./plugin-api-mock";
+import type { MockReactElement } from "./plugin-api-mock";
 import { importPlugin, rerunPlugin } from "./test-harness";
 
 const configuredPlugin = { plugins: { "stash-tv": { initialSetupComplete: true } } };

@@ -7,7 +7,7 @@ import { sharedActionButtonSchema } from "../action-button-config";
 import { FastForward, FastForwardFill } from "react-bootstrap-icons";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
-import { VideoJsPlayer } from "video.js";
+import type { VideoJsPlayer } from "video.js";
 import { Button } from "react-bootstrap";
 import { useFeedback } from "../../FeedbackOverlay";
 

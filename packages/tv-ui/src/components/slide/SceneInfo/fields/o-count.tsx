@@ -3,8 +3,8 @@ import cx from "classnames";
 import { useOCounter } from "../../../../hooks/useOCounter";
 import { PopoverPanel } from "../../../PopoverPanel";
 import { OCounterControls, oCounterIcons } from "../../../OCounterControls";
-import { choice, labelOption, OptionsOf } from "../field-options";
-import { defineField, Field, labelProps, SceneInfoFieldProps } from "./shared";
+import { choice, labelOption, type OptionsOf } from "../field-options";
+import { defineField, Field, labelProps, type SceneInfoFieldProps } from "./shared";
 
 const schema = {
   /** As a button marking an orgasm, like the o-counter action button, or as text */

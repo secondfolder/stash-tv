@@ -4,7 +4,7 @@ import { Router } from "react-router-dom";
 import { createBrowserHistory } from "history";
 import cx from "classnames";
 import "./SceneMarkerForm.css";
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 
 type Props = Omit<React.ComponentProps<typeof OriginalSceneMarkerForm>, "marker"> & {
   marker?: GQL.SceneMarkerDataFragment;

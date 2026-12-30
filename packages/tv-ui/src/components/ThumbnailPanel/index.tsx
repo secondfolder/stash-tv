@@ -2,7 +2,7 @@ import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayo
 import cx from "classnames";
 import { observeElementRect, useVirtualizer } from "@tanstack/react-virtual";
 import {
-  TileLayout,
+  type TileLayout,
   contentLength,
   layoutChanged,
   lineCount,

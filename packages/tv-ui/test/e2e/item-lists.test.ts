@@ -1,4 +1,4 @@
-import { type Locator, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { test, expect } from './helpers/test';
 import { setTvConfig } from './helpers/stash';
 import { box, currentSlide } from './helpers/feed';

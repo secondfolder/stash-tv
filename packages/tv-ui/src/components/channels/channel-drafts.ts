@@ -1,7 +1,7 @@
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { ListFilterModel } from "stash-ui/dist/src/models/list-filter/filter";
 import { useGlobalState } from "../../store/globalState";
-import { ChannelConfig, ChannelDraft, ChannelFilterPart, ChannelSource, getEditableSource, isRandomSort, TemporaryFilter, withEditableSource } from "./channel-config";
+import { type ChannelConfig, type ChannelDraft, type ChannelFilterPart, type ChannelSource, getEditableSource, isRandomSort, type TemporaryFilter, withEditableSource } from "./channel-config";
 
 export type { ChannelDraft } from "./channel-config"
 

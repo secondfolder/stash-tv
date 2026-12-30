@@ -1,4 +1,4 @@
-import {Options as PopperOptions} from '@popperjs/core';
+import type {Options as PopperOptions} from '@popperjs/core';
 
 // Taken from https://popper.js.org/docs/v2/modifiers/arrow/#data
 export const applyArrowHideModifier: PopperOptions['modifiers'][number] = {

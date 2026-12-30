@@ -1,6 +1,6 @@
 import React, { memo } from "react";
 import cx from "classnames";
-import { type VideoJsPlayer } from "video.js";
+import type { VideoJsPlayer } from "video.js";
 import "./JumpList.scss";
 import { useWindowSize } from "../../hooks/useWindowSize";
 import { useGlobalState } from "../../store/globalState";

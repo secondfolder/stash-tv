@@ -1,6 +1,6 @@
 import React from "react";
 import TextUtils from "stash-ui/dist/src/utils/text";
-import { defineField, Field, SceneInfoFieldProps } from "./shared";
+import { defineField, Field, type SceneInfoFieldProps } from "./shared";
 
 function DurationField({ scene }: SceneInfoFieldProps) {
   const duration = scene.files[0]?.duration;

@@ -1,4 +1,4 @@
-import { type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { setTvConfig } from './helpers/stash';
 import { bootFeed, changeSlideWithKeyboard } from './helpers/gestures';
 import { expect, test } from './helpers/test';

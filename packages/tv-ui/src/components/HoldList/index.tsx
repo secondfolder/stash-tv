@@ -12,7 +12,7 @@ import {
   SkipForward,
   SkipForwardFill,
 } from "react-bootstrap-icons";
-import { type VideoJsPlayer } from "video.js";
+import type { VideoJsPlayer } from "video.js";
 import "./HoldList.scss";
 import { CloseIcon } from "../JumpList/CloseIcon";
 import { JumpOptionLabel, MarkerTarget, useRenderOnTimeUpdate } from "../JumpList/JumpOptionLabel";

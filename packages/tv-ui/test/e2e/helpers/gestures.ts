@@ -1,4 +1,4 @@
-import { type CDPSession, type Locator, type Page } from '@playwright/test';
+import type { CDPSession, Locator, Page } from '@playwright/test';
 import { expect } from './test';
 import { currentIndex, currentSlide, slideAt } from './feed';
 import { setTvConfig } from './stash';

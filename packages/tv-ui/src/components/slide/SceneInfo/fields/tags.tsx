@@ -4,8 +4,8 @@ import cx from "classnames";
 import { Button } from "react-bootstrap";
 import { Tag } from "../../../tags/tag";
 import { TagPopover } from "../../../entity-popovers/TagPopover";
-import { OptionsOf, toggle } from "../field-options";
-import { defineField, Field, SceneInfoFieldProps } from "./shared";
+import { type OptionsOf, toggle } from "../field-options";
+import { defineField, Field, type SceneInfoFieldProps } from "./shared";
 import { getStashUrl } from "../../../../helpers/getStashOrigin";
 
 const schema = {

@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useMemo, useState } from "react";
 import { useLatest } from "react-use";
-import { type VideoJsPlayer } from "video.js";
+import type { VideoJsPlayer } from "video.js";
 import type { SceneDataFragment } from "stash-ui/dist/src/core/generated-graphql";
 import { markersPlayingAt } from "../helpers/markers";
 import { markerEndTime } from "../helpers/mediaItem";

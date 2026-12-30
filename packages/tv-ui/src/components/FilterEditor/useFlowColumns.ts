@@ -1,4 +1,4 @@
-import { RefObject, useEffect, useLayoutEffect, useRef } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { prefersReducedMotion } from "../../helpers/reduced-motion";
 
 /** The rows laid out in columns: the fields, and their groups' headings */

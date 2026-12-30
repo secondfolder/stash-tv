@@ -9,7 +9,7 @@
 
 import { describe, expect, it, onTestFinished } from "vitest";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import { screen, waitFor, within } from "@testing-library/react";
+import { waitFor, within } from "@testing-library/react";
 import { savedTvConfig } from "./helpers/harness";
 import type { ChannelConfig } from "../../src/components/channels/channel-config";
 import { bootWithTvConfig, click, feedShows, temporaryChannels, tvConfig } from "./helpers/feed";

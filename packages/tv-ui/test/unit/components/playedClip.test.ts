@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type VideoJsPlayer } from "video.js";
+import type { VideoJsPlayer } from "video.js";
 import { setPlayedClip } from "../../../src/components/ScenePlayer/video.js/played-clip";
 
 /**

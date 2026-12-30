@@ -1,7 +1,7 @@
-import React, { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState, useId } from "react";
+import React, { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState, useId } from "react";
 import cx from "classnames";
 import { Button, Overlay, Popover } from "react-bootstrap";
-import { Options as PopperOptions } from "@popperjs/core";
+import type { Options as PopperOptions } from "@popperjs/core";
 import { useCurrentOpenPopover } from "../../PopoverPanel";
 import { useOptionalMediaItemState } from "../../../store/mediaItemState";
 import { usePreventOverflowModifier } from "../../../hooks/usePreventOverflowModifier";

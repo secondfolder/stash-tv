@@ -1,6 +1,6 @@
 import React, { useContext } from "react";
 import { MenuShouldScrollIntoViewContext } from "stash-ui/dist/src/components/Shared/FilterSelect";
-import RSSelect, { GroupBase, Props as StateManagerProps, CSSObjectWithLabel, ContainerProps, MenuProps, MenuListProps } from "react-select";
+import RSSelect, { type GroupBase, type Props as StateManagerProps, type CSSObjectWithLabel, type ContainerProps, type MenuProps, type MenuListProps } from "react-select";
 import { useMedia } from "react-use";
 import cx from "classnames";
 import "./Select.css"

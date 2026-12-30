@@ -1,8 +1,8 @@
 import React from "react";
 import TextUtils from "stash-ui/dist/src/utils/text";
 import ResolutionIcon from "../../../../assets/resolution.svg?react";
-import { choice, labelOption, OptionsOf } from "../field-options";
-import { defineField, Field, labelProps, SceneInfoFieldProps } from "./shared";
+import { choice, labelOption, type OptionsOf } from "../field-options";
+import { defineField, Field, labelProps, type SceneInfoFieldProps } from "./shared";
 
 const schema = {
   /** Shown as e.g. "1080p" (`name`) or "1920×1080" (`dimensions`) */

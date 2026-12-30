@@ -1,6 +1,6 @@
 import { generateConfigId } from "../../../helpers/config-ids";
-import { Layout, Line, lineItems } from "../../LineLayoutEditor/line-layout";
-import { defaultOptions, OptionsOf, OptionsSchema, resolveOptions } from "./field-options";
+import { type Layout, type Line, lineItems } from "../../LineLayoutEditor/line-layout";
+import { defaultOptions, type OptionsOf, type OptionsSchema, resolveOptions } from "./field-options";
 import {
   fieldDefinition,
   isKnownField,

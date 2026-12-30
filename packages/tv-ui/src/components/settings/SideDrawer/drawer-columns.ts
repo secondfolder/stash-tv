@@ -1,4 +1,4 @@
-import { DependencyList, RefObject, useEffect, useRef } from "react";
+import { type DependencyList, type RefObject, useEffect, useRef } from "react";
 import { useResizeObserver } from "../../../hooks/useResizeObserver";
 
 /**

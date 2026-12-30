@@ -1,5 +1,5 @@
 import React from "react";
-import { EditTagSelectionForm, SlimTag } from "../EditTagSelectionForm";
+import { EditTagSelectionForm, type SlimTag } from "../EditTagSelectionForm";
 import "./EditTagsContents.css";
 
 // Shared between the edit-tags action button's popover and MediaSlide's edit-tags modal so their

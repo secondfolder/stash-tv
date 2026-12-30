@@ -1,4 +1,4 @@
-import videojs, { VideoJsPlayer } from "video.js";
+import videojs, { type VideoJsPlayer } from "video.js";
 
 declare module "video.js" {
   interface VideoJsPlayer {

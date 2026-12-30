@@ -1,7 +1,8 @@
-import videojs, { VideoJsPlayer } from "video.js";
-import {ISource as LiveISource} from "stash-ui/dist/src/components/ScenePlayer/live";
-import {ISource as SourceSelectorISource} from "stash-ui/dist/src/components/ScenePlayer/source-selector";
-import { MediaItem } from "../../../hooks/useMediaItems";
+import type videojs from "video.js";
+import type { VideoJsPlayer } from "video.js";
+import type {ISource as LiveISource} from "stash-ui/dist/src/components/ScenePlayer/live";
+import type {ISource as SourceSelectorISource} from "stash-ui/dist/src/components/ScenePlayer/source-selector";
+import type { MediaItem } from "../../../hooks/useMediaItems";
 import { getLogger } from "@logtape/logtape";
 
 const logger = getLogger(["stash-tv", "source-selector-access"]);

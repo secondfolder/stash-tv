@@ -1,5 +1,5 @@
 import hashObject from 'object-hash';
-import { SceneStreamEndpoint } from "stash-ui/dist/src/core/generated-graphql";
+import type { SceneStreamEndpoint } from "stash-ui/dist/src/core/generated-graphql";
 
 // Query params Stash adds when it signs stream URLs (stashapp/stash#6529). They are regenerated every time the
 // server resolves sceneStreams, so they change on every refetch even though the stream itself hasn't.

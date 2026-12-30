@@ -1,8 +1,8 @@
 import React, { useRef, useState } from "react";
 import { useResizeObserver } from "../../../../hooks/useResizeObserver";
 import cx from "classnames";
-import { OptionsOf, toggle } from "../field-options";
-import { defineField, Field, SceneInfoFieldProps } from "./shared";
+import { type OptionsOf, toggle } from "../field-options";
+import { defineField, Field, type SceneInfoFieldProps } from "./shared";
 
 const schema = {
   /** Whether the details are always shown in full, rather than cut short until clicked */

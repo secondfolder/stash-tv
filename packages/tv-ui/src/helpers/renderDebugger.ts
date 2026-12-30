@@ -1,4 +1,4 @@
-import { UpdateInfo } from '@welldone-software/why-did-you-render';
+import type { UpdateInfo } from '@welldone-software/why-did-you-render';
 import React from 'react';
 
 const reactFiberTags = {

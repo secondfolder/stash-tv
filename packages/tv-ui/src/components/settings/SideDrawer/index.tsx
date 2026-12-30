@@ -2,7 +2,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSpinner, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { default as cx } from "classnames";
 import React, { memo, useCallback, useEffect, useMemo, useRef } from "react";
-import { useSpring, animated, config, AnimatedComponent } from "@react-spring/web";
+import { useSpring, animated, config, type AnimatedComponent } from "@react-spring/web";
 import "./SideDrawer.scss";
 import { useTvConfig } from "../../../store/tvConfig";
 import useOverflowIndicators from "../../../hooks/useOverflowIndicators";

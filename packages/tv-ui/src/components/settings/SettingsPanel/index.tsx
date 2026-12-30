@@ -12,7 +12,7 @@ import {
   ChannelFilterEditorFooter,
   ChannelFilterEditorHeader,
 } from "../ChannelFilterEditor";
-import { DrawerLayout, drawerWidth } from "../SideDrawer/drawer-columns";
+import { type DrawerLayout, drawerWidth } from "../SideDrawer/drawer-columns";
 import { ItemListEditorBody, ItemListEditorFooter, ItemListEditorHeader } from "../ItemListEditor";
 import { useChannel } from "../../channels/channel-lists";
 import { useShallow } from "zustand/react/shallow";

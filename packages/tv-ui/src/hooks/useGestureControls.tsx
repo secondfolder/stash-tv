@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useRef } from "react";
-import { type VideoJsPlayer } from "video.js";
-import { type Logger } from "@logtape/logtape";
+import type { VideoJsPlayer } from "video.js";
+import type { Logger } from "@logtape/logtape";
 import { useGesture } from "@use-gesture/react";
 import { useLatest } from "react-use";
 import { UAParser } from "ua-parser-js";
 import { gestureArea, holdDelay, type GestureArea } from "../helpers/seek-speed";
 import type { Point } from "../helpers/viewport-rotation";
-import { type Jumps } from "./useJumps";
-import { type HoldListControls } from "./useHoldList";
+import type { Jumps } from "./useJumps";
+import type { HoldListControls } from "./useHoldList";
 import { useGlobalState } from "../store/globalState";
 
 type Press = {

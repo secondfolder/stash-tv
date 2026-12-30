@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { type VideoJsPlayer } from "video.js";
+import type { VideoJsPlayer } from "video.js";
 import { useLatest } from "react-use";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { clamp } from "../helpers";

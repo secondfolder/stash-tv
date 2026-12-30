@@ -1,4 +1,4 @@
-import { type Locator, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { openSettingsSection } from './helpers/settings';
 import { test, expect } from './helpers/test';
 import { bootFeed, expectCurrentSlide, pauseCurrentVideo, skimKey, swipeUp, videoState } from './helpers/gestures';

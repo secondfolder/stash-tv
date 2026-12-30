@@ -1,4 +1,4 @@
-import { VideoJsPlayer } from "video.js";
+import type { VideoJsPlayer } from "video.js";
 import { addVideoJsHook } from "./global-additions";
 
 /**

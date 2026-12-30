@@ -1,4 +1,4 @@
-import React, { ReactNode } from "react";
+import React, { type ReactNode } from "react";
 import cx from "classnames";
 import { LoadingIndicator } from "stash-ui/wrappers/components/shared/LoadingIndicator";
 

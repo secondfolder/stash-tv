@@ -1,4 +1,4 @@
-import { DependencyList, useLayoutEffect, useRef } from "react";
+import { type DependencyList, useLayoutEffect, useRef } from "react";
 
 type Targets = Element | null | undefined | Iterable<Element | null | undefined>;
 

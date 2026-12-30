@@ -1,4 +1,4 @@
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useSceneUpdate } from "../useSceneUpdate";
 
 export function useSetRating(scene: GQL.SceneDataFragment) {

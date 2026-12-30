@@ -1,4 +1,4 @@
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useEffect } from "react";
 import { useSceneDecrementO, useSceneIncrementO } from "stash-ui/dist/src/core/StashService";
 import { useMediaItemState } from "../store/mediaItemState";

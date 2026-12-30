@@ -41,6 +41,9 @@ jobs:
           yarn tsc --version
           yarn typecheck
 
+      - name: Lint
+        run: yarn lint
+
       # The root package.json's test script, less tv-ui's integration tests (the integration job runs those)
       - name: Run unit tests
         run: |

@@ -114,7 +114,7 @@ Each suite works out how many workers to run from the cores free when it starts 
 
 Issues found in the 2026-09 test-suite review that were **not** fixed. Gaps specific to a tier are in its doc.
 
-- **No lint enforcement of the standards.** The `any`/`as`-cast/`fireEvent` drift the review found would be caught by a minimal ESLint config (`@typescript-eslint/no-explicit-any`, `no-unnecessary-type-assertion`, RTL-specific rules) scoped to test files. Until then, the standards are manual.
+- **No lint enforcement of the standards.** The `any`/`as`-cast/`fireEvent` drift the review found could be caught by lint rules scoped to test files (Biome's `noExplicitAny`, and a rule of our own for `fireEvent`: see [linting](linting.md)). Until then, the standards are manual.
 - **No coverage thresholds.** Coverage is scoped to `src/**` (stories excluded) but nothing prevents regressions. Consider `coverage.thresholds` once the numbers stabilise.
 
 ## History

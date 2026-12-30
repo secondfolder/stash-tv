@@ -1,6 +1,6 @@
-import React, { ReactNode } from "react";
+import React, { type ReactNode } from "react";
 import { Button } from "react-bootstrap";
-import { FormikValues, useFormik } from "formik";
+import { type FormikValues, useFormik } from "formik";
 import type * as yup from "yup";
 import cx from "classnames";
 import { yupFormikValidate } from "stash-ui/dist/src/utils/yup";

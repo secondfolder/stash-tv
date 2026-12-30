@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef } from "react";
-import { type VideoJsPlayer } from "video.js";
+import React, { useEffect, useMemo } from "react";
+import type { VideoJsPlayer } from "video.js";
 import { useLatest } from "react-use";
 import { clamp } from "../helpers";
 import { analogRateIndex, holdDelay } from "../helpers/seek-speed";
@@ -10,7 +10,7 @@ import type { JumpListDemo } from "../store/gestureDemos";
 import { useGlobalState } from "../store/globalState";
 import { isCloseSelected, optionCount, useJumpListState, type JumpList } from "../store/jumpListState";
 import { jumpWithFeedback, type Jumps } from "./useJumps";
-import { type Seeking } from "./useSeeking";
+import type { Seeking } from "./useSeeking";
 
 /** The feed overview's thumbnails take the seek and play keys while they're showing, to move between them */
 const feedOverviewOpen = () => useGlobalState.getState().thumbnailPanel?.kind === "feed";
@@ -222,7 +222,7 @@ export function useShortcutSeeking(options: {
 
     /** Stop skimming with the list that's open */
     function stopUsingList() {
-      if (heldDirection) stopUsingSelected(heldDirection);
+      if (heldDirection) stopApplyingSelected(heldDirection);
     }
 
     /** The jump list's key pressed: open its list, or on a double tap keep it open, or close it if it is already */
@@ -283,7 +283,7 @@ export function useShortcutSeeking(options: {
     }
 
     /** A seek key pressed while the jump or skim list's open */
-    function useSelected(direction: JumpDirection) {
+    function applySelected(direction: JumpDirection) {
       const list = getList();
       if (!list || isCloseSelected(list)) return;
       heldDirection = direction;
@@ -296,7 +296,7 @@ export function useShortcutSeeking(options: {
     }
 
     /** A seek key let go of while the jump or skim list's open */
-    function stopUsingSelected(direction: JumpDirection) {
+    function stopApplyingSelected(direction: JumpDirection) {
       // The other one's been pressed since
       if (heldDirection !== direction) return;
       heldDirection = null;
@@ -403,7 +403,7 @@ export function useShortcutSeeking(options: {
       if (seekAction) {
         const direction = directionOf(seekAction);
         if (!trigger.repeat) {
-          if (heldListOpen()) useSelected(direction);
+          if (heldListOpen()) applySelected(direction);
           else pressSeek(direction);
         }
         trigger.handled();
@@ -448,7 +448,7 @@ export function useShortcutSeeking(options: {
       }
       const seekAction = trigger.match(["seek-backwards", "seek-forwards"]);
       if (!seekAction) return;
-      if (heldListOpen()) stopUsingSelected(directionOf(seekAction));
+      if (heldListOpen()) stopApplyingSelected(directionOf(seekAction));
       else releaseSeek(directionOf(seekAction));
       trigger.handled();
     }, { capture: true });
@@ -484,12 +484,12 @@ export function useShortcutSeeking(options: {
     const pressAnalog = (value: number) => {
       const direction = value > 0 ? "forwards" : "backwards";
       if (analogPressed && (analogPressed !== direction || Math.abs(value) < stickReleaseThreshold)) {
-        if (heldListOpen()) stopUsingSelected(analogPressed);
+        if (heldListOpen()) stopApplyingSelected(analogPressed);
         analogPressed = null;
       }
       if (!analogPressed && heldListOpen() && Math.abs(value) >= stickPressThreshold) {
         analogPressed = direction;
-        useSelected(direction);
+        applySelected(direction);
       }
     };
     const stopAnalog = onAnalogSeek((value) => {
@@ -535,7 +535,7 @@ export function useShortcutSeeking(options: {
     const stopJumpDirection = onJumpDirection(({ direction, pressed }) => {
       const way = direction === "left" ? "backwards" : direction === "right" ? "forwards" : null;
       if (!pressed) {
-        if (way && heldListOpen()) stopUsingSelected(way);
+        if (way && heldListOpen()) stopApplyingSelected(way);
         clearTimeout(leftOpenTimer);
         leftOpenTimer = setTimeout(closeLeftOpen, leftOpenTime);
         return;
@@ -547,7 +547,7 @@ export function useShortcutSeeking(options: {
         openJumpList({ leftOpen: true });
       }
       clearTimeout(leftOpenTimer);
-      if (way) useSelected(way);
+      if (way) applySelected(way);
       else choose(direction === "up" ? -1 : 1);
     });
     const stopCloseMenu = onCloseMenu(closeOpenList);

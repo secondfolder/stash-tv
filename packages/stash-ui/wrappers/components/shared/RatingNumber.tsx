@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from "react";
-import { IRatingNumberProps } from "stash-ui/dist/src/components/Shared/Rating/RatingNumber";
+import type { IRatingNumberProps } from "stash-ui/dist/src/components/Shared/Rating/RatingNumber";
 import "stash-ui/dist/src/components/Shared/Rating/styles.css";
 import Slider from "../../../../tv-ui/src/components/controls/slider";
 import "./RatingSystem.css";

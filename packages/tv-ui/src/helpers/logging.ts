@@ -1,4 +1,4 @@
-import { configure, getConsoleSink, Logger, LogLevel } from "@logtape/logtape";
+import { configure, getConsoleSink, type Logger, type LogLevel } from "@logtape/logtape";
 
 const consoleSink = getConsoleSink()
 

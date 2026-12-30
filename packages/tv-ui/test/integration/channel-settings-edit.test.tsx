@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { waitFor, within } from "@testing-library/react";
 import { savedTvConfig } from "./helpers/harness";
-import { bootWithTvConfig, feedShows, click, tvConfig } from "./helpers/feed";
+import { bootWithTvConfig, feedShows, click, } from "./helpers/feed";
 import { setupChannelSettingsTest, ALPHA_SCENE, MARKER, alphaChannel } from "./helpers/channel-settings";
 import { allMarkersChannel, openChannelSettings, listedChannels, channelItem } from "../helpers/channelSettings";
 

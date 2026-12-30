@@ -1,7 +1,7 @@
 import React from "react";
 import { useFindPerformer } from "stash-ui/dist/src/core/StashService";
 import { PerformerCard } from "stash-ui/wrappers/components/PerformerCard";
-import { EntityPopover, EntityPopoverTriggerProps } from "../EntityPopover";
+import { EntityPopover, type EntityPopoverTriggerProps } from "../EntityPopover";
 import { EntityActions } from "../entity-actions";
 import { EntityPopoverCard } from "../EntityPopoverCard";
 import "./PerformerPopover.css";

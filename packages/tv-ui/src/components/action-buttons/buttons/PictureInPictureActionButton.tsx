@@ -5,7 +5,7 @@ import { sharedActionButtonSchema } from "../action-button-config";
 import { Pip, PipFill } from "react-bootstrap-icons";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
-import { VideoJsPlayer } from "video.js";
+import type { VideoJsPlayer } from "video.js";
 import { isPictureInPictureSupported, togglePictureInPicture } from "../../../helpers/picture-in-picture";
 import { usePictureInPictureActive } from "../../../hooks/usePictureInPicture";
 

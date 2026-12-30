@@ -1,4 +1,4 @@
-import { type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { test, expect } from './helpers/test';
 import { bootFeed } from './helpers/gestures';
 import { currentSlide } from './helpers/feed';

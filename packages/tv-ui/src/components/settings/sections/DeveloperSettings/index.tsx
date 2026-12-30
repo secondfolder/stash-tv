@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Button, Form } from "react-bootstrap";
-import { LogLevel } from "@logtape/logtape";
-import { DebuggingInfo, useTvConfig } from "../../../../store/tvConfig";
+import type { LogLevel } from "@logtape/logtape";
+import { type DebuggingInfo, useTvConfig } from "../../../../store/tvConfig";
 import { getLoggers } from "../../../../helpers/logging";
 import { getFunctionFromString } from "../../../../helpers/getFunctionFromString";
 import { resetStashTvConfig } from "../../../../helpers/stash-config-storage";

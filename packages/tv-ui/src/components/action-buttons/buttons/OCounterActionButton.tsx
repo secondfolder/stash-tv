@@ -4,7 +4,7 @@ import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useOCounter } from "../../../hooks/useOCounter";
 import { OCounterControls, oCounterIcons } from "../../OCounterControls";
 

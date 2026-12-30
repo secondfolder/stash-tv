@@ -1,13 +1,13 @@
 import ScenePlayerOriginal from "stash-ui/wrappers/components/ScenePlayer";
 import "./ScenePlayer.scss";
-import React, { ForwardedRef, forwardRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { type ForwardedRef, forwardRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { default as cx } from "classnames";
-import { type VideoJsPlayerOptions, type VideoJsPlayer } from "video.js";
+import type { VideoJsPlayerOptions, VideoJsPlayer } from "video.js";
 import { allowPluginRemoval } from "./video.js/allow-plugin-removal";
 import { completeChromecastTech } from "./video.js/chromecast-tech";
 import { addVideoJsHook } from "./video.js/global-additions";
 import { moveStreamToFront } from "./video.js/source-selector-access";
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useTvConfig } from "../../store/tvConfig";
 import 'videojs-offset'
 import "./video.js/pause-loading-plugin"
@@ -16,7 +16,7 @@ import "./video.js/seek-bar-redraw-plugin"
 import "./video.js/frame-accurate-loop-plugin"
 import "./video.js/markers-plugin"
 import { usePlayerManager } from "./video.js/usePlayerManager";
-import { MediaItem } from "../../hooks/useMediaItems";
+import type { MediaItem } from "../../hooks/useMediaItems";
 import { useDefaultMarkerLength } from "../../hooks/useDefaultMarkerLength";
 import { markerEndTime } from "../../helpers/mediaItem";
 import { useShallow } from "zustand/react/shallow";

@@ -1,14 +1,15 @@
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import { SearchableMediaItemFilter, useMediaItemFilters } from './useMediaItemFilters';
+// biome-ignore lint/suspicious/noImportCycles: goes once what the feed shows is worked out outside hooks
+import { type SearchableMediaItemFilter, useMediaItemFilters } from './useMediaItemFilters';
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { ApolloClient, InMemoryCache, useApolloClient } from "@apollo/client";
+import { type ApolloClient, InMemoryCache, useApolloClient } from "@apollo/client";
 import { create } from "zustand";
 import hashObject from 'object-hash';
 import { getLogger } from "@logtape/logtape";
 import { useTvConfig } from "../store/tvConfig";
 import { getFunctionFromString } from "../helpers/getFunctionFromString";
-import { MediaItem, MediaItemRef, markerMediaItem, readMediaItem, sceneMediaItem } from "../helpers/mediaItem";
-import { FeedEntry, FeedPositions, PageItem, isLoadedItem, missingPages, placePage } from "../helpers/feed-positions";
+import { type MediaItem, type MediaItemRef, markerMediaItem, readMediaItem, sceneMediaItem } from "../helpers/mediaItem";
+import { type FeedEntry, type FeedPositions, type PageItem, isLoadedItem, missingPages, placePage } from "../helpers/feed-positions";
 import { useTrackPreviewLengths } from "./usePreviewLengths";
 import { fetchByIdsSkippingMissing } from "../helpers/fetch-by-ids";
 import { useShallow } from "zustand/react/shallow";

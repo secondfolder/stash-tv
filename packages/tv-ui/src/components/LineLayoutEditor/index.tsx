@@ -1,6 +1,6 @@
 import "./LineLayoutEditor.css";
-import React, { ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { LayoutGroup, motion, Transition, useInstantLayoutTransition } from "framer-motion";
+import React, { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { LayoutGroup, motion, type Transition, useInstantLayoutTransition } from "framer-motion";
 import cx from "classnames";
 import { Badge, Button } from "react-bootstrap";
 import { ArrowReturnLeft, ArrowReturnRight, PlusLg, XLg } from "react-bootstrap-icons";
@@ -9,10 +9,10 @@ import { faGripVertical } from "@fortawesome/free-solid-svg-icons";
 import { useResizeObserver } from "../../hooks/useResizeObserver";
 import { layoutOffset, layoutSize } from "../../helpers/layoutOffset";
 import {
-  DropTarget,
+  type DropTarget,
   isRightAligned,
-  Layout,
-  LayoutPosition,
+  type Layout,
+  type LayoutPosition,
   lineSides,
   placeItem,
   preferVacatedLine,
@@ -24,7 +24,7 @@ import {
   getSlotNearGhost,
   getSlotOnArrival,
   mirror,
-  Rect,
+  type Rect,
   sideAt,
   startsRow,
 } from "./drag-geometry";

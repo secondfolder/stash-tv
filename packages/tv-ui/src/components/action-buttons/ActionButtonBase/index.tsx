@@ -2,10 +2,10 @@ import React, { useContext, useEffect, useRef } from "react";
 import cx from "classnames";
 import "./ActionButtonBase.css";
 import { useTvConfig } from "../../../store/tvConfig";
-import { actionButtonIcons, ActionButtonIconSource } from "../icons";
+import { actionButtonIcons, type ActionButtonIconSource } from "../icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { getLogger } from "@logtape/logtape";
-import { PopoverPanel, PopoverPanelContent } from "../../PopoverPanel";
+import { PopoverPanel, type PopoverPanelContent } from "../../PopoverPanel";
 import { useHoverTooltip } from "../../../hooks/useHoverTooltip";
 import { useUiVisible } from "../../../hooks/useUiVisible";
 
@@ -78,15 +78,16 @@ const ActionButtonBase = <State extends string>(props: ActionButtonBaseProps<Sta
     iconElement = <div className="folder-icon" data-folder-button={folderContext.buttonId}>{iconElement}</div>
   }
 
-  if (folderContext?.iconOnly) {
-    return <div className={cx("ActionButton", "icon-only", className, `state-${state}`)}>{iconElement}</div>
-  }
-
   // A hold opens the side panel; the click that ends it then does nothing
   const holdTimer = useRef<ReturnType<typeof setTimeout>>()
   const heldRef = useRef(false)
   const cancelHold = () => clearTimeout(holdTimer.current)
   useEffect(() => cancelHold, [])
+
+  if (folderContext?.iconOnly) {
+    return <div className={cx("ActionButton", "icon-only", className, `state-${state}`)}>{iconElement}</div>
+  }
+
   const getHoldHandlers = (sidePanelClick: (event: React.MouseEvent<HTMLElement>) => void) => {
     if (displayOnly || !holdForSidePanel || !sidePanel) return {};
     return {

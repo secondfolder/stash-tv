@@ -3,7 +3,7 @@ import { Form } from "react-bootstrap";
 import { useTvConfig } from "../../../../store/tvConfig";
 import { useMediaItemFilters } from "../../../../hooks/useMediaItemFilters";
 import { useMediaItems } from "../../../../hooks/useMediaItems";
-import { StartupChannel } from "../../../channels/channel-config";
+import type { StartupChannel } from "../../../channels/channel-config";
 import { ChannelList } from "../../ChannelList";
 import Select from "../../Select";
 import Switch from "../../Switch";

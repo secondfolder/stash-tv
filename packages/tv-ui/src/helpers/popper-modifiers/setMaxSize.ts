@@ -1,4 +1,4 @@
-import {Options as PopperOptions} from '@popperjs/core';
+import type {Options as PopperOptions} from '@popperjs/core';
 import { detectOverflow } from '@popperjs/core';
 import getBasePlacement from '@popperjs/core/dist/esm/utils/getBasePlacement';
 import getMainAxisFromPlacement from '@popperjs/core/dist/esm/utils/getMainAxisFromPlacement';

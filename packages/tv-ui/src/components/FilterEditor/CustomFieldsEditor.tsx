@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Button, Form } from "react-bootstrap";
 import { Check2, XLg } from "react-bootstrap-icons";
-import { CriterionModifier, CustomFieldCriterionInput } from "stash-ui/dist/src/core/generated-graphql";
-import { CustomFieldsCriterion } from "stash-ui/dist/src/models/list-filter/criteria/custom-fields";
+import { CriterionModifier, type CustomFieldCriterionInput } from "stash-ui/dist/src/core/generated-graphql";
+import type { CustomFieldsCriterion } from "stash-ui/dist/src/models/list-filter/criteria/custom-fields";
 import { ModifierSelect } from "stash-ui/wrappers/components/CriterionEditors";
 
 type Props = {

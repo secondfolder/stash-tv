@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import type { VideoJsPlayer } from "video.js";
-import * as GQL from "stash-ui/dist/src/core/generated-graphql";
+import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useTvConfig } from "../store/tvConfig";
 import { useResizeObserver } from "./useResizeObserver";
 import { useFeedback } from "../components/FeedbackOverlay";

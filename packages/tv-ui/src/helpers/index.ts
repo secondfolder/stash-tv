@@ -1,4 +1,4 @@
-import { GenderEnum, Maybe } from "stash-ui/dist/src/core/generated-graphql";
+import type { GenderEnum, Maybe } from "stash-ui/dist/src/core/generated-graphql";
 
 /** Sort performers by gender then alphabetically. */
 export function sortPerformers<T extends IPerformerFragment>(performers: T[]) {

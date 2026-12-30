@@ -1,8 +1,8 @@
 import React from "react";
 import { useIntl } from "react-intl";
 import {
-  DuplicatedCriterion,
-  DuplicationFieldId,
+  type DuplicatedCriterion,
+  type DuplicationFieldId,
   DUPLICATION_FIELD_IDS,
   DUPLICATION_FIELD_MESSAGE_IDS,
 } from "stash-ui/dist/src/models/list-filter/criteria/phash";

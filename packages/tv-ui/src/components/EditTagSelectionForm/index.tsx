@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Button } from "react-bootstrap";
 import objectHash from "object-hash";
 import { queryFindTagsByIDForSelect } from "stash-ui/dist/src/core/StashService";
-import { Tag } from "stash-ui/dist/src/components/Tags/TagSelect";
+import type { Tag } from "stash-ui/dist/src/components/Tags/TagSelect";
 import { getLogger } from "@logtape/logtape";
 import "./EditTagSelectionForm.css";
 import { TagSelect } from "stash-ui/wrappers/components/TagSelect";

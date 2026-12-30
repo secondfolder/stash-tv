@@ -1,6 +1,6 @@
 import React from "react";
-import { choice, OptionsOf } from "../field-options";
-import { defineField, Field, SceneInfoFieldProps } from "./shared";
+import { choice, type OptionsOf } from "../field-options";
+import { defineField, Field, type SceneInfoFieldProps } from "./shared";
 
 const sizeLabels = {
   small: "Small",

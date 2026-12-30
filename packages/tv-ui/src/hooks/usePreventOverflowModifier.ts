@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react"
 import { objectEntries } from "ts-extras"
-import {Options as PopperOptions} from '@popperjs/core';
+import type {Options as PopperOptions} from '@popperjs/core';
 
 /*
 This is mostly to include safe area insets in the padding used to calculate overflow
