@@ -5,8 +5,9 @@ import { useTvConfig } from "../../store/tvConfig";
 import { useGestureDemos } from "../../store/gestureDemos";
 import { HoveredFramePin, ReturnPin } from "../TimelineFrames/pins";
 import {
-  type Demonstration, dragToScrub, FRAME_TO_TAP, holdAndSlide, holdJumpKey, holdSkimKeys, OTHER_FRAMES, pullOutOverview, pullUpFrames, tapFrame,
+  type Demonstration, dragToScrub, FRAME_TO_TAP, holdAndSlide, holdJumpKey, holdSkimKeys, OTHER_FRAMES, PLACE_TO_HOLD, pullOutOverview, pullUpFrames, tapFrame,
 } from "./demonstrations";
+import { currentSlide } from "./guide-targets";
 import { type ShortcutHint, ShortcutKey, WithKeys } from "./ShortcutHints";
 
 /** One thing the guide says about a screen, and what on the screen it's about */
@@ -47,7 +48,7 @@ export type GuideNote = {
   /** Whether what it's about is there at all with the user's action buttons. If not it's left out */
   available?: (actionButtons: readonly ActionButtonStackConfig[]) => boolean;
   /** Where in the target it points, as fractions of its box (its middle by default) */
-  at?: [x: number, y: number];
+  at?: readonly [x: number, y: number];
   /** Points with a dot, rather than outlining it */
   dot?: boolean;
   /** How far the outline is from it, in px on the screen, for something that'd be hard to make out with it close */
@@ -204,6 +205,8 @@ export const GUIDE_SCREENS: GuideScreen[] = [
         layout: { notes: "both-sides", row: "steps" },
         notes: [
           {
+            // A good place to hold it, until it is
+            target: [`${currentSlide}:not(:has(.HoldList))`], at: PLACE_TO_HOLD, dot: true, shownWhile: currentSlide,
             demonstration: holdAndSlide, expectedAt: [0.3, 0.2],
             title: "Hold the video",
             touch: <>Tap and hold on the video to show the fast forward and rewind menu.</>,

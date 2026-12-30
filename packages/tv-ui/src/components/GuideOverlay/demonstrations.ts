@@ -38,11 +38,17 @@ const mustStayStill = (stage: Stage, video: VideoDemo | null) => stage.reducedMo
 /** After letting go, for where that's left the video to be seen before it's put back */
 const RESULT_SHOWN = 900;
 
+/**
+ * Where on the video holding it is suggested, as fractions of its size: low enough for the list, which goes up from
+ * there, to have room, and for a thumb to reach
+ */
+export const PLACE_TO_HOLD = [0.5, 0.75] as const;
+
 /** Presses the video and waits for the list. Returns where things on it are */
 async function holdVideo(stage: Stage, list: HoldListDemo, still: boolean) {
   const slide = document.querySelector(currentSlide)?.getBoundingClientRect();
   if (!slide) return null;
-  const held = { x: slide.x + slide.width / 2, y: slide.y + slide.height * 0.6 };
+  const held = { x: slide.x + slide.width * PLACE_TO_HOLD[0], y: slide.y + slide.height * PLACE_TO_HOLD[1] };
   await stage.appear(held);
   await stage.press();
   await stage.wait(300);

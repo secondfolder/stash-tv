@@ -416,9 +416,16 @@ test.describe('notes that go with what’s showing', () => {
     await bootGuide(page, request);
     await goToGuidePage(page, 'Seek video');
     const slide = await box(currentSlide(page));
-    await page.mouse.move(slide.x + slide.width / 2, slide.y + slide.height * 0.6);
+    // Where it suggests, until it's held
+    const dot = guide(page).locator('.marks circle');
+    await expect(dot).toHaveCount(1);
+    const [dotX, dotY] = centre(await box(dot));
+    expect(dotX).toBeCloseTo(slide.x + slide.width / 2, 0);
+    expect(dotY).toBeCloseTo(slide.y + slide.height * 0.75, 0);
+    await page.mouse.move(dotX, dotY);
     await page.mouse.down();
     await expect(shownNotes(page)).toHaveText(['Hold the video', 'Slide left or right', 'Slide up or down', 'Jump instead']);
+    await expect(dot).toHaveCount(0);
 
     const [x, y] = centre(await box(holdList(page).locator('.skip.forwards svg')));
     await page.mouse.move(x, y, { steps: 5 });
@@ -430,6 +437,7 @@ test.describe('notes that go with what’s showing', () => {
     const close = centre(await box(holdList(page).locator('.CloseIcon')));
     await page.mouse.click(...close);
     await expect(shownNotes(page)).toHaveText(['Hold the video']);
+    await expect(dot).toHaveCount(1);
   });
 
   test('says what a channel is above the notes about the list of them', async ({ page, request }) => {

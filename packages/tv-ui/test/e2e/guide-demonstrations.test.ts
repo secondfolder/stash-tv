@@ -37,6 +37,17 @@ test('holding the video: opens the list, slides to a speed either way and lets g
   await expect(holdList(page)).toBeVisible({ timeout: 8000 });
 });
 
+test('holding the video: points at where to, until it’s held there', async ({ page }) => {
+  await goToGuidePage(page, 'Seek video');
+  const dot = guide(page).locator('.marks circle');
+  await expect(dot).toHaveCount(1);
+  await expect(holdList(page).locator('.option.selected')).toContainText('2x', { timeout: 8000 });
+  await expect(dot).toHaveCount(0);
+  await expect(shownNote(page)).toHaveText('Hold the video');
+  await expect(holdList(page)).toHaveCount(0, { timeout: 8000 });
+  await expect(dot).toHaveCount(1);
+});
+
 test('scrubbing: moves the video, and puts it back', async ({ page }) => {
   await goToNote(page, 'Drag to scrub');
   await expect.poll(() => currentTime(page), { timeout: 8000, intervals: [50] }).toBeGreaterThan(START + 0.5);
