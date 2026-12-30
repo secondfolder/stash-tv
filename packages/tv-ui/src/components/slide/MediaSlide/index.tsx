@@ -271,6 +271,9 @@ const Slide = (props: SlideProps) => {
     logger,
   });
 
+  // The same function every render, as the scene info panel's memoised: it's by far the most of a slide to render
+  const pausePlayer = useCallback(() => getPlayer()?.pause(), []);
+
   /* ---------------------------- Zoom and rotation --------------------------- */
 
   // Turned on its own by the rotate button (see docs/video-player.md § "Rotation")
@@ -417,7 +420,7 @@ const Slide = (props: SlideProps) => {
           />
         )}
         <ProgressBarPins customLoop={customLoop} looping={looping} start={loop.start} end={loop.end} />
-        <SceneInfo scene={scene} open={sceneInfoOpen} onExternalLinkClick={() => getPlayer()?.pause()} />
+        <SceneInfo scene={scene} open={sceneInfoOpen} onExternalLinkClick={pausePlayer} />
         <ActionButtonStack
           mediaItem={mediaItem}
           sceneInfoOpen={sceneInfoOpen}

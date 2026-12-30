@@ -77,5 +77,5 @@ test("moving to the next video redraws little of the app", async ({ page, reques
 
   test.info().annotations.push({ type: "rerenders", description: rerenders.join(", ") });
   expect(Math.min(...rerenders)).toBeGreaterThan(0);
-  expect(Math.max(...rerenders)).toBeLessThan(2500);
+  expect(Math.max(...rerenders)).toBeLessThan(1500);
 });
