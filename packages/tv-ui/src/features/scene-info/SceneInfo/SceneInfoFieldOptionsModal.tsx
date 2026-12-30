@@ -2,9 +2,9 @@ import "./SceneInfoFieldOptionsModal.css";
 import React from "react";
 import * as yup from "yup";
 import { Form } from "react-bootstrap";
-import { ConfigItemModal } from "../../settings/ConfigItemModal";
-import Switch from "../../settings/Switch";
-import { ChoiceButtons } from "../../settings/ChoiceButtons";
+import { ConfigItemModal } from "../../../components/settings/ConfigItemModal";
+import Switch from "../../../components/settings/Switch";
+import { ChoiceButtons } from "../../../components/settings/ChoiceButtons";
 import {
   sceneInfoFieldLabels,
   sceneInfoFieldOptionSchemas,

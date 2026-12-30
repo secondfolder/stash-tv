@@ -14,7 +14,7 @@ import {
   newFieldInstance,
   fieldsNotInLayout,
   noValueLabel,
-} from "../../../src/components/slide/SceneInfo/scene-info-config";
+} from "../../../src/features/scene-info/SceneInfo/scene-info-config";
 
 /** @see docs/scene-info-panel.md § "Customising the panel" */
 describe("the fields offered to add to the panel", () => {

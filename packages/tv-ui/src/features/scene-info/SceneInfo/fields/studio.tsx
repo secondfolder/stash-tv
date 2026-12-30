@@ -4,7 +4,7 @@ import { getLogger } from "@logtape/logtape";
 import { ChevronLeft } from "react-bootstrap-icons";
 import { queryFindStudio } from "stash-ui/dist/src/core/StashService";
 import { defineField, Field, type SceneInfoFieldProps } from "./shared";
-import { StudioPopover } from "../../../entity-popovers/StudioPopover";
+import { StudioPopover } from "../../entity-popovers/StudioPopover";
 import { getStashUrl } from "../../../../helpers/getStashOrigin";
 
 const logger = getLogger(["stash-tv", "SceneInfo"]);

@@ -5,8 +5,8 @@ import { Button, ButtonGroup } from "react-bootstrap";
 import { GearFill } from "react-bootstrap-icons";
 import { SceneInfoField } from "./fields";
 import { SceneInfoFieldOptionsModal } from "./SceneInfoFieldOptionsModal";
-import { LineLayoutEditor } from "../../LineLayoutEditor";
-import { replaceItem } from "../../LineLayoutEditor/line-layout";
+import { LineLayoutEditor } from "../../../components/LineLayoutEditor";
+import { replaceItem } from "../../../components/LineLayoutEditor/line-layout";
 import { useWindowSize } from "../../../hooks/useWindowSize";
 import {
   entryField,

@@ -2,7 +2,7 @@
 
 A popover showing a Stash entity's card (a tag's, performer's or studio's), its title linking to the entity in Stash, with buttons to show its scenes in the feed. It opens from the entity's name in the scene info panel.
 
-**Read this when:** touching `src/components/entity-popovers/`, adding a popover for another kind of entity, or changing what clicking a tag, performer or studio in the scene info panel does.
+**Read this when:** touching `src/features/scene-info/entity-popovers/`, adding a popover for another kind of entity, or changing what clicking a tag, performer or studio in the scene info panel does.
 
 ---
 

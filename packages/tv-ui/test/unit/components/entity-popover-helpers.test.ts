@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasDefaultImage } from "../../../src/components/entity-popovers/helpers";
+import { hasDefaultImage } from "../../../src/features/scene-info/entity-popovers/helpers";
 
 /** @see docs/entity-popovers.md § "Cards" */
 describe("hasDefaultImage", () => {

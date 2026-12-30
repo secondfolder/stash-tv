@@ -7,7 +7,7 @@ import type {
   SceneInfoFieldInstance,
   SceneInfoFieldOptions,
   SceneInfoLayout,
-} from "../components/slide/SceneInfo/scene-info-config";
+} from "../features/scene-info/SceneInfo/scene-info-config";
 
 /** A spacer in the default layout. Its id need only be unique in the layout. */
 function defaultSpacer(id: number, size: SceneInfoFieldOptions["spacer"]["size"]): SceneInfoFieldInstance {

@@ -2,7 +2,7 @@ import React from "react";
 import { Person, PersonFill } from "react-bootstrap-icons";
 import { sortPerformers } from "../../../../helpers";
 import { labelOption, type OptionsOf } from "../field-options";
-import { PerformerPopover } from "../../../entity-popovers/PerformerPopover";
+import { PerformerPopover } from "../../entity-popovers/PerformerPopover";
 import { defineField, Field, joinAsSentence, labelProps, type SceneInfoFieldProps } from "./shared";
 import { getStashUrl } from "../../../../helpers/getStashOrigin";
 

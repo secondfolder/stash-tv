@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { UI_CONTROLS_SELECTOR, UI_PANELS_SELECTOR } from "../base/constants";
 import { useGlobalState } from "../base/globalState";
 import { useTvConfig } from "../config/tvConfig";
-import { useSceneInfoEditorState } from "../components/slide/SceneInfo/sceneInfoEditorState";
+import { useSceneInfoEditorState } from "../features/scene-info/SceneInfo/sceneInfoEditorState";
 
 /**
  * The least time the timer waits, so a delay of 0 ("immediately") hides the UI once the mouse has stopped: every mouse

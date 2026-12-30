@@ -5,7 +5,7 @@ import type { ActionButtonStackConfig } from "../features/action-buttons/ActionB
 import type { ChannelConfig, StartupChannel } from "../features/channels/channel-config";
 import type { RecentSearch } from "../components/SearchPalette/search-history";
 import { defaultSceneInfoLayout } from "./default-scene-info-layout";
-import type { SceneInfoFieldOptionsConfig, SceneInfoLayout } from "../components/slide/SceneInfo/scene-info-config";
+import type { SceneInfoFieldOptionsConfig, SceneInfoLayout } from "../features/scene-info/SceneInfo/scene-info-config";
 import type { ShortcutBindingOverrides } from "../helpers/keyboard-shortcuts/definitions";
 import type { GamepadMapping } from "../helpers/gamepad/bindings";
 import type { ControllerLayout } from "../helpers/gamepad/controls";

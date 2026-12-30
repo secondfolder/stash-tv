@@ -1,7 +1,7 @@
 import React from "react";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { defaultRatingSystemOptions, RatingSystemType } from "stash-ui/dist/src/utils/rating";
-import { RatingControl } from "../../../RatingControl";
+import { RatingControl } from "../../../../components/RatingControl";
 import { formatRating } from "../../../../helpers/rating";
 import { useSetRating } from "../../../../hooks/rating/useSetRating";
 import { choice, type OptionsOf } from "../field-options";

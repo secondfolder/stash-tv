@@ -4,7 +4,7 @@ import {
   changeActiveChannelOwnFilter,
   showTemporaryFilter,
   useActiveChannelOwnFilter,
-} from "../../features/channels/shown-filter";
+} from "../../channels/shown-filter";
 import {
   addEntityToFilter,
   canAddEntityToFilter,
@@ -14,7 +14,7 @@ import {
   inRandomOrder,
   makeEntityFilter,
   removeEntityFromFilter,
-} from "../../features/channels/temporary-filter";
+} from "../../channels/temporary-filter";
 import { EntityPopoverAction } from "./EntityPopover";
 
 /**

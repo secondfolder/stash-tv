@@ -8,8 +8,8 @@ import {
   resolveOptions,
   toggle,
   type OptionsOf,
-} from "../../../src/components/slide/SceneInfo/field-options";
-import type { SceneInfoFieldOptions } from "../../../src/components/slide/SceneInfo/scene-info-config";
+} from "../../../src/features/scene-info/SceneInfo/field-options";
+import type { SceneInfoFieldOptions } from "../../../src/features/scene-info/SceneInfo/scene-info-config";
 
 /** @see docs/scene-info-panel.md § "Field options" */
 describe("declaring a field's options", () => {

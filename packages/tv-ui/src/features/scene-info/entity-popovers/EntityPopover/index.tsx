@@ -11,15 +11,15 @@ import React, {
 import cx from "classnames";
 import { Button, Overlay, Popover } from "react-bootstrap";
 import type { Options as PopperOptions } from "@popperjs/core";
-import { useCurrentOpenPopover } from "../../PopoverPanel";
-import { useOptionalMediaItemState } from "../../../shared/state/mediaItemState";
-import { usePreventOverflowModifier } from "../../../hooks/usePreventOverflowModifier";
-import { useOutsideClickModifier } from "../../../hooks/useOutsideClickModifier";
-import { useOffscreenModifier } from "../../../hooks/useOffscreenModifier";
-import { setMaxSizeModifier } from "../../../helpers/popper-modifiers/setMaxSize";
-import { aboveOrBelowModifier } from "../../../helpers/popper-modifiers/aboveOrBelow";
-import { updateOnResizeModifier } from "../../../helpers/popper-modifiers/updateOnResize";
-import { getStashUrl } from "../../../helpers/getStashOrigin";
+import { useCurrentOpenPopover } from "../../../../components/PopoverPanel";
+import { useOptionalMediaItemState } from "../../../../shared/state/mediaItemState";
+import { usePreventOverflowModifier } from "../../../../hooks/usePreventOverflowModifier";
+import { useOutsideClickModifier } from "../../../../hooks/useOutsideClickModifier";
+import { useOffscreenModifier } from "../../../../hooks/useOffscreenModifier";
+import { setMaxSizeModifier } from "../../../../helpers/popper-modifiers/setMaxSize";
+import { aboveOrBelowModifier } from "../../../../helpers/popper-modifiers/aboveOrBelow";
+import { updateOnResizeModifier } from "../../../../helpers/popper-modifiers/updateOnResize";
+import { getStashUrl } from "../../../../helpers/getStashOrigin";
 import "./EntityPopover.css";
 
 /** Closes the popover the component is in */

@@ -52,7 +52,7 @@ import HoldList from "../../../features/playback/HoldList";
 import JumpList from "../../../features/playback/JumpList";
 import TimelineFrames from "../../../features/playback/TimelineFrames";
 import { ProgressBarPins } from "../../../features/playback/ProgressBarPins";
-import SceneInfo from "../SceneInfo";
+import SceneInfo from "../../../features/scene-info/SceneInfo";
 import { SlideControlBar } from "../../../features/playback/SlideControlBar";
 import { SlideShortcuts } from "../SlideShortcuts";
 import { styledBigPlayButton } from "./video-js-plugins/styled-big-play-button";

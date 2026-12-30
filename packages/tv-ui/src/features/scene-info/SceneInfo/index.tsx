@@ -22,7 +22,7 @@ import {
 import { SceneInfoEditor } from "./SceneInfoEditor";
 import { useResizeObserver } from "../../../hooks/useResizeObserver";
 import { useMorphTransition } from "../../../hooks/useMorphTransition";
-import { lineSides } from "../../LineLayoutEditor/line-layout";
+import { lineSides } from "../../../components/LineLayoutEditor/line-layout";
 import { useShallow } from "zustand/react/shallow";
 import { useSceneInfoEditorState } from "./sceneInfoEditorState";
 

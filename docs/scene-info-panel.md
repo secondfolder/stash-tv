@@ -1,6 +1,6 @@
 # Scene Info Panel
 
-**Read this when:** touching the scene info panel (`src/components/slide/SceneInfo/`), adding a field it can show, or changing how it's customised.
+**Read this when:** touching the scene info panel (`src/features/scene-info/SceneInfo/`), adding a field it can show, or changing how it's customised.
 
 ---
 

@@ -13,7 +13,7 @@ import { useUiVisible } from "../../../src/hooks/useUiVisible";
 import { useGlobalState } from "../../../src/base/globalState";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { resetStores } from "../support/stores";
-import { useSceneInfoEditorState } from "../../../src/components/slide/SceneInfo/sceneInfoEditorState";
+import { useSceneInfoEditorState } from "../../../src/features/scene-info/SceneInfo/sceneInfoEditorState";
 
 const DELAY_MS = 3000;
 

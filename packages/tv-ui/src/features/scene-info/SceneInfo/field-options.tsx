@@ -6,7 +6,7 @@
  */
 import React, { type ComponentType, type SVGProps } from "react";
 
-import type { ChoiceLabel } from "../../settings/ChoiceButtons";
+import type { ChoiceLabel } from "../../../components/settings/ChoiceButtons";
 
 type OptionDetails = {
   /** What it's called in the options dialog */

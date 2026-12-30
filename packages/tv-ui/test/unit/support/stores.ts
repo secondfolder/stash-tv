@@ -1,7 +1,7 @@
 import { useGlobalState } from "../../../src/base/globalState";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { useChannelsState } from "../../../src/features/channels/channelsState";
-import { useSceneInfoEditorState } from "../../../src/components/slide/SceneInfo/sceneInfoEditorState";
+import { useSceneInfoEditorState } from "../../../src/features/scene-info/SceneInfo/sceneInfoEditorState";
 
 /**
  * Shared helpers for store unit tests.
