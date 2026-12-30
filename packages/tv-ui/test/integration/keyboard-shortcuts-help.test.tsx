@@ -1,6 +1,6 @@
 /**
- * The guide opens at its keyboard shortcut list from the settings. (`?` opening it is unit tested, in
- * test/unit/hooks/useShortcutListKey.test.tsx.)
+ * The guide opens at its keyboard shortcut list from the settings. (`?` opening the guide is unit tested, in
+ * test/unit/hooks/useGuideKey.test.tsx.)
  *
  * @see docs/keyboard-shortcuts.md § "Help text"
  */

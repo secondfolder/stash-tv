@@ -68,8 +68,9 @@ describe("Changing keyboard shortcuts", () => {
     const app = await bootApp();
 
     await userEvent.keyboard("?");
-    // It's in the guide, which is beside <body>, and `screen` is only the inside of that
+    // The guide's beside <body>, and `screen` is only the inside of that
     const inPage = within(document.documentElement);
+    click(await inPage.findByRole("button", { name: "Shortcuts" }));
     click(await inPage.findByRole("button", { name: "Edit shortcuts" }));
 
     await waitFor(() => expect(inPage.queryByRole("dialog", { name: "Guide" })).not.toBeInTheDocument());

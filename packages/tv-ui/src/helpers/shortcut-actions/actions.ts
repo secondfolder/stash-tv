@@ -46,7 +46,8 @@ export type ShortcutAction<ActionId extends string = ShortcutActionId> = {
 
 export const SHORTCUT_ACTIONS = {
   "search": { group: "General", title: "Search", shortTitle: "Search" },
-  "show-shortcuts": { group: "General", title: "Show keyboard shortcuts", shortTitle: "Shortcuts" },
+  // Named for what it used to show: users' changes to its keys are saved under its ID
+  "show-shortcuts": { group: "General", title: "Show guide", shortTitle: "Guide" },
   "play-pause": { group: "Media Control", title: "Play/pause", shortTitle: "Play/pause" },
   "toggle-looping": { group: "Media Control", title: "Loop on/off", shortTitle: "Loop" },
   "toggle-mute": { group: "Media Control", title: "Mute/unmute", shortTitle: "Mute" },

@@ -45,7 +45,7 @@ const afterRatingKey = ({ keyLabels }: HelpContext, suffix: string) =>
 
 const HELP_ENTRIES: HelpEntry[] = [
   single("General", "search", "Search for scenes, markers, performers, tags, studios or channels"),
-  single("General", "show-shortcuts", "Show keyboard shortcuts"),
+  single("General", "show-shortcuts", "Show guide"),
 
   single("Media Control", "play-pause", "Play/pause player"),
   single("Media Control", "toggle-looping", "Toggle looping the scene"),

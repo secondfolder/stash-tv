@@ -13,7 +13,7 @@ import { ErrorMessage } from "stash-ui/dist/src/components/Shared/ErrorMessage";
 import cx from "classnames";
 import { SettingsActionButton } from "../../components/action-buttons/buttons/SettingsActionButton";
 import { useGlobalState } from "../../store/globalState";
-import { useShortcutListKey } from "../../hooks/useShortcutListKey";
+import { useGuideKey } from "../../hooks/useGuideKey";
 import { useChannelShortcuts } from "../../hooks/useChannelStepping";
 import { useHeldKeyTracking, useSyncRatingSystem } from "../../hooks/useKeyboardShortcuts";
 import { useUiAutoHide } from "../../hooks/useUiAutoHide";
@@ -64,7 +64,7 @@ const FeedPage: React.FC<FeedPageProps> = memo(({className}) => {
     }, [showGuideOverlay]);
 
   /* --------------------------- Keyboard shortcuts --------------------------- */
-  useShortcutListKey();
+  useGuideKey();
   useChannelShortcuts();
   useSyncRatingSystem();
   useHeldKeyTracking();

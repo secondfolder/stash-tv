@@ -11,7 +11,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
 import { KeyboardShortcutSettings } from "../../../src/components/settings/sections/KeyboardShortcutSettings";
-import { useShortcutListKey } from "../../../src/hooks/useShortcutListKey";
+import { useGuideKey } from "../../../src/hooks/useGuideKey";
 import { useGlobalState } from "../../../src/store/globalState";
 import { useTvConfig } from "../../../src/store/tvConfig";
 import { WithStashConfiguration } from "../support/render";
@@ -23,7 +23,7 @@ beforeEach(() => {
 
 /** The settings, with the shortcut list's key listening as it does in the feed */
 function Settings() {
-  useShortcutListKey();
+  useGuideKey();
   return <KeyboardShortcutSettings />;
 }
 

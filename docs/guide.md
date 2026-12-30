@@ -1,6 +1,6 @@
 # Guide
 
-The guide (`src/components/GuideOverlay/`) shows how the app's used around the app itself: the whole app is scaled down, still working, with notes about what's on it beside or below. It opens on the first visit, from Settings → Help / Info → Show Guide, and with `?` at its [shortcuts](#shortcuts-page) (`tvConfig.showGuideOverlay`, set with `openGuide(page)`). The video's paused while it's open, and plays once it's closed unless it was paused before. It's drawn around the app rather than over it so what it explains isn't covered, and can be tried as it's read.
+The guide (`src/components/GuideOverlay/`) shows how the app's used around the app itself: the whole app is scaled down, still working, with notes about what's on it beside or below. It opens on the first visit, from Settings → Help / Info → Show Guide, and with `?` (`tvConfig.showGuideOverlay`, set with `openGuide(page)`). The video's paused while it's open, and plays once it's closed unless it was paused before. It's drawn around the app rather than over it so what it explains isn't covered, and can be tried as it's read.
 
 - **Content** is all in `guide-screens.tsx`: pages (`GUIDE_SCREENS`: Watching, Gestures, Channels, Overview, Settings, Shortcuts), each with one or more steps. A step has notes and the [layout](#layouts) they're shown in. A page's `open()` puts the app on what it's about.
 - ⚠️ **Changing something the guide points at or describes means changing its note.** Notes find what they're about by CSS selector (`target`, `shownWith`), so renaming a class makes the note lose its outline without an error.
@@ -54,7 +54,7 @@ The app can be used while the guide's open, so the guide goes by what's on the s
 
 ## Shortcuts page
 
-The Shortcuts page is the list of every keyboard shortcut ([keyboard shortcuts](keyboard-shortcuts.md) § "Help text") beside the app, or below it on an upright phone. It took the place of a dialog, which covered the app: here a shortcut can be tried while reading about it. **Edit shortcuts** closes the guide and opens the settings for them. It has no notes, so the arrows on a phone don't go to it.
+The Shortcuts page is the list of every keyboard shortcut ([keyboard shortcuts](keyboard-shortcuts.md) § "Help text") beside the app, or below it on an upright phone. It took the place of a dialog, which covered the app: here a shortcut can be tried while reading about it. **Edit shortcuts** closes the guide and opens the settings for them. Settings → Help / Info → Show Keyboard Shortcuts opens the guide at it. It has no notes, so the arrows on a phone don't go to it.
 
 ## Demonstrations
 

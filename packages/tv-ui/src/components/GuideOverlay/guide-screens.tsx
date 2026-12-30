@@ -359,7 +359,6 @@ export const GUIDE_SCREENS: GuideScreen[] = [
           title: "More sections",
           touch: <>Tap the title for channels, playback, shortcuts and help.</>,
           desktop: <>Click the title for channels, playback, shortcuts and help.</>,
-          shortcuts: [{ actions: ["show-shortcuts"], does: "all shortcuts" }],
         },
         {
           target: [".SideDrawer .Switch:has(#left-handed-ui)"],
@@ -376,6 +375,7 @@ export const GUIDE_SCREENS: GuideScreen[] = [
           expectedAt: [1, 1],
           title: "See this again",
           touch: <>The guide is in Settings, under Help / Info.</>,
+          shortcuts: [{ actions: ["show-shortcuts"], does: "show guide" }],
         },
       ],
     }],

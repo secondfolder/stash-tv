@@ -399,9 +399,11 @@ test.describe('notes that go with what’s showing', () => {
 test.describe('the shortcuts page', () => {
   test.use({ viewport: WIDE });
 
-  test('opens with ?, and shortcuts can be tried from it', async ({ page, request }) => {
+  test('lists the shortcuts beside the app, where they can be tried', async ({ page, request }) => {
     await bootFeed(page, request);
     await page.keyboard.press('Shift+?');
+    await expect(guide(page)).toHaveAttribute('data-step', 'watching');
+    await goToGuidePage(page, 'Shortcuts');
     await expect(guide(page)).toHaveAttribute('data-step', 'shortcuts');
     const list = guide(page).getByRole('region', { name: 'Keyboard Shortcuts' });
     await expect(list.getByText('Toggle fullscreen')).toBeAttached();

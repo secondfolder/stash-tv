@@ -115,8 +115,9 @@ So every shortcut works from a gamepad with no code of its own. The listeners:
   - It shares its seeking with gestures (see [video player](video-player.md) § "Gestures").
 - **Next/previous channel**: `useChannelShortcuts()` (`src/hooks/useChannelStepping.ts`), called by `FeedPage`. It captures the keys and calls `handled()`, so ⌘↓ doesn't scroll the page and Video.js never sees the arrow. It ignores key repeats: each switch reloads the feed, so holding the keys mustn't race through the channels. See [channels](channels.md) § "Active channel".
 - **Search**: `SearchPalette`, rendered by `FeedPage`, `/` by default. It sets `globalState.searchOpen`, as the search action button does (see [search](search.md)).
-- **Help**: `useShortcutListKey()` (`src/hooks/`), called by `FeedPage`, `?` by default, mirroring Stash's `?` (which opens Stash's manual).
-  - It opens the guide at its Shortcuts page (`openGuide("shortcuts")`), as the Settings → "Show Keyboard Shortcuts" button does (see [guide](guide.md) § "Shortcuts page").
+- **Help**: `useGuideKey()` (`src/hooks/`), called by `FeedPage`, `?` by default, mirroring Stash's `?` (which opens Stash's manual).
+  - It opens the [guide](guide.md) at its start (`openGuide()`), as the Settings → "Show Guide" button does.
+  - Its action's ID is still `show-shortcuts`, from when it opened the shortcut list, as users' changes to its keys are saved under that.
 - **Rating**: `useRatingShortcuts()` (`src/hooks/rating/`). See [Rating shortcuts](#rating-shortcuts).
 - **The feed's thumbnails**: `FeedOverview`, `v` by default (see [thumbnail panels](thumbnail-panels.md) § "Keyboard and gamepad"). While they're showing it takes next/previous, first/last, the seek keys and play/pause, to move between them.
 
@@ -171,7 +172,7 @@ The settings panel's open section is `globalState.settingsSection` (Channels by 
 
 ## Help text
 
-The shortcut list, a page of the [guide](guide.md) (`?`, or Settings → Help / Info → "Show Keyboard Shortcuts"), is generated from the user's bindings. `shortcutHelpMarkdown()` (`src/components/KeyboardShortcutsList/help-text.ts`) writes a markdown table per group, like Stash's own `KeyboardShortcuts.md` manual page:
+The shortcut list, a page of the [guide](guide.md) (its Shortcuts page, which Settings → Help / Info → "Show Keyboard Shortcuts" opens), is generated from the user's bindings. `shortcutHelpMarkdown()` (`src/components/KeyboardShortcutsList/help-text.ts`) writes a markdown table per group, like Stash's own `KeyboardShortcuts.md` manual page:
 - It works from `HELP_ENTRIES`, each about one or more actions.
 - An entry is left out if one of its actions has no keys.
 - Entries describing more than a key press write it with the user's keys: holding a seek key, or the rating's keys then its digits for the rating system.
