@@ -788,9 +788,11 @@ test.describe('Timeline frames', () => {
     const thumb = currentSlide(page).getByTestId('ThumbnailPanel--scroll-thumb');
     const before = (await box(thumb)).width;
     await panel(page).getByRole('slider', { name: 'Frame size' }).focus();
+    // Animating there, then there. Watched for every frame from before it starts, as polling can miss it
+    const thumbElement = await thumb.elementHandle();
+    const animated = page.waitForFunction(element => element!.getAnimations().length > 0, thumbElement, { polling: 'raf' });
     await page.keyboard.press('PageUp');
-    // Animating there, then there
-    await expect.poll(() => thumb.evaluate(element => element.getAnimations().length)).toBeGreaterThan(0);
+    await animated;
     await expect.poll(() => thumb.evaluate(element => element.getAnimations().length)).toBe(0);
     expect((await box(thumb)).width).toBeLessThan(before - 5);
   });

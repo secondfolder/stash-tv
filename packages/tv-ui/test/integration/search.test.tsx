@@ -91,34 +91,28 @@ describe("Search", () => {
     await app.unmount();
   });
 
-  it("shows a performer, tag or studio picked in random order, but not a search for text", async () => {
+  // A test each, as each is two searches: together they were slow enough to time out on a busy machine
+  it.each([
+    { kind: "performer", text: "carol", find: (listbox: HTMLElement) => suggestion(listbox, "Performer", "Carol Chase"), name: "Carol Chase" },
+    { kind: "tag", text: "gamma", find: (listbox: HTMLElement) => suggestion(listbox, "Tag", "Gamma"), name: "Gamma" },
+    { kind: "tag's markers", text: "gamma", find: (listbox: HTMLElement) => tagMarkersSuggestion(listbox, "Gamma"), name: "Gamma" },
+    { kind: "studio", text: "prism", find: (listbox: HTMLElement) => suggestion(listbox, "Studio", "Prism Pictures"), name: "Prism Pictures" },
+  ])("shows a $kind picked in random order, but not a search for text after it", async ({ text, find, name }) => {
     const app = await bootApp(FIRST_SCENE);
 
-    // With its shortcut, as the feed may be reloading for the last pick, with no slide's search button to click
-    const openSearchWithShortcut = async () => {
-      await userEvent.keyboard("/");
-      await waitFor(searchField);
-    };
+    await openSearch(app);
+    click(find(await typeSearch(text)));
+    await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe(name));
+    // In random order, so it's a mix of their scenes rather than the same ones first every time
+    expect((await temporaryChannelFilter())?.find_filter?.sort).toBe("random");
 
-    for (const { text, find, name } of [
-      { text: "carol", find: (listbox: HTMLElement) => suggestion(listbox, "Performer", "Carol Chase"), name: "Carol Chase" },
-      { text: "gamma", find: (listbox: HTMLElement) => suggestion(listbox, "Tag", "Gamma"), name: "Gamma" },
-      { text: "gamma", find: (listbox: HTMLElement) => tagMarkersSuggestion(listbox, "Gamma"), name: "Gamma" },
-      { text: "prism", find: (listbox: HTMLElement) => suggestion(listbox, "Studio", "Prism Pictures"), name: "Prism Pictures" },
-    ]) {
-      await openSearchWithShortcut();
-      click(find(await typeSearch(text)));
-      await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe(name));
-      // In random order, so it's a mix of their scenes rather than the same ones first every time
-      expect((await temporaryChannelFilter())?.find_filter?.sort).toBe("random");
-
-      // A search for the text in between, so the wait above sees the next pick's filter
-      await openSearchWithShortcut();
-      await typeSearch("details");
-      await userEvent.keyboard("{Enter}");
-      await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe("“details”"));
-      expect((await temporaryChannelFilter())?.find_filter?.sort).toBeUndefined();
-    }
+    // With its shortcut, as the feed may still be reloading, with no slide's search button to click
+    await userEvent.keyboard("/");
+    await waitFor(searchField);
+    await typeSearch("details");
+    await userEvent.keyboard("{Enter}");
+    await waitFor(async () => expect((await temporaryChannelFilter())?.name).toBe("“details”"));
+    expect((await temporaryChannelFilter())?.find_filter?.sort).toBeUndefined();
 
     await app.unmount();
   });

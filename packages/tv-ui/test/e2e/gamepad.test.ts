@@ -88,12 +88,17 @@ test.describe('With the standard preset', () => {
   test('double tapping LB keeps the jump list open, until B or its close button closes it', async ({ page }) => {
     const list = currentSlide(page).locator('.JumpList');
     const closeButton = list.getByRole('button', { name: 'Close' });
-    // In the page, a frame apart (as often as it's read), so it's a double tap however slow the machine
+    // In the page, a frame apart (as often as the app reads it). The clock's held meanwhile, so the taps are close enough
+    // together to be a double tap however slowly the machine draws frames
     const doubleTapLb = () => page.evaluate(async (lb) => {
+      const now = performance.now();
+      performance.now = () => now;
       for (const pressed of [true, false, true, false]) {
         window.__fakeGamepad!.buttons[lb] = { pressed, touched: pressed, value: pressed ? 1 : 0 };
         await new Promise(requestAnimationFrame);
       }
+      // The browser's own again, from the prototype
+      delete (performance as Partial<Performance>).now;
     }, buttons.lb);
 
     await doubleTapLb();

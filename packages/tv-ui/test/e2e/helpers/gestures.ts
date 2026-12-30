@@ -75,6 +75,9 @@ export async function expectCurrentSlide(page: Page, index: number) {
   await waitForPlayback(page);
 }
 
+/** `HTMLMediaElement.HAVE_CURRENT_DATA`, which isn't defined outside the page */
+const HAVE_CURRENT_DATA = 2;
+
 export async function videoState(slide: Locator) {
   return slide.locator('video').first().evaluate((video: HTMLVideoElement) => ({
     currentTime: video.currentTime,
@@ -93,10 +96,14 @@ export async function playbackRates(page: Page) {
   );
 }
 
-/** Wait until the current slide's video is playing and has got past its first moments. */
+/**
+ * Wait until the current slide's video is playing and has got past its first moments. (It has to have loaded too: one
+ * told to start part way, as a marker's clip is, says it's there before it's loaded anything.)
+ */
 export async function waitForPlayback(page: Page) {
   await expect
-    .poll(() => videoState(currentSlide(page)).then((video) => !video.paused && video.currentTime > 0.2), { timeout: 10_000 })
+    .poll(() => videoState(currentSlide(page)).then((video) =>
+      !video.paused && video.readyState >= HAVE_CURRENT_DATA && video.currentTime > 0.2), { timeout: 10_000 })
     .toBe(true);
 }
 
