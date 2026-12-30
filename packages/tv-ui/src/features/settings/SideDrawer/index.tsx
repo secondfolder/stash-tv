@@ -1,8 +1,8 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSpinner, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { default as cx } from "classnames";
-import React, { memo, useCallback, useEffect, useMemo, useRef } from "react";
-import { useSpring, animated, config, type AnimatedComponent } from "@react-spring/web";
+import React, { useCallback, useEffect, useRef } from "react";
+import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import "./SideDrawer.scss";
 import { useTvConfig } from "../../../config/tvConfig";
 import useOverflowIndicators from "../../../shared/hooks/useOverflowIndicators";
@@ -10,13 +10,17 @@ import { useGlobalState } from "../../../base/globalState";
 import { useWindowSize } from "../../../shared/hooks/useWindowSize";
 import { useSafeInsets } from "../../../shared/hooks/useSafeInsets";
 import { useShallow } from "zustand/react/shallow";
-
-const AnimatedDivPure = memo(animated.div) as AnimatedComponent<"div">;
+import { useLatest } from "react-use";
 
 const DEFAULT_WIDTH = 400;
 
 /** The narrowest the feed's squeezed to beside the drawer (see `besideFeed`): with less room it's covered instead */
 const MIN_FEED_WIDTH_BESIDE = 320;
+
+/** At rest once it's this close to where it's going, as a fraction of its width, and this slow (per second) */
+const rest = { restDelta: 0.001, restSpeed: 0.1 };
+const openingSpring = { type: "spring", mass: 0.3, stiffness: 600, damping: 26, ...rest } as const;
+const closingSpring = { type: "spring", mass: 0.3, stiffness: 210, damping: 20, ...rest } as const;
 
 type Props = {
   children?: React.ReactNode;
@@ -56,9 +60,7 @@ export default function SideDrawer({
   width,
   besideFeed,
 }: Props) {
-  const ref = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const overlayRef = useRef<HTMLDivElement>(null);
 
   const { showGuideOverlay, leftHandedUi } = useTvConfig(
     useShallow((state) => ({
@@ -85,67 +87,42 @@ export default function SideDrawer({
 
   // How far out it is, from 0 (closed) to 1 (open): a fraction of its width, so it can change width (see `width`)
   // while open without being measured, staying against the edge of the screen
-  const [{ x }, api] = useSpring(() => ({
-    from: { x: 0 },
-    config: {
-      mass: 0.3,
-      tension: 600,
-      friction: 26,
-    },
-  }));
+  const x = useMotionValue(0);
 
+  /** Slides it to open (1) or closed (0), calling `onRest` once it's there, unless it's sent the other way first */
+  const slide = useCallback(
+    (to: 0 | 1, { immediate, onRest }: { immediate?: boolean; onRest: () => void }) => {
+      if (immediate) {
+        x.jump(to);
+        onRest();
+      } else animate(x, to, { ...(to ? openingSpring : closingSpring), onComplete: onRest });
+    },
+    [x],
+  );
+  const open = useCallback(
+    (immediate?: boolean) => slide(1, { immediate, onRest: () => setGlobalState("showSettings", true) }),
+    [slide, setGlobalState],
+  );
+  const close = useCallback(
+    (immediate?: boolean) => {
+      if (closeDisabled) open();
+      else slide(0, { immediate, onRest: () => setGlobalState("showSettings", false) });
+    },
+    [slide, open, closeDisabled, setGlobalState],
+  );
+
+  const latestActions = useLatest({ open, close });
   const showSettingsFirstTimeRef = useRef(true);
   useEffect(() => {
-    if (showSettings) {
-      open({ immediate: showSettingsFirstTimeRef.current });
-    } else {
-      close({ immediate: showGuideOverlay });
-    }
+    if (showSettings) latestActions.current.open(showSettingsFirstTimeRef.current);
+    else latestActions.current.close(showGuideOverlay);
     showSettingsFirstTimeRef.current = false;
   }, [showSettings, showGuideOverlay]);
 
-  const open = (
-    { canceled, immediate }: { canceled?: boolean; immediate?: boolean } = { canceled: false, immediate: false },
-  ) => {
-    api.start({
-      x: 1,
-      immediate,
-      // when cancel is true, it means that the user passed the drag right threshold
-      // so we change the spring config to create a nice wobbly effect
-      config: canceled
-        ? {
-            mass: 0.9,
-            tension: 400,
-            friction: 20,
-          }
-        : undefined,
-      onRest: () => setGlobalState("showSettings", true),
-    });
-  };
-
-  const close = useCallback(
-    ({ immediate }: { immediate?: boolean } = { immediate: false }) => {
-      if (closeDisabled) {
-        open();
-        return;
-      }
-      api.start({
-        x: 0,
-        immediate,
-        config: { ...config.stiff },
-        onRest: () => setGlobalState("showSettings", false),
-      });
-    },
-    [api, closeDisabled],
-  );
-
-  const overlayOpacity = x.to((open) => (visibleBackdrop ? 0.2 * open : 0));
-  const overlayDisplay = x.to((open) => (open > 0 ? "block" : "none"));
-  const overlayStyle = useMemo(
-    () => ({ display: overlayDisplay, opacity: overlayOpacity }),
-    [overlayDisplay, overlayOpacity],
-  );
-  const onOverlayClick = useCallback(() => close(), [close]);
+  const overlayOpacity = useTransform(x, (open) => (visibleBackdrop ? 0.2 * open : 0));
+  const overlayDisplay = useTransform(x, (open) => (open > 0 ? "block" : "none"));
+  // Off the screen by the part of it that isn't out yet
+  const transform = useTransform(x, (open) => `translateX(${(1 - open) * (leftHandedUi ? -100 : 100)}%)`);
 
   let closeButton = null;
   if (closeDisabled === "because loading") {
@@ -166,6 +143,7 @@ export default function SideDrawer({
 
   const bodyScrollClasses = useOverflowIndicators(bodyRef);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `scrollKey` changing is what scrolls it back
   useEffect(() => {
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
   }, [scrollKey]);
@@ -176,26 +154,17 @@ export default function SideDrawer({
     <>
       {/* Not over the feed beside it, which can still be used */}
       {!feedBeside && (
-        <AnimatedDivPure
+        <motion.div
           className={cx("settings-overlay")}
-          style={overlayStyle}
-          onClick={onOverlayClick}
-          ref={overlayRef}
+          style={{ display: overlayDisplay, opacity: overlayOpacity }}
+          onClick={() => close()}
         />
       )}
-      <AnimatedDivPure
+      <motion.div
         className={cx("SideDrawer", className, { "left-handed": leftHandedUi })}
         data-testid="SideDrawer"
-        ref={ref}
-        style={useMemo(
-          () => ({
-            // Off the screen by the part of it that isn't out yet
-            transform: x.to((open) => `translateX(${(1 - open) * (leftHandedUi ? -100 : 100)}%)`),
-            // A custom property, which the style types don't know of
-            ...(width ? ({ "--drawer-width": `${width}px` } as object) : {}),
-          }),
-          [x, leftHandedUi, width],
-        )}
+        // The width's a custom property, which the style types don't know of
+        style={{ transform, ...(width ? ({ "--drawer-width": `${width}px` } as object) : {}) }}
       >
         <div className="content">
           {header && <div className="header">{header}</div>}
@@ -208,7 +177,7 @@ export default function SideDrawer({
             {closeButton}
           </div>
         </div>
-      </AnimatedDivPure>
+      </motion.div>
     </>
   );
 }

@@ -144,3 +144,16 @@ describe("SideDrawer", () => {
     await waitFor(() => expect(useGlobalState.getState().showSettings).toBe(false));
   });
 });
+
+describe("Drawer that can't be closed", () => {
+  /** @see docs/settings-panel.md § "Layout" */
+  it("stays open, and counts as open, when something tries to close it", async () => {
+    renderOnSlide(<SideDrawer closeDisabled>Settings</SideDrawer>);
+    act(() => useGlobalState.getState().set("showSettings", true));
+
+    act(() => useGlobalState.getState().set("showSettings", false));
+
+    await waitFor(() => expect(useGlobalState.getState().showSettings).toBe(true));
+    expect(screen.getByTestId("SideDrawer")).toHaveStyle({ transform: "translateX(0%)" });
+  });
+});

@@ -84,8 +84,8 @@ export function setupIntegrationTest() {
     configWritesSettledPerBoot = [];
     localStorage.clear();
     // jsdom's document outlives each boot. Opening a modal writes inline state onto <html>/<body> (e.g.
-    // `--fixed-right-padding`, which under the stubbed VisualViewport is a bogus 649px that react-spring then fails
-    // to parse when the next boot mounts the settings drawer), so reset it like a page reload would.
+    // `--fixed-right-padding`, which under the stubbed VisualViewport is a bogus 649px), so reset it like a page
+    // reload would.
     document.documentElement.removeAttribute("style");
     document.body.removeAttribute("style");
     document.body.className = "";
