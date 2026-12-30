@@ -28,6 +28,7 @@ import {
 } from "./channel-drafts";
 import { getOrAddTemporaryChannel, updateChannel, useChannel } from "./channel-lists";
 import { type LoadedFilter, type Orientation, toMediaFilter } from "./media-filter-from-saved";
+import { useChannelsState } from "./channelsState";
 
 /**
  * What the feed shows: the channel chosen, and the filter it was last loaded with. `useShownFilterLoading()` loads it,
@@ -125,14 +126,16 @@ export function showTemporaryFilter(filter: TemporaryFilter): string {
  */
 export function useActiveChannelOwnFilter(): TemporaryFilter | undefined {
   const activeChannelId = useShownFilterState((state) => state.activeChannelId);
-  const channel = useGlobalState((state) => state.temporaryChannels.find((channel) => channel.id === activeChannelId));
+  const channel = useChannelsState((state) =>
+    state.temporaryChannels.find((channel) => channel.id === activeChannelId),
+  );
   return ownFilterOf(channel);
 }
 
 /** The filter of the active channel's own, if it has one (see `useActiveChannelOwnFilter()`) */
 export function getActiveChannelOwnFilter(): TemporaryFilter | undefined {
   const { activeChannelId } = useShownFilterState.getState();
-  return ownFilterOf(useGlobalState.getState().temporaryChannels.find((channel) => channel.id === activeChannelId));
+  return ownFilterOf(useChannelsState.getState().temporaryChannels.find((channel) => channel.id === activeChannelId));
 }
 
 function ownFilterOf(channel: ChannelConfig | undefined) {
@@ -187,7 +190,9 @@ export function editChannelFilter(
  * @see docs/channels.md § "Previewing a channel being edited"
  */
 function usePreviewChannelId() {
-  return useGlobalState((state) => (state.showSettings ? state.channelFilterEditor?.channelId : undefined));
+  const showSettings = useGlobalState((state) => state.showSettings);
+  const channelId = useChannelsState((state) => state.channelFilterEditor?.channelId);
+  return showSettings ? channelId : undefined;
 }
 
 /** The channel chosen to watch (and the one shown at startup, if it's the last viewed) */

@@ -1,6 +1,6 @@
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import { useGlobalState } from "../../../base/globalState";
 import { type ChannelFilterPart, makeEmptySavedFilter, NEW_FILTER_NAME, type TemporaryFilter } from "../channel-config";
+import { useChannelsState } from "../channelsState";
 
 /** A new filter of the mode, showing everything, to start a new channel from */
 export function makeNewFilter(mode: GQL.FilterMode): TemporaryFilter {
@@ -10,7 +10,7 @@ export function makeNewFilter(mode: GQL.FilterMode): TemporaryFilter {
 
 /** Edit a part of the channel's filter: the filter, or the scene filter for a marker channel's scenes */
 export function openChannelFilterPart(channelId: string, part: ChannelFilterPart) {
-  const { channelFilterEditor, set } = useGlobalState.getState();
+  const { channelFilterEditor, set } = useChannelsState.getState();
   set("channelFilterEditor", {
     channelId,
     isNew: channelFilterEditor?.channelId === channelId ? channelFilterEditor.isNew : undefined,

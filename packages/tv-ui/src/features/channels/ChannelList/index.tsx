@@ -11,10 +11,10 @@ import { useChannelListEditing } from "../useChannelListEditing";
 import { ConfigList, ConfigListItem } from "../../../components/settings/ConfigList";
 import { AddChannelDialog } from "../AddChannelDialog";
 import { AddAsChannelButton } from "../AddAsChannelButton";
-import { useGlobalState } from "../../../base/globalState";
 import { draftKey, getEffectiveSource, useChannelDrafts } from "../channel-drafts";
 import { type ChannelConfig, getChannelName } from "../channel-config";
 import "./ChannelList.scss";
+import { useChannelsState } from "../channelsState";
 
 /**
  * The user's channels: the saved ones, which can be reordered, edited, deleted, and clicked to show in the feed. Then,
@@ -26,14 +26,14 @@ import "./ChannelList.scss";
  */
 export function ChannelList() {
   const channels = useTvConfig((state) => state.channels);
-  const temporaryChannels = useGlobalState((state) => state.temporaryChannels);
+  const temporaryChannels = useChannelsState((state) => state.temporaryChannels);
   const activeChannel = useActiveChannel();
   const { availableSavedFilters, availableSavedFiltersLoading } = useSavedFilters();
   const { canRemoveChannels, removeChannels } = useChannelListEditing();
   const [addingChannel, setAddingChannel] = useState(false);
   const temporaryHeadingId = useId();
 
-  const setGlobalState = useGlobalState((state) => state.set);
+  const setChannelsState = useChannelsState((state) => state.set);
   // Channels with unsaved changes to their filters
   const drafts = useChannelDrafts();
 
@@ -42,7 +42,7 @@ export function ChannelList() {
    * the active channel (see `useShownChannel()`)
    */
   const editChannel = (channel: ChannelConfig) => {
-    setGlobalState("channelFilterEditor", { channelId: channel.id });
+    setChannelsState("channelFilterEditor", { channelId: channel.id });
   };
 
   /** A channel's name, with the prefix saying its filter's type: as edited, if it has unsaved changes */
@@ -170,7 +170,7 @@ export function ChannelList() {
           <ConfigList<ChannelConfig>
             className="channel-list"
             items={temporaryChannels}
-            onItemsOrderChange={(newOrder) => setGlobalState("temporaryChannels", newOrder)}
+            onItemsOrderChange={(newOrder) => setChannelsState("temporaryChannels", newOrder)}
             getItemKey={(channel) => channel.id}
             // Its handle shown even when it's the only one, as the saved channels' are when there are several
             renderItem={({ item: channel, getDragHandleProps }) =>

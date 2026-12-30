@@ -21,10 +21,10 @@ export async function tvConfig() {
   return useTvConfig.getState();
 }
 
-/** The temporary channels, kept in memory (globalState) rather than tvConfig (see docs/channels.md § "Temporary channels") */
+/** The temporary channels, kept in memory (channelsState) rather than tvConfig (see docs/channels.md § "Temporary channels") */
 export async function temporaryChannels() {
-  const { useGlobalState } = await import("../../../src/base/globalState");
-  return useGlobalState.getState().temporaryChannels;
+  const { useChannelsState } = await import("../../../src/features/channels/channelsState");
+  return useChannelsState.getState().temporaryChannels;
 }
 
 /**

@@ -3,7 +3,6 @@ import { Button, Form } from "react-bootstrap";
 import { ChevronLeft } from "react-bootstrap-icons";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useFindSavedFilters } from "stash-ui/dist/src/core/StashService";
-import { useGlobalState } from "../../../base/globalState";
 import { useTvConfig } from "../../../config/tvConfig";
 import { needsNameToSave, useChannelFilterSaving } from "../useChannelFilterSaving";
 import { showTemporaryFilter } from "../shown-filter";
@@ -25,6 +24,7 @@ import {
   useDrawerColumns,
 } from "../../../components/settings/SideDrawer/drawer-columns";
 import "./ChannelFilterEditor.scss";
+import { useChannelsState } from "../channelsState";
 
 /**
  * Editing a channel's filter, in the settings panel in place of its sections: a header with the way back to the
@@ -41,12 +41,12 @@ type NewChannelMode = GQL.FilterMode.Scenes | GQL.FilterMode.SceneMarkers;
 /** Start a new channel: a new filter of the mode in a temporary channel, open in the editor */
 export function startNewChannel(mode: NewChannelMode) {
   const channelId = showTemporaryFilter(makeNewFilter(mode));
-  const { set: setGlobalState } = useGlobalState.getState();
-  setGlobalState("channelFilterEditor", { channelId, isNew: true });
+  const { set: setChannelsState } = useChannelsState.getState();
+  setChannelsState("channelFilterEditor", { channelId, isNew: true });
 }
 
 function closeEditor() {
-  useGlobalState.getState().set("channelFilterEditor", null);
+  useChannelsState.getState().set("channelFilterEditor", null);
 }
 
 /**

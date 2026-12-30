@@ -41,9 +41,9 @@ describe("Temporary channels", () => {
   };
 
   async function addTemporaryChannel() {
-    const { useGlobalState } = await import("../../src/base/globalState");
+    const { useChannelsState } = await import("../../src/features/channels/channelsState");
     await act(async () =>
-      useGlobalState.getState().set("temporaryChannels", (channels) => [...channels, deltaChannel]),
+      useChannelsState.getState().set("temporaryChannels", (channels) => [...channels, deltaChannel]),
     );
   }
 

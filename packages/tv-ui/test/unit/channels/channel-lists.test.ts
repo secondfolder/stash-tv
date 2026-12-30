@@ -11,9 +11,9 @@ import {
   updateChannel,
 } from "../../../src/features/channels/channel-lists";
 import { getChannelDraft, setChannelDraft } from "../../../src/features/channels/channel-drafts";
-import { useGlobalState } from "../../../src/base/globalState";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { resetStores } from "../support/stores";
+import { useChannelsState } from "../../../src/features/channels/channelsState";
 
 /**
  * The saved channels (tvConfig, persisted) and the temporary ones (globalState, in memory only), as one list of
@@ -49,7 +49,7 @@ describe("Temporary channels", () => {
     const second = getOrAddTemporaryChannel(tagged);
 
     expect(getOrAddTemporaryChannel(filter4)).toBe(first);
-    expect(useGlobalState.getState().temporaryChannels).toEqual([first, second]);
+    expect(useChannelsState.getState().temporaryChannels).toEqual([first, second]);
   });
 
   it("are changed in their own list", () => {
@@ -64,7 +64,7 @@ describe("Temporary channels", () => {
     const channel = getOrAddTemporaryChannel(tagged);
     keepTemporaryChannel(channel.id, filter4);
 
-    expect(useGlobalState.getState().temporaryChannels).toEqual([]);
+    expect(useChannelsState.getState().temporaryChannels).toEqual([]);
     expect(useTvConfig.getState().channels).toEqual([savedChannel, { id: channel.id, sources: [filter4] }]);
   });
 
@@ -75,7 +75,7 @@ describe("Temporary channels", () => {
 
     removeChannelsFromLists([channel.id]);
 
-    expect(useGlobalState.getState().temporaryChannels).toEqual([]);
+    expect(useChannelsState.getState().temporaryChannels).toEqual([]);
     expect(getChannelDraft(channel.id)).toBeUndefined();
     expect(useTvConfig.getState().channels).toEqual([savedChannel]);
   });

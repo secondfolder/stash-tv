@@ -12,6 +12,7 @@ import {
 } from "../../../src/features/channels/channel-drafts";
 import type { ChannelConfig, TemporaryFilter } from "../../../src/features/channels/channel-config";
 import { useGlobalState } from "../../../src/base/globalState";
+import { resetGlobalState } from "../support/stores";
 import type { CriterionValue, ModifierCriterion } from "stash-ui/dist/src/models/list-filter/criteria/criterion";
 
 /**
@@ -43,9 +44,9 @@ function withOrganized(filter: TemporaryFilter): TemporaryFilter {
   return filterFromModel(model, filter.name);
 }
 
-// Drafts are kept in globalState, which can't be changed until the config's loaded
+// Drafts are kept in channelsState, which can't be changed until the config's loaded
 beforeEach(() => useGlobalState.setState({ tvConfigLoaded: true }));
-afterEach(() => useGlobalState.setState({ modifiedChannels: {}, tvConfigLoaded: false }));
+afterEach(() => resetGlobalState({ tvConfigLoaded: false }));
 
 describe("channel drafts", () => {
   it("reads a filter back unchanged once it's been through the editor's model", () => {

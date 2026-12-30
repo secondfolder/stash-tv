@@ -32,6 +32,7 @@ import { findTypedWords, rankMatches, type RankedFields } from "./rank-matches";
 import { addRecentSearch, getRecentSearchKey, type RecentSearch } from "./search-history";
 import { useShallow } from "zustand/react/shallow";
 import "./SearchPalette.scss";
+import { useChannelsState } from "../../features/channels/channelsState";
 
 /** How many results are listed under the two searches for the text, the best matches */
 const MAX_RESULTS = 15;
@@ -265,7 +266,7 @@ function useSearchItems(
   // What the suggestions are matched to. As typed if it's for that, as a space after the last word affects the ranking
   const query = isCurrent ? typed : suggestionsFor;
   const channels = useTvConfig((state) => state.channels);
-  const temporaryChannels = useGlobalState((state) => state.temporaryChannels);
+  const temporaryChannels = useChannelsState((state) => state.temporaryChannels);
   const activeChannel = useActiveChannel();
   const { availableSavedFilters, availableSavedFiltersLoading } = useSavedFilters();
   const channelLabel = useChannelLabel();

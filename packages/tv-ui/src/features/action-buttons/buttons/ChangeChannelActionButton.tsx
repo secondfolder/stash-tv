@@ -7,11 +7,11 @@ import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
 import type { ActionButtonDefinitionInput } from "./";
 import { useTvConfig } from "../../../config/tvConfig";
-import { useGlobalState } from "../../../base/globalState";
 import { setActiveChannel, useActiveChannel } from "../../channels/shown-filter";
 import { useChannelLabel } from "../../channels/useSavedFilters";
 import { useChannelStepping } from "../../channels/useChannelStepping";
 import type { ChannelConfig } from "../../channels/channel-config";
+import { useChannelsState } from "../../channels/channelsState";
 
 const id = "change-channel";
 
@@ -44,7 +44,7 @@ export const buttonDefinition = {
  */
 export function ChangeChannelActionButton() {
   const channels = useTvConfig((state) => state.channels);
-  const temporaryChannels = useGlobalState((state) => state.temporaryChannels);
+  const temporaryChannels = useChannelsState((state) => state.temporaryChannels);
   const activeChannel = useActiveChannel();
   const stepChannel = useChannelStepping();
 

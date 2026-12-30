@@ -56,7 +56,7 @@ export type TvConfig = {
   sceneInfoLayout: SceneInfoLayout;
   /** How the scene info panel shows the fields that can be shown more than one way, where they've been set */
   sceneInfoFieldOptions: SceneInfoFieldOptionsConfig;
-  /** The saved channels. Temporary ones, never persisted, are globalState's `temporaryChannels` (see docs/channels.md) */
+  /** The saved channels. Temporary ones, never persisted, are channelsState's `temporaryChannels` (see docs/channels.md) */
   channels: ChannelConfig[];
   /** Which channel the feed shows when Stash TV loads */
   startupChannel: StartupChannel;

@@ -1,5 +1,7 @@
 import { useGlobalState } from "../../../src/base/globalState";
 import { useTvConfig } from "../../../src/config/tvConfig";
+import { useChannelsState } from "../../../src/features/channels/channelsState";
+import { useSceneInfoEditorState } from "../../../src/components/slide/SceneInfo/sceneInfoEditorState";
 
 /**
  * Shared helpers for store unit tests.
@@ -12,8 +14,10 @@ import { useTvConfig } from "../../../src/config/tvConfig";
  * `@ts-expect-error` key loops.
  */
 
-/** Reset globalState to its initial state, then unlock the tvConfigLoaded gate. */
+/** Reset globalState and the features' own transient stores to their initial state, then unlock the tvConfigLoaded gate. */
 export function resetGlobalState({ tvConfigLoaded = true } = {}) {
+  for (const store of [useChannelsState, useSceneInfoEditorState])
+    store.setState(store.getInitialState() as never, true);
   useGlobalState.setState(useGlobalState.getInitialState(), true);
   // The initial state has tvConfigLoaded: false, which blocks all typed setters.
   // Use the typed setter (the guard explicitly allows tvConfigLoaded itself).

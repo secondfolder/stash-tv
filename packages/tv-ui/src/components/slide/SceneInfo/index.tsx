@@ -6,7 +6,6 @@ import cx from "classnames";
 import { Button } from "react-bootstrap";
 import { Pencil } from "react-bootstrap-icons";
 import { useTvConfig } from "../../../config/tvConfig";
-import { useGlobalState } from "../../../base/globalState";
 import { SceneInfoField } from "./fields";
 import { FieldMorphKeyContext } from "./fields/shared";
 import {
@@ -25,6 +24,7 @@ import { useResizeObserver } from "../../../hooks/useResizeObserver";
 import { useMorphTransition } from "../../../hooks/useMorphTransition";
 import { lineSides } from "../../LineLayoutEditor/line-layout";
 import { useShallow } from "zustand/react/shallow";
+import { useSceneInfoEditorState } from "./sceneInfoEditorState";
 
 export type Props = {
   style?: React.CSSProperties;
@@ -49,16 +49,11 @@ const SceneInfo = forwardRef(
         getDefault: state.getDefault,
       })),
     );
-    // The layout and field options being edited, which are only saved when the user chooses to. It's global state so
+    // The layout and field options being edited, which are only saved when the user chooses to. Shared by the slides so
     // editing carries on if the feed moves to another slide (e.g. when a video ends). Every rendered slide's panel shows
     // it, so the next slide's is already the editor as it scrolls into view.
-    const { sceneInfoDraft: draft, set: setGlobalState } = useGlobalState(
-      useShallow((state) => ({
-        sceneInfoDraft: state.sceneInfoDraft,
-        set: state.set,
-      })),
-    );
-    const setDraft = (newDraft: typeof draft) => setGlobalState("sceneInfoDraft", newDraft);
+    const draft = useSceneInfoEditorState((state) => state.draft);
+    const setDraft = (newDraft: typeof draft) => useSceneInfoEditorState.getState().set("draft", newDraft);
     const editing = draft !== null;
     const fieldOptions = useMemo(() => resolveFieldOptions(sceneInfoFieldOptions), [sceneInfoFieldOptions]);
     const draftFieldOptions = useMemo(() => draft && resolveFieldOptions(draft.fieldOptions), [draft?.fieldOptions]);
@@ -80,7 +75,7 @@ const SceneInfo = forwardRef(
 
     // Closing the panel cancels editing, so it opens showing the scene's info again
     useEffect(() => {
-      if (!open) setGlobalState("sceneInfoDraft", null);
+      if (!open) setDraft(null);
     }, [open]);
 
     return (

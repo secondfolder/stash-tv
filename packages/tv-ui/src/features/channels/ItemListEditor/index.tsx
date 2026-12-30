@@ -6,7 +6,6 @@ import { faList, faTableCellsLarge } from "@fortawesome/free-solid-svg-icons";
 import { useApolloClient } from "@apollo/client";
 import cx from "classnames";
 import TextUtils from "stash-ui/dist/src/utils/text";
-import { useGlobalState } from "../../../base/globalState";
 import { useTvConfig } from "../../../config/tvConfig";
 import { useDraftValue } from "../../../hooks/useDraftValue";
 import { useChannelFilterSaving } from "../useChannelFilterSaving";
@@ -26,6 +25,7 @@ import { SearchInput } from "../../../components/SearchInput";
 import { useFeedback } from "../../../components/FeedbackOverlay";
 import { fetchListItems, type ListItemInfo, searchListItems } from "./item-list-queries";
 import "./ItemListEditor.scss";
+import { useChannelsState } from "../channelsState";
 
 /**
  * Editing a list of scenes or markers (a channel with an `ItemListSource`), in the settings panel in place of its
@@ -43,7 +43,7 @@ const typeNames = {
 } as const satisfies Record<ChannelSourceEntityType, { one: string; many: string; title: string }>;
 
 function closeEditor() {
-  useGlobalState.getState().set("channelFilterEditor", null);
+  useChannelsState.getState().set("channelFilterEditor", null);
 }
 
 /** The channel's list, if it shows one */
@@ -63,7 +63,7 @@ export function ItemListEditorHeader({ channelId }: { channelId: string }) {
   const [name, setName] = useDraftValue(list?.name ?? "", (name) =>
     updateItemList(channelId, (source) => ({ ...source, name })),
   );
-  const view = useGlobalState((state) => state.itemListView);
+  const view = useChannelsState((state) => state.itemListView);
   const nameId = useId();
   return (
     <div className="ItemListEditorHeader">
@@ -100,7 +100,7 @@ export function ItemListEditorHeader({ channelId }: { channelId: string }) {
                 aria-pressed={view === option}
                 aria-label={label}
                 title={label}
-                onClick={() => useGlobalState.getState().set("itemListView", option)}
+                onClick={() => useChannelsState.getState().set("itemListView", option)}
               >
                 <FontAwesomeIcon icon={icon} />
               </Button>
@@ -125,7 +125,7 @@ export function ItemListEditorBody({
 }) {
   const { list } = useItemList(channelId);
   const [ids, setIds] = useListIds(channelId, list);
-  const view = useGlobalState((state) => state.itemListView);
+  const view = useChannelsState((state) => state.itemListView);
   const ref = useRef<HTMLDivElement>(null);
   // As the filter editor does, the drawer widens into columns until the list's seen without scrolling, fitting more
   // rows, or thumbnails, on a line. Wherever there's room for more than one, the box adding to the list is in a column

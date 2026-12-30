@@ -13,7 +13,6 @@ import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import SettingsPanel from "../../../src/components/settings/SettingsPanel";
 import type { ChannelConfig } from "../../../src/features/channels/channel-config";
 import { useTvConfig } from "../../../src/config/tvConfig";
-import { useGlobalState } from "../../../src/base/globalState";
 import { useShownFilterLoading } from "../../../src/features/channels/useShownFilterLoading";
 import {
   allMarkersChannel,
@@ -27,6 +26,7 @@ import {
 import { chooseSelectOption } from "../../helpers/selects";
 import { renderOnSlide } from "../support/render";
 import { resetStores } from "../support/stores";
+import { useChannelsState } from "../../../src/features/channels/channelsState";
 
 beforeEach(() => {
   resetStores();
@@ -89,7 +89,7 @@ describe("Temporary channels", () => {
   };
 
   function setTemporaryChannels(channels: ChannelConfig[]) {
-    act(() => useGlobalState.getState().set("temporaryChannels", channels));
+    act(() => useChannelsState.getState().set("temporaryChannels", channels));
   }
 
   it('are listed under a heading of their own, after the saved ones and before "Add channel", without an Unsaved badge', async () => {
@@ -126,7 +126,7 @@ describe("Temporary channels", () => {
   it("marks a saved channel with unsaved changes to its filter", async () => {
     setChannels([defaultChannel]);
     act(() =>
-      useGlobalState.getState().set("modifiedChannels", {
+      useChannelsState.getState().set("modifiedChannels", {
         [defaultChannel.id]: {
           filter: { mode: GQL.FilterMode.Scenes, name: "All scenes", find_filter: { sort: "date" } },
           baseline: { mode: GQL.FilterMode.Scenes, name: "All scenes", find_filter: { sort: "random" } },
@@ -150,7 +150,7 @@ describe("Temporary channels", () => {
     await userEvent.click(within(channelItem("Tagged Delta")).getByRole("button", { name: "Delete channel" }));
 
     await waitFor(() => expect(listedChannels()).toEqual(["All scenes", "Tagged Epsilon"]));
-    expect(useGlobalState.getState().temporaryChannels).toEqual([epsilonChannel]);
+    expect(useChannelsState.getState().temporaryChannels).toEqual([epsilonChannel]);
     expect(useTvConfig.getState().channels).toEqual([defaultChannel]);
   });
 });

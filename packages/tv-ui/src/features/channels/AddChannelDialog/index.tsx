@@ -9,13 +9,13 @@ import { showTemporarySource, useActiveChannel } from "../shown-filter";
 import { useSavedFilters } from "../useSavedFilters";
 import { useChannelListEditing } from "../useChannelListEditing";
 import { type ChannelSourceEntityType, getChannelTargetOptions, getSourceTargetKey } from "../channel-config";
-import { useGlobalState } from "../../../base/globalState";
 import { FIND_SAVED_FILTER_FROM, startNewChannel } from "../ChannelFilterEditor";
 import { startNewItemList } from "../item-lists";
 import { ChoiceButtons } from "../../../components/settings/ChoiceButtons";
 import { SearchInput } from "../../../components/SearchInput";
 import { useFeedback } from "../../../components/FeedbackOverlay";
 import "./AddChannelDialog.scss";
+import { useChannelsState } from "../channelsState";
 
 const entityTypeLabels = { scene: "Scenes", marker: "Markers" } as const satisfies Record<
   ChannelSourceEntityType,
@@ -58,7 +58,7 @@ export function AddChannelDialog({ show, onClose }: { show: boolean; onClose: ()
   const reduceMotion = useReducedMotion();
   const typeLabelId = useId();
   const channels = useTvConfig((state) => state.channels);
-  const temporaryChannels = useGlobalState((state) => state.temporaryChannels);
+  const temporaryChannels = useChannelsState((state) => state.temporaryChannels);
   const activeChannel = useActiveChannel();
   const { availableSavedFilters, availableSavedFiltersLoading } = useSavedFilters();
   const { addChannel, canRemoveChannels, removeChannels } = useChannelListEditing();

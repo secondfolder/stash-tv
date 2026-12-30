@@ -8,7 +8,6 @@ import { SceneInfoFieldOptionsModal } from "./SceneInfoFieldOptionsModal";
 import { LineLayoutEditor } from "../../LineLayoutEditor";
 import { replaceItem } from "../../LineLayoutEditor/line-layout";
 import { useWindowSize } from "../../../hooks/useWindowSize";
-import { useGlobalState } from "../../../base/globalState";
 import {
   entryField,
   entryKey,
@@ -26,7 +25,7 @@ import {
   type SceneInfoLayout,
   type SceneInfoLayoutEntry,
 } from "./scene-info-config";
-import { useShallow } from "zustand/react/shallow";
+import { useSceneInfoEditorState } from "./sceneInfoEditorState";
 
 const shownValuesLabels: Record<SceneInfoEditorPillContent, string> = {
   names: "Field name",
@@ -64,17 +63,12 @@ export function SceneInfoEditor({
   /** Called just before the pills switch between names and values, to morph them from how they look now */
   beforePillsChange?: () => void;
 }) {
-  // Global state, as each slide has its own editor, so it's kept moving to another slide while editing
-  const { sceneInfoEditorPillContent: shownValues, set: setGlobalState } = useGlobalState(
-    useShallow((state) => ({
-      sceneInfoEditorPillContent: state.sceneInfoEditorPillContent,
-      set: state.set,
-    })),
-  );
+  // Shared, as each slide has its own editor, so it's kept moving to another slide while editing
+  const shownValues = useSceneInfoEditorState((state) => state.pillContent);
   const setShownValues = (content: SceneInfoEditorPillContent) => {
     if (content === shownValues) return;
     beforePillsChange?.();
-    setGlobalState("sceneInfoEditorPillContent", content);
+    useSceneInfoEditorState.getState().set("pillContent", content);
   };
   // Side by side when the screen's wider than it's tall (useWindowSize allows for forced landscape)
   const { orientation } = useWindowSize();

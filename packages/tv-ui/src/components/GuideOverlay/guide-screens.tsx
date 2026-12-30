@@ -19,6 +19,7 @@ import {
 } from "./demonstrations";
 import { currentSlide } from "./guide-targets";
 import { type ShortcutHint, ShortcutKey, WithKeys } from "./ShortcutHints";
+import { useChannelsState } from "../../features/channels/channelsState";
 
 /** One thing the guide says about a screen, and what on the screen it's about */
 export type GuideNote = {
@@ -151,7 +152,7 @@ const openScreen = (state: { settings?: "channels" | "ui"; overview?: boolean; k
   if (state.settings) {
     set("settingsSection", state.settings);
     // Edits to a channel's filter are kept, unsaved, so it can be gone back to
-    set("channelFilterEditor", null);
+    useChannelsState.getState().set("channelFilterEditor", null);
   }
   set("showSettings", !!state.settings);
   const panel = get("thumbnailPanel");

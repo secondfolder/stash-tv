@@ -13,6 +13,7 @@ import { useUiVisible } from "../../../src/hooks/useUiVisible";
 import { useGlobalState } from "../../../src/base/globalState";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { resetStores } from "../support/stores";
+import { useSceneInfoEditorState } from "../../../src/components/slide/SceneInfo/sceneInfoEditorState";
 
 const DELAY_MS = 3000;
 
@@ -291,7 +292,7 @@ describe("useUiAutoHide", () => {
     ["the settings are open", () => useGlobalState.getState().set("showSettings", true)],
     [
       "the scene info panel is being edited",
-      () => useGlobalState.getState().set("sceneInfoDraft", { layout: [], fieldOptions: {} }),
+      () => useSceneInfoEditorState.getState().set("draft", { layout: [], fieldOptions: {} }),
     ],
     ["a thumbnail panel is open", () => useGlobalState.getState().set("thumbnailPanel", { kind: "feed", columns: 1 })],
     ["the guide is showing", () => useTvConfig.getState().set("showGuideOverlay", true)],

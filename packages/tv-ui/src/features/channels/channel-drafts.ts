@@ -1,6 +1,5 @@
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { ListFilterModel } from "stash-ui/dist/src/models/list-filter/filter";
-import { useGlobalState } from "../../base/globalState";
 import {
   type ChannelConfig,
   type ChannelDraft,
@@ -11,6 +10,7 @@ import {
   type TemporaryFilter,
   withEditableSource,
 } from "./channel-config";
+import { useChannelsState } from "./channelsState";
 
 export type { ChannelDraft } from "./channel-config";
 
@@ -24,16 +24,16 @@ export function draftKey(channelId: string, part: ChannelFilterPart = "filter") 
 
 /** The channel's unsaved draft, if it has one */
 export function useChannelDraft(channelId: string | null | undefined): ChannelDraft | undefined {
-  return useGlobalState((state) => (channelId ? state.modifiedChannels[channelId] : undefined));
+  return useChannelsState((state) => (channelId ? state.modifiedChannels[channelId] : undefined));
 }
 
 /** Every channel's unsaved draft, by channel id */
 export function useChannelDrafts(): Record<string, ChannelDraft> {
-  return useGlobalState((state) => state.modifiedChannels);
+  return useChannelsState((state) => state.modifiedChannels);
 }
 
 export function getChannelDraft(channelId: string | null | undefined): ChannelDraft | undefined {
-  return channelId ? useGlobalState.getState().modifiedChannels[channelId] : undefined;
+  return channelId ? useChannelsState.getState().modifiedChannels[channelId] : undefined;
 }
 
 /**
@@ -41,7 +41,7 @@ export function getChannelDraft(channelId: string | null | undefined): ChannelDr
  * so undoing every change leaves the channel unchanged.
  */
 export function setChannelDraft(channelId: string, draft: ChannelDraft) {
-  useGlobalState.getState().set("modifiedChannels", (drafts) => {
+  useChannelsState.getState().set("modifiedChannels", (drafts) => {
     const { [channelId]: _previous, ...others } = drafts;
     return isSameFilter(draft.filter, draft.baseline) ? others : { ...others, [channelId]: draft };
   });
@@ -49,7 +49,7 @@ export function setChannelDraft(channelId: string, draft: ChannelDraft) {
 
 /** Drop the channels' unsaved changes */
 export function discardChannelDraft(...channelIds: string[]) {
-  useGlobalState.getState().set("modifiedChannels", (drafts) => {
+  useChannelsState.getState().set("modifiedChannels", (drafts) => {
     if (!channelIds.some((id) => id in drafts)) return drafts;
     return Object.fromEntries(Object.entries(drafts).filter(([id]) => !channelIds.includes(id)));
   });

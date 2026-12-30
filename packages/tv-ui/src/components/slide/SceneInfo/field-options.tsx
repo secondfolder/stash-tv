@@ -4,10 +4,9 @@
  * settings, and in the dialog) and the dialog's controls are all derived from this. See docs/scene-info-panel.md
  * § "Field options".
  */
-import React, { type ComponentType, type ReactNode, type SVGProps } from "react";
+import React, { type ComponentType, type SVGProps } from "react";
 
-/** A choice's button: its text, or something else (e.g. an icon) with a name for screen readers (and as its tooltip) */
-export type ChoiceLabel = string | { content: ReactNode; name: string };
+import type { ChoiceLabel } from "../../settings/ChoiceButtons";
 
 type OptionDetails = {
   /** What it's called in the options dialog */

@@ -158,7 +158,7 @@ export type ChannelConfig = {
 
 /**
  * Edits to a channel's Stash filter (or an "all" channel's order) that haven't been saved. They're kept in memory only
- * (globalState's `modifiedChannels`, by channel id), so they're gone once Stash TV closes. A channel with a filter of
+ * (channelsState's `modifiedChannels`, by channel id), so they're gone once Stash TV closes. A channel with a filter of
  * its own (a `temporary-filter` source) never has one: its filter isn't saved anywhere, so editing it changes it.
  *
  * @see docs/channels.md § "Editing a channel's filter"

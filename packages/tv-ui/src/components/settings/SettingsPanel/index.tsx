@@ -20,6 +20,7 @@ import {
 } from "../../../features/channels/ItemListEditor";
 import { useChannel } from "../../../features/channels/channel-lists";
 import { useShallow } from "zustand/react/shallow";
+import { useChannelsState } from "../../../features/channels/channelsState";
 
 /** The panel's title. Tapping it five times, each within a second of the last, shows the developer options */
 function SettingsTitle() {
@@ -41,15 +42,11 @@ function SettingsTitle() {
  */
 const SettingsPanel = memo(() => {
   const { mediaItemFiltersLoading, mediaItemFiltersError } = useShownFilterStatus();
-  const {
-    set: setGlobalState,
-    settingsSection,
-    channelFilterEditor,
-  } = useGlobalState(
+  const channelFilterEditor = useChannelsState((state) => state.channelFilterEditor);
+  const { set: setGlobalState, settingsSection } = useGlobalState(
     useShallow((state) => ({
       set: state.set,
       settingsSection: state.settingsSection,
-      channelFilterEditor: state.channelFilterEditor,
     })),
   );
   // How many columns the editor of a channel's filter or list is, the drawer widening to fit them

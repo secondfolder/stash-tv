@@ -1,6 +1,8 @@
-import React from "react";
+import React, { type ReactNode } from "react";
 import { Button, ButtonGroup } from "react-bootstrap";
-import type { ChoiceLabel } from "../../slide/SceneInfo/field-options";
+
+/** A choice's button: its text, or something else (e.g. an icon) with a name for screen readers (and as its tooltip) */
+export type ChoiceLabel = string | { content: ReactNode; name: string };
 
 /**
  * A row of buttons for choosing one of a few options, the chosen one highlighted: for a setting with a handful of

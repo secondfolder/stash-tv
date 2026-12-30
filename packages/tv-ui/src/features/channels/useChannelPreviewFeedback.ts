@@ -5,6 +5,7 @@ import { useGlobalState } from "../../base/globalState";
 import { useShownChannel } from "./shown-filter";
 import { useSavedFilters } from "./useSavedFilters";
 import { useShallow } from "zustand/react/shallow";
+import { useChannelsState } from "./channelsState";
 
 /**
  * While a channel's filter is open in the settings' editor, say the feed's previewing it, for as long as the settings
@@ -14,10 +15,10 @@ import { useShallow } from "zustand/react/shallow";
  * @see docs/channels.md § "Previewing a channel being edited"
  */
 export function useChannelPreviewFeedback() {
-  const { showSettings, channelFilterEditor, feedBesideDrawer } = useGlobalState(
+  const channelFilterEditor = useChannelsState((state) => state.channelFilterEditor);
+  const { showSettings, feedBesideDrawer } = useGlobalState(
     useShallow((state) => ({
       showSettings: state.showSettings,
-      channelFilterEditor: state.channelFilterEditor,
       feedBesideDrawer: state.feedBesideDrawer,
     })),
   );

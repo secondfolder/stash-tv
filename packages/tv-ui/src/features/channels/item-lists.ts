@@ -1,7 +1,7 @@
-import { useGlobalState } from "../../base/globalState";
 import { showTemporarySource } from "./shown-filter";
 import { type ChannelSourceEntityType, type ItemListSource, NEW_LIST_NAME } from "./channel-config";
 import { updateChannel } from "./channel-lists";
+import { useChannelsState } from "./channelsState";
 
 /**
  * Lists of scenes or markers (`ItemListSource`): making one, and changing one, whether its channel is saved or
@@ -14,7 +14,7 @@ import { updateChannel } from "./channel-lists";
 /** Start a new list of the type: an empty one in a temporary channel, open in the list editor */
 export function startNewItemList(entityType: ChannelSourceEntityType) {
   const channelId = showTemporarySource({ type: "item-list", entityType, name: NEW_LIST_NAME, ids: [] });
-  useGlobalState.getState().set("channelFilterEditor", { channelId, isNew: true });
+  useChannelsState.getState().set("channelFilterEditor", { channelId, isNew: true });
 }
 
 /** Change the channel's list, if it shows one */

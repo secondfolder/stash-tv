@@ -17,6 +17,7 @@ import { useGamepadState } from "../../../src/store/gamepadState";
 import { listedSections, openSettingsSection, sectionItem, sectionPickerToggle } from "../../helpers/settingsPanel";
 import { renderOnSlide } from "../support/render";
 import { resetStores } from "../support/stores";
+import { useChannelsState } from "../../../src/features/channels/channelsState";
 
 beforeEach(() => {
   resetStores();
@@ -120,8 +121,8 @@ describe("Showing the developer options", () => {
   /** @see docs/settings-panel.md § "Layout" */
   it("takes five taps of the title, including after a channel's editor has been open", async () => {
     await renderSettings();
-    act(() => useGlobalState.getState().set("channelFilterEditor", { channelId: "all-scenes", isNew: false }));
-    act(() => useGlobalState.getState().set("channelFilterEditor", null));
+    act(() => useChannelsState.getState().set("channelFilterEditor", { channelId: "all-scenes", isNew: false }));
+    act(() => useChannelsState.getState().set("channelFilterEditor", null));
 
     await tapTitle(4);
     expect(useTvConfig.getState().showDevOptions).toBe(false);
