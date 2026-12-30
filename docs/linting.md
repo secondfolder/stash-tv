@@ -35,4 +35,4 @@ The files listed in `biome.json`'s last override had dependency reports when the
 - ⚠️ The line width (120) is in `biome.json`, as Biome ignores `max_line_length` in `.editorconfig`.
 - Stash's own code (`packages/stash-ui/stash`, and our `patches`) is left as it is.
 - The commit that formatted everything is in `.git-blame-ignore-revs`, which GitHub's blame skips. For yours to: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
-- **Bringing a branch from before it across:** merge the commit before it, run `yarn format` and commit, then merge that commit with `git merge -X ours`, and the rest as usual.
+- **Bringing a branch from before it across:** merge the commit before it, run `yarn format` and commit, then merge that commit with `git merge -s ours` (what you have is already formatted), and the rest as usual.
