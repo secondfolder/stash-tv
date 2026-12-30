@@ -3,7 +3,7 @@
 **Date:** 2026-12-29
 **Based on:** the [architecture review](2026-12-29-architecture-review.md) (finding IDs below are its) and the user's decisions on it
 **Checked against:** `76ef03087` (develop)
-**Status:** in progress (started 2026-12-30)
+**Status:** complete (2026-12-30), on `refactor/architecture`, not merged
 
 ## Goal
 
@@ -318,6 +318,16 @@ All 2026-12-30, by Claude, unless they say otherwise.
 - **Steps 11 and 12 swapped:** the slide's player went into its state first, so the parts taken out of `MediaSlide` could get it for themselves. `usePlayer()` needed no workarounds. Hooks and buttons call it rather than being handed the player.
 - **Step 11, more parts than the four planned:** those four left `MediaSlide` at about 750 lines. `useMarkerClip`, `useAutomaticPlayback`, `usePlaybackEnd`, `SlideControlBar`, `ProgressBarPins` and `useMountLogging` came out too, in one commit rather than one each, as they were cut from the same few effects.
 - **Step 11, less redrawing:** the names of the markers playing were the slide's state, so all of it was drawn again as the video passed each one. Now only the names are.
+- **Step 11, two slips found by the tests and fixed:** the info panel was being redrawn with every slide, and the timeline frames opened over the progress bar, as the slide now has its player sooner than it was measured. The limit on redrawing is tighter than before (1,500 component renders a swipe).
+- **Step 14, a little more shared:** the guide's demonstration of the timeline frames came out too (`useTimelineDemo()`). Stopping the click after a drag is the panel's job alone now, not the feed overview's as well.
+- **Step 15, how it was checked:** the old and new versions were run against each other on 12,000 random sequences of keys, and did the same every time.
+- **Steps 15 to 17, where a few things went:** the zoom levels and the info panel's default layout are in `config/`, as the config needs them. `config/` may import _types_ from features, which the plan didn't foresee. The channels and the info panel's editor each keep their state in a store of their own rather than in `globalState`, which can't know features' types.
+- **Step 16, reordering lists:** the settings were saved for every place an item was dragged past. The shared list now saves once, on letting go, so this applies to channels as well as action buttons.
+- **Step 16, a bug fixed on the way:** adding a second "create marker" button didn't start with its defaults on if the first was in a folder.
+- **Step 17, the settings drawer's animation:** measured frame by frame against the spring it copies. Framer Motion follows it as closely as React Spring did.
+- **Step 18, dependencies:** of the reports, most are fixed. The rest are lists that are right as they are, each with its reason beside it. `useStableCallback()` was added for effects that call something without needing to run again for it.
+- **Step 18, two rules are tests:** Biome can't tell a type's import from any other, or whether two features import each other, so `packages/repo/test/layers.test.ts` checks those.
+- **Step 19, shorter than planned:** about 2,200 words rather than 3,000. The structure and the plugin have docs of their own ([architecture](../architecture.md), [plugin](../plugin.md)).
 
 ## To check with the user
 
@@ -331,3 +341,6 @@ Things that would have been stopped for, with what was done instead.
 6. **Step 8, open pull requests:** #18 and #14, both from AnonTester, will conflict with the formatting and the moves. [Linting](../linting.md) § "Formatting" says how to bring a branch across.
 7. **Step 9, telling someone a save failed:** a toast like Stash's own errors, once, until a save works again. The changes are saved with the next one.
 8. **Step 9, resetting from Stash while Stash TV is open elsewhere:** the open app's next change now saves the defaults plus that change. Before, it put back every setting that had been reset.
+9. **Step 14, trying both panels on a phone:** not done, for the same reason as the iPhone check. Pull the feed overview and the timeline frames in and out, and scroll them. Nothing in this plan has been tried in real Safari.
+10. **Step 16, dragging a pinned action button above one that isn't pinned:** it's now unpinned when it's let go, rather than while it's dragged.
+11. **Step 17, opening the settings while they can't be closed:** closing them while the feed is empty now opens them again at once. Before, the app took them to be closed while they were still showing.
