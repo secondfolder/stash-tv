@@ -147,9 +147,7 @@
     bottom: 0;
   }
 
-  // Not to be mistaken for the pin to go back with, which it passes over
   .hovered-frame-pin {
-    --pin-color: #30404d;
     z-index: 2;
 
     // Not flickering as the pointer crosses the gaps between frames

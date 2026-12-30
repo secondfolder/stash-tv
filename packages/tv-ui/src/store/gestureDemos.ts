@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { create } from "zustand";
+import type { JumpDirection } from "../helpers/jump-options";
 import type { Point } from "../helpers/viewport-rotation";
 
 /** The list opened by holding the video, worked without a pointer. Points are on the page */
@@ -10,6 +11,18 @@ export type HoldListDemo = {
   release(): void;
   /** Whether it's been left open, to tap */
   isResting(): boolean;
+  close(): void;
+};
+
+/** The lists opened by holding the jump and skim lists' keys, worked without a keyboard, and without moving the video */
+export type JumpListDemo = {
+  /** Opens one, or shows it in place of the other. False if the video has nothing for it */
+  open(kind: "jump" | "skim"): boolean;
+  /** Moves up (-1) or down the list */
+  choose(step: 1 | -1): void;
+  /** Shows a seek key held, or with null let go of */
+  use(direction: JumpDirection | null): void;
+  /** Closes it, unless the user has one of their own open by now */
   close(): void;
 };
 
@@ -35,20 +48,24 @@ export type TimelineDemo = {
   end(options?: { leaveOpen?: boolean }): void;
 };
 
+/** What the current slide offers to demonstrate */
+export type GestureDemos = { holdList: HoldListDemo | null, jumpList: JumpListDemo | null, timeline: TimelineDemo | null };
+
 /**
  * How the guide shows the current slide's gestures, with the slide's own UI: null where there's none to show.
  *
  * @see docs/guide.md § "Demonstrations"
  */
-export const useGestureDemos = create<{ holdList: HoldListDemo | null, timeline: TimelineDemo | null }>(() => ({
+export const useGestureDemos = create<GestureDemos>(() => ({
   holdList: null,
+  jumpList: null,
   timeline: null,
 }));
 
 /** Offers the guide one of the current slide's gestures. `demo` must be memoized */
-export function useOfferGestureDemo<Kind extends "holdList" | "timeline">(
+export function useOfferGestureDemo<Kind extends keyof GestureDemos>(
   kind: Kind,
-  demo: ReturnType<typeof useGestureDemos.getState>[Kind],
+  demo: GestureDemos[Kind],
 ) {
   useEffect(() => {
     if (!demo) return;

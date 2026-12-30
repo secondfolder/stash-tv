@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useGestureDemos } from "../../store/gestureDemos";
+import { type GestureDemos, useGestureDemos } from "../../store/gestureDemos";
 import { useGlobalState } from "../../store/globalState";
 import { useJumpMenuState } from "../../store/jumpMenuState";
+import type { ShortcutActionId } from "../../helpers/shortcut-actions/actions";
 import { onGamepadUse } from "../../helpers/shortcut-actions/input";
 import type { Point } from "../../helpers/viewport-rotation";
-import type { Demonstration, DemoApp, Stage } from "./demonstrations";
+import type { Demonstration, Stage } from "./demonstrations";
 import type { GuideNote } from "./guide-screens";
 
 /** Before the first one, for the note to be read, and between them */
@@ -20,12 +21,13 @@ type StageOptions = {
   finger: HTMLElement;
   page: Stage["page"];
   isStopped: () => boolean;
+  onHoldKeys: Stage["holdKeys"];
   reducedMotion: boolean;
   /** Whether what's shown with reduced motion stays, with no other demonstration to get to */
   staysAtRest: boolean;
 };
 
-function createStage({ finger, page, isStopped, reducedMotion, staysAtRest }: StageOptions): Stage {
+function createStage({ finger, page, isStopped, onHoldKeys, reducedMotion, staysAtRest }: StageOptions): Stage {
   let at: Point = { x: 0, y: 0 };
   const place = (to: Point) => {
     at = to;
@@ -40,6 +42,7 @@ function createStage({ finger, page, isStopped, reducedMotion, staysAtRest }: St
   return {
     page,
     wait,
+    holdKeys: onHoldKeys,
     async appear(to) {
       place(to);
       finger.classList.add("shown");
@@ -76,7 +79,12 @@ function createStage({ finger, page, isStopped, reducedMotion, staysAtRest }: St
 }
 
 /** Whether the user has something of what's demonstrated open themselves */
-const isInUse = () => useGlobalState.getState().thumbnailPanel !== null || useJumpMenuState.getState().holdList !== null;
+const isInUse = () => {
+  const { holdList, list } = useJumpMenuState.getState();
+  return useGlobalState.getState().thumbnailPanel !== null || holdList !== null || list !== null;
+};
+
+const NO_KEYS: readonly ShortcutActionId[] = [];
 
 /**
  * Shows the notes' gestures with the app's own UI, over and over, until the user does anything themselves: then it's
@@ -93,6 +101,7 @@ export function useDemonstrations({ notes, autoplay, fingerRef, page }: {
 }) {
   const [stopped, setStopped] = useState(false);
   const [current, setCurrent] = useState<GuideNote | null>(null);
+  const [heldKeys, setHeldKeys] = useState(NO_KEYS);
   // Asked for again, by how many times, for the notes it was asked for on
   const [replay, setReplay] = useState<{ notes: readonly GuideNote[], count: number }>();
   const isReplay = replay?.notes === notes;
@@ -111,21 +120,25 @@ export function useDemonstrations({ notes, autoplay, fingerRef, page }: {
     if (isReplay) {
       useGestureDemos.getState().holdList?.close();
       useGestureDemos.getState().timeline?.hide();
+      // One the user's kept open
+      useJumpMenuState.setState({ list: null });
     } else if (!autoplayRef.current || isInUse()) {
       setStopped(true);
       return;
     }
 
     let ended = false;
-    let playing: DemoApp | null = null;
+    let playing: GestureDemos | null = null;
     /** Puts the app back as it was, or with `handOver` leaves what's open in it for the user */
     const clear = (handOver = false) => {
       finger.classList.remove("shown", "pressed");
       setCurrent(null);
+      setHeldKeys(NO_KEYS);
       if (!playing) return;
-      const { holdList, timeline } = playing;
+      const { holdList, jumpList, timeline } = playing;
       playing = null;
       if (!(handOver && holdList?.isResting())) holdList?.close();
+      jumpList?.close();
       timeline?.end({ leaveOpen: handOver });
     };
     const end = (handOver = false) => {
@@ -146,6 +159,7 @@ export function useDemonstrations({ notes, autoplay, fingerRef, page }: {
           page,
           // The slide showing it may have gone, or its frames only just loaded
           isStopped: () => ended || useGestureDemos.getState() !== app,
+          onHoldKeys: (...actions) => setHeldKeys(actions),
           reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
           staysAtRest: demos.length === 1,
         });
@@ -168,8 +182,10 @@ export function useDemonstrations({ notes, autoplay, fingerRef, page }: {
       setStopped(true);
     };
     const onInput = (event: Event) => {
-      if (!(event.target instanceof Element) || event.target.closest(".GuideOverlay")) return;
-      if (event instanceof KeyboardEvent && ["Tab", "Escape"].includes(event.key)) return;
+      if (!(event.target instanceof Element)) return;
+      const inGuide = event.target.closest(".GuideOverlay") !== null;
+      // Shortcuts work with the focus on the guide's buttons too, so there only the keys for using those aren't for the app
+      if (event instanceof KeyboardEvent ? ["Tab", "Escape", ...inGuide ? ["Enter", " "] : []].includes(event.key) : inGuide) return;
       // Pressing what it's opened, they've taken it up. The progress bar's under the frames, but starts something new
       stopForUser(event.type === "pointerdown" && !event.target.closest(".vjs-control-bar"));
     };
@@ -186,6 +202,8 @@ export function useDemonstrations({ notes, autoplay, fingerRef, page }: {
   return {
     /** The note whose gesture is being shown, if there's more than one that's shown in turn */
     current,
+    /** What the keys it's showing held down do */
+    heldKeys,
     stopped,
     runningRef,
     showAgain: useCallback(() => setReplay(previous => ({ notes, count: (previous?.count ?? 0) + 1 })), [notes]),

@@ -1,4 +1,5 @@
-import { type HoldListDemo, type TimelineDemo } from "../../store/gestureDemos";
+import type { GestureDemos, HoldListDemo, TimelineDemo } from "../../store/gestureDemos";
+import type { ShortcutActionId } from "../../helpers/shortcut-actions/actions";
 import { useJumpMenuState } from "../../store/jumpMenuState";
 import { rowY } from "../../helpers/hold-list-geometry";
 import type { Point } from "../../helpers/viewport-rotation";
@@ -12,16 +13,16 @@ export type Stage = {
   lift(): Promise<void>;
   /** Moves the fingertip in a straight line, calling `onMove` with where it is as it goes */
   moveTo(to: Point, duration: number, onMove?: (at: Point) => void): Promise<void>;
+  /** Shows which keys are held down, by what they do, until it's called again */
+  holdKeys(...actions: ShortcutActionId[]): void;
   wait(duration: number): Promise<void>;
   /** Gives what's now shown time to be looked at. With reduced motion it's what's left showing */
   rest(duration: number): Promise<void>;
   page: { width: number, height: number };
 };
 
-export type DemoApp = { holdList: HoldListDemo | null, timeline: TimelineDemo | null };
-
 /** Shows a gesture with the app's own UI. Returns without doing anything if the app can't show it right now */
-export type Demonstration = (stage: Stage, app: DemoApp) => Promise<void>;
+export type Demonstration = (stage: Stage, app: GestureDemos) => Promise<void>;
 
 /** How far to a side of where it's held the finger leans: past the icon there, so it can be seen */
 const LEAN = 62;
@@ -60,6 +61,36 @@ export const holdAndSlide: Demonstration = async (stage, { holdList }) => {
   holdList.release();
   await stage.lift();
 };
+
+/** Holds the keys for one of the lists, chooses from it, uses what's chosen, and lets go */
+const showJumpList = (kind: "jump" | "skim", ...keys: ShortcutActionId[]): Demonstration => async (stage, { jumpList }) => {
+  if (!jumpList) return;
+  stage.holdKeys(...keys);
+  await stage.wait(350);
+  if (!jumpList.open(kind)) return;
+  await stage.wait(1400);
+  for (let i = 0; i < 2; i++) {
+    // Up, unless there's nothing above: a short video has little to choose from
+    const up = (useJumpMenuState.getState().list?.selected ?? 0) > 0;
+    stage.holdKeys(...keys, up ? "list-increase" : "list-decrease");
+    jumpList.choose(up ? -1 : 1);
+    await stage.wait(250);
+    stage.holdKeys(...keys);
+    await stage.wait(550);
+  }
+  stage.holdKeys(...keys, "seek-forwards");
+  jumpList.use("forwards");
+  // A jump's a tap, and skimming lasts as long as the key's held
+  await stage.rest(kind === "jump" ? 500 : 1500);
+  stage.holdKeys(...keys);
+  jumpList.use(null);
+  await stage.wait(900);
+  stage.holdKeys();
+  jumpList.close();
+};
+
+export const holdJumpKey = showJumpList("jump", "jump-list");
+export const holdSkimKeys = showJumpList("skim", "jump-list", "skim-list");
 
 /** Where a finger would be on the progress bar with the video at `position` */
 function onProgressBar(position: number): Point | null {
@@ -104,19 +135,17 @@ export const pullUpFrames: Demonstration = async (stage, { timeline }) => {
   await hideFrames(stage, timeline);
 };
 
-/** A frame that isn't the one the video's on: a few along if they fit, so it looks different */
-export const ANOTHER_FRAME = [
-  ".timeline-frame.current + * + * + .timeline-frame",
-  ".timeline-frame.current + * + .timeline-frame",
-  ".timeline-frame.current + .timeline-frame",
-  ".timeline-frame",
-];
+/** Frames that aren't the one the video's on */
+export const OTHER_FRAMES = ".timeline-frame:not(.current)";
+
+/** The frame near here is the one to tap: to the right, so the line to it from its note doesn't cross the others' */
+export const FRAME_TO_TAP = [0.78, 0.8] as const;
 
 export const tapFrame: Demonstration = async (stage, { timeline }) => {
   if (!timeline?.hasFrames || !timeline.begin()) return;
   timeline.show();
   await stage.wait(900);
-  const frame = findShownElement(ANOTHER_FRAME, stage.page);
+  const frame = findShownElement([OTHER_FRAMES], stage.page, FRAME_TO_TAP);
   if (!frame) return;
   const { x, y, width, height } = frame.box;
   await stage.appear({ x: x + width / 2, y: y + height / 2 });

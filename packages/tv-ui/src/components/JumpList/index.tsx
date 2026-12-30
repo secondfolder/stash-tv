@@ -34,7 +34,7 @@ const JumpList = memo(({ mediaItemId, jumps, playerRef }: {
   const arrows: JumpDirection[] = list.kind !== "speed" ? ["backwards", "forwards"] : heldDirection ? [heldDirection] : [];
 
   return (
-    <ul className="JumpList video-overlay-shadow" aria-label={list.kind === "jump" ? "Jumps" : "Speeds"}>
+    <ul className="JumpList video-overlay-shadow" data-kind={list.kind} aria-label={list.kind === "jump" ? "Jumps" : "Speeds"}>
       {options.map((option, index) => {
         const selected = index === list.selected;
         const beside = (direction: JumpDirection) => selected && arrows.includes(direction) && <>

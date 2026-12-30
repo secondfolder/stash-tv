@@ -2,7 +2,7 @@ import { type Page } from '@playwright/test';
 import { test, expect } from './helpers/test';
 import { seekCurrentVideo, videoState } from './helpers/gestures';
 import { box, currentSlide } from './helpers/feed';
-import { bootGuide, expectOutlined, fingertip, goToGuidePage, goToGuideStep, goToNote, guide, guideButton, holdList, shownNote, timelinePanel } from './helpers/guide';
+import { bootGuide, expectOutlined, fingertip, goToGuidePage, goToGuideStep, goToNote, guide, guideButton, heldKeys, holdList, jumpList, shownNote, timelinePanel } from './helpers/guide';
 import { setTvConfig } from './helpers/stash';
 
 /** The guide showing gestures with the app's own UI. @see docs/guide.md § "Demonstrations" */
@@ -53,6 +53,44 @@ test('the frames: pulls them up, and taps one', async ({ page }) => {
   await expect.poll(() => currentTime(page), { timeout: 8000 }).toBeCloseTo(START, 1);
 });
 
+test('the lists on a keyboard: shows the keys held and what they do, without moving the video', async ({ page }) => {
+  await goToNote(page, 'Hold for jumps');
+  await expect(jumpList(page)).toHaveAttribute('data-kind', 'jump', { timeout: 8000 });
+  await expect(heldKeys(page).locator('kbd')).toHaveCount(1);
+  await expect(jumpList(page).locator('.arrow.held')).toHaveText('→', { timeout: 8000 });
+  await expect(heldKeys(page).locator('kbd')).toHaveCount(2);
+  await expect(jumpList(page)).toHaveCount(0, { timeout: 8000 });
+  await expect(heldKeys(page)).toHaveCount(0);
+  await goToNote(page, 'Hold for speeds');
+  await expect(jumpList(page)).toHaveAttribute('data-kind', 'skim', { timeout: 8000 });
+  await expect(jumpList(page).locator('.arrow.held')).toHaveText('→', { timeout: 8000 });
+  expect(await currentTime(page)).toBeCloseTo(START, 1);
+});
+
+test('pressing a list’s key while it’s being shown gives the user their own', async ({ page }) => {
+  await goToNote(page, 'Hold for jumps');
+  await expect(jumpList(page)).toBeVisible({ timeout: 8000 });
+  await page.keyboard.down('Shift');
+  await expect(heldKeys(page)).toHaveCount(0);
+  await page.waitForTimeout(1500);
+  await expect(jumpList(page)).toBeVisible();
+  await page.keyboard.up('Shift');
+  await expect(jumpList(page)).toHaveCount(0);
+  // Below the steps' buttons, not in the note
+  const again = await box(guideButton(page, 'Show gesture again'));
+  const steps = await box(guide(page).locator('.steps'));
+  expect(again.y).toBeGreaterThanOrEqual(steps.y + steps.height - 1);
+  expect(again.y + again.height).toBeLessThanOrEqual((await box(guide(page).locator('.one-note'))).y + 1);
+});
+
+test('a seek key while a list’s being shown skips, rather than using that list', async ({ page }) => {
+  await goToNote(page, 'Hold for jumps');
+  await expect(jumpList(page)).toBeVisible({ timeout: 8000 });
+  await page.keyboard.press('ArrowRight');
+  await expect(jumpList(page)).toHaveCount(0);
+  await expect.poll(() => currentTime(page)).toBeGreaterThan(START + 0.5);
+});
+
 test('closing the guide part way through puts the app back', async ({ page }) => {
   await goToNote(page, 'Drag up for frames');
   await expect(timelinePanel(page)).toBeVisible({ timeout: 8000 });
@@ -79,7 +117,7 @@ test('trying the gesture stops it until it’s asked for again', async ({ page }
   await page.waitForTimeout(2500);
   await expect(holdList(page)).toHaveCount(0);
 
-  await guideButton(page, 'Show me').click();
+  await guideButton(page, 'Show gesture again').click();
   await expect(holdList(page)).toBeVisible({ timeout: 8000 });
   await expect(fingertip(page)).toHaveClass(/shown/);
 });
@@ -109,9 +147,18 @@ test('with reduced motion, goes straight to what it ends on and stays there', as
 test.describe('on a wide screen', () => {
   test.use({ viewport: { width: 1280, height: 720 } });
 
+  test('the button to show a gesture again is level with the steps’ buttons', async ({ page }) => {
+    await goToGuidePage(page, 'Seek video');
+    await page.keyboard.press('Shift');
+    const again = await box(guideButton(page, 'Show gesture again'));
+    const steps = await box(guide(page).locator('.steps'));
+    expect(again.x).toBeGreaterThanOrEqual(steps.x + steps.width);
+    expect(again.y + again.height / 2).toBeCloseTo(steps.y + steps.height / 2, 0);
+  });
+
   test('with all the notes beside the app, shows each in turn', async ({ page }) => {
-    await goToGuidePage(page, 'Gestures');
-    await goToGuideStep(page, 'Find a moment');
+    await goToGuidePage(page, 'Seek video');
+    await goToGuideStep(page, 'Show frames');
     const shown = guide(page).locator('.demonstrated h2');
     for (const title of ['Drag to scrub', 'Drag up for frames', 'Tap a frame to go there']) await expect(shown).toHaveText(title, { timeout: 12000 });
     // They stay where they are as what they point at comes and goes

@@ -56,17 +56,35 @@ function shownBox(element: Element, page: { width: number, height: number }): Bo
   return isEnough(shown.width, whole.width) && isEnough(shown.height, whole.height) ? shown : null;
 }
 
-/** The first thing matching any of the selectors, in their order, that's showing, and the part of it that is */
-export function findShownElement(selectors: readonly string[], page: { width: number, height: number }): { element: Element, box: Box } | null {
-  for (const element of candidates(selectors)) {
+/** How far a place in the app, as fractions of its size, is from the middle of an element */
+function distanceFrom([x, y]: readonly [x: number, y: number], element: Element, page: { width: number, height: number }) {
+  const box = element.getBoundingClientRect();
+  return Math.hypot(x * page.width - box.x - box.width / 2, y * page.height - box.y - box.height / 2);
+}
+
+/**
+ * The first thing matching any of the selectors, in their order, that's showing, and the part of it that is. With
+ * `nearest`, a place in the app as fractions of its size, it's the nearest to there instead, whichever it matches.
+ */
+export function findShownElement(
+  selectors: readonly string[],
+  page: { width: number, height: number },
+  nearest?: readonly [x: number, y: number],
+): { element: Element, box: Box } | null {
+  const elements = nearest
+    ? [...new Set(candidates(selectors))]
+      .map(element => ({ element, distance: distanceFrom(nearest, element, page) }))
+      .sort((a, b) => a.distance - b.distance)
+      .map(({ element }) => element)
+    : candidates(selectors);
+  for (const element of elements) {
     const box = shownBox(element, page);
     if (box) return { element, box };
   }
   return null;
 }
 
-export const findShown = (selectors: readonly string[], page: { width: number, height: number }): Box | null =>
-  findShownElement(selectors, page)?.box ?? null;
+export const findShown = (...args: Parameters<typeof findShownElement>): Box | null => findShownElement(...args)?.box ?? null;
 
 /** Scrolls the first thing matching into view in whatever it scrolls in, never the feed itself */
 export function scrollToTarget(selectors: readonly string[]) {

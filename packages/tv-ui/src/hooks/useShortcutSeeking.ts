@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { type VideoJsPlayer } from "video.js";
 import { useLatest } from "react-use";
 import { clamp } from "../helpers";
@@ -7,6 +7,7 @@ import { shortestFixedJump, type JumpDirection } from "../helpers/jump-options";
 import { onAnalogSeek, onCloseMenu, onJumpDirection, onShortcut } from "../helpers/shortcut-actions/input";
 import { stickPressThreshold, stickReleaseThreshold } from "../helpers/gamepad/reader";
 import { useFeedback } from "../components/FeedbackOverlay";
+import type { JumpListDemo } from "../store/gestureDemos";
 import { useGlobalState } from "../store/globalState";
 import { isCloseSelected, optionCount, useJumpMenuState, type JumpList } from "../store/jumpMenuState";
 import { jumpFeedback, type Jumps } from "./useJumps";
@@ -66,6 +67,36 @@ function updateKeptList(jumps: Jumps, mediaItemId: string) {
   setList(selected === -1 ? updated : { ...updated, selected });
 }
 
+/** The guide's way to show the lists. The list it has open is only the guide's until anything else changes it */
+function createDemo(getSlide: () => { mediaItemId: string, jumps: Jumps }): JumpListDemo {
+  let shown: JumpList | null = null;
+  const show = (list: JumpList | null) => {
+    shown = list;
+    setList(list);
+  };
+  const getShown = () => shown && getList() === shown ? shown : null;
+  return {
+    open(kind) {
+      const { mediaItemId, jumps } = getSlide();
+      const options = { mediaItemId, heldDirection: null, leftOpen: false, keptOpen: false };
+      const list = kind === "skim" ? skimList(jumps, options) : jumpList(jumps, options);
+      if (list) show(list);
+      return list !== null;
+    },
+    choose(step) {
+      const list = getShown();
+      if (list) show({ ...list, selected: clamp(0, list.selected + step, optionCount(list) - 1) });
+    },
+    use(heldDirection) {
+      const list = getShown();
+      if (list) show({ ...list, heldDirection });
+    },
+    close() {
+      if (getShown()) show(null);
+    },
+  };
+}
+
 /**
  * The current slide's playback shortcuts (← → ↑ ↓, Shift and Space by default, or a gamepad's controls for them):
  * - tapping a seek key skips back or forwards, and holding one seeks at 2x either way
@@ -84,6 +115,8 @@ function updateKeptList(jumps: Jumps, mediaItemId: string) {
  * A stick or d-pad used as a whole for jumping works the jump list on its own: any way it's pushed opens it, up and down
  * choose, and left and right jump.
  *
+ * Returns how the guide shows the lists.
+ *
  * @see docs/video-player.md § "The jump and skim lists"
  * @see docs/keyboard-shortcuts.md § "Where shortcuts live"
  * @see docs/gamepad.md § "Analog seeking"
@@ -96,10 +129,11 @@ export function useShortcutSeeking(options: {
   playerReady: boolean,
   jumps: Jumps,
   seeking: Seeking,
-}) {
+}): JumpListDemo {
   const { isCurrentVideo, playerReady } = options;
   // The listeners read the latest options rather than the ones from when they were added
   const latest = useLatest(options);
+  const demo = useMemo(() => createDemo(() => latest.current), []);
 
   useEffect(() => {
     if (!isCurrentVideo) return;
@@ -306,6 +340,8 @@ export function useShortcutSeeking(options: {
     }
 
     const stopPress = onShortcut("press", (trigger) => {
+      // The guide's list isn't one for the user's keys to use
+      demo.close();
       if (feedOverviewOpen()) return;
       const heldList = trigger.match(["jump-list", "skim-list"]);
       if (!trigger.repeat) {
@@ -533,4 +569,6 @@ export function useShortcutSeeking(options: {
       if (!player.isDisposed()) player.off("durationchange", update);
     };
   }, [isCurrentVideo, playerReady]);
+
+  return demo;
 }

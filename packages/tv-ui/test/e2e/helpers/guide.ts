@@ -8,6 +8,8 @@ import { setTvConfig } from './stash';
 
 export const guide = (page: Page) => page.getByTestId('GuideOverlay');
 export const fingertip = (page: Page) => page.getByTestId('GuideOverlay--fingertip');
+/** The keys a demonstration's showing held down */
+export const heldKeys = (page: Page) => page.getByTestId('GuideOverlay--held-keys');
 /** The heading of the note shown, where they're shown one at a time */
 export const shownNote = (page: Page) => guide(page).locator('.one-note h2');
 /** The headings of the notes shown around the app, where they're all shown */
@@ -60,4 +62,5 @@ export async function expectOutlined(page: Page, target: Locator) {
 }
 
 export const holdList = (page: Page) => currentSlide(page).locator('.HoldList');
+export const jumpList = (page: Page) => currentSlide(page).locator('.JumpList');
 export const timelinePanel = (page: Page) => currentSlide(page).locator('.timeline-frames-panel');

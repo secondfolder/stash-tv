@@ -3,8 +3,11 @@ import { type GuideLayout, type GuideScreenId, useGlobalState } from "../../stor
 import { type ActionButtonStackConfig } from "../action-buttons/ActionButtonStack";
 import { useTvConfig } from "../../store/tvConfig";
 import { useGestureDemos } from "../../store/gestureDemos";
-import { ANOTHER_FRAME, type Demonstration, dragToScrub, holdAndSlide, pullUpFrames, tapFrame } from "./demonstrations";
-import type { ShortcutHint } from "./ShortcutHints";
+import { HoveredFramePin, ReturnPin } from "../TimelineFrames/pins";
+import {
+  type Demonstration, dragToScrub, FRAME_TO_TAP, holdAndSlide, holdJumpKey, holdSkimKeys, OTHER_FRAMES, pullUpFrames, tapFrame,
+} from "./demonstrations";
+import { type ShortcutHint, ShortcutKey, WithKeys } from "./ShortcutHints";
 
 /** One thing the guide says about a screen, and what on the screen it's about */
 export type GuideNote = {
@@ -13,6 +16,8 @@ export type GuideNote = {
    * the app. None for one that points at nothing. Beside the app, it's only shown while one of them is
    */
   target?: readonly string[];
+  /** Of everything that matches, points at what's nearest to here, as fractions of the app's size, not the first */
+  nearest?: readonly [x: number, y: number];
   /** Notes with the same slot take each other's place: the last whose target's showing is shown, or the first if none is */
   slot?: string;
   /** Left out while this is showing: it doesn't apply then, or what it points at is covered */
@@ -38,6 +43,8 @@ export type GuideNote = {
   dot?: boolean;
   /** How far the outline is from it, in px on the screen, for something that'd be hard to make out with it close */
   outlinePadding?: readonly [x: number, y: number];
+  /** A copy of what it's about, shown beside its text in place of pointing at it, where another line would be one too many */
+  picture?: React.ReactNode;
   /** Shown over the app with it, where notes are shown one at a time */
   overlay?: "swipe" | "tap-areas";
   /** Only where notes are shown one at a time: elsewhere it's shown over the app instead */
@@ -56,6 +63,13 @@ const RETURN_PIN = '[data-testid="TimelineFrames--return-pin"].shown';
 
 /** The frame the video's on, once it's been moved with the frames open */
 const PICKED_FRAME = `.MediaSlide:has(${RETURN_PIN}) .timeline-frame.current`;
+
+/** One of the lists opened by its key being held, and the same while it's being used, or kept open to be */
+const JUMP_LIST = '.JumpList[data-kind="jump"]';
+const SKIM_LIST = '.JumpList[data-kind="skim"]';
+const inUse = (list: string) => `${list} .arrow.held, ${list} .close-row`;
+/** In place of how to use a key the user's taken away */
+const NO_KEY = <>It has no key right now. Give it one in the settings, under Keyboard Shortcuts.</>;
 
 /** The frames' tab, with the panel at one of its levels of rows, or all the way out */
 const FRAMES_TAB = ".timeline-frames-tab:not(.inside)";
@@ -154,12 +168,12 @@ export const GUIDE_SCREENS: GuideScreen[] = [
   },
   {
     id: "gestures",
-    title: "Gestures",
+    title: "Seek video",
     open: openScreen({ keepFrames: true }),
     steps: [
       {
         id: "hold",
-        title: "Hold the video",
+        title: "Mobile quick seek",
         layout: { notes: "both-sides", row: "steps" },
         notes: [
           {
@@ -215,8 +229,75 @@ export const GUIDE_SCREENS: GuideScreen[] = [
         ],
       },
       {
+        id: "keys",
+        title: "Desktop quick seek",
+        layout: { notes: "both-sides", row: "steps" },
+        notes: [
+          {
+            demonstration: holdJumpKey, expectedAt: [0.3, 0.2],
+            title: "Hold for jumps",
+            touch: <WithKeys actions={["jump-list"]} otherwise={NO_KEY}>
+              Hold <ShortcutKey action="jump-list" /> on a keyboard to show a list of amounts to jump by.
+            </WithKeys>,
+          },
+          {
+            // Not as soon as it's open: its key's held for plenty of other things, like typing `?`
+            slot: "use",
+            target: [`${JUMP_LIST} .selected`], shownWith: inUse(JUMP_LIST), mayBeAbsent: true,
+            demonstration: holdJumpKey, expectedAt: [0.6, 0.3],
+            title: "Jump",
+            touch: <>Goes back or ahead by the selected amount.</>,
+            shortcuts: [{ actions: ["seek-backwards", "seek-forwards"], whileHolding: ["jump-list"], does: "jump" }],
+          },
+          {
+            slot: "use",
+            target: [`${SKIM_LIST} .selected`], shownWith: inUse(SKIM_LIST), mayBeAbsent: true, onlyWhileShown: true,
+            expectedAt: [0.6, 0.3],
+            title: "Rewind or fast forward",
+            touch: <>Goes at the selected speed for as long as it’s held.</>,
+            shortcuts: [{
+              actions: ["seek-backwards", "seek-forwards"], whileHolding: ["jump-list", "skim-list"], does: "rewind or fast forward",
+            }],
+          },
+          {
+            target: [JUMP_LIST, SKIM_LIST].map(list => `${list} li:not(.selected, .close-row)`), nearest: [0.5, 0.4],
+            // Beside it: outlined, it'd run into the outline of the one selected next to it
+            at: [-0.25, 0.5], dot: true,
+            mayBeAbsent: true, demonstration: holdJumpKey, expectedAt: [0.4, 0.45],
+            title: "Choose from the list",
+            touch: <>Changes the amount or speed.</>,
+            shortcuts: [{ actions: ["list-increase", "list-decrease"], whileHolding: ["jump-list"], does: "choose" }],
+          },
+          {
+            demonstration: holdSkimKeys, expectedAt: [0.3, 0.7],
+            title: "Hold for speeds",
+            touch: <WithKeys actions={["jump-list", "skim-list"]} otherwise={NO_KEY}>
+              Hold <ShortcutKey action="jump-list" /> and <ShortcutKey action="skim-list" /> for a list of speeds to rewind and
+              fast forward at.
+            </WithKeys>,
+          },
+          {
+            slot: "keep", expectedAt: [0.6, 0.7],
+            title: "Keep it open",
+            touch: <WithKeys actions={["jump-list"]} otherwise={NO_KEY}>
+              Double tap <ShortcutKey action="jump-list" /> to use the list without holding anything.
+            </WithKeys>,
+          },
+          {
+            slot: "keep",
+            target: [".JumpList .close-row button"], mayBeAbsent: true, onlyWhileShown: true, expectedAt: [0.6, 0.7],
+            title: "Close the list",
+            touch: <>
+              Click this<WithKeys actions={["jump-list"]} otherwise={null}>, or double tap <ShortcutKey action="jump-list" /> again</WithKeys>.
+              <WithKeys actions={["skim-list"]} otherwise={null}> Tap <ShortcutKey action="skim-list" /> to
+              switch between jumps and speeds.</WithKeys>
+            </>,
+          },
+        ],
+      },
+      {
         id: "scrub",
-        title: "Find a moment",
+        title: "Show frames",
         layout: { notes: "below", row: "steps" },
         notes: [
           {
@@ -239,6 +320,7 @@ export const GUIDE_SCREENS: GuideScreen[] = [
           {
             slot: "bar",
             target: [RETURN_PIN], shownWith: RETURN_PIN, mayBeAbsent: true, onlyWhileShown: true, expectedAt: [0.3, 0.9],
+            picture: <ReturnPin />,
             title: "Go back",
             touch: <>Tap this pin to go back to where the video was.</>,
             desktop: <>Click this pin to go back to where the video was.</>,
@@ -257,13 +339,14 @@ export const GUIDE_SCREENS: GuideScreen[] = [
             touch: <>Drag this down to hide them.</>,
           },
           {
-            target: [PICKED_FRAME, ...ANOTHER_FRAME], mayBeAbsent: true,
+            target: [PICKED_FRAME, OTHER_FRAMES], nearest: FRAME_TO_TAP, mayBeAbsent: true,
             demonstration: tapFrame, expectedAt: [0.7, 0.8],
             title: "Tap a frame to go there",
             touch: <>They stay open, so you can try another.</>,
           },
           {
             target: [".hovered-frame-pin.shown"], mayBeAbsent: true, onlyWhileShown: true, expectedAt: [0.9, 0.9],
+            picture: <HoveredFramePin />,
             title: "Where the frame is",
             touch: <>This pin marks where the frame you’re pointing at is.</>,
           },

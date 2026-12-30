@@ -2,23 +2,24 @@
 
 The guide (`src/components/GuideOverlay/`) shows how the app's used around the app itself: the whole app is scaled down, still working, with notes about what's on it beside or below. It opens on the first visit, from Settings → Help / Info → Show Guide, and with `?` (`tvConfig.showGuideOverlay`, set with `openGuide(page)`). The video's paused while it's open, and plays once it's closed unless it was paused before. It's drawn around the app rather than over it so what it explains isn't covered, and can be tried as it's read.
 
-- **Content** is all in `guide-screens.tsx`: pages (`GUIDE_SCREENS`: Watching, Gestures, Channels, Overview, Settings, Shortcuts), each with one or more steps. A step has notes and the [layout](#layouts) they're shown in. A page's `open()` puts the app on what it's about.
+- **Content** is all in `guide-screens.tsx`: pages (`GUIDE_SCREENS`: Watching, Seek video, Channels, Overview, Settings, Shortcuts), each with one or more steps. A step has notes and the [layout](#layouts) they're shown in. A page's `open()` puts the app on what it's about.
 - ⚠️ **Changing something the guide points at or describes means changing its note.** Notes find what they're about by CSS selector (`target`, `shownWith`), so renaming a class makes the note lose its outline without an error.
 
 ## Notes
 
 - **Its text** is for a finger (`touch`) and, where it's different, for a mouse (`desktop`). Which is shown goes by whether the device has a touch screen (`hasTouchScreen()`), not by what was used last: a pen on a computer sends touch-like events, and the text changed under it.
 - **Its shortcuts** (`shortcuts`, shown by `ShortcutHints`) come after the text, touch screen or not. They're always the user's own keys, and one whose keys they've taken away is left out.
-- **What it's about** (`target`) is outlined with a line to it, or it has none and points at nothing. Outlines are gold rather than the interface's blue, so they stand out from it (a demonstration's fingertip is still blue, so it isn't taken for one). Lines go over the app's own outline. `outlinePadding` gives something thin, like the progress bar, more room in its outline.
+- **What it's about** (`target`) is outlined with a line to it, or it has none and points at nothing. Outlines are gold rather than the interface's blue, so they stand out from it (a demonstration's fingertip is still blue, so it isn't taken for one). Lines go over the app's own outline. `outlinePadding` gives something thin, like the progress bar, more room in its outline. Where several things match, `nearest` picks the one nearest a place in the app: the frame to tap is one to the right, so the line to it doesn't cross the others.
+- **A `picture`** is a copy of what the note's about, beside its text, in place of the outline and line. The pins on the progress bar have one (`TimelineFrames/pins.tsx`): with lines to them too, there were so many crossing that none could be followed.
 - **Shown only while its target is.** Around the app a note isn't shown until what it's about is there, and goes when that's scrolled away, covered or in another settings section. One without a target is always shown. One at a time, a note says its target isn't showing instead, with a button to bring it back, unless it has `mayBeAbsent`.
 - **Notes that take each other's place** share a `slot`: the last one whose target's showing is shown (`pickNotes()`). So holding the video explains the list of speeds, and choosing a jump button swaps those notes for the jumps'. `notWith` hides a note while something else shows, and `onlyWhileShown` leaves one out of the one-at-a-time notes until it applies.
 - **Holdable buttons:** "Hold for more" prefers a button that always has options when held (`ALWAYS_HOLDABLE`) over one that only sometimes does.
 - `available` leaves a note about an action button out for users without that button.
-- **Sizes** of the notes' text go by the screen's (`guideTextSize()`), bigger on really large ones. What's in the controls (the pages, the steps, "Show me") and over the app stays one size.
+- **Sizes** of the notes' text go by the screen's (`guideTextSize()`), bigger on really large ones. What's in the controls (the pages, the steps, "Show gesture again") and over the app stays one size.
 
 ## Selecting text
 
-Presses go through the guide's layer to the app, so one on the guide's own text started a selection in the page behind, which then took in everything. So while the guide's open nothing on the page can be selected, except what has the class `guide-text` (notes, the caption, the list of shortcuts), which takes presses itself. `useSelectingInOneBlock()` keeps a selection in the block it was started in. ⚠️ Give new text in the guide that class, or it can't be selected.
+Presses go through the guide's layer to the app, so one on the guide's own text started a selection in the page behind, which then took in everything. So while the guide's open nothing on the page can be selected, except in the block with the class `guide-text` (a note, the caption, the list of shortcuts) that was last pressed, which `useSelectingInOneBlock()` marks. So a selection stays in the block it was started in, and a click anywhere else has nothing to select: Firefox selects everything it can when what's clicked can't be, which was all the notes. ⚠️ Give new text in the guide that class, or it can't be selected.
 
 ## Scaling the app
 
@@ -34,11 +35,11 @@ Presses go through the guide's layer to the app, so one on the guide's own text 
 
 `showsOneNote(page)` chooses, by the size the page is laid out at, so a phone's layout changes as it's turned either way:
 
-- **One note at a time**, on an upright phone or tablet (under 920px wide): the app's at up to 75%, with the note below it. Only what that note's about is outlined. The arrows run on from a page's last note to the next page's first, and back. There's no room for notes at the sides, and all of them listed below left the app too small. A page's steps are chosen between the app and the note.
-- **Around the app**, everywhere else: all of a step's notes, near what they're about and level with it unless they'd overlap (`spreadOut()`). The steps are chosen above the app. Each step says where its notes go (`GuideLayout`), and the app's moved to make room for them:
-  - `both-sides`: the app's in the middle (Watching, holding the video).
+- **One note at a time**, on an upright phone or tablet (under 920px wide): the app's at up to 75%, with the note below it. Only what that note's about is outlined. The arrows run on from a page's last note to the next page's first, and back. There's no room for notes at the sides, and all of them listed below left the app too small. A page's steps are chosen between the app and the note, on two lines if they don't fit on one, with "Show gesture again" under them (`STEPS_HEIGHT` keeps the room for both).
+- **Around the app**, everywhere else: all of a step's notes, near what they're about and level with it unless they'd overlap (`spreadOut()`). The steps are chosen above the app, with "Show gesture again" beside them. Each step says where its notes go (`GuideLayout`), and the app's moved to make room for them:
+  - `both-sides`: the app's in the middle (Watching, the quick seek lists).
   - `buttons-side`: only on the side the buttons and panels are on, the app at the other edge (Channels, Overview, Settings). Mirrored for left-handed users.
-  - `below`: the app's at the top (finding a moment, which is all about the bar at its bottom).
+  - `below`: the app's at the top (Show frames, which is all about the bar at its bottom).
   - `list`: a list in place of notes, with the app smaller (Shortcuts).
 
 The app moves from one step's place to the next's with the same transition as it opens with, and the lines follow it. ⚠️ It waits while a pointer's down (`useLayoutOfStep()`): pulling up the frames from another page moves the guide to that step, and moving the app then would move it under the drag.
@@ -53,6 +54,7 @@ The app can be used while the guide's open, so the guide goes by what's on the s
 
 - Every frame, `usePlacedNotes()` finds what each note's about (`guide-targets.ts`: the first of its selectors that's showing, not scrolled away, clipped or covered), so an outline moves with a panel being resized and goes when its target does.
 - Opening the settings or the feed overview moves the guide to that page (`useAppScreen()`), and opening what a note's `shownWith` matches (a folder, a button's held options, the hold list) moves it to that note (`useFollowApp()`).
+- ⚠️ The jump and skim lists only move the guide once they're used or kept open, not as they open: Shift is held for plenty else, like typing `?`.
 - It stays on the Shortcuts page whatever's opened, as shortcuts may be being tried from it.
 
 ## Shortcuts page
@@ -61,12 +63,13 @@ The Shortcuts page is the list of every keyboard shortcut ([keyboard shortcuts](
 
 ## Demonstrations
 
-The gestures (holding the video, scrubbing, the timeline frames) have nothing to point at until they're made, so their notes show them: a fingertip moves over the app, and **the app's own UI** opens and responds as it would for a real one. It isn't a recording, so it matches the user's video, settings and screen, and can't go out of date.
+The gestures (holding the video, the lists opened by holding keys, scrubbing, the timeline frames) have nothing to point at until they're made, so their notes show them: a fingertip moves over the app, or the keys held are drawn on it (the user's own, `Stage.holdKeys()`), and **the app's own UI** opens and responds as it would for a real one. It isn't a recording, so it matches the user's video, settings and screen, and can't go out of date.
 
 - **The script** for each is in `demonstrations.ts`, given a `Stage` (moving the fingertip, waiting) and what the app offers. Add one by writing its script and giving it to a note as `demonstration`. Around the app, a step's are shown in turn, with the note each is for highlighted. Several notes can share one (holding the video), which is then shown once.
-- **What the app offers** is in the `gestureDemos` store. The current slide puts its hold list (`useHoldList()`) and timeline (`TimelineFrames`) there with `useOfferGestureDemo()`, and they share the code real gestures use. No pointer events are faked. Holding the video is shown without playing it: that'd make noise, and count as watching it.
-- **They stop as soon as the user does anything** in the app, with a pointer, key, wheel or gamepad (`useDemonstrations()`), and don't start again until "Show me" is pressed. They don't start at all if the user got to the note by doing the gesture. ⚠️ This is done in capturing listeners, and synchronously, so the app's as it was before it hears of the same event.
+- **What the app offers** is in the `gestureDemos` store. The current slide puts its hold list (`useHoldList()`), jump and skim lists (`useShortcutSeeking()`) and timeline (`TimelineFrames`) there with `useOfferGestureDemo()`, and they share the code real gestures use. No pointer events are faked. Holding the video is shown without playing it: that'd make noise, and count as watching it. The jump and skim lists don't move it either.
+- **They stop as soon as the user does anything** in the app, with a pointer, key, wheel or gamepad (`useDemonstrations()`), and don't start again until "Show gesture again" is pressed. Keys count with the focus on the guide's own buttons too, as shortcuts work there, except those that work the buttons. They don't start at all if the user got to the note by doing the gesture. ⚠️ This is done in capturing listeners, and synchronously, so the app's as it was before it hears of the same event.
 - **Everything's put back:** the video to its time (playing, if it was), and any list or panel closed. The exception is when the user presses what a demonstration has left open, like the frames: then it's theirs, and the press works on it.
+- ⚠️ The jump list a demonstration has open isn't for the user's keys: `useShortcutSeeking()` closes it at any press before acting on it, or → would have jumped with a list they never opened. `JumpListDemo.close()` leaves alone a list they've opened since.
 - What they open doesn't move the guide to another note, unlike what the user opens.
 - ⚠️ A demonstration starts over when its `notes` are a new array, so that mustn't change as other notes come and go with what it opens.
 - ⚠️ Notes around the app are placed by `expectedAt` when what they're about comes and goes or moves. By its real place, they'd jump between sides partway through.
@@ -79,5 +82,5 @@ The gestures (holding the video, scrubbing, the timeline frames) have nothing to
 ## Related docs
 
 - [State & config](state-and-config.md) § "Viewport rotation"
-- [Video player](video-player.md) § "The hold list"
+- [Video player](video-player.md) § "The hold list" and § "The jump and skim lists"
 - [Thumbnail panels](thumbnail-panels.md) § "Timeline frames"

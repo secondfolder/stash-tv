@@ -23,6 +23,16 @@ export function ShortcutKey({ action }: { action: ShortcutActionId }) {
   return keys ? <Key>{formatKeySequence(keys)}</Key> : null;
 }
 
+/** `children`, which say how to use these actions' keys, or `otherwise` if the user's taken any of the keys away */
+export function WithKeys({ actions, children, otherwise }: {
+  actions: readonly ShortcutActionId[],
+  children: React.ReactNode,
+  otherwise: React.ReactNode,
+}) {
+  const bindings = useShortcutBindings();
+  return <>{actions.every(action => bindings[action].length) ? children : otherwise}</>;
+}
+
 /** The keyboard shortcuts that go with a note, as the user has them, or nothing if none have keys */
 export function ShortcutHints({ hints }: { hints: readonly ShortcutHint[] }) {
   const bindings = useShortcutBindings();

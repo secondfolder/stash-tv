@@ -28,9 +28,12 @@ scale and offset but not the turn: it's the way up the app is.
   --line-halo: rgb(0 0 0 / 0.55);
 
   button { pointer-events: auto; }
-  /* The only text that can be selected while the guide's open (see the end), and only in the block it's started in */
-  .guide-text { pointer-events: auto; user-select: text; -webkit-user-select: text; }
-  &:has([data-selecting]) .guide-text:not([data-selecting]) { user-select: none; -webkit-user-select: none; }
+  /*
+   * The only text that can be selected while the guide's open (see the end), and only in the block last pressed: Firefox
+   * selects everything it can when what's clicked can't be
+   */
+  .guide-text { pointer-events: auto; cursor: text; user-select: none; -webkit-user-select: none; }
+  .guide-text[data-selecting] { user-select: text; -webkit-user-select: text; }
 
   /* In and out along with the app shrinking and growing back (useViewportRotate.css) */
   animation: guide-fade-in var(--page-transition-duration) ease-in-out;
@@ -140,6 +143,18 @@ scale and offset but not the turn: it's the way up the app is.
     @media (prefers-reduced-motion: reduce) { transition: none; }
   }
 
+  /* The keys a demonstration's holding, over the app at their own size */
+  .held-keys {
+    position: absolute;
+    left: 50%;
+    bottom: 16%;
+    transform: translateX(-50%) scale(calc(1 / var(--page-scale)));
+    display: flex;
+    gap: 6px;
+    font-size: 20px;
+    kbd { min-width: 1.9em; padding: 3px 9px; text-align: center; box-shadow: 0 0 0 1.5px #fff, 0 0 8px rgb(0 0 0 / 0.7); }
+  }
+
   nav {
     position: absolute;
     top: calc(var(--safe-inset-top) + 6px);
@@ -154,6 +169,7 @@ scale and offset but not the turn: it's the way up the app is.
   .screens { display: flex; flex: 1; min-width: 0; }
   .screen-tabs { display: flex; flex: none; }
   .screens.collapsed .screen-tabs { position: absolute; visibility: hidden; }
+  .steps-row { position: relative; }
   .steps { display: flex; background: #202b33; border-radius: 6px; padding: 3px; }
   .screen-tab, .step-tab {
     background: none;
@@ -244,6 +260,18 @@ scale and offset but not the turn: it's the way up the app is.
     .shortcut:not(:last-child)::after { content: ", "; }
     kbd { white-space: nowrap; }
   }
+  /* What it's about, to the left of its text */
+  .note.with-picture {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 12px;
+    justify-content: center;
+    align-content: start;
+    text-align: left;
+    .picture { grid-row: 1 / span 3; padding-top: 3px; }
+    > :not(.picture) { grid-column: 2; }
+    .Pin { position: relative; transform: none; opacity: 1; }
+  }
   .show { padding: 4px 8px; border: 0; background: none; color: #48aff0; font-size: 14.5px; }
 
   &.beside {
@@ -258,11 +286,11 @@ scale and offset but not the turn: it's the way up the app is.
       &.shown { visibility: visible; opacity: 1; transition-delay: 0.12s; }
       &.on-left { text-align: right; }
     }
-    &.notes-below .note { text-align: center; text-wrap: balance; }
+    &.notes-below .note { text-align: center; text-wrap: balance; &.with-picture { text-align: left; } }
     h2 { transition: color 0.2s; }
     .demonstrated h2 { color: var(--highlight); }
     /* Beside the steps' buttons, which stay in the middle */
-    .steps { position: relative; .show { position: absolute; left: 100%; margin-left: 8px; height: 100%; padding-block: 0; white-space: nowrap; } }
+    .steps-row .show { position: absolute; left: 100%; top: 0; bottom: 0; margin-left: 8px; padding-block: 0; white-space: nowrap; }
     .step-tab { height: 28px; }
   }
 
@@ -272,7 +300,10 @@ scale and offset but not the turn: it's the way up the app is.
     .screen-tab { padding: 0 6px; font-size: 14px; }
     .tap-areas { --above: calc(8px / var(--page-scale)); }
     /* Between the app and the note */
-    .row { bottom: auto; top: 100%; transform-origin: top center; padding: 10px 0 0; }
+    .row { bottom: auto; top: 100%; transform-origin: top center; padding: 10px 0 0; max-width: calc(100% - 12px); }
+    .steps-row { display: flex; flex-direction: column; align-items: center; }
+    /* On two lines where they don't all fit on one */
+    .step-tab { height: auto; min-height: 30px; padding: 3px 10px; line-height: 1.2; text-wrap: balance; }
     .ring rect { stroke-width: 3; &.halo { stroke-width: 7; } }
 
     .one-note {
@@ -287,10 +318,9 @@ scale and offset but not the turn: it's the way up the app is.
       align-items: center;
       .btn-link { height: 88px; font-size: 24px; }
     }
-    .note { text-align: center; text-wrap: balance; }
+    .note { text-align: center; text-wrap: balance; &.with-picture { text-align: left; } }
     h2 { font-size: 17px; }
     p { font-size: 14.5px; }
-    .note > .show { padding-block: 2px; }
     .missing { color: #a7b6c2; .show { padding: 4px; } }
 
     .dots {

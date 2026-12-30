@@ -3,7 +3,7 @@ import { openSettingsSection } from './helpers/settings';
 import { test, expect } from './helpers/test';
 import { bootFeed, expectCurrentSlide, pauseCurrentVideo, videoState } from './helpers/gestures';
 import { box, currentIndex, currentSlide } from './helpers/feed';
-import { bootGuide, expectOutlined, goToGuidePage, goToGuideStep, goToNote, guide, guideButton, holdList, layoutBox, shownNote, shownNotes, timelinePanel } from './helpers/guide';
+import { bootGuide, expectOutlined, goToGuidePage, goToGuideStep, goToNote, guide, guideButton, holdList, jumpList, layoutBox, shownNote, shownNotes, timelinePanel } from './helpers/guide';
 import { setTvConfig } from './helpers/stash';
 
 /** @see docs/guide.md */
@@ -147,7 +147,7 @@ test.describe('one note at a time, on an upright phone', () => {
       if (await guideButton(page, 'Next note').isDisabled()) break;
       await guideButton(page, 'Next note').click();
     }
-    expect([...steps]).toEqual(['watching', 'hold', 'scrub', 'channels', 'overview', 'settings']);
+    expect([...steps]).toEqual(['watching', 'hold', 'keys', 'scrub', 'channels', 'overview', 'settings']);
     const backwards = [forwards[forwards.length - 1]];
     while (await guideButton(page, 'Previous note').isEnabled()) {
       await guideButton(page, 'Previous note').click();
@@ -295,8 +295,8 @@ test.describe('around the app, on a wide screen', () => {
 
   test('puts the notes about the progress bar below the app', async ({ page, request }) => {
     await bootGuide(page, request);
-    await goToGuidePage(page, 'Gestures');
-    await goToGuideStep(page, 'Find a moment');
+    await goToGuidePage(page, 'Seek video');
+    await goToGuideStep(page, 'Show frames');
     await expect(guide(page).locator('.note.shown').first()).toBeVisible();
     const app = await settledAppBox(page);
     for (const note of await guide(page).locator('.note.shown').all()) {
@@ -323,7 +323,7 @@ test.describe('notes that go with what’s showing', () => {
 
   test('explains the menu once it’s open, then the jumps if they’re chosen', async ({ page, request }) => {
     await bootGuide(page, request);
-    await goToGuidePage(page, 'Gestures');
+    await goToGuidePage(page, 'Seek video');
     const slide = await box(currentSlide(page));
     await page.mouse.move(slide.x + slide.width / 2, slide.y + slide.height * 0.6);
     await page.mouse.down();
@@ -341,10 +341,43 @@ test.describe('notes that go with what’s showing', () => {
     await expect(shownNotes(page)).toHaveText(['Hold the video']);
   });
 
+  test('explains the lists on a keyboard once they’re open, then how to close one that’s kept open', async ({ page, request }) => {
+    await bootGuide(page, request);
+    await goToGuidePage(page, 'Seek video');
+    await goToGuideStep(page, 'Desktop quick seek');
+    const always = ['Hold for jumps', 'Hold for speeds', 'Keep it open'];
+    await expect(shownNotes(page)).toHaveText(always);
+
+    await page.keyboard.down('Shift');
+    await expect(jumpList(page)).toBeVisible();
+    await expect(shownNotes(page)).toHaveText(['Hold for jumps', 'Jump', 'Choose from the list', 'Hold for speeds', 'Keep it open']);
+    await page.keyboard.up('Shift');
+    await expect(shownNotes(page)).toHaveText(always);
+
+    await page.keyboard.press('Shift');
+    await page.keyboard.press('Shift');
+    await expect(shownNotes(page)).toHaveText(['Hold for jumps', 'Jump', 'Choose from the list', 'Hold for speeds', 'Close the list']);
+    await jumpList(page).getByRole('button', { name: 'Close' }).click();
+    await expect(shownNotes(page)).toHaveText(always);
+  });
+
+  // @see docs/guide.md § "Following the app"
+  test('goes to the lists’ step once one’s used, not for Shift by itself', async ({ page, request }) => {
+    await bootGuide(page, request);
+    await page.keyboard.down('Shift');
+    await expect(jumpList(page)).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(guide(page)).toHaveAttribute('data-step', 'watching');
+    await page.keyboard.down('ArrowRight');
+    await expect(guide(page)).toHaveAttribute('data-step', 'keys');
+    await page.keyboard.up('ArrowRight');
+    await page.keyboard.up('Shift');
+  });
+
   test('explains the frames, and their pins, while they’re there', async ({ page, request }) => {
     await bootGuide(page, request);
-    await goToGuidePage(page, 'Gestures');
-    await goToGuideStep(page, 'Find a moment');
+    await goToGuidePage(page, 'Seek video');
+    await goToGuideStep(page, 'Show frames');
     await settledAppBox(page);
     await expect(shownNotes(page)).toHaveText(['Drag to scrub', 'Drag up for frames']);
 
@@ -352,10 +385,18 @@ test.describe('notes that go with what’s showing', () => {
     await expect(shownNotes(page).filter({ hasText: 'More or fewer frames' })).toBeVisible();
 
     const frame = currentSlide(page).locator('.timeline-frame').nth(6);
+    // Shown beside their notes, with no lines to them to cross the others
+    const lines = guide(page).locator('.marks path:not(.halo)');
+    const pictures = guide(page).locator('.note.shown .picture .Pin');
+    await expect(lines).toHaveCount(4);
     await frame.hover();
     await expect(shownNotes(page).filter({ hasText: 'Where the frame is' })).toBeVisible();
+    await expect(pictures).toHaveCount(1);
+    await expect(lines).toHaveCount(4);
     await frame.click();
     await expect(shownNotes(page).filter({ hasText: 'Go back' })).toBeVisible();
+    await expect(pictures).toHaveCount(2);
+    await expect(lines).toHaveCount(3);
     await expect(shownNotes(page).filter({ hasText: 'Drag up for frames' })).toHaveCount(0);
 
     await currentSlide(page).locator('.timeline-frames-tab .tab-expand').click();
@@ -422,6 +463,22 @@ test.describe('selecting text', () => {
     await bootGuide(page, request);
     const app = await settledAppBox(page);
     expect(await selectedByDragging(page, [app.x - 20, app.y + app.height + 30], [app.x + app.width + 40, app.y + 20])).toBe('');
+  });
+
+  test('has nothing for a click beside the app to select, and lets go of what was', async ({ page, request }) => {
+    await bootGuide(page, request);
+    const app = await settledAppBox(page);
+    // Firefox selects everything that can be when what's clicked can't, so nothing must be until it's pressed
+    const selectable = () => guide(page).locator('.guide-text').evaluateAll(
+      blocks => blocks.filter(block => getComputedStyle(block).userSelect !== 'none').length);
+    expect(await selectable()).toBe(0);
+    const text = await box(guide(page).locator('.note.shown p').first());
+    await page.mouse.click(text.x + text.width / 2, text.y + 8, { clickCount: 3 });
+    expect(await page.evaluate(() => getSelection()?.toString())).not.toBe('');
+    expect(await selectable()).toBe(1);
+    await page.mouse.click(app.x - 20, app.y + app.height + 30);
+    expect(await page.evaluate(() => getSelection()?.toString())).toBe('');
+    expect(await selectable()).toBe(0);
   });
 });
 

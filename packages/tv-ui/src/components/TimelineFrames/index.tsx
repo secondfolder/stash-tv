@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from "react-dom";
 import cx from "classnames";
 import type { VideoJsPlayer } from "video.js";
-import { ArrowCounterclockwise, Film } from "react-bootstrap-icons";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { getLogger } from "@logtape/logtape";
 import { useTvConfig } from "../../store/tvConfig";
@@ -22,7 +21,7 @@ import {
   centredAlong,
 } from "../../helpers/thumbnail-panel";
 import { SpriteFrame, everyNthFrame, frameIndexAt, frameStepFor, frameSteps, parseThumbnailsVtt, spriteSize } from "../../helpers/thumbnails-vtt";
-import Pin from "../Pin";
+import { HoveredFramePin, ReturnPin } from "./pins";
 import ThumbnailPanel, { ThumbnailPanelHandle } from "../ThumbnailPanel";
 import ThumbnailPanelHeader, { ThumbnailPanelHeaderSlider } from "../ThumbnailPanelHeader";
 import { INSIDE_TAB_LENGTH, TAB_WIDTH } from "../ThumbnailPanelTab";
@@ -636,27 +635,20 @@ const TimelineFrames: React.FC<TimelineFramesProps> = ({ player, slideElement, s
         onClick={(event) => event.stopPropagation()}
       >
         {pinnedTime !== undefined && (
-          <Pin
-            pointing="down"
+          <ReturnPin
             shown={pinsShown}
             onClick={goBack}
             title="Go back to where the video was"
             aria-label={`Go back to ${formatTime(pinnedTime)}, where the video was`}
             style={{ left: alongBar(pinnedTime) }}
             data-testid="TimelineFrames--return-pin"
-          >
-            <ArrowCounterclockwise />
-          </Pin>
+          />
         )}
-        <Pin
-          pointing="down"
-          className="hovered-frame-pin"
+        <HoveredFramePin
           shown={pinsShown && !!hoveredFrame}
           style={{ left: alongBar(lastHoveredTimeRef.current) }}
           data-testid="TimelineFrames--hovered-frame-pin"
-        >
-          <Film />
-        </Pin>
+        />
       </div>,
       slideElement,
     )}

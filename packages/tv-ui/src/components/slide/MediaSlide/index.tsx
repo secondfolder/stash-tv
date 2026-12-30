@@ -539,7 +539,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   })
   useStickJumpMenu({ enabled: isCurrentVideo && holdMenuType === "pie", jumpMenu })
   useStickSkimming({ enabled: isCurrentVideo && holdMenuType === "list", jumps, seeking })
-  useShortcutSeeking({
+  const jumpListDemo = useShortcutSeeking({
     mediaItemId: props.mediaItem.id,
     isCurrentVideo,
     playerRef: videojsPlayerRef,
@@ -547,6 +547,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     jumps,
     seeking,
   })
+  useOfferGestureDemo("jumpList", isCurrentVideo ? jumpListDemo : null)
 
   // These classes allow us to better control when the big play button shows to avoid showing it if we're likely to
   // immediately hide it again such as when auto-playing

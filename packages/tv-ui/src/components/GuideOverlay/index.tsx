@@ -132,19 +132,35 @@ function TapAreas({ page, withShortcuts }: { page: { width: number, height: numb
 }
 
 /**
- * Keeps selecting text in the block (`guide-text`) it's started in, by marking the one last pressed, until something
- * else is: dragging out of it would otherwise select everything between it and wherever the pointer is.
+ * Lets text be selected only in the block (`guide-text`) last pressed, by marking it, until something else is: dragging
+ * out of it would otherwise select everything between it and wherever the pointer is, and in Firefox a click beside the
+ * app would select all of the guide's text.
  *
  * @see docs/guide.md § "Selecting text"
  */
 function useSelectingInOneBlock() {
   useEffect(() => {
     const onDown = ({ target }: PointerEvent) => {
-      document.querySelector(".guide-text[data-selecting]")?.removeAttribute("data-selecting");
-      if (target instanceof Element) target.closest(".guide-text")?.setAttribute("data-selecting", "");
+      const last = document.querySelector(".guide-text[data-selecting]");
+      const pressed = target instanceof Element ? target.closest(".guide-text") : null;
+      if (last && last !== pressed) {
+        last.removeAttribute("data-selecting");
+        // As pressing elsewhere does, which not all browsers do where that can't be selected
+        const selection = getSelection();
+        if (last.contains(selection?.anchorNode ?? null)) selection?.removeAllRanges();
+      }
+      pressed?.setAttribute("data-selecting", "");
+    };
+    // Beside the app there's only the page itself, and Firefox would still select the odd character
+    const onMouseDown = (event: MouseEvent) => {
+      if (event.target === document.documentElement) event.preventDefault();
     };
     window.addEventListener("pointerdown", onDown, { capture: true });
-    return () => window.removeEventListener("pointerdown", onDown, { capture: true });
+    window.addEventListener("mousedown", onMouseDown, { capture: true });
+    return () => {
+      window.removeEventListener("pointerdown", onDown, { capture: true });
+      window.removeEventListener("mousedown", onMouseDown, { capture: true });
+    };
   }, []);
 }
 
@@ -183,7 +199,8 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const fingerRef = useRef<HTMLDivElement>(null);
 
   const [touch] = useState(hasTouchScreen);
-  const noteContents = ({ title, desktop, touch: touchText, shortcuts }: GuideNote) => <>
+  const noteContents = ({ title, desktop, touch: touchText, shortcuts, picture }: GuideNote) => <>
+    {picture && <span className="picture" aria-hidden>{picture}</span>}
     <h2>{title}</h2>
     <p>{touch ? touchText : desktop ?? touchText}</p>
     {shortcuts && <ShortcutHints hints={shortcuts} />}
@@ -290,7 +307,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     const { target } = currentNote;
     setTimeout(() => scrollToTarget(target), OPENING_MS);
   };
-  const showAgain = demonstrations.stopped && <button type="button" className="show" onClick={demonstrations.showAgain}>Show me</button>;
+  const showAgain = demonstrations.stopped && <button type="button" className="show" onClick={demonstrations.showAgain}>Show gesture again</button>;
   const showsTapAreas = oneNote ? currentNote?.overlay === "tap-areas" : step.id === "watching";
 
   const insets = useSafeInsets();
@@ -300,11 +317,13 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     set("settingsSection", "keyboard-shortcuts");
     set("showSettings", true);
   };
-  const stepTabs = screen.steps.length > 1 && <div className="steps">
-    {screen.steps.map((item, i) => (
-      <button type="button" key={item.id} className={cx("step-tab", { active: i === stepIndex })} aria-current={i === stepIndex || undefined} onClick={() => goTo(screenIndex, i)}>{item.title}</button>
-    ))}
-    {!oneNote && showAgain}
+  const stepTabs = screen.steps.length > 1 && <div className="steps-row">
+    <div className="steps">
+      {screen.steps.map((item, i) => (
+        <button type="button" key={item.id} className={cx("step-tab", { active: i === stepIndex })} aria-current={i === stepIndex || undefined} onClick={() => goTo(screenIndex, i)}>{item.title}</button>
+      ))}
+    </div>
+    {showAgain}
   </div>;
   const caption = !oneNote && step.layout.row === "caption" && <div className="caption guide-text">
     {touch ? "Tap" : "Click"} in one of these regions to control playback
@@ -354,6 +373,9 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       {/* Over the app, in its coordinates */}
       <div className="frame">
         <div className="fingertip" data-testid="GuideOverlay--fingertip" ref={fingerRef} aria-hidden />
+        {demonstrations.heldKeys.length > 0 && <div className="held-keys" data-testid="GuideOverlay--held-keys" aria-hidden>
+          {demonstrations.heldKeys.map(action => <ShortcutKey key={action} action={action} />)}
+        </div>}
         {(stepTabs || caption) && <div className="row">{stepTabs || caption}</div>}
       </div>
 
@@ -364,11 +386,9 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       {oneNote
         ? currentNote && <div className="one-note">
           <Button variant="link" aria-label="Previous note" disabled={noteNumber === 0} onClick={() => moveNote(-1)}><ChevronLeft /></Button>
-          <div className="note guide-text" aria-live="polite">
+          <div className={cx("note guide-text", { "with-picture": currentNote.picture })} aria-live="polite">
             {noteContents(currentNote)}
-            {showsMissing
-              ? <p className="missing">Not on screen right now. <button type="button" className="show" onClick={showMissing}>Show me</button></p>
-              : showAgain}
+            {showsMissing && <p className="missing">Not on screen right now. <button type="button" className="show" onClick={showMissing}>Show me</button></p>}
           </div>
           <Button variant="link" aria-label="Next note" disabled={noteNumber === allNotes.length - 1} onClick={() => moveNote(1)}><ChevronRight /></Button>
           <span className="dots" aria-hidden>
@@ -379,6 +399,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           <div
             key={note.title}
             className={cx("note guide-text", {
+              "with-picture": note.picture,
               shown: placed[i]?.shown,
               "on-left": placed[i]?.onRight === false,
               demonstrated: note === demonstrations.current,

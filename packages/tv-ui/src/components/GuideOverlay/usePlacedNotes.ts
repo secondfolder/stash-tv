@@ -169,8 +169,8 @@ export function usePlacedNotes({ layerRef, notes, frame, page, layout, leftHande
     };
     // Notes go straight to where they'll be once the app's there, but outlines and lines go along with it
     const nowFrame = currentFrame(frame);
-    const found = notes.map(({ target, notWith, at = [0.5, 0.5] }) => {
-      const box = target && !(notWith && findShown([notWith], page)) && findShown(target, page);
+    const found = notes.map(({ target, nearest, notWith, at = [0.5, 0.5] }) => {
+      const box = target && !(notWith && findShown([notWith], page)) && findShown(target, page, nearest);
       if (!box) return null;
       const middle = { x: box.x + box.width * at[0], y: box.y + box.height * at[1] };
       const inGuide = (inFrame: PageFrame): Anchor => ({
@@ -180,9 +180,9 @@ export function usePlacedNotes({ layerRef, notes, frame, page, layout, leftHande
       return { now: inGuide(nowFrame), settled: inGuide(frame) };
     });
     const nowApp = appBox(nowFrame);
-    const marks = notes.map(({ dot, outlinePadding }, i) => {
+    const marks = notes.map(({ dot, outlinePadding, picture }, i) => {
       const target = found[i]?.now;
-      if (!target) return { ring: null, dot: null };
+      if (!target || picture) return { ring: null, dot: null };
       return dot
         ? { ring: null, dot: target.point }
         : { ring: outlinePadding ? ringAround(target.box, outlinePadding, nowApp) : ringOf(target.box), dot: null };
@@ -215,7 +215,7 @@ export function usePlacedNotes({ layerRef, notes, frame, page, layout, leftHande
         ...own,
         title: note.title,
         shown: !note.target || !!target,
-        line: target ? lineTo({ ring: marks[i].ring, point: target.point }, own, cards[i], nowApp, below) : null,
+        line: target && !note.picture ? lineTo({ ring: marks[i].ring, point: target.point }, own, cards[i], nowApp, below) : null,
       };
     });
   };

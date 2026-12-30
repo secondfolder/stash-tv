@@ -14,8 +14,10 @@ type PageSize = { width: number, height: number };
 export const NAVIGATION_HEIGHT = 56;
 /** Room below the app for a note, where they're shown one at a time */
 const NOTE_HEIGHT = 144;
-/** Room for the row above the app, or below it with one note at a time, if the page has one */
+/** Room for the row above the app, if the page has one */
 const ROW_HEIGHT = 44;
+/** Room for the steps' buttons, on two lines, and the one to show a gesture again, below the app with one note at a time */
+const STEPS_HEIGHT = 86;
 /** Room for notes, at the smallest text size: on each side of the app, all on one side of it, and below it */
 const SIDE_WIDTH = 230;
 const ONE_SIDE_WIDTH = 290;
@@ -71,7 +73,7 @@ export function guideFrame(page: PageSize, layout: GuideLayout, insets: SafeInse
   }
   if (showsOneNote(page)) {
     // Right under the navigation, leaving the rest for the note, and the steps' buttons
-    const below = insets.bottom + NOTE_HEIGHT + (layout.row === "steps" ? ROW_HEIGHT : 0);
+    const below = insets.bottom + NOTE_HEIGHT + (layout.row === "steps" ? STEPS_HEIGHT : 0);
     const scale = Math.min(0.75, (height - underNavigation - below) / height);
     return { scale, x: 0, y: offsetForTop(underNavigation + 4, scale) };
   }
