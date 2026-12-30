@@ -119,7 +119,7 @@ describe("Tag popover", () => {
     // Sorted randomly: "Foothill Flight" is the only scene with both, so it's still the one showing
     await act(async () => {
       const { changeActiveChannelOwnFilter, getActiveChannelOwnFilter } = await import(
-        "../../src/features/channels/useMediaItemFilters"
+        "../../src/features/channels/shown-filter"
       );
       const { inRandomOrder } = await import("../../src/features/channels/temporary-filter");
       changeActiveChannelOwnFilter(inRandomOrder(getActiveChannelOwnFilter()!));

@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { usePrevious } from "react-use";
 import { useTvConfig } from "../../config/tvConfig";
 import { useFeedback } from "../../components/FeedbackOverlay";
-import { useMediaItemFilters } from "./useMediaItemFilters";
+import { useCurrentChannelEntityType, useLimitOrientation } from "./shown-filter";
 
 /**
  * With "Only Show Scenes Matching Orientation" on, say in the feedback overlay which scenes are shown when resizing
@@ -11,12 +11,12 @@ import { useMediaItemFilters } from "./useMediaItemFilters";
  */
 export function useOrientationLimitFeedback() {
   const onlyShowMatchingOrientation = useTvConfig((state) => state.onlyShowMatchingOrientation);
-  const { limitOrientation, currentMediaItemFilter } = useMediaItemFilters();
+  const limitOrientation = useLimitOrientation();
   const setFeedback = useFeedback((state) => state.setFeedback);
   const previousLimitOrientation = usePrevious(limitOrientation);
   const previousOnlyShowMatchingOrientation = usePrevious(onlyShowMatchingOrientation);
   // Only scenes have an orientation: a channel of markers isn't limited
-  const showingScenes = currentMediaItemFilter?.entityType === "scene";
+  const showingScenes = useCurrentChannelEntityType() === "scene";
 
   useEffect(() => {
     // Turning the setting on or off isn't a resize, and the change is shown where it was made

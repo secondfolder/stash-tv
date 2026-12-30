@@ -8,6 +8,7 @@
  * @see docs/channels.md § "Sources"
  */
 
+import { act, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { setupIntegrationTest } from "./helpers/harness";
 import { bootWithTvConfig, setChannel } from "./helpers/feed";
@@ -48,6 +49,30 @@ describe("Filter loading integration", () => {
       "no longer exists in Stash",
     );
 
+    await app.unmount();
+  });
+
+  /** @see docs/media-loading.md § "The feed store (module-level)" */
+  it("resets the feed only once when the channel changes", async () => {
+    const app = await bootWithTvConfig((tvConfig) => {
+      setChannel(tvConfig, "2");
+      tvConfig.set("channels", [
+        ...tvConfig.get("channels"),
+        { id: "markers", sources: [allMediaInFixedOrder("marker")] },
+      ]);
+    }, "Drift Duration");
+    const { useFeedStore } = await import("../../src/features/feed/feed-store");
+    const { setActiveChannel } = await import("../../src/features/channels/shown-filter");
+    const sourceKeys: (string | undefined)[] = [];
+    const unsubscribe = useFeedStore.subscribe((state, previous) => {
+      if (state.source !== previous.source) sourceKeys.push(state.source?.key);
+    });
+
+    act(() => setActiveChannel("markers"));
+    await waitFor(() => expect(app.rendered.container.textContent).toContain("Intro"));
+
+    expect(sourceKeys).toHaveLength(1);
+    unsubscribe();
     await app.unmount();
   });
 });

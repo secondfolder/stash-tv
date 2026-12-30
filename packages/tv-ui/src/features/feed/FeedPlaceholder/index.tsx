@@ -1,7 +1,7 @@
 import React from "react";
 import { Button } from "react-bootstrap";
 import { LoadingIndicator } from "stash-ui/wrappers/components/shared/LoadingIndicator";
-import { useFeedPositionFailed } from "../useMediaItems";
+import { useFeedPositionFailed } from "../feed-store";
 import "./FeedPlaceholder.scss";
 
 /**

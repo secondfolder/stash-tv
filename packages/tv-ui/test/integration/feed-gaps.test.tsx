@@ -29,7 +29,7 @@ function serverFeedOrder() {
 
 async function bootWithPagesOf(pageSize: number) {
   const app = await bootWithTvConfig((config) => config.set("pageSize", pageSize));
-  const { jumpToPosition } = await import("../../src/features/feed/useMediaItems");
+  const { jumpToPosition } = await import("../../src/features/feed/feed-store");
   return { app, jumpToPosition };
 }
 

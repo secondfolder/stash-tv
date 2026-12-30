@@ -16,7 +16,7 @@ import "./video.js/seek-bar-redraw-plugin";
 import "./video.js/frame-accurate-loop-plugin";
 import "./video.js/markers-plugin";
 import { usePlayerManager } from "./video.js/usePlayerManager";
-import type { MediaItem } from "../../features/feed/useMediaItems";
+import type { MediaItem } from "../../helpers/mediaItem";
 import { useDefaultMarkerLength } from "../../hooks/useDefaultMarkerLength";
 import { markerEndTime } from "../../helpers/mediaItem";
 import { useShallow } from "zustand/react/shallow";

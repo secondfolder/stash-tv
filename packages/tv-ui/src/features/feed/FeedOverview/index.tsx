@@ -1,15 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import cx from "classnames";
 import { PlayFill } from "react-bootstrap-icons";
-import {
-  useMediaItems,
-  useCurrentFeedPosition,
-  useFeedSourceKey,
-  jumpToPosition,
-  type MediaItemRef,
-  type FeedEntry,
-} from "../useMediaItems";
-import { isLoadedItem } from "../feed-positions";
+import { useCurrentFeedPosition, useFeedSourceKey, jumpToPosition } from "../feed-store";
+import { useMediaItems } from "../useMediaItems";
+import type { MediaItemRef } from "../../../helpers/mediaItem";
+import { type FeedEntry, isLoadedItem } from "../feed-positions";
 import { useLiveMediaItem } from "../../../hooks/useLiveMediaItem";
 import { useUiVisible } from "../../../hooks/useUiVisible";
 import { useWindowSize } from "../../../hooks/useWindowSize";
@@ -19,7 +14,6 @@ import { useDraftValue } from "../../../hooks/useDraftValue";
 import { usePanelPull } from "../../../hooks/usePanelPull";
 import { useLatest } from "react-use";
 import { onShortcut } from "../../../helpers/shortcut-actions/input";
-import { useMediaItemFilters } from "../../channels/useMediaItemFilters";
 import { useTvConfig } from "../../../config/tvConfig";
 import { useGlobalState } from "../../../base/globalState";
 import { type OverviewDemo, useOfferGestureDemo } from "../../../store/gestureDemos";
@@ -36,8 +30,6 @@ import {
   scrollOffsetFor,
   spreadAcross,
 } from "../../../helpers/thumbnail-panel";
-import { getChannelName } from "../../channels/channel-config";
-import { useAllChannels } from "../../channels/channel-lists";
 import TitlePicker from "../../../components/TitlePicker";
 import ThumbnailPanel, {
   type ThumbnailPanelHandle,
@@ -92,6 +84,14 @@ type Drag = {
   onTap?: () => void;
 };
 
+type FeedOverviewProps = {
+  /** The channels to choose from in its header, as they're listed */
+  channels: { id: string; name: string }[];
+  /** The one the feed shows, which may be previewed while it's edited */
+  shownChannelId: string | null | undefined;
+  onChooseChannel: (channelId: string) => void;
+};
+
 /**
  * Where the feed is, and a way to go anywhere in it: a handle on the screen's edge (the left with the left-handed UI)
  * whose height is the current position in the channel. Dragging it up or down jumps through the channel. Pulling it,
@@ -99,7 +99,7 @@ type Drag = {
  *
  * @see docs/thumbnail-panels.md § "Feed overview"
  */
-const FeedOverview: React.FC = () => {
+const FeedOverview: React.FC<FeedOverviewProps> = ({ channels, shownChannelId, onChooseChannel }) => {
   const { positions, requestMediaItems } = useMediaItems();
   const currentPosition = useCurrentFeedPosition();
   const { shown: uiShown, uiIdle } = useUiVisible();
@@ -116,8 +116,6 @@ const FeedOverview: React.FC = () => {
       set: state.set,
     })),
   );
-  // The saved channels then the temporary ones, as they're listed
-  const channels = useAllChannels();
   // Shown as it's dragged or pinched, saved once it's still. Kept within its range: one saved before the range last
   // changed may be outside it
   const sizeRange = FEED_OVERVIEW_THUMBNAIL_WIDTH_RANGE;
@@ -169,7 +167,6 @@ const FeedOverview: React.FC = () => {
   const [dragging, setDragging] = useState(false);
 
   // Close it when the channel or its filter changes, unless the channel was chosen from its header
-  const { shownChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
   const feedSourceKey = useFeedSourceKey();
   const previousSourceKeyRef = useRef(feedSourceKey);
   useEffect(() => {
@@ -182,9 +179,9 @@ const FeedOverview: React.FC = () => {
     if (useGlobalState.getState().thumbnailPanel?.kind === "feed") setPanelColumns(0);
   }, [feedSourceKey]);
   const chooseChannel = (channelId: string) => {
-    if (channelId === shownChannel?.id) return;
+    if (channelId === shownChannelId) return;
     keepingOpenThroughChannelChange = true;
-    setActiveChannel(channelId);
+    onChooseChannel(channelId);
   };
 
   // The overview goes when the feed's emptied (e.g. while the channel changes), and its panel with it, unless the
@@ -518,10 +515,7 @@ const FeedOverview: React.FC = () => {
           (track.height - handleHeight) +
         handleHeight / 2
       : undefined;
-  const nameOf = (channel: (typeof channels)[number]) =>
-    (({ prefix, name }) => prefix + name)(getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading));
-  // What the feed shows, which may be a channel previewed while it's edited
-  const channelName = shownChannel ? nameOf(shownChannel) : undefined;
+  const channelName = channels.find((channel) => channel.id === shownChannelId)?.name;
 
   return (
     <div
@@ -575,8 +569,8 @@ const FeedOverview: React.FC = () => {
                   <span className="channel-picker-wrap" onPointerDown={(event) => event.stopPropagation()}>
                     <TitlePicker
                       className="channel-picker"
-                      items={channels.map((channel) => ({ id: channel.id, title: nameOf(channel) }))}
-                      activeId={shownChannel?.id}
+                      items={channels.map((channel) => ({ id: channel.id, title: channel.name }))}
+                      activeId={shownChannelId ?? undefined}
                       onSelect={chooseChannel}
                       title={channelName}
                       toggleLabel="Choose a channel"

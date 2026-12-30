@@ -1,7 +1,7 @@
 import React from "react";
 import { Form } from "react-bootstrap";
 import { useTvConfig } from "../../../config/tvConfig";
-import { useMediaItemFilters } from "../useMediaItemFilters";
+import { useShownFilterStatus } from "../useShownFilterLoading";
 import { useMediaItems } from "../../feed/useMediaItems";
 import type { StartupChannel } from "../channel-config";
 import { ChannelList } from "../ChannelList";
@@ -32,7 +32,7 @@ export function ChannelSettings() {
       set: state.set,
     })),
   );
-  const { mediaItemFiltersLoading, mediaItemFiltersError } = useMediaItemFilters();
+  const { mediaItemFiltersLoading, mediaItemFiltersError } = useShownFilterStatus();
   const { positions: mediaItems, mediaItemsLoading } = useMediaItems();
   const noMediaItemsAvailable = !mediaItemFiltersLoading && !mediaItemsLoading && mediaItems.length === 0;
 

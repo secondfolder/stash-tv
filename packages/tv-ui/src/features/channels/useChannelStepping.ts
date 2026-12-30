@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useAllChannels } from "./channel-lists";
-import { useMediaItemFilters } from "./useMediaItemFilters";
+import { setActiveChannel, useActiveChannel } from "./shown-filter";
+import { useChannelLabel } from "./useSavedFilters";
 import { useFeedback } from "../../components/FeedbackOverlay";
 import { getNextOption } from "../../helpers";
-import { getChannelName } from "./channel-config";
 import { onShortcut } from "../../helpers/shortcut-actions/input";
 
 /**
@@ -16,8 +16,8 @@ import { onShortcut } from "../../helpers/shortcut-actions/input";
 export function useChannelStepping() {
   // The saved channels then the temporary ones, as they're listed
   const channels = useAllChannels();
-  const { activeChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading } =
-    useMediaItemFilters();
+  const activeChannel = useActiveChannel();
+  const channelLabel = useChannelLabel();
   const setFeedback = useFeedback((state) => state.setFeedback);
 
   return useCallback(
@@ -31,10 +31,9 @@ export function useChannelStepping() {
       )?.channel;
       if (!channel) return;
       setActiveChannel(channel.id);
-      const { prefix, name } = getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading);
-      setFeedback(prefix + name, { displayDuration: 3000 });
+      setFeedback(channelLabel(channel), { displayDuration: 3000 });
     },
-    [channels, activeChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading, setFeedback],
+    [channels, activeChannel, channelLabel, setFeedback],
   );
 }
 

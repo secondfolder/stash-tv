@@ -5,7 +5,8 @@ import { faPenToSquare, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import { PlusLg } from "react-bootstrap-icons";
 import cx from "classnames";
 import { useTvConfig } from "../../../config/tvConfig";
-import { useMediaItemFilters } from "../useMediaItemFilters";
+import { setActiveChannel, useActiveChannel } from "../shown-filter";
+import { useSavedFilters } from "../useSavedFilters";
 import { useChannelListEditing } from "../useChannelListEditing";
 import { ConfigList, ConfigListItem } from "../../../components/settings/ConfigList";
 import { AddChannelDialog } from "../AddChannelDialog";
@@ -26,8 +27,8 @@ import "./ChannelList.scss";
 export function ChannelList() {
   const channels = useTvConfig((state) => state.channels);
   const temporaryChannels = useGlobalState((state) => state.temporaryChannels);
-  const { activeChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading } =
-    useMediaItemFilters();
+  const activeChannel = useActiveChannel();
+  const { availableSavedFilters, availableSavedFiltersLoading } = useSavedFilters();
   const { canRemoveChannels, removeChannels } = useChannelListEditing();
   const [addingChannel, setAddingChannel] = useState(false);
   const temporaryHeadingId = useId();
@@ -38,7 +39,7 @@ export function ChannelList() {
 
   /**
    * Edit the channel's filter. The feed previews it while it's edited, so the changes can be seen, without it becoming
-   * the active channel (see `useMediaItemFilters()`'s `shownChannel`)
+   * the active channel (see `useShownChannel()`)
    */
   const editChannel = (channel: ChannelConfig) => {
     setGlobalState("channelFilterEditor", { channelId: channel.id });

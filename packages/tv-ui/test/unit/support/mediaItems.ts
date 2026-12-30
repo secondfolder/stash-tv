@@ -1,4 +1,4 @@
-import type { MediaItem } from "../../../src/features/feed/useMediaItems";
+import type { MediaItem } from "../../../src/helpers/mediaItem";
 
 type Scene = Extract<MediaItem, { entityType: "scene" }>["entity"];
 type Marker = Extract<MediaItem, { entityType: "marker" }>["entity"];

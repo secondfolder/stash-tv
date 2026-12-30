@@ -33,7 +33,7 @@ export async function openEntityPopover(app: BootedApp, name: string) {
 
 /** The filter of its own of the temporary channel the feed's showing, if it's showing one with a filter of its own */
 export async function temporaryChannelFilter() {
-  const { getActiveChannelOwnFilter } = await import("../../../src/features/channels/useMediaItemFilters");
+  const { getActiveChannelOwnFilter } = await import("../../../src/features/channels/shown-filter");
   return getActiveChannelOwnFilter();
 }
 
@@ -46,7 +46,7 @@ export async function showTemporaryEntityFilter(
   entity: FilterEntity,
   ...others: FilterEntity[]
 ) {
-  const { showTemporaryFilter } = await import("../../../src/features/channels/useMediaItemFilters");
+  const { showTemporaryFilter } = await import("../../../src/features/channels/shown-filter");
   const { addEntityToFilter, makeEntityFilter } = await import("../../../src/features/channels/temporary-filter");
   const filter = others.reduce(
     (filter, other) => addEntityToFilter(filter, entityType, other),

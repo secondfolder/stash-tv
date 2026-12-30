@@ -7,7 +7,8 @@ import { useVirtualizer, useWindowVirtualizer, windowScroll, elementScroll } fro
 import throttle from "throttleit";
 import { clamp } from "../../helpers";
 import { getMostVisibleIndex } from "../../helpers/mostVisibleIndex";
-import { feedNavigation, useMediaItems } from "../../features/feed/useMediaItems";
+import { feedNavigation } from "../../features/feed/feed-store";
+import { useMediaItems } from "../../features/feed/useMediaItems";
 import { isCollapsed, isLoadedItem, nearestShownPosition } from "../../features/feed/feed-positions";
 import { FEED_WINDOW_MARGIN, FEED_WINDOW_SIZE, feedWindow, nearWindowEdge } from "../../features/feed/feed-window";
 import FeedPlaceholder from "../../features/feed/FeedPlaceholder";

@@ -12,7 +12,7 @@
 import { describe, expect, it } from "vitest";
 import { act, waitFor } from "@testing-library/react";
 import { setupIntegrationTest, bootApp } from "./helpers/harness";
-import type { MediaItem } from "../../src/features/feed/useMediaItems";
+import type { MediaItem } from "../../src/helpers/mediaItem";
 
 const integration = setupIntegrationTest();
 

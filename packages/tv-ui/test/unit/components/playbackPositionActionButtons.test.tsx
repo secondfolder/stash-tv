@@ -19,7 +19,7 @@ import { holdActionButton, isSidePanelOpen, sidePanel } from "../../helpers/acti
 
 // What the channel plays, without loading its filter
 const channel = vi.hoisted(() => ({ entityType: "scene" as "scene" | "marker" | undefined }));
-vi.mock("../../../src/features/channels/useMediaItemFilters", () => ({
+vi.mock("../../../src/features/channels/shown-filter", () => ({
   useCurrentChannelEntityType: () => channel.entityType,
 }));
 

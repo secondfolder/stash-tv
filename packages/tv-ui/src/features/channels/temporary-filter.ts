@@ -10,7 +10,7 @@ import type { TemporaryFilter } from "./channel-config";
 
 /**
  * Making the filters temporary channels show, filtering by entities such as a tag (see `showTemporaryFilter` in
- * useMediaItemFilters). Filters are in the format Stash saves them in (`object_filter`'s criteria are in Stash's UI
+ * `shown-filter.ts`). Filters are in the format Stash saves them in (`object_filter`'s criteria are in Stash's UI
  * shape, e.g. `{ value: { items: [{ id, label }], excluded, depth }, modifier }`), as that's what a channel's filter is.
  *
  * @see docs/channels.md § "Filtering by an entity"

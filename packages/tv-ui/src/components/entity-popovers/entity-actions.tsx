@@ -4,7 +4,7 @@ import {
   changeActiveChannelOwnFilter,
   showTemporaryFilter,
   useActiveChannelOwnFilter,
-} from "../../features/channels/useMediaItemFilters";
+} from "../../features/channels/shown-filter";
 import {
   addEntityToFilter,
   canAddEntityToFilter,

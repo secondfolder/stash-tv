@@ -2,7 +2,8 @@ import { useEffect } from "react";
 import { useFeedback } from "../../components/FeedbackOverlay";
 import { getChannelName } from "./channel-config";
 import { useGlobalState } from "../../base/globalState";
-import { useMediaItemFilters } from "./useMediaItemFilters";
+import { useShownChannel } from "./shown-filter";
+import { useSavedFilters } from "./useSavedFilters";
 import { useShallow } from "zustand/react/shallow";
 
 /**
@@ -20,7 +21,8 @@ export function useChannelPreviewFeedback() {
       feedBesideDrawer: state.feedBesideDrawer,
     })),
   );
-  const { shownChannel, shownSource, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
+  const { channel: shownChannel, source: shownSource } = useShownChannel();
+  const { availableSavedFilters, availableSavedFiltersLoading } = useSavedFilters();
   const editing =
     showSettings && feedBesideDrawer && !!channelFilterEditor && shownChannel?.id === channelFilterEditor.channelId;
   // By the name it has in the editor, which may not be saved yet

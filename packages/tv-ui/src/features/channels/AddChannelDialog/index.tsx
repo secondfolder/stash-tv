@@ -5,7 +5,8 @@ import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import cx from "classnames";
 import { motion, type Transition, useReducedMotion } from "framer-motion";
 import { useTvConfig } from "../../../config/tvConfig";
-import { showTemporarySource, useMediaItemFilters } from "../useMediaItemFilters";
+import { showTemporarySource, useActiveChannel } from "../shown-filter";
+import { useSavedFilters } from "../useSavedFilters";
 import { useChannelListEditing } from "../useChannelListEditing";
 import { type ChannelSourceEntityType, getChannelTargetOptions, getSourceTargetKey } from "../channel-config";
 import { useGlobalState } from "../../../base/globalState";
@@ -58,7 +59,8 @@ export function AddChannelDialog({ show, onClose }: { show: boolean; onClose: ()
   const typeLabelId = useId();
   const channels = useTvConfig((state) => state.channels);
   const temporaryChannels = useGlobalState((state) => state.temporaryChannels);
-  const { activeChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
+  const activeChannel = useActiveChannel();
+  const { availableSavedFilters, availableSavedFiltersLoading } = useSavedFilters();
   const { addChannel, canRemoveChannels, removeChannels } = useChannelListEditing();
 
   // What the channel shown is showing, if it's a temporary one: not a channel yet, but it's what's on

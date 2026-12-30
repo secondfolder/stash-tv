@@ -15,7 +15,7 @@ import {
 } from "./channel-config";
 import { discardChannelDraft, draftKey, getChannelDraft, makeFilterModel } from "./channel-drafts";
 import { findChannel, isTemporaryChannel, keepTemporaryChannel, updateChannel } from "./channel-lists";
-import { setActiveChannel, useMediaItemFilters } from "./useMediaItemFilters";
+import { setActiveChannel, useActiveChannel } from "./shown-filter";
 
 /**
  * Whether a filter can't be saved as a new Stash filter under the name it has, so one's asked for: none (blank, or
@@ -42,7 +42,7 @@ export type SaveAsNewOutcome =
 export function useChannelFilterSaving() {
   const saveFilter = useSaveFilter();
   const { configuration } = useConfigurationContext();
-  const { activeChannel } = useMediaItemFilters();
+  const activeChannel = useActiveChannel();
 
   /** The filter the channel shows that would be saved: a filter of its own (only temporary channels have one), or its draft's */
   function getUnsavedFilter(given: ChannelConfig, part: ChannelFilterPart = "filter"): TemporaryFilter | undefined {

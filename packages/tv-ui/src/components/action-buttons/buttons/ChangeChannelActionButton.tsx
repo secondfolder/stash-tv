@@ -8,9 +8,10 @@ import { sharedActionButtonSchema } from "../action-button-config";
 import type { ActionButtonDefinitionInput } from "./index";
 import { useTvConfig } from "../../../config/tvConfig";
 import { useGlobalState } from "../../../base/globalState";
-import { useMediaItemFilters } from "../../../features/channels/useMediaItemFilters";
+import { setActiveChannel, useActiveChannel } from "../../../features/channels/shown-filter";
+import { useChannelLabel } from "../../../features/channels/useSavedFilters";
 import { useChannelStepping } from "../../../features/channels/useChannelStepping";
-import { type ChannelConfig, getChannelName } from "../../../features/channels/channel-config";
+import type { ChannelConfig } from "../../../features/channels/channel-config";
 
 const id = "change-channel";
 
@@ -44,14 +45,10 @@ export const buttonDefinition = {
 export function ChangeChannelActionButton() {
   const channels = useTvConfig((state) => state.channels);
   const temporaryChannels = useGlobalState((state) => state.temporaryChannels);
-  const { activeChannel, setActiveChannel, availableSavedFilters, availableSavedFiltersLoading } =
-    useMediaItemFilters();
+  const activeChannel = useActiveChannel();
   const stepChannel = useChannelStepping();
 
-  const channelName = (channel: ChannelConfig) => {
-    const { prefix, name } = getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading);
-    return prefix + name;
-  };
+  const channelName = useChannelLabel();
 
   if (channels.length + temporaryChannels.length <= 1) return null;
 

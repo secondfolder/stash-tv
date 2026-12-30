@@ -6,7 +6,7 @@ import { useFindSavedFilters } from "stash-ui/dist/src/core/StashService";
 import { useGlobalState } from "../../../base/globalState";
 import { useTvConfig } from "../../../config/tvConfig";
 import { needsNameToSave, useChannelFilterSaving } from "../useChannelFilterSaving";
-import { showTemporaryFilter } from "../useMediaItemFilters";
+import { showTemporaryFilter } from "../shown-filter";
 import type { ChannelFilterPart, TemporaryFilter } from "../channel-config";
 import { discardChannelDraft, draftKey } from "../channel-drafts";
 import { FilterEditor, passOnWaitingChanges } from "../FilterEditor";

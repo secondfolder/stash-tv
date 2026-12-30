@@ -1,4 +1,4 @@
-import type { MediaItem } from "../features/feed/useMediaItems";
+import type { MediaItem } from "../helpers/mediaItem";
 import { useSceneMarkerUpdate } from "stash-ui/dist/src/core/StashService";
 import { useSceneUpdate } from "./useSceneUpdate";
 import type { SlimTag } from "../components/EditTagSelectionForm";

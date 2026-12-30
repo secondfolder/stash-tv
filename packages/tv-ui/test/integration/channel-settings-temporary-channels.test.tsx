@@ -27,7 +27,7 @@ const BETA_MARKERS = { type: "stash-saved-filter", savedFilterId: "4" } as const
 
 /** Shows the target in a temporary channel, as watching it for now from the "Add channel" dialog does */
 async function watchForNow(target: typeof BETA_MARKERS) {
-  const { showTemporarySource } = await import("../../src/features/channels/useMediaItemFilters");
+  const { showTemporarySource } = await import("../../src/features/channels/shown-filter");
   await act(async () => showTemporarySource(target));
 }
 
@@ -217,7 +217,7 @@ describe("Temporary channels", () => {
   it("saves a list of hand-picked scenes with the channel, not as a Stash filter", async () => {
     const app = await bootWithTvConfig((config) => config.set("channels", [alphaChannel]), ALPHA_SCENE);
     await openChannelSettings();
-    const { showTemporarySource } = await import("../../src/features/channels/useMediaItemFilters");
+    const { showTemporarySource } = await import("../../src/features/channels/shown-filter");
     const list = {
       type: "item-list" as const,
       entityType: "scene" as const,

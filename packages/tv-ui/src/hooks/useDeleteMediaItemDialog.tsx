@@ -3,7 +3,7 @@ import { DeleteScenesDialog } from "stash-ui/dist/src/components/Scenes/DeleteSc
 import { DeleteSceneMarkersDialog } from "stash-ui/dist/src/components/Scenes/DeleteSceneMarkersDialog";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { getLogger } from "@logtape/logtape";
-import type { MediaItem } from "../features/feed/useMediaItems";
+import type { MediaItem } from "../helpers/mediaItem";
 
 const logger = getLogger(["stash-tv", "useDeleteMediaItemDialog"]);
 

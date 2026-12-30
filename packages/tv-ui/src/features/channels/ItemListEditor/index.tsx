@@ -10,8 +10,8 @@ import { useGlobalState } from "../../../base/globalState";
 import { useTvConfig } from "../../../config/tvConfig";
 import { useDraftValue } from "../../../hooks/useDraftValue";
 import { useChannelFilterSaving } from "../useChannelFilterSaving";
-import { useMediaItemFilters } from "../useMediaItemFilters";
-import { jumpToPosition, useCurrentFeedPosition } from "../../feed/useMediaItems";
+import { useShownChannel } from "../shown-filter";
+import { jumpToPosition, useCurrentFeedPosition } from "../../feed/feed-store";
 import type { ChannelSourceEntityType, ItemListSource } from "../channel-config";
 import { useChannel } from "../channel-lists";
 import { addIds, updateItemList } from "../item-lists";
@@ -164,7 +164,7 @@ export function ItemListEditorBody({
   const [missing, setMissing] = useState<ReadonlySet<string>>(new Set());
   const [loadError, setLoadError] = useState<string>();
   // Where the feed is in the list: it's previewed beside the editor
-  const { shownChannelId } = useMediaItemFilters();
+  const { channelId: shownChannelId } = useShownChannel();
   const currentPosition = useCurrentFeedPosition();
   const playing = shownChannelId === channelId ? ids[currentPosition ?? -1] : undefined;
 

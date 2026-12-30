@@ -2,7 +2,7 @@ import ISO6391 from "iso-639-1";
 import React, { useMemo, useState } from "react";
 import { Card, Form, Nav, Tab } from "react-bootstrap";
 import { useTvConfig } from "../../../../config/tvConfig";
-import { useCurrentChannelEntityType } from "../../../../features/channels/useMediaItemFilters";
+import { useCurrentChannelEntityType } from "../../../../features/channels/shown-filter";
 import { usePlaybackPositionOptions } from "../../../../hooks/usePlaybackPositionOptions";
 import Slider from "../../../controls/slider";
 import Select from "../../Select";

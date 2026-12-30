@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
-import { editChannelFilter } from "../useMediaItemFilters";
+import { editChannelFilter } from "../shown-filter";
 import {
   type ChannelFilterPart,
   getAllMediaSourceName,

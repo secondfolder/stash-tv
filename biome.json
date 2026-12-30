@@ -103,7 +103,6 @@
         "packages/tv-ui/src/hooks/useGestureControls.tsx",
         "packages/tv-ui/src/hooks/useGetterRef.ts",
         "packages/tv-ui/src/hooks/useHoldList.ts",
-        "packages/tv-ui/src/features/channels/useMediaItemFilters.ts",
         "packages/tv-ui/src/hooks/useMemoConditional.ts",
         "packages/tv-ui/src/hooks/useMorphTransition.ts",
         "packages/tv-ui/src/hooks/useOCounter.ts",

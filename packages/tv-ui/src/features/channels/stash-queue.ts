@@ -2,7 +2,7 @@ import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { SceneQueue } from "stash-ui/dist/src/models/sceneQueue";
 import type { ChannelSourceTarget } from "./channel-config";
 import { STASH_QUEUE_PARAMS, STASH_QUEUE_SCENE_PARAM } from "../../base/constants";
-import type { FeedStart } from "../feed/useMediaItems";
+import type { FeedStart } from "../feed/feed-store";
 
 /**
  * Opening a queue of scenes from Stash's scene page in the feed, in a temporary channel. The Stash TV plugin's button

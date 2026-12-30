@@ -14,7 +14,7 @@ import SettingsPanel from "../../../src/components/settings/SettingsPanel";
 import type { ChannelConfig } from "../../../src/features/channels/channel-config";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { useGlobalState } from "../../../src/base/globalState";
-import { useMediaItemFilterLoading } from "../../../src/features/channels/useMediaItemFilters";
+import { useShownFilterLoading } from "../../../src/features/channels/useShownFilterLoading";
 import {
   allMarkersChannel,
   channelItem,
@@ -34,7 +34,7 @@ beforeEach(() => {
 
 // Chooses the startup channel, as the feed page does in the app
 function FilterLoading() {
-  useMediaItemFilterLoading();
+  useShownFilterLoading();
   return null;
 }
 

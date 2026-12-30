@@ -4,9 +4,13 @@ import VideoScroller from "../../components/VideoScroller";
 import FeedOverview from "../../features/feed/FeedOverview";
 import { useTvConfig } from "../../config/tvConfig";
 import SettingsPanel from "../../components/settings/SettingsPanel";
-import { useMediaItems } from "../../features/feed/useMediaItems";
+import { useFeedLoading, useMediaItems } from "../../features/feed/useMediaItems";
 import { LoadingIndicator } from "stash-ui/wrappers/components/shared/LoadingIndicator";
-import { useMediaItemFilterLoading, useMediaItemFilters } from "../../features/channels/useMediaItemFilters";
+import { useAllChannels } from "../../features/channels/channel-lists";
+import { setActiveChannel, useShownChannel, useShownFilter } from "../../features/channels/shown-filter";
+import { useChannelLabel } from "../../features/channels/useSavedFilters";
+import { useShownFilterLoading, useShownFilterStatus } from "../../features/channels/useShownFilterLoading";
+import { useTrackPreviewLengths } from "../../hooks/usePreviewLengths";
 import GuideOverlay from "../../components/GuideOverlay";
 import { SearchPalette } from "../../components/SearchPalette";
 import { ErrorMessage } from "stash-ui/dist/src/components/Shared/ErrorMessage";
@@ -29,11 +33,15 @@ const FeedPage: React.FC<FeedPageProps> = memo(({ className }) => {
   const {
     showDebuggingInfo,
     showGuideOverlay,
+    scenePreviewOnly,
+    markerPreviewOnly,
     set: setTvConfig,
   } = useTvConfig(
     useShallow((state) => ({
       showDebuggingInfo: state.showDebuggingInfo,
       showGuideOverlay: state.showGuideOverlay,
+      scenePreviewOnly: state.scenePreviewOnly,
+      markerPreviewOnly: state.markerPreviewOnly,
       set: state.set,
     })),
   );
@@ -43,12 +51,18 @@ const FeedPage: React.FC<FeedPageProps> = memo(({ className }) => {
       set: state.set,
     })),
   );
-  // Here as the feed page is always mounted, so the active channel's filter is always loaded
-  useMediaItemFilterLoading();
-  const { currentMediaItemFilter, mediaItemFiltersLoading, lastLoadedCurrentMediaItemFilter, mediaItemFiltersError } =
-    useMediaItemFilters();
-  const { positions, mediaItemsLoading, mediaItemsNeverLoaded, mediaItemsError, waitingForMediaItemsFilter } =
-    useMediaItems();
+  // Here as the feed page is always mounted, so what the shown channel's filter finds is always loaded
+  useShownFilterLoading();
+  const { mediaItemFiltersLoading, mediaItemFiltersError } = useShownFilterStatus();
+  const filter = useShownFilter();
+  const aboutToLoad = useFeedLoading(filter);
+  const { positions, mediaItemsLoading: feedLoading, mediaItemsNeverLoaded, mediaItemsError } = useMediaItems();
+  const mediaItemsLoading = feedLoading || aboutToLoad;
+  useTrackPreviewLengths(filter?.entityType === "scene" ? scenePreviewOnly : !!filter && markerPreviewOnly);
+
+  const channels = useAllChannels();
+  const channelLabel = useChannelLabel();
+  const { channelId: shownChannelId } = useShownChannel();
 
   const loadedButNoScenes = !mediaItemsNeverLoaded && !mediaItemsLoading && positions.length === 0;
 
@@ -80,7 +94,7 @@ const FeedPage: React.FC<FeedPageProps> = memo(({ className }) => {
   /* -------------------------------- component ------------------------------- */
 
   const statusInfo = () => {
-    if (mediaItemFiltersLoading || (waitingForMediaItemsFilter && !mediaItemFiltersError))
+    if (mediaItemFiltersLoading || (!filter && !mediaItemFiltersError))
       return <LoadingIndicator message="Loading media filters..." />;
     if (mediaItemsLoading) return <LoadingIndicator message="Loading filters..." />;
     if (mediaItemFiltersError || mediaItemsError) {
@@ -89,19 +103,17 @@ const FeedPage: React.FC<FeedPageProps> = memo(({ className }) => {
       console.error("Error loading media items:", message);
       return <ErrorMessage error={message} />;
     }
-    const message = currentMediaItemFilter
-      ? `No media found for ${currentMediaItemFilter.entityType} filter ${currentMediaItemFilter.savedFilter?.name}.`
+    const message = filter
+      ? `No media found for ${filter.entityType} filter ${filter.name}.`
       : "No media filter selected or loaded.";
     console.error("Error:", message);
     console.info({
       mediaItemFilters: {
         loading: mediaItemFiltersLoading,
         error: mediaItemFiltersError,
-        current: currentMediaItemFilter,
-        lastLoaded: lastLoadedCurrentMediaItemFilter,
+        lastLoaded: filter,
       },
       mediaItems: {
-        waitingForFilters: waitingForMediaItemsFilter,
         loading: mediaItemsLoading,
         neverLoaded: mediaItemsNeverLoaded,
         count: positions.length,
@@ -124,12 +136,9 @@ const FeedPage: React.FC<FeedPageProps> = memo(({ className }) => {
                     mediaItemFilters: {
                       loading: mediaItemFiltersLoading,
                       error: mediaItemFiltersError,
-                      current: currentMediaItemFilter?.savedFilter?.name || currentMediaItemFilter,
-                      lastLoaded:
-                        lastLoadedCurrentMediaItemFilter?.savedFilter?.name || lastLoadedCurrentMediaItemFilter,
+                      lastLoaded: filter?.name || filter,
                     },
                     mediaItems: {
-                      waitingForFilters: waitingForMediaItemsFilter,
                       loading: mediaItemsLoading,
                       neverLoaded: mediaItemsNeverLoaded,
                       count: positions.length,
@@ -148,7 +157,11 @@ const FeedPage: React.FC<FeedPageProps> = memo(({ className }) => {
       ) : (
         <>
           <VideoScroller />
-          <FeedOverview />
+          <FeedOverview
+            channels={channels.map((channel) => ({ id: channel.id, name: channelLabel(channel) }))}
+            shownChannelId={shownChannelId}
+            onChooseChannel={setActiveChannel}
+          />
         </>
       )}
       <SettingsPanel />

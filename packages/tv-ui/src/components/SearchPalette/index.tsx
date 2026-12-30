@@ -7,11 +7,8 @@ import TvChannelOutlineIcon from "../../assets/tv-channel-outline.svg?react";
 import { CommandPalette, type CommandPaletteItem } from "../CommandPalette";
 import { useGlobalState } from "../../base/globalState";
 import { useTvConfig } from "../../config/tvConfig";
-import {
-  setActiveChannel,
-  showTemporarySource,
-  useMediaItemFilters,
-} from "../../features/channels/useMediaItemFilters";
+import { setActiveChannel, showTemporarySource, useActiveChannel } from "../../features/channels/shown-filter";
+import { useChannelLabel, useSavedFilters } from "../../features/channels/useSavedFilters";
 import { onShortcut } from "../../helpers/shortcut-actions/input";
 import { useFeedback } from "../FeedbackOverlay";
 import {
@@ -20,7 +17,6 @@ import {
   getChannelSourceInfo,
   getFiltersNotChannels,
   getSourceTargetKey,
-  type ChannelConfig,
   type ChannelSource,
   type TemporaryFilter,
 } from "../../features/channels/channel-config";
@@ -178,15 +174,6 @@ type Suggestion = {
   toItems: (match: { alias?: string; matchesName: boolean }) => CommandPaletteItem[];
 };
 
-/** How channels are labelled in the palette, as they're listed elsewhere */
-function useChannelLabel() {
-  const { availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
-  return (channel: ChannelConfig) => {
-    const { prefix, name } = getChannelName(channel, availableSavedFilters, availableSavedFiltersLoading);
-    return prefix + name;
-  };
-}
-
 /**
  * Picking something: shows it in the feed (a saved channel, or anything else in a temporary one), remembers it as a
  * recent search, closes the palette and says what's shown
@@ -207,7 +194,7 @@ function usePick(close: () => void) {
 function useRecentSearchItems(close: () => void): CommandPaletteItem[] {
   const recentSearches = useTvConfig((state) => state.recentSearches);
   const channels = useTvConfig((state) => state.channels);
-  const { availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
+  const { availableSavedFilters, availableSavedFiltersLoading } = useSavedFilters();
   const channelLabel = useChannelLabel();
   const pick = usePick(close);
 
@@ -279,7 +266,8 @@ function useSearchItems(
   const query = isCurrent ? typed : suggestionsFor;
   const channels = useTvConfig((state) => state.channels);
   const temporaryChannels = useGlobalState((state) => state.temporaryChannels);
-  const { activeChannel, availableSavedFilters, availableSavedFiltersLoading } = useMediaItemFilters();
+  const activeChannel = useActiveChannel();
+  const { availableSavedFilters, availableSavedFiltersLoading } = useSavedFilters();
   const channelLabel = useChannelLabel();
   const pick = usePick(close);
 

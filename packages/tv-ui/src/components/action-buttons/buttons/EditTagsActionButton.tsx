@@ -7,7 +7,7 @@ import { actionButtonIcons } from "../icons";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
 import { useMediaItemTags } from "../../../hooks/useMediaItemTags";
-import type { MediaItem } from "../../../features/feed/useMediaItems";
+import type { MediaItem } from "../../../helpers/mediaItem";
 import { EditTagsContents } from "../../EditTagsContents";
 import { getLogger } from "@logtape/logtape";
 import type { useFormik } from "formik";

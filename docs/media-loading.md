@@ -2,7 +2,7 @@
 
 How Stash TV loads and paginates scenes/markers from the Stash API, and how each slide keeps its data up to date.
 
-**Read this when:** touching `useMediaItems`, `useLiveMediaItem`, `useMediaItemFilters`, feed data loading, pagination, preview-only modes, or the media modifier function.
+**Read this when:** touching `useMediaItems`, `useLiveMediaItem`, `src/features/feed/`, feed data loading, pagination, preview-only modes, or the media modifier function.
 
 ---
 
@@ -27,9 +27,9 @@ So pages are fetched with one-shot `client.query({ fetchPolicy: "network-only" }
 
 ### The feed store (module-level)
 
-`useMediaItems()` is called from several components (FeedPage, SettingsPanel, ChannelSettings, VideoScroller), so the list lives in one module-level Zustand store rather than per-hook state. Per-instance copies previously diverged (e.g. one copy losing a deleted item while another didn't).
+`useMediaItems()` is called from several components (FeedPage, SettingsPanel, ChannelSettings, VideoScroller), so the list lives in one module-level Zustand store (`feed-store.ts`) rather than per-hook state. Per-instance copies previously diverged (e.g. one copy losing a deleted item while another didn't).
 
-The feed is keyed by a hash of the filter's contents plus the page size, not by filter object identity: each caller of `useMediaItemFilters()` builds its own (equal) filter object, so identity comparisons would make the callers keep resetting each other.
+**Only `FeedPage` loads it,** with `useFeedLoading(filter)`; everything calling `useMediaItems()` just reads it. So the feed doesn't know about channels: it's given a `MediaFilter` and lists what it finds. It's keyed by a hash of the filter's contents plus the page size (`getFeedKey()`), not by the filter object's identity, so a filter loaded again that comes out the same doesn't reset it.
 
 ### Live item data
 
@@ -45,12 +45,12 @@ The feed is keyed by a hash of the filter's contents plus the page size, not by 
 
 ### Data flow
 
-1. **Initial load:** when the filter (or page size) changes, the first `useMediaItems()` instance to notice resets the feed and fetches page 1
-   - `mediaItemsLoading` is true from the render the filter changes in, not only once the feed is reset (which happens in an effect, after that render): until then the feed still holds the old filter's items, or none, and showing that as loaded flashed "No media found"
+1. **Initial load:** when the filter (or page size) changes, `useFeedLoading()` (in `FeedPage`) resets the feed and fetches page 1, in a layout effect so the old filter's feed isn't painted
+   - `FeedPage` counts the feed as loading from the render the filter changes in (what `useFeedLoading()` returns), not only once the feed is reset (which happens in an effect, after that render): until then the feed still holds the old filter's items, or none, and showing that as loaded flashed "No media found"
 2. **Loading what's near:** whenever the current position changes, VideoScroller asks for the positions from 2 before it to 5 after it (`requestMediaItems(from, to)`), and the pages holding any that aren't loaded are fetched
 3. **Jumping:** `jumpToPosition(position)` moves the feed anywhere, loaded or not (see [A feed with gaps](#a-feed-with-gaps))
-4. **Filtering:** applied via GraphQL variables from the active channel's source, resolved to a saved filter by `useMediaItemFilters()` (see [channels](channels.md))
-   - ⚠️ The feed's filter (`lastLoadedCurrentMediaItemFilter`) only changes once the active channel's own filter has loaded (`currentSavedFilterLoadedFor` matches the active channel and source). Until then `currentSavedFilter` is still the last channel's (applying the new channel's `randomise`, since removed, to it once reloaded the last channel shuffled before showing the new one)
+4. **Filtering:** applied via GraphQL variables from the active channel's source, resolved to a `MediaFilter` by `useShownFilter()` (see [channels](channels.md))
+   - ⚠️ The feed's filter only changes once the channel's own has loaded: the filter last loaded and what it was loaded for are one value (`useShownFilterState`'s `loaded`), so the last channel's filter is never taken for the new one's
    - A random order's seed is picked each time a filter loads. Showing a temporary channel again that's already shown loads nothing, so `showTemporarySource()` picks a new seed itself (see [channels](channels.md) § "Temporary channels")
 5. **Mutations:** updates (rating, tags, o-count, play count…) go to the Stash API and update the Apollo cache, and the affected slide re-renders via `useLiveMediaItem`
 6. **Deletion:** `removeMediaItem(id)` takes the position out (and releases its item) after Stash's delete dialog confirms. Every later position moves back one, as it does on the server
@@ -152,7 +152,7 @@ Users can define custom JavaScript functions to filter/transform media items (po
 
 ## Debugging Media Loading Issues
 
-1. Check `useMediaItemFilters()` — is the correct filter selected? Its store's `activeChannelId` is the channel chosen and `currentSavedFilter` the filter last loaded for it: if the channel changed but the filter didn't, `useMediaItemFilterLoading()` (in `FeedPage`) isn't running ([channels](channels.md) § "Active channel")
+1. Check `useShownFilterState` — is the correct filter loaded? Its `activeChannelId` is the channel chosen and `loaded` the filter last loaded: if the channel changed but the filter didn't, `useShownFilterLoading()` (in `FeedPage`) isn't running ([channels](channels.md) § "Active channel")
 2. Check the Apollo Client query — use the browser dev tools GraphQL tab
 3. With dev options on: `window.mediaItems` / `window.modifiedMediaItems` (the list before/after the modifier) and `window.tvCurrentMediaItem` (the current slide's live, preview-rewritten item)
 4. Enable debug logging: `showDebugInfo: ['render-debugging']` in tvConfig

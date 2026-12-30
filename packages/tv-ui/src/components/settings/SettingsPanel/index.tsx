@@ -3,7 +3,7 @@ import "./SettingsPanel.scss";
 import { useTvConfig } from "../../../config/tvConfig";
 import { useGlobalState } from "../../../base/globalState";
 import { useMediaItems } from "../../../features/feed/useMediaItems";
-import { useMediaItemFilters } from "../../../features/channels/useMediaItemFilters";
+import { useShownFilterStatus } from "../../../features/channels/useShownFilterLoading";
 import SideDrawer from "../SideDrawer";
 import { SettingsSectionPicker } from "../SettingsSectionPicker";
 import { useSettingsSections } from "../sections";
@@ -40,7 +40,7 @@ function SettingsTitle() {
  * @see docs/settings-panel.md
  */
 const SettingsPanel = memo(() => {
-  const { mediaItemFiltersLoading, mediaItemFiltersError } = useMediaItemFilters();
+  const { mediaItemFiltersLoading, mediaItemFiltersError } = useShownFilterStatus();
   const {
     set: setGlobalState,
     settingsSection,
