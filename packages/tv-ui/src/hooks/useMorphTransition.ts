@@ -1,5 +1,6 @@
 import { RefObject, useCallback, useEffect, useLayoutEffect, useReducer, useRef } from "react";
 import { layoutOffset, layoutSize } from "../helpers/layoutOffset";
+import { prefersReducedMotion } from "../helpers/reduced-motion";
 
 /** Marks an element as one that morphs into the element with the same key after the change (see useMorphTransition) */
 export const morphKeyAttribute = "data-morph-key";
@@ -34,7 +35,7 @@ const easing = "cubic-bezier(0.4, 0, 0.1, 1)";
 
 function canAnimate() {
   return typeof Element !== "undefined" && typeof Element.prototype.animate === "function"
-    && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    && !prefersReducedMotion();
 }
 
 /** The element a unit's box is: its first child if it has no box of its own (`display: contents`) */

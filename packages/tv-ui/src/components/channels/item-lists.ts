@@ -1,7 +1,7 @@
 import { useGlobalState } from "../../store/globalState";
 import { showTemporarySource } from "../../hooks/useMediaItemFilters";
 import { ChannelSourceEntityType, ItemListSource, NEW_LIST_NAME } from "./channel-config";
-import { findChannel, updateChannel } from "./channel-lists";
+import { updateChannel } from "./channel-lists";
 
 /**
  * Lists of scenes or markers (`ItemListSource`): making one, and changing one, whether its channel is saved or
@@ -17,12 +17,6 @@ export function startNewItemList(entityType: ChannelSourceEntityType) {
   useGlobalState.getState().set("channelFilterEditor", { channelId, isNew: true })
 }
 
-/** The channel's list, if it shows one */
-export function getItemList(channelId: string): ItemListSource | undefined {
-  const source = findChannel(channelId)?.sources[0]
-  return source?.type === "item-list" ? source : undefined
-}
-
 /** Change the channel's list, if it shows one */
 export function updateItemList(channelId: string, update: (list: ItemListSource) => ItemListSource) {
   updateChannel(channelId, channel => ({
@@ -35,10 +29,4 @@ export function updateItemList(channelId: string, update: (list: ItemListSource)
 export function addIds(ids: readonly string[], toAdd: readonly string[], index = ids.length) {
   const adding = toAdd.filter((id, i) => !ids.includes(id) && toAdd.indexOf(id) === i)
   return [...ids.slice(0, index), ...adding, ...ids.slice(index)]
-}
-
-/** The ids with one moved to `index` */
-export function moveId(ids: readonly string[], id: string, index: number) {
-  const without = ids.filter(other => other !== id)
-  return [...without.slice(0, index), id, ...without.slice(index)]
 }

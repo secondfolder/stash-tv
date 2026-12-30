@@ -2,7 +2,7 @@ import ScenePlayerOriginal from "stash-ui/wrappers/components/ScenePlayer";
 import "./ScenePlayer.scss";
 import React, { ForwardedRef, forwardRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { default as cx } from "classnames";
-import videojs, { VideoJsPlayerOptions, type VideoJsPlayer } from "video.js";
+import { type VideoJsPlayerOptions, type VideoJsPlayer } from "video.js";
 import { allowPluginRemoval } from "./video.js/allow-plugin-removal";
 import { completeChromecastTech } from "./video.js/chromecast-tech";
 import { addVideoJsHook } from "./video.js/global-additions";
@@ -10,7 +10,6 @@ import { moveStreamToFront } from "./video.js/source-selector-access";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useTvConfig } from "../../store/tvConfig";
 import 'videojs-offset'
-import { getLogger } from "@logtape/logtape";
 import "./video.js/pause-loading-plugin"
 import "./video.js/hide-stale-frames-plugin"
 import "./video.js/seek-bar-redraw-plugin"
@@ -35,53 +34,9 @@ declare module "video.js" {
 const mountCount = new Map<string, number>();
 
 
-type FunctionKeys<T> = {
-  [K in keyof T]: T[K] extends (...args: any[]) => any ? K : never
-}[keyof T];
-
-function wrapPlayerFunction<FunctionName extends Exclude<FunctionKeys<VideoJsPlayer>, undefined>>(
-  player: VideoJsPlayer,
-  functionName: FunctionName,
-  wrapper: (callback: VideoJsPlayer[FunctionName], ...args: Parameters<VideoJsPlayer[FunctionName]>) => ReturnType<VideoJsPlayer[FunctionName]>
-) {
-    const originalFunction = player[functionName].bind(player) as VideoJsPlayer[FunctionName];
-    player[functionName] = ((...args: Parameters<VideoJsPlayer[FunctionName]>) => {
-        return wrapper.call(player, originalFunction, ...args);
-    }) as VideoJsPlayer[FunctionName];
-}
-
 addVideoJsHook('scene-player', 'setup', (player) => {
     // Stop ScenePlayer from stealing focus on mount
     player.focus = () => {}
-
-    /////////////////////////////////////////////////////////////////////////////////
-    //
-    //    Trial removing the following and add back in if things break
-    //
-    /////////////////////////////////////////////////////////////////////////////////
-
-    // wrapPlayerFunction(player, 'currentTime', ((originalCurrentTimeFunction: VideoJsPlayer['currentTime'], ...args: Parameters<VideoJsPlayer['currentTime']>) => {
-    //   if (args.length) {
-    //     // If we attempt to set the time before metadata is loaded then it seem to work but with the negative side
-    //     // effect that .played() will report the starting time as 0 even if we set currentTime to something else. To
-    //     // avoid this we delay setting currentTime until after metadata has loaded if it hasn't already.
-    //     if (player.readyState() >= 1) {
-    //       const duration = player.duration()
-    //       if (args[0] < 0 || args[0] > duration) {
-    //         console.warn(`Attempting to set currentTime to ${args[0]} which is outside the bounds of the video duration (0 - ${duration}). This may cause playback issues.`, player);
-    //       }
-    //       const result = originalCurrentTimeFunction(...args)
-    //       return result
-    //     } else {
-    //       player.one('loadedmetadata', () => {
-    //         player.currentTime(...args)
-    //       });
-    //       return
-    //     }
-    //   } else {
-    //     return originalCurrentTimeFunction(...args);
-    //   }
-    // }) as {(originalCurrentTimeFunction: VideoJsPlayer['currentTime'], seconds: number): void; (originalCurrentTimeFunction: VideoJsPlayer['currentTime'], ): number;} )
 });
 
 addVideoJsHook('scene-player', 'beforesetup', function(videoEl, options) {
@@ -199,8 +154,6 @@ const ScenePlayer = forwardRef<
     mediaItem,
     ...otherProps
 }: ScenePlayerProps, ref) => {
-    const logger = getLogger(["stash-tv", "ScenePlayer", otherProps.scene.id]);
-
     const { videoJsEventsToLog, showDebuggingInfo } = useTvConfig(useShallow(state => ({
       videoJsEventsToLog: state.videoJsEventsToLog,
       showDebuggingInfo: state.showDebuggingInfo,
@@ -218,7 +171,6 @@ const ScenePlayer = forwardRef<
       playerRef,
       modifyPlayerSetupOptions,
       playerSetupHook,
-      playerId,
       playerParentProps,
     } = usePlayerManager({mediaItem})
 

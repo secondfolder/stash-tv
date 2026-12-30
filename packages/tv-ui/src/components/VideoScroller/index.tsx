@@ -14,7 +14,6 @@ import FeedPlaceholder from "../slide/FeedPlaceholder";
 import { useWindowSize } from "../../hooks/useWindowSize";
 import hashObject from 'object-hash';
 import { getLogger } from "@logtape/logtape";
-import { useCurrentOpenPopover } from "../PopoverPanel";
 import { useGlobalState } from "../../store/globalState";
 import { useJumpListState } from "../../store/jumpListState";
 import { onShortcut } from "../../helpers/shortcut-actions/input";

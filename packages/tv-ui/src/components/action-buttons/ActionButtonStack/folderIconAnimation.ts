@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from "../../../helpers/reduced-motion";
+
 const duration = 100
 const easing = "cubic-bezier(0.4, 0, 0.2, 1)"
 
@@ -26,7 +28,7 @@ export function animateFolderIcons(
   preview: HTMLElement,
   { from, to }: { from: "preview" | "current", to: "open" | "preview" },
 ): Promise<void> {
-  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
+  const reduceMotion = prefersReducedMotion()
   const previewIcons = new Map(
     [...preview.querySelectorAll<HTMLElement>(".folder-icon")].map(icon => [icon.dataset.folderButton, icon])
   )

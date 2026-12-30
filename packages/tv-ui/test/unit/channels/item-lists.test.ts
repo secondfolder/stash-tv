@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { addIds, moveId } from "../../../src/components/channels/item-lists";
+import { addIds } from "../../../src/components/channels/item-lists";
 import { getSourceTargetKey, type ItemListSource } from "../../../src/components/channels/channel-config";
 import { fetchByIdsSkippingMissing, missingIdIn } from "../../../src/helpers/fetch-by-ids";
 
@@ -16,13 +16,6 @@ describe("addIds", () => {
 
   it("adds them at an index", () => {
     expect(addIds(["a", "b", "c"], ["x"], 1)).toEqual(["a", "x", "b", "c"]);
-  });
-});
-
-describe("moveId", () => {
-  it("moves an id to the index, the others closing up behind it", () => {
-    expect(moveId(["a", "b", "c", "d"], "a", 2)).toEqual(["b", "c", "a", "d"]);
-    expect(moveId(["a", "b", "c", "d"], "d", 0)).toEqual(["d", "a", "b", "c"]);
   });
 });
 

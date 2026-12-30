@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { prefersReducedMotion } from "../helpers/reduced-motion";
 
 /**
  * A number from 0 to 1 easing to `on ? 1 : 0` over `duration` ms (for all of the way: less for part of it), easing
@@ -13,7 +14,7 @@ export function useEasedValue(on: boolean, duration: number) {
     const target = on ? 1 : 0;
     const from = amountRef.current;
     if (from === target) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    if (prefersReducedMotion()) {
       setAmount(target);
       return;
     }

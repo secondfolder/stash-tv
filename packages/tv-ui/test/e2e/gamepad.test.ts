@@ -1,6 +1,6 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { setTvConfig } from './helpers/stash';
-import { bootFeed, expectCurrentSlide, expectFeedback, feedbackShownDuring, holdList, mousePointer, openJumps, pauseCurrentVideo, seekCurrentVideo, shownFeedback, videoState, waitForPlayback } from './helpers/gestures';
+import { bootFeed, expectCurrentSlide, expectFeedback, feedbackShownDuring, holdList, mousePointer, openJumps, pauseCurrentVideo, seekCurrentVideo, videoState, waitForPlayback } from './helpers/gestures';
 import { expect, test } from './helpers/test';
 import { currentIndex, currentSlide } from './helpers/feed';
 import { addFakeGamepad, buttons, pressButton, setAxes, setAxis, setButton } from './helpers/gamepad';

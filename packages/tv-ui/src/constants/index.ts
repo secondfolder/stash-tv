@@ -1,32 +1,9 @@
-/** The React Select-formatted filter info used as a fallback if no saved
- * filters are available. */
-export const DEFAULT_FILTER = {
-  label: "Default",
-  value: "default",
-} as const;
-
-/** The React Select-formatted filter info used as a fallback if no default
- * filter is available. */
-export const FALLBACK_FILTER = {
-  label: "All portrait scenes",
-  value: "portrait",
-} as const;
-
-/** The number of items remaining in the queue before new item data is fetched.
- * */
-export const ITEMS_BEFORE_END_ON_FETCH = 2 as const;
-
 /**
  * How far past the start of a video, or of a looping video's loop, skipping back still goes past it rather than
  * stopping there: so a skip back made just after stopping there (or just after the video started) goes further.
  * @see docs/video-player.md § "Gestures"
  */
 export const SKIP_BACK_GRACE_SECONDS = 2;
-
-export const PLUGIN_CONFIG_PROPERTY = {
-  DEFAULT_FILTER_ID: "defaultFilterID",
-  SUBTITLE_LANGUAGE: "subtitleLanguage",
-} as const;
 
 export const PLUGIN_NAMESPACE = "stash-tv" as const;
 

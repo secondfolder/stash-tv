@@ -1,6 +1,5 @@
 import React from "react"
 import * as yup from "yup";
-import { useTvConfig } from "../../../store/tvConfig";
 import ActionButtonBase from "../ActionButtonBase";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";

@@ -23,6 +23,7 @@ import { useDemonstrations } from "./useDemonstrations";
 import { useFollowApp } from "./useFollowApp";
 import { usePlacedNotes } from "./usePlacedNotes";
 import { useWatched } from "./useWatched";
+import { prefersReducedMotion } from "../../helpers/reduced-motion";
 
 /** Closes the guide on Escape, unless it's for something opened over it */
 function useCloseOnEscape(onClose: () => void) {
@@ -50,7 +51,7 @@ function useClosing(onClosed: () => void) {
   onClosedRef.current = onClosed;
   useEffect(() => {
     if (!closing) return;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reducedMotion = prefersReducedMotion();
     // A little over, as the transition starts a frame or two after this
     const timeout = setTimeout(() => onClosedRef.current(), reducedMotion ? 0 : PAGE_FRAME_TRANSITION_MS + 30);
     return () => clearTimeout(timeout);

@@ -17,10 +17,12 @@
   },
   "dependencies": {
     "mock-stash": "1.0.0",
+    "stash-ui": "1.0.0",
     "tv-ui": "1.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",
+    "graphql": "^16.14.2",
     "typescript": "^5.5.4",
     "vite": "^7.1.2",
     "vite-plugin-svgr": "^4.5.0",

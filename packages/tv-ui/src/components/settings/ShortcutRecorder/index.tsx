@@ -55,16 +55,6 @@ export function describeClashRemoval(
 }
 
 /**
- * An action's title continuing a sentence: in lower case, unless it starts with an acronym (e.g. "CRT"), so a sentence
- * using it stays in sentence case
- */
-function midSentence(title: string) {
-  const firstWord = title.split(/[\s/(]/)[0];
-  const isAcronym = firstWord.length > 1 && firstWord === firstWord.toUpperCase();
-  return isAcronym ? title : title.charAt(0).toLowerCase() + title.slice(1);
-}
-
-/**
  * What's always pressed after an action's own keys, if anything: each key as it's shown, what joins it to what's before
  * it, and a placeholder saying it's coming, as it isn't shown until a key's been typed
  */

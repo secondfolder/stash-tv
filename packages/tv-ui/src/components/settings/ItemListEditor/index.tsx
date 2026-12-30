@@ -14,7 +14,7 @@ import { useMediaItemFilters } from "../../../hooks/useMediaItemFilters";
 import { jumpToPosition, useCurrentFeedPosition } from "../../../hooks/useMediaItems";
 import { ChannelSourceEntityType, ItemListSource } from "../../channels/channel-config";
 import { useChannel } from "../../channels/channel-lists";
-import { addIds, moveId, updateItemList } from "../../channels/item-lists";
+import { addIds, updateItemList } from "../../channels/item-lists";
 import { ConfigListItem } from "../ConfigList";
 import DraggableGrid from "../../DraggableGrid";
 import { DRAWER_COLUMN_WIDTH, DrawerLayout, useDrawerColumns } from "../SideDrawer/drawer-columns";

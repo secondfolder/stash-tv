@@ -214,10 +214,10 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
   const customLoopRef = useLatest(customLoop);
   const effectiveLooping = loopingWhole || !!customLoop.range;
 
-  // Even if we don't use metadataLoaded state setting it means we can make sure a render occurs right after the player has
+  // Even if we don't use this state setting it means we can make sure a render occurs right after the player has
   // a duration which is important for certain elements that use the duration when rendering like the end timestamp
   // indicator
-  const [metadataLoaded, setMetadataLoaded] = useState(false);
+  const [, setMetadataLoaded] = useState(false);
   const [playerReady, setPlayerReady] = useState(false);
 
   const [loadingDeferred, setLoadingDeferred] = useState(props.currentlyScrolling);

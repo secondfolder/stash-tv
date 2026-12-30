@@ -1,4 +1,5 @@
 import { RefObject, useEffect, useLayoutEffect, useRef } from "react";
+import { prefersReducedMotion } from "../../helpers/reduced-motion";
 
 /** The rows laid out in columns: the fields, and their groups' headings */
 export const FLOW_ROWS = ".field-group-title, .filter-field"
@@ -258,7 +259,7 @@ export function useFlowColumns(containerRef: RefObject<HTMLElement>, { columns, 
     const measured = measure()
     if (!measured) return
     const source = optionsRef.current.getWidthSource()
-    if (!source || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    if (!source || prefersReducedMotion()) {
       place(measured, columns)
       return
     }

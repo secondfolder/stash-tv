@@ -12,10 +12,6 @@ export type Rotation = typeof ROTATIONS[number];
 export const ROTATION_DIRECTIONS = ["anticlockwise", "clockwise"] as const;
 export type RotationDirection = typeof ROTATION_DIRECTIONS[number];
 
-export function isRotation(value: unknown): value is Rotation {
-  return ROTATIONS.includes(value as Rotation);
-}
-
 /** `rotation` turned another quarter turn `direction` */
 export function rotateBy(rotation: Rotation, direction: RotationDirection): Rotation {
   return ((rotation + (direction === "clockwise" ? 90 : 270)) % 360) as Rotation;

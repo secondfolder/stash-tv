@@ -102,7 +102,3 @@ export function nextVideoZoomLevel(options: VideoZoomOption[], current: VideoZoo
   const available = options.filter((option) => option.available).map((option) => option.level);
   return available.find((level) => level > current) ?? available[0] ?? current;
 }
-
-export function isVideoZoomLevel(value: unknown): value is VideoZoomLevel {
-  return VIDEO_ZOOM_LEVELS.includes(value as VideoZoomLevel);
-}

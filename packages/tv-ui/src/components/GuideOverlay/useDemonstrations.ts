@@ -6,6 +6,7 @@ import { onGamepadUse } from "../../helpers/shortcut-actions/input";
 import type { Point } from "../../helpers/viewport-rotation";
 import type { Demonstration, Stage } from "./demonstrations";
 import type { GuideNote } from "./guide-screens";
+import { prefersReducedMotion } from "../../helpers/reduced-motion";
 
 /** Before the first one, for the note to be read, and between them */
 const START_DELAY = 900;
@@ -160,7 +161,7 @@ export function useDemonstrations({ notes, autoplay, fingerRef, page, onDone }: 
           page,
           // The slide showing it may have gone, or its frames only just loaded
           isStopped: () => ended || useGestureDemos.getState() !== app,
-          reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+          reducedMotion: prefersReducedMotion(),
           staysAtRest: demos.length === 1,
         });
         try {

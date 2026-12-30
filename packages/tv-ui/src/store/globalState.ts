@@ -1,12 +1,7 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware'
-import { stashConfigStorage } from '../helpers/stash-config-storage';
 import { RatingSystemType } from 'stash-ui/dist/src/utils/rating';
 import type { ChannelConfig, ChannelDraft } from '../components/channels/channel-config';
 import type { SceneInfoEditorPillContent, SceneInfoFieldOptionsConfig, SceneInfoLayout } from '../components/slide/SceneInfo/scene-info-config';
-export type DebuggingInfo = "render-debugging" | "onscreen-info" | "virtualizer-debugging";
-
-export const globalStateStorageKey = 'app-state';
 
 /** The sections of the settings panel, each a tab (see `SETTINGS_SECTIONS`) */
 export type SettingsSection =

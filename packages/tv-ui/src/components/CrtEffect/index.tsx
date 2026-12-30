@@ -1,7 +1,7 @@
 // Based off: https://codepen.io/GLITCHXploitR/pen/OxGKrq
 
 import "./CrtEffect.scss";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import cx from "classnames";
 import { animate, useMotionValue, motion, MotionValue, useSpring, useTransform } from "framer-motion";
 

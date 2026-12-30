@@ -13,6 +13,7 @@ import {
 import ThumbnailPanelTab, { TAB_WIDTH, type ThumbnailPanelTabProps } from "../ThumbnailPanelTab";
 import { useResizeObserver } from "../../hooks/useResizeObserver";
 import "./ThumbnailPanel.scss";
+import { prefersReducedMotion } from "../../helpers/reduced-motion";
 
 /** How long tiles take to move to their places in a new layout */
 const MORPH_DURATION = 240
@@ -615,9 +616,5 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
 });
 
 ThumbnailPanel.displayName = "ThumbnailPanel";
-
-function prefersReducedMotion() {
-  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-}
 
 export default ThumbnailPanel;
