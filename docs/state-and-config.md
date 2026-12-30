@@ -1,10 +1,10 @@
 # State Management & Configuration
 
-**Read this when:** touching any Zustand store (`src/store/`), adding a config option, or changing how settings persist.
+**Read this when:** touching any Zustand store (`src/config/`, `src/base/globalState.ts`, `src/store/`), adding a config option, or changing how settings persist.
 
 ---
 
-## Stores (`src/store/`)
+## Stores
 
 | Store                                  | Persistence                                 | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | -------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -14,7 +14,7 @@
 | Accumulator store (in `useMediaItems`) | None                                        | Feed pagination state — see [media loading](media-loading.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `gamepadState.ts`                      | None                                        | Kept by `useGamepad()`: whether a gamepad is connected, whose names its controls have, and the controls held down — see [gamepad](gamepad.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
-Every store except `gamepadState` (written only by `useGamepad()`, with setters of its own) exposes the same typed `set` / `get` / `setToDefault` / `getDefault` API.
+Every store except `gamepadState` (written only by `useGamepad()`, with setters of its own) exposes the same typed `set` / `get` / `setToDefault` / `getDefault` API, made by `typedActions()` (`src/base/typed-actions.ts`). Setting something to what it is already does nothing.
 
 ⚠️ **A store's update is rendered on its own, before React state set in a passive effect.** Zustand's stores update components through `useSyncExternalStore`, whose updates React 18 always renders synchronously. State set in a `useEffect` isn't, so changing a store and React state together from an effect renders twice, with the store's change but not the state's in between. Where that in-between render matters, change them from an event handler or a `useLayoutEffect`, whose updates are rendered together (e.g. a folder in the action button stack closing as the scene info panel opens: in between it was neither open nor closing, which stopped it ever closing).
 
@@ -32,7 +32,7 @@ set("volume", (prev) => Math.min(prev + 0.1, 1));
 const current = get("volume");
 
 // ❌ WRONG — calling Zustand's setState directly bypasses type safety and the
-// hybrid storage routing
+// guard below
 useTvConfig.setState({ volume: 0.5 });
 ```
 
@@ -60,7 +60,7 @@ Loading tvConfig ends one of three ways:
 - **Nothing saved yet,** for a new user: the same, with the defaults.
 - **Failed:** `tvConfigLoaded` stays false and `globalState.tvConfigError` says why. The app shows `ConfigurationError` instead of the feed. Retry loads them again (`reloadTvConfig()`). Its `kind` is `request` if Stash couldn't be asked, or `unreadable` if what's saved isn't a config or a migration threw. Trying again won't fix that, so the error also says how to reset the settings.
 
-⚠️ **Never treat a failure as having nothing saved.** Each save writes every setting, so carrying on with the defaults replaces everything in Stash, channels included, at the first change. That happened when one request failed at startup, as the first swipe saved the volume. So `stashConfigStorage.getItem()` throws rather than returning null, and nothing can be set while `tvConfigLoaded` is false.
+⚠️ **Never treat a failure as having nothing saved.** Carrying on with the defaults would show the wrong settings, and once replaced everything in Stash, channels included, at the first swipe. So `loadPluginConfig()` throws rather than returning nothing, and nothing can be set while `tvConfigLoaded` is false.
 
 The settings kept on the device (below) are the exception: if they can't be read they're ignored, as they're few and easily set again.
 
@@ -68,26 +68,44 @@ The settings kept on the device (below) are the exception: if they can't be read
 
 ## Hybrid Storage
 
-`tvConfig` persists to **two backends**, split per key by the `createHybridStorage` in `tvConfig.ts`:
+`tvConfig`'s settings each have one of three homes, which `createSettingsStorage()` (`src/config/storage.ts`) puts together as they load and splits as they're saved:
 
-- **Stash plugin config** (via `stashConfigStorage`, stored in the Stash database) — everything by default. Syncs user preferences across devices.
-- **Browser localStorage** (suffixed `-local`) — keys listed in `localStorageKeys`, currently `viewportRotation`, `fakeGamepad` (a pretend gamepad for trying gamepad support, see [gamepad](gamepad.md) § "Trying it without a gamepad") and the thumbnail panels' sliders (`feedOverviewThumbnailWidth`, `timelineFrameWidth`, `timelineFrameStep`: what suits a phone doesn't suit a desktop). Device-specific settings that shouldn't sync across devices.
+- **The plugin's config in Stash,** together under one key (`app-state`): everything by default. Syncs preferences across devices.
+- **A key of its own in that config:** `separatelySavedSettings` in `src/config/settings.ts`. Only `subtitleLanguage`, from before there was an `app-state`.
+- **The device** (localStorage, under `app-state-local`): `deviceSettings` in `src/config/settings.ts`, currently `viewportRotation`, `fakeGamepad` (a pretend gamepad for trying gamepad support, see [gamepad](gamepad.md) § "Trying it without a gamepad") and the thumbnail panels' sliders (`feedOverviewThumbnailWidth`, `timelineFrameWidth`, `timelineFrameStep`: what suits a phone doesn't suit a desktop).
 
-⚠️ **Moving a key to localStorage carries its value over only on the devices that load before the first one saves.** Reads merge both backends (localStorage winning), so a moved key's value still in Stash is loaded, and the next save writes it to localStorage. But Stash's config is written as a whole, so that save also drops the key from Stash: devices loading after that get the default.
+⚠️ **Moving a setting to the device carries its value over only on the devices that load before the first one saves.** Loading merges the homes (the device's winning), so a moved setting's value still in Stash is loaded and kept on the device at the next change. But saving to Stash drops it from there, so devices loading after that get the default.
 
 Temporary channels and unsaved edits to channels' filters aren't in tvConfig at all: they're globalState's `temporaryChannels` and `modifiedChannels`, which are never persisted (see [channels](channels.md) § "Temporary channels").
 
-⚠️ **Every `set` that changes a setting writes the whole config to Stash**, and re-renders everything whose selector reads that setting, which for many settings is every slide. For a setting changed continuously (a slider dragged, a pinch), keep a local draft and save it once it's still with `useDraftValue()` (`src/hooks/`), as the thumbnail panels' sizes do: setting it on every step made the panel jerk.
+⚠️ **Every `set` that changes a setting kept in Stash asks Stash for the config and saves it**, and every `set` re-renders everything whose selector reads that setting, which for many settings is every slide. For a setting changed continuously (a slider dragged, a pinch), keep a local draft and save it once it's still with `useDraftValue()` (`src/hooks/`), as the thumbnail panels' sizes do: setting it on every step made the panel jerk.
 
-⚠️ **Not all config keys persist to the same backend.** Check `localStorageKeys` before assuming where a key lives. Changing which backend an existing key uses can affect users' saved settings — ask first.
+⚠️ **Not all config keys persist to the same backend.** Check `deviceSettings` before assuming where a key lives. Changing which backend an existing key uses can affect users' saved settings — ask first.
 
-**Resetting every setting** empties the plugin's config in Stash: "Reset all Stash TV settings" in Stash's plugin settings (`tv-plugin/main.tsx`, which says it's done, or why it failed, once Stash has answered, and works when the saved settings can't be read), and **Reset All Settings** in the app's Developer Options (`resetStashTvConfig()`, in `stash-config-storage.ts`). Neither touches the keys kept in localStorage. ⚠️ In the app, it then reloads: the settings loaded in the store would otherwise be saved again with the next change. It waits for config writes still on their way first, so one can't land after it.
+### Saving to Stash
+
+Stash can only save a plugin's config as a whole, so whoever saves it decides what everything in it is. `src/config/plugin-config.ts` is the only thing in the app that does:
+
+- **`changePluginConfig(change)`** takes a function from the config as it is to how it should be. Before each save the config is read again from Stash, so only what was changed here changes, and what another device has saved since is kept.
+- **One save at a time, in order.** Changes made while one's under way are saved together in the next.
+- **A failed save** keeps its changes and tries them again with the next one. The user's told once (`globalState.configSaveError`, shown by `SettingsSaveError`), until a save works.
+- **`pluginConfigSettled()`** resolves once there's nothing being saved. Wait for it before reloading the page, or in a test before reading what's saved.
+
+The storage hands it only the settings that differ from those last loaded or saved. If Stash has none, the rest are saved as their defaults, so what's saved always has every setting (the migrations rely on it). If what's in Stash is from an older version, it's migrated as it's read. If it's from a newer one, it keeps its version, so that version's migrations don't run twice.
+
+These were all bugs, when the subtitle language and the rest were saved by separate code and every save wrote every setting: each undid the other's changes, a second device undid the first's, and a slow save could land after a newer one.
+
+⚠️ Two devices saving in the same instant can still undo each other: Stash has no way to change part of a plugin's config.
+
+The plugin (`tv-plugin/main.tsx`) saves the config too, from Stash's own pages, with code of its own, as it mustn't load the app's client.
+
+**Resetting every setting** empties the plugin's config in Stash: "Reset all Stash TV settings" in Stash's plugin settings (`tv-plugin/main.tsx`, which says it's done, or why it failed, once Stash has answered, and works when the saved settings can't be read), and **Reset All Settings** in the app's Developer Options (`resetPluginConfig()`). Neither touches the settings kept on the device. In the app, it then reloads, to start again with the defaults.
 
 ## Adding a New Configuration Option
 
-1. Add to the `TvConfig` type in `src/config/tvConfig.ts`
+1. Add to the `TvConfig` type in `src/config/settings.ts`
 2. Add a default value in the `defaults` object
-3. Decide the storage backend — add to `localStorageKeys` only if device-specific
+3. Decide where it's kept — add it to `deviceSettings` only if device-specific
 4. Create a UI control in the settings panel, in its section's component (`src/components/settings/sections/`, see [settings panel](settings-panel.md))
 5. Read it in components with a selector, `useTvConfig(state => state.newOption)` (see § "Reading a store: always with a selector")
 6. Add tests for the new config option (see [Testing](docs/testing.md))
@@ -145,9 +163,9 @@ An app on an iPhone's home screen starts at the top of the screen, with the stat
 
 ## Migrations
 
-The persist `version` (`TV_CONFIG_VERSION`, in `src/base/constants`, which the website's demo library saves its starting config with) and `migrate` in `tvConfig.ts` upgrade users' saved config. Bump the version and add a step whenever a key is renamed or reshaped. Each step is covered in `test/unit/config/tvConfig-migration.test.ts`.
+The persist `version` (`TV_CONFIG_VERSION`, in `src/base/constants`, which the website's demo library saves its starting config with) and the steps in `src/config/migrations.ts` upgrade users' saved config. Bump the version and add a step whenever a key is renamed or reshaped. Each step is covered in `test/unit/config/tvConfig-migration.test.ts`.
 
-⚠️ The hybrid storage's `getItem` must hand back the version saved beside the state (Stash's, else the device's). Until v7 it read it from inside the state, so the version was always 0 and every step ran on every load. That went unnoticed because each step only touched keys that were already gone. v7 changes a value that's still valid afterwards, so running it again would break the setting.
+⚠️ The storage's `getItem` must hand back the version saved beside the state (Stash's, else the device's). Until v7 it read it from inside the state, so the version was always 0 and every step ran on every load. That went unnoticed because each step only touched keys that were already gone. v7 changes a value that's still valid afterwards, so running it again would break the setting.
 
 - v1: `audioMuted` → `volume`, the `mute` button → `volume`
 - v2: `actionButtonsConfig` → `actionButtonStackConfig`
@@ -159,6 +177,7 @@ The persist `version` (`TV_CONFIG_VERSION`, in `src/base/constants`, which the w
 - v8: each channel source's `randomise` removed: a randomised "all" source gets a random sort in its `filterOverride`, a Stash filter's is dropped (see [channels](channels.md) § "Migration")
 - v9: `otherFiltersExpanded` removed, as the channel settings' collapsible "Add channel from filter" became the "Add channel" dialog (see [channels](channels.md) § "Adding a channel")
 - v10: someone who's used a gamepad with the standard preset keeps it as it was (see [gamepad](gamepad.md) § "Changing a preset")
+- v11: `holdMenu` removed, with the pie it chose
 
 A gamepad preset changed in a way that would upset people used to it gets a step too, moving them onto a custom mapping of the old one with `keepOldPreset()` (see [gamepad](gamepad.md) § "Changing a preset").
 

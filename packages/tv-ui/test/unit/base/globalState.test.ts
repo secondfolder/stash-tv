@@ -32,7 +32,7 @@ describe("globalState store", () => {
 
       expect(get("showSettings")).toBe(false); // Should remain at default
       expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining("Tried to set showSettings"));
-      expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining("before store was loaded"));
+      expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining("before the settings were loaded"));
 
       consoleSpy.mockRestore();
     });
@@ -73,7 +73,7 @@ describe("globalState store", () => {
 
       expect(get("showSettings")).toBe(true); // Should remain unchanged
       expect(consoleSpy).toHaveBeenCalledWith(
-        expect.stringContaining("Tried to set showSettings to default before store was loaded"),
+        expect.stringContaining("Tried to set showSettings to its default before the settings were loaded"),
       );
 
       consoleSpy.mockRestore();

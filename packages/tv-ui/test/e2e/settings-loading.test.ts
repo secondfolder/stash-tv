@@ -12,7 +12,7 @@ test("a failed request for the settings doesn't lose them", async ({ page, reque
   await setTvConfig(request, { pageSize: 7, playbackRate: 1.5 });
   let failed = false;
   await page.route("**/graphql", async (route) => {
-    if (failed || !route.request().postData()?.includes('"operationName":"Configuration"')) return route.fallback();
+    if (failed || !route.request().postData()?.includes("StashTvPluginConfig")) return route.fallback();
     failed = true;
     await route.abort();
   });

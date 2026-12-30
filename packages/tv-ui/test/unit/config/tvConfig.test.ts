@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { act, waitFor } from "@testing-library/react";
 import { useTvConfig } from "../../../src/config/tvConfig";
+import { pluginConfigSettled } from "../../../src/config/plugin-config";
 import { resetStores, setTvConfigLoaded } from "../support/stores";
 
 /**
@@ -59,7 +60,7 @@ describe("tvConfig store", () => {
       });
 
       expect(get("volume")).toBe(0); // Should remain at default
-      expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining("before config was loaded"));
+      expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining("before the settings were loaded"));
 
       consoleSpy.mockRestore();
     });
@@ -82,7 +83,7 @@ describe("tvConfig store", () => {
       });
 
       expect(get("volume")).toBe(0.7); // Should remain unchanged
-      expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining("before store was loaded"));
+      expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining("before the settings were loaded"));
 
       consoleSpy.mockRestore();
     });
@@ -116,11 +117,13 @@ describe("tvConfig store", () => {
         timelineFrameWidth: 140,
         timelineFrameStep: 3,
       });
-      await waitFor(() => expect(apolloMutate).toHaveBeenCalled());
-      for (const call of apolloMutate.mock.calls) {
-        const stashState = call[0].variables.input["app-state"] ?? "";
-        expect(stashState).not.toMatch(/feedOverviewThumbnailWidth|timelineFrameWidth|timelineFrameStep/);
-      }
+      // Nor is Stash sent anything, as nothing it has changed
+      await pluginConfigSettled();
+      expect(apolloMutate).not.toHaveBeenCalled();
+      act(() => set("volume", 0.5));
+      await waitFor(() => expect(apolloMutate).toHaveBeenCalledOnce());
+      const stashState = apolloMutate.mock.calls[0][0].variables.input["app-state"];
+      expect(stashState).not.toMatch(/feedOverviewThumbnailWidth|timelineFrameWidth|timelineFrameStep/);
     });
 
     it("routes non-localStorage keys to the Stash config backend", async () => {

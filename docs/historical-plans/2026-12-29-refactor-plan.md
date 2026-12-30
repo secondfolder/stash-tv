@@ -313,9 +313,18 @@ All 2026-12-30, by Claude, unless they say otherwise.
 
 - **One branch, not one each:** as the steps run without stopping, they're commits on `refactor/architecture`, in order, none pushed. Each can still be merged or reverted on its own.
 
+- **Step 9, one behaviour the plan didn't mention:** a setting kept on the device no longer sends anything to Stash. Every change used to save there, whichever setting it was.
+- **Step 9, a smaller query:** settings are read with a query for this plugin's config alone, not Stash's whole configuration, as each save now reads them again. It's kept out of Apollo's cache: there, every save would have redrawn all that uses Stash's configuration.
+
 ## To check with the user
 
 Things that would have been stopped for, with what was done instead.
 
 1. **Step 1, settings kept on the device:** if the few settings in the browser's own storage can't be read, they're ignored rather than shown as an error. Only things like the page's rotation and thumbnail sizes are lost.
 2. **Step 4, trying it on a real iPhone:** not done, as it needs a person with one. In a channel of a few hundred videos or more, swipe past the 150th and watch for a jump. If there is one, set `FEED_WINDOW_SIZE` to 500.
+3. **Step 5, the pie:** anyone who'd chosen it in the developer options now gets the hold list. With it went the pie's use from a gamepad's stick, which now only skims.
+4. **Step 5, Storybook:** removing it deletes `CommandPalette.stories.tsx`, which has uncommitted changes in the main checkout. Merging will conflict there. The other uncommitted changes (`CommandPalette`, `ShortcutRecorder`, the gamepad test and others) will conflict with the formatting and the moves.
+5. **Step 5, commented-out code:** I removed a disabled experiment in `ScenePlayer` that held back setting the time until the video's metadata had loaded. It's in the history if it was wanted.
+6. **Step 8, open pull requests:** #18 and #14, both from AnonTester, will conflict with the formatting and the moves. [Linting](../linting.md) § "Formatting" says how to bring a branch across.
+7. **Step 9, telling someone a save failed:** a toast like Stash's own errors, once, until a save works again. The changes are saved with the next one.
+8. **Step 9, resetting from Stash while Stash TV is open elsewhere:** the open app's next change now saves the defaults plus that change. Before, it put back every setting that had been reset.

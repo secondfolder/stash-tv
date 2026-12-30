@@ -40,8 +40,8 @@ async function loadStores() {
 async function changeSettings(useTvConfig: Awaited<ReturnType<typeof loadStores>>["useTvConfig"]) {
   useTvConfig.getState().set("volume", 0.4);
   useTvConfig.getState().setToDefault("pageSize");
-  const { stashConfigWritesSettled } = await import("../../../src/config/stash-config-storage");
-  await stashConfigWritesSettled();
+  const { pluginConfigSettled } = await import("../../../src/config/plugin-config");
+  await pluginConfigSettled();
   await Promise.resolve();
 }
 

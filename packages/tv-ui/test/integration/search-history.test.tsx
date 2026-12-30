@@ -45,8 +45,8 @@ describe("Recent searches", () => {
     await openWithShortcut();
     click(suggestion(await typeSearch("carol"), "Performer", "Carol Chase"));
     await waitFor(async () => expect((await tvConfig()).recentSearches).toHaveLength(2));
-    const { stashConfigWritesSettled } = await import("../../src/config/stash-config-storage");
-    await stashConfigWritesSettled();
+    const { pluginConfigSettled } = await import("../../src/config/plugin-config");
+    await pluginConfigSettled();
     await app.unmount();
 
     app = await bootWithTvConfig(() => {}, FIRST_SCENE);

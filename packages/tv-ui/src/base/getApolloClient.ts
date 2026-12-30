@@ -17,7 +17,17 @@ function addCompatLink(client: ApolloClient<unknown>) {
   client.setLink(ApolloLink.from([createStashSchemaCompatLink(() => loadStashSchema(stashLink)), stashLink]));
 }
 
+let client: ApolloClient<unknown> | undefined;
+
+/**
+ * The app's Apollo client, made the first time it's asked for: making it opens a WebSocket, and keeps the API's URL as it
+ * is then, so importing this does neither.
+ */
 export function getApolloClient() {
+  return (client ??= createClient());
+}
+
+function createClient() {
   const originalClient = getClient();
   addCompatLink(originalClient);
   // The "config" property on the cache is not officially documented or typed but it exists in practice.

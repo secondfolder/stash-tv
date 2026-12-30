@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Button, Form } from "react-bootstrap";
 import type { LogLevel } from "@logtape/logtape";
-import { type DebuggingInfo, useTvConfig } from "../../../../config/tvConfig";
+import type { DebuggingInfo } from "../../../../config/settings";
+import { useTvConfig } from "../../../../config/tvConfig";
 import { getLoggers } from "../../../../base/logging";
 import { getFunctionFromString } from "../../../../helpers/getFunctionFromString";
-import { resetStashTvConfig } from "../../../../config/stash-config-storage";
+import { resetPluginConfig } from "../../../../config/plugin-config";
 import Select from "../../Select";
 import Switch from "../../Switch";
 import { videoJsEvents } from "./video-js-events";
@@ -327,9 +328,9 @@ export function DeveloperSettings() {
           disabled={resetting}
           onClick={async () => {
             setResetting(true);
-            await resetStashTvConfig();
             // Starting again with the defaults, rather than the settings still loaded
-            window.location.reload();
+            if (await resetPluginConfig()) window.location.reload();
+            else setResetting(false);
           }}
         >
           Reset All Settings

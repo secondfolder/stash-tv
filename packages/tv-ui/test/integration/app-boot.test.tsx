@@ -55,11 +55,10 @@ describe("App boots against the mock Stash API", () => {
     const saved = JSON.parse(String(stored["app-state"]));
     saved.state.pageSize = 7;
     stored["app-state"] = JSON.stringify(saved);
-    // The settings are asked for first, as the store's created, and Stash's own configuration once the app renders
     const realFetch = globalThis.fetch;
     let failed = false;
     vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
-      if (failed || typeof init?.body !== "string" || !init.body.includes('"operationName":"Configuration"'))
+      if (failed || typeof init?.body !== "string" || !init.body.includes("StashTvPluginConfig"))
         return realFetch(input, init);
       failed = true;
       return Promise.reject(new TypeError("fetch failed"));

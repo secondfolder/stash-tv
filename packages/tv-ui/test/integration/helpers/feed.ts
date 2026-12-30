@@ -42,10 +42,10 @@ export async function bootWithTvConfig(
   vi.resetModules();
   const { useTvConfig } = await import("../../../src/config/tvConfig");
   const { useGlobalState } = await import("../../../src/base/globalState");
-  const { stashConfigWritesSettled } = await import("../../../src/config/stash-config-storage");
+  const { pluginConfigSettled } = await import("../../../src/config/plugin-config");
   await waitFor(() => expect(useGlobalState.getState().tvConfigLoaded).toBe(true));
   configure(useTvConfig.getState());
-  await stashConfigWritesSettled();
+  await pluginConfigSettled();
   return await bootApp(readyText);
 }
 

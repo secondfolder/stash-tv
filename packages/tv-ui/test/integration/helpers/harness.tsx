@@ -56,8 +56,8 @@ async function preloadAppModules() {
   // counted, in the first test.
   const { useGlobalState } = await import("../../../src/base/globalState");
   await waitFor(() => expect(useGlobalState.getState().tvConfigLoaded).toBe(true));
-  const { stashConfigWritesSettled } = await import("../../../src/config/stash-config-storage");
-  await stashConfigWritesSettled();
+  const { pluginConfigSettled } = await import("../../../src/config/plugin-config");
+  await pluginConfigSettled();
   server.resetRequestCounts();
 }
 
@@ -173,8 +173,8 @@ export interface BootedApp {
 export async function bootApp(readyText = "Aurora Ascending"): Promise<BootedApp> {
   const { default: App } = await loadFreshAppModules();
   const { getApolloClient } = await import("../../../src/base/getApolloClient");
-  const { stashConfigWritesSettled } = await import("../../../src/config/stash-config-storage");
-  configWritesSettledPerBoot.push(stashConfigWritesSettled);
+  const { pluginConfigSettled } = await import("../../../src/config/plugin-config");
+  configWritesSettledPerBoot.push(pluginConfigSettled);
 
   const apolloClient = getApolloClient();
   let rendered!: ReturnType<typeof render>;
@@ -200,7 +200,7 @@ export async function bootApp(readyText = "Aurora Ascending"): Promise<BootedApp
       await act(async () => {
         rendered.unmount();
       });
-      await stashConfigWritesSettled();
+      await pluginConfigSettled();
     },
   };
 }

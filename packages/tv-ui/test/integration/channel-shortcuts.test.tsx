@@ -70,7 +70,7 @@ describe("Next/previous channel shortcuts", () => {
     fireEvent.keyUp(window, { key: "ArrowDown", altKey: true });
     await waitFor(() => expect(feedbackText()).toBe("Scenes: Alpha Scenes"));
     await feedShows(app, ALPHA_SCENE);
-    expect(savedTvConfig(integration).lastViewedChannelId).toBe("alpha");
+    await waitFor(() => expect(savedTvConfig(integration).lastViewedChannelId).toBe("alpha"));
 
     await app.unmount();
   });

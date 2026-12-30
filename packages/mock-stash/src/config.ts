@@ -136,6 +136,9 @@ export function buildConfiguration(store: MockStore) {
       deleteGenerated: false,
     },
     ui: store.uiConfig,
-    plugins: store.pluginConfig,
+    plugins: ({ include }: { include?: string[] | null }) =>
+      include
+        ? Object.fromEntries(Object.entries(store.pluginConfig).filter(([id]) => include.includes(id)))
+        : store.pluginConfig,
   };
 }

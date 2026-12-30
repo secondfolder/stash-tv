@@ -5,7 +5,6 @@ import {
   STASH_QUEUE_SCENE_PARAM,
   TV_CONFIG_STORAGE_KEY,
 } from "../tv-ui/src/base/constants";
-import type { StashTvConfig } from "../tv-ui/src/hooks/useStashTvConfig";
 import type { ConfigDataFragment, ConfigInterfaceResult } from "stash-ui/dist/src/core/generated-graphql.js";
 import type { CheckboxGroup } from "stash-ui/dist/src/components/Settings/SettingsInterfacePanel/CheckboxGroup";
 import type { ListFilterModel } from "stash-ui/dist/src/models/list-filter/filter";
@@ -353,6 +352,11 @@ function useContainerIn(selector: string, position: "first" | "last", tagName: s
 
   return container;
 }
+
+/** The plugin's config in Stash: this, and what the app keeps in it (see docs/state-and-config.md § "Hybrid Storage") */
+type StashTvConfig = {
+  initialSetupComplete?: boolean;
+};
 
 type Config = ConfigDataFragment & { plugins: { [PLUGIN_NAMESPACE]: StashTvConfig } };
 

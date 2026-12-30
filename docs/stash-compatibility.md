@@ -34,7 +34,7 @@ Stash TV's React has to be the version of the Stash UI code it reuses: React 18 
 - `fillMissingFields` sets every field the original operation asked for but the response lacks to `null`. Apollo's cache treats a result missing a requested field as incomplete and won't hand it back, so leaving them out would break the query.
 - If the schema can't be loaded, operations go out unchanged (and work as long as the server is develop's version).
 
-`getApolloClient()` installs the link on Stash's own client with `setLink()`, ahead of Stash's link. Stash's query helpers (`StashService`) use that client directly, and ours shares its link, so every operation goes through it.
+`getApolloClient()` gives the app its one client, and installs the link on Stash's own client with `setLink()`, ahead of Stash's link. Stash's query helpers (`StashService`) use that client directly, and ours shares its link, so every operation goes through it.
 
 ⚠️ **A left-out field is `null`, even where its type says it can't be.** Stash's UI code reading one has to cope (e.g. `general.maxMarkerPreviewDuration ?? 0`). When updating develop's commit, check what the releases lack (the unit test below lists it if you adapt it to print the errors) and that the code Stash TV renders reading it copes with `null`. So far it has all been null-safe or in parts of Stash's UI that Stash TV doesn't show (system settings, the tagger, the studio list).
 

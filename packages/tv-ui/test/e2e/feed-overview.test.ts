@@ -560,10 +560,16 @@ test.describe("Feed overview", () => {
   }) => {
     await pullTo(page, 140);
     await settledWidth(page);
-    const saves: string[] = [];
-    page.on("request", (request) => {
-      if (request.postData()?.includes("ConfigurePlugin")) saves.push(request.url());
+    // Kept on the device
+    await page.evaluate(() => {
+      const setItem = Storage.prototype.setItem;
+      document.body.dataset.saves = "0";
+      Storage.prototype.setItem = function (key, value) {
+        if (key === "app-state-local") document.body.dataset.saves = String(Number(document.body.dataset.saves) + 1);
+        setItem.call(this, key, value);
+      };
     });
+    const saves = () => page.evaluate(() => Number(document.body.dataset.saves));
     const before = (await box(currentTile(page))).width;
 
     const knob = await box(page.getByRole("slider", { name: "Thumbnail size" }));
@@ -573,12 +579,12 @@ test.describe("Feed overview", () => {
       await page.mouse.move(knob.x + knob.width / 2 + step * 4, knob.y + knob.height / 2);
     }
     await expect.poll(async () => (await box(currentTile(page))).width).toBeGreaterThan(before);
-    expect(saves).toHaveLength(0);
+    expect(await saves()).toBe(0);
     await page.mouse.up();
 
-    await expect.poll(() => saves.length).toBe(1);
+    await expect.poll(saves).toBe(1);
     await page.waitForTimeout(600);
-    expect(saves).toHaveLength(1);
+    expect(await saves()).toBe(1);
   });
 
   test("a pin on the scroll bar shows where what's playing is once it's scrolled out of view, and scrolls back to it", async ({

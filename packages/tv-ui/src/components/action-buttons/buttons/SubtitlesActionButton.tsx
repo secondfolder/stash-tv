@@ -7,7 +7,6 @@ import { faClosedCaptioning } from "@fortawesome/free-solid-svg-icons";
 import ClosedCaptioningOutline from "../../../assets/closed-captioning-outline.svg?react";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
-import useStashTvConfig from "../../../hooks/useStashTvConfig";
 import ISO6391 from "iso-639-1";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useShallow } from "zustand/react/shallow";
@@ -34,15 +33,17 @@ export const buttonDefinition = {
 } as const satisfies ActionButtonDefinitionInput;
 
 export function SubtitlesActionButton({ scene }: { scene: GQL.SceneDataFragment }) {
-  const { showSubtitles, set: setTvConfig } = useTvConfig(
+  const {
+    showSubtitles,
+    subtitleLanguage,
+    set: setTvConfig,
+  } = useTvConfig(
     useShallow((state) => ({
       showSubtitles: state.showSubtitles,
+      subtitleLanguage: state.subtitleLanguage,
       set: state.set,
     })),
   );
-  const {
-    data: { subtitleLanguage },
-  } = useStashTvConfig();
   /** Only render captions track if available, and it matches the user's chosen
    * language. Fails accessibility if missing, but there's no point rendering
    * an empty track. */

@@ -15,6 +15,7 @@ import { setupLogging } from "../base/logging";
 import ConfigurationError from "../components/ConfigurationError";
 import FeedbackOverlay from "../components/FeedbackOverlay";
 import NewVersionNotice from "../components/NewVersionNotice";
+import { SettingsSaveError } from "./SettingsSaveError";
 import { useDevConsoleHelpers } from "../hooks/useDevConsoleHelpers";
 import { useGlobalState } from "../base/globalState";
 import { useGamepad } from "../hooks/useGamepad";
@@ -101,6 +102,7 @@ const App = () => {
         <ToastProvider>
           <FeedbackOverlay />
           <NewVersionNotice />
+          <SettingsSaveError />
           {modifiedStashConfig ? (
             <ConfigurationProvider configuration={modifiedStashConfig}>
               <FeedPage />

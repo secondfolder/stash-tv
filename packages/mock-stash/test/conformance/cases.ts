@@ -11,6 +11,7 @@ import {
   SearchStudiosForTvDocument,
   SearchTagsForTvDocument,
 } from "../../../tv-ui/src/components/SearchPalette/search-queries";
+import { PluginConfigDocument } from "../../../tv-ui/src/config/plugin-config-query";
 import {
   FindMarkersForItemListDocument,
   FindScenesForItemListDocument,
@@ -579,6 +580,12 @@ export const CASES: ConformanceCase[] = [
     name: "configureUI, in part",
     document: GQL.ConfigureUiDocument,
     variables: () => ({ partial: { conformance: { a: 1 } } }),
+  },
+  {
+    group: "config and saved filters",
+    name: "one plugin's config, and none for a plugin without any",
+    document: PluginConfigDocument,
+    variables: () => ({ pluginIds: ["conformance", "not-a-plugin"] }),
   },
   {
     group: "config and saved filters",

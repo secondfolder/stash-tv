@@ -2,6 +2,7 @@ import React from "react";
 import { createContext, type ReactNode, useContext, useLayoutEffect, useMemo } from "react";
 import { createStore, useStore } from "zustand";
 import { useShallow } from "zustand/react/shallow";
+import { type TypedActions, typedActions } from "../base/typed-actions";
 import type { VideoZoom } from "../hooks/useVideoZoom";
 import type { CustomLoop } from "../hooks/useCustomLoop";
 import type { Rotation } from "../helpers/viewport-rotation";
@@ -27,16 +28,6 @@ type MediaItemState = {
   timelineFrames: { open: boolean; show: () => void; close: () => void } | null;
 };
 
-type MediaItemStateActions = {
-  set: <PropName extends keyof MediaItemState>(
-    propName: PropName,
-    value: MediaItemState[PropName] | ((prev: MediaItemState[PropName]) => MediaItemState[PropName]),
-  ) => void;
-  get: <PropName extends keyof MediaItemState>(propName: PropName) => MediaItemState[PropName];
-  setToDefault: <PropName extends keyof typeof defaults>(propName: PropName) => void;
-  getDefault: <PropName extends keyof typeof defaults>(propName: PropName) => (typeof defaults)[PropName];
-};
-
 const defaults = {
   openFolderId: "",
   preIncrementOCounterValue: 0,
@@ -52,27 +43,10 @@ const defaults = {
 export type MediaItemStore = ReturnType<typeof createMediaItemStore>;
 
 export function createMediaItemStore({ initialValues }: { initialValues?: Partial<MediaItemState> }) {
-  return createStore<MediaItemState & MediaItemStateActions>()((set, get) => ({
+  return createStore<MediaItemStoreState>()((set, get) => ({
     ...defaults,
     ...initialValues,
-    set: <PropName extends keyof MediaItemState>(
-      propName: PropName,
-      value: MediaItemState[PropName] | ((prev: MediaItemState[PropName]) => MediaItemState[PropName]),
-    ) => {
-      set((state) => {
-        const resolvedValue = typeof value === "function" ? value(state[propName]) : value;
-        return { [propName]: resolvedValue };
-      });
-    },
-    setToDefault: <PropName extends keyof typeof defaults>(propName: PropName) => {
-      set({ [propName]: defaults[propName] });
-    },
-    getDefault: <PropName extends keyof typeof defaults>(propName: PropName) => {
-      return defaults[propName];
-    },
-    get: <PropName extends keyof MediaItemState>(propName: PropName) => {
-      return get()[propName];
-    },
+    ...typedActions<MediaItemState, typeof defaults>({ set, get, defaults }),
   }));
 }
 
@@ -102,7 +76,7 @@ export const MediaItemStateContextProvider = ({
   return <MediaItemStateContext.Provider value={store}>{children}</MediaItemStateContext.Provider>;
 };
 
-export type MediaItemStoreState = MediaItemState & MediaItemStateActions;
+export type MediaItemStoreState = MediaItemState & TypedActions<MediaItemState, typeof defaults>;
 
 /**
  * Something from the slide's state. Rerenders only when what the selector gives changes: one value, or an object of

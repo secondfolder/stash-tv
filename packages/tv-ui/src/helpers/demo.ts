@@ -1,5 +1,5 @@
 import { DEMO_RESET_EVENT } from "../base/constants";
-import { stashConfigWritesSettled } from "../config/stash-config-storage";
+import { pluginConfigSettled } from "../config/plugin-config";
 
 /** Where the demo sends people to install Stash TV (its Help settings) */
 export const INSTALL_URL = "https://github.com/secondfolder/stash-tv#installation";
@@ -15,7 +15,7 @@ export const CREDITS_URL = "../credits/";
  */
 export async function resetDemo() {
   // A config write still on its way would otherwise land in the mock's data after this
-  await stashConfigWritesSettled();
+  await pluginConfigSettled();
   // The demo's entry stops saving its mock's data, which would otherwise bring it back
   window.dispatchEvent(new Event(DEMO_RESET_EVENT));
   localStorage.clear();

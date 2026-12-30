@@ -2,7 +2,6 @@ import ISO6391 from "iso-639-1";
 import React, { useMemo, useState } from "react";
 import { Card, Form, Nav, Tab } from "react-bootstrap";
 import { useTvConfig } from "../../../../config/tvConfig";
-import useStashTvConfig from "../../../../hooks/useStashTvConfig";
 import { useCurrentChannelEntityType } from "../../../../hooks/useMediaItemFilters";
 import { usePlaybackPositionOptions } from "../../../../hooks/usePlaybackPositionOptions";
 import Slider from "../../../controls/slider";
@@ -26,16 +25,13 @@ function parseOptionalInt(event: React.ChangeEvent<HTMLInputElement>) {
 
 /** The settings panel's Media Player section: playback, preview modes, where scenes start and end, subtitles, CRT */
 export function MediaPlayerSettings() {
-  const {
-    data: { subtitleLanguage },
-    update: updateStashTvConfig,
-  } = useStashTvConfig();
   const currentEntityType = useCurrentChannelEntityType();
   // Opens on the type the current channel plays
   const [entityType, setEntityType] = useState<ChannelSourceEntityType>(currentEntityType ?? "scene");
   const { startPositionOptions, endPositionOptions } = usePlaybackPositionOptions();
   const {
     autoPlay,
+    subtitleLanguage,
     scenePreviewOnly,
     markerPreviewOnly,
     startPosition,
@@ -49,6 +45,7 @@ export function MediaPlayerSettings() {
   } = useTvConfig(
     useShallow((state) => ({
       autoPlay: state.autoPlay,
+      subtitleLanguage: state.subtitleLanguage,
       scenePreviewOnly: state.scenePreviewOnly,
       markerPreviewOnly: state.markerPreviewOnly,
       startPosition: state.startPosition,
@@ -101,7 +98,7 @@ export function MediaPlayerSettings() {
           value={currentSubtitles}
           onChange={(newValue: LanguageOption | null) => {
             if (!newValue) return;
-            updateStashTvConfig({ subtitleLanguage: newValue.value });
+            setTvConfig("subtitleLanguage", newValue.value);
           }}
           options={subtitlesList}
           placeholder="Select a subtitle language"
