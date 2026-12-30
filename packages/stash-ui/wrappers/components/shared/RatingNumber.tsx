@@ -28,11 +28,11 @@ export const RatingNumber: React.FC<IRatingNumberProps> = ({onSetRating, value, 
 
   const handleTextRatingChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const inputElm = e.target;
-    console.log("change", inputElm.value);
     if (inputElm.value) {
       let numericValue = Number(inputElm.value)
       if (numericValue < 0 || (numericValue > 10 && numericValue < 11)) return
-      if (numericValue > 11) {
+      // Another digit typed after one replaces it
+      if (numericValue >= 11) {
         numericValue = Number(Math.floor(numericValue).toString().at(-1))
       }
       setDraftRating(Math.floor(numericValue * 10));
