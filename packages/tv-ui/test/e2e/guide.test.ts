@@ -171,6 +171,23 @@ test.describe('one note at a time, on an upright phone', () => {
     expect(backwards).toEqual(forwards);
   });
 
+  test('says how to go to the next video without a touch screen, with no swipe shown', async ({ page, request }) => {
+    await bootGuide(page, request);
+    await expect(guide(page).locator('.one-note .note')).toHaveText('Next videoScroll down or press ↓ to see the next video. Scroll up or press ↑ to go back.');
+    await expect(guide(page).locator('.swipe')).toHaveCount(0);
+  });
+
+  test.describe('with a touch screen', () => {
+    test.use({ hasTouch: true });
+
+    test('shows the swipe to the next video', async ({ page, request }) => {
+      await bootGuide(page, request);
+      await expect(guide(page).locator('.one-note .note')).toContainText('Swipe up. Swipe down to go back.');
+      await expect(guide(page).locator('.one-note .shortcuts')).toContainText('↓ next');
+      await expect(guide(page).locator('.swipe')).toBeVisible();
+    });
+  });
+
   test('outlines only what the note shown is about', async ({ page, request }) => {
     await bootGuide(page, request);
     await goToNote(page, 'Hold for more');

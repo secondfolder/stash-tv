@@ -55,7 +55,7 @@ export type GuideNote = {
   outlinePadding?: readonly [x: number, y: number];
   /** A copy of what it's about, shown beside its text in place of pointing at it, where another line would be one too many */
   picture?: React.ReactNode;
-  /** Shown over the app with it, where notes are shown one at a time */
+  /** Shown over the app with it, where notes are shown one at a time (a swipe only with a touch screen) */
   overlay?: "swipe" | "tap-areas";
   /** Only where notes are shown one at a time: elsewhere it's shown over the app instead */
   singleOnly?: boolean;
@@ -65,6 +65,8 @@ export type GuideNote = {
   desktop?: React.ReactNode;
   /** The keyboard shortcuts for it, shown after its text, touch screen or not: a guide read on a phone is remembered later */
   shortcuts?: readonly ShortcutHint[];
+  /** `desktop` says what its shortcuts are itself, so they're only shown after `touch` */
+  shortcutsInDesktop?: boolean;
   /** Left out where notes are shown one at a time, to keep to the essentials */
   besideOnly?: boolean;
 };
@@ -165,7 +167,12 @@ export const GUIDE_SCREENS: GuideScreen[] = [
           overlay: "swipe",
           title: "Next video",
           touch: <>Swipe up. Swipe down to go back.</>,
-          desktop: <>Scroll down. Scroll up to go back.</>,
+          desktop: <>
+            Scroll down<WithKeys actions={["next"]} otherwise={null}> or press <ShortcutKey action="next" /></WithKeys> to see the
+            next video. Scroll up<WithKeys actions={["previous"]} otherwise={null}> or press <ShortcutKey action="previous" /></WithKeys> to
+            go back.
+          </>,
+          shortcutsInDesktop: true,
           shortcuts: [{ actions: ["next"], does: "next" }, { actions: ["previous"], does: "back" }],
         },
         {

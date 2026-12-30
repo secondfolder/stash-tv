@@ -205,11 +205,11 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const fingerRef = useRef<HTMLDivElement>(null);
 
   const [touch] = useState(hasTouchScreen);
-  const noteContents = ({ title, desktop, touch: touchText, shortcuts, picture }: GuideNote) => <>
+  const noteContents = ({ title, desktop, touch: touchText, shortcuts, shortcutsInDesktop, picture }: GuideNote) => <>
     {picture && <span className="picture" aria-hidden>{picture}</span>}
     <h2>{title}</h2>
     <p>{touch ? touchText : desktop ?? touchText}</p>
-    {shortcuts && <ShortcutHints hints={shortcuts} />}
+    {shortcuts && (touch || !shortcutsInDesktop) && <ShortcutHints hints={shortcuts} />}
   </>;
 
   const [{ screenIndex, stepIndex, note: chosenNote, followed = false }, setPosition] = useState<Position>(() => ({
@@ -367,7 +367,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     >
       <div className="frame outline">
         {showsTapAreas && <TapAreas page={page} withShortcuts={!oneNote} />}
-        {oneNote && currentNote?.overlay === "swipe" && <svg className="swipe" viewBox="0 0 60 200" aria-hidden>
+        {touch && oneNote && currentNote?.overlay === "swipe" && <svg className="swipe" viewBox="0 0 60 200" aria-hidden>
           <path d="M30 170V14M8 36L30 14L52 36" />
           <circle cx="30" cy="172" r="20" />
         </svg>}
