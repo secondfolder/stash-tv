@@ -161,7 +161,7 @@ Some buttons step through the options of a multi-option setting instead of toggl
 
 ## Per-Button Behaviour
 
-What each remaining button does, as the tests check it. Buttons not listed here simply toggle the setting their title names (`ui-visibility`, `settings`, `fullscreen`, `show-scene-info`). `fullscreen` renders nothing in browsers without the Fullscreen API.
+What each remaining button does, as the tests check it. Buttons not listed here simply toggle the setting their title names (`ui-visibility`, `settings`, `fullscreen`, `show-scene-info`). `fullscreen` shows the browser's actual state, however it changed ([state & config](state-and-config.md) § "Fullscreen"), and renders nothing in browsers without the Fullscreen API.
 
 - **`o-counter`**: the first click adds an orgasm mark. Once the scene's o-count is above what it was when the slide was shown, the button is active and a click opens a panel with −/+ instead. − removes the latest mark from `o_history` and is disabled at 0. If the count drops below its starting point, the start point moves down with it, so the next click adds a mark again. The count shows beside the button when it's above 0.
 - **`rate-scene`**: opens Stash's rating control (stars, or a number input for Stash's decimal system, focused on open). Choosing the current star rating again clears it. The rating shows beside the button: stars out of 5 (e.g. `3.5`), decimal out of 10. On marker slides it rates the marker's scene.

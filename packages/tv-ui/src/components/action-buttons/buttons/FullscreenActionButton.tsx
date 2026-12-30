@@ -7,8 +7,8 @@ import { faExpand } from "@fortawesome/free-solid-svg-icons";
 import ExpandOutlineIcon from '../../../assets/expand-outline.svg?react';
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
-import { useGlobalState } from "../../../store/globalState";
-import { useShallow } from "zustand/react/shallow";
+import { isFullscreenSupported, toggleFullscreen } from "../../../helpers/fullscreen";
+import { useFullscreenActive } from "../../../hooks/useFullscreenActive";
 
 const id = "fullscreen";
 
@@ -32,11 +32,8 @@ export const buttonDefinition = {
 } as const satisfies ActionButtonDefinitionInput;
 
 export function FullscreenActionButton() {
-  const { fullscreen, set: setGlobalState } = useGlobalState(useShallow(state => ({
-    fullscreen: state.fullscreen,
-    set: state.set,
-  })));
-  if (!('exitFullscreen' in document)) return null
+  const fullscreen = useFullscreenActive();
+  if (!isFullscreenSupported()) return null
 
   return <ActionButtonBase
     state={fullscreen ? "active" : "inactive"}
@@ -44,6 +41,6 @@ export function FullscreenActionButton() {
     title={buttonDefinition.title}
     className={cx(buttonDefinition.id, "hide-on-ui-hide")}
     data-testid="MediaSlide--fullscreenButton"
-    onClick={() => setGlobalState("fullscreen", (prev) => !prev)}
+    onClick={() => void toggleFullscreen()}
   />
 }

@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useRef } from "react";
+import React, { memo, useEffect } from "react";
 import "./Feed.scss";
 import VideoScroller from "../../components/VideoScroller";
 import FeedOverview from "../../components/FeedOverview";
@@ -32,9 +32,8 @@ const FeedPage: React.FC<FeedPageProps> = memo(({className}) => {
     showGuideOverlay: state.showGuideOverlay,
     set: state.set,
   })));
-  const { showSettings, fullscreen, keyboardShortcutsOpen, set: setGlobalState } = useGlobalState(useShallow(state => ({
+  const { showSettings, keyboardShortcutsOpen, set: setGlobalState } = useGlobalState(useShallow(state => ({
     showSettings: state.showSettings,
-    fullscreen: state.fullscreen,
     keyboardShortcutsOpen: state.keyboardShortcutsOpen,
     set: state.set,
   })))
@@ -65,20 +64,6 @@ const FeedPage: React.FC<FeedPageProps> = memo(({className}) => {
       if (!showGuideOverlay) return;
       setGlobalState("showSettings", false);
     }, [showGuideOverlay]);
-
-  /* ------------------------------- Fullscreen ------------------------------- */
-  const initialLoad = useRef(true);
-  useEffect(() => {
-    if (initialLoad.current) {
-      initialLoad.current = false;
-      return;
-    }
-    if (fullscreen) {
-      document.scrollingElement?.requestFullscreen?.();
-    } else {
-      document.exitFullscreen?.();
-    }
-  }, [fullscreen]);
 
   /* --------------------------- Keyboard shortcuts --------------------------- */
   useShortcutListKey();

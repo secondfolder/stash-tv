@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
 import React from "react"
-import { render, screen } from "@testing-library/react"
+import { act, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 // RTL cleanup runs centrally in test/setup.ts
 import { UiVisibilityActionButton } from "../../../src/components/action-buttons/buttons/UiVisibilityActionButton"
@@ -70,13 +70,28 @@ describe("SettingsActionButton", () => {
   })
 })
 
+/** @see docs/state-and-config.md § "Fullscreen" */
 describe("FullscreenActionButton", () => {
-  // jsdom has no Fullscreen API, so provide the one method the button checks for
+  // jsdom has no Fullscreen API, so stand in for the browser's
+  let fullscreenElement: Element | null
+  const setFullscreenElement = (element: Element | null) => {
+    fullscreenElement = element
+    document.dispatchEvent(new Event("fullscreenchange"))
+  }
+  const requestFullscreen = vi.fn(async () => setFullscreenElement(document.documentElement))
+  const exitFullscreen = vi.fn(async () => setFullscreenElement(null))
+
   beforeEach(() => {
-    Object.defineProperty(document, "exitFullscreen", { configurable: true, value: vi.fn() })
+    fullscreenElement = null
+    vi.clearAllMocks()
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => fullscreenElement })
+    Object.defineProperty(document, "scrollingElement", { configurable: true, value: document.documentElement })
+    Object.defineProperty(document, "exitFullscreen", { configurable: true, value: exitFullscreen })
+    Object.defineProperty(document.documentElement, "requestFullscreen", { configurable: true, value: requestFullscreen })
   })
   afterEach(() => {
-    delete (document as unknown as Record<string, unknown>).exitFullscreen
+    for (const name of ["fullscreenElement", "scrollingElement", "exitFullscreen"]) Reflect.deleteProperty(document, name)
+    Reflect.deleteProperty(document.documentElement, "requestFullscreen")
   })
 
   it("enters fullscreen when not fullscreen", async () => {
@@ -84,21 +99,44 @@ describe("FullscreenActionButton", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Open fullscreen" }))
 
-    expect(useGlobalState.getState().fullscreen).toBe(true)
-    expect(screen.getByRole("button", { name: "Close fullscreen" })).toBeInTheDocument()
+    expect(requestFullscreen).toHaveBeenCalledOnce()
+    expect(await screen.findByRole("button", { name: "Close fullscreen" })).toBeInTheDocument()
   })
 
   it("leaves fullscreen when fullscreen", async () => {
-    useGlobalState.getState().set("fullscreen", true)
+    fullscreenElement = document.documentElement
     render(<FullscreenActionButton />)
 
     await userEvent.click(screen.getByRole("button", { name: "Close fullscreen" }))
 
-    expect(useGlobalState.getState().fullscreen).toBe(false)
+    expect(exitFullscreen).toHaveBeenCalledOnce()
+    expect(await screen.findByRole("button", { name: "Open fullscreen" })).toBeInTheDocument()
+  })
+
+  it("stops being active when the browser leaves fullscreen by itself, and can enter it again", async () => {
+    render(<FullscreenActionButton />)
+    await userEvent.click(screen.getByRole("button", { name: "Open fullscreen" }))
+    await screen.findByRole("button", { name: "Close fullscreen" })
+
+    act(() => setFullscreenElement(null))
+    await userEvent.click(screen.getByRole("button", { name: "Open fullscreen" }))
+
+    expect(requestFullscreen).toHaveBeenCalledTimes(2)
+    expect(exitFullscreen).not.toHaveBeenCalled()
+  })
+
+  it("stays inactive when the browser refuses to go fullscreen", async () => {
+    requestFullscreen.mockRejectedValueOnce(new TypeError("Permissions check failed"))
+    render(<FullscreenActionButton />)
+
+    await userEvent.click(screen.getByRole("button", { name: "Open fullscreen" }))
+
+    expect(requestFullscreen).toHaveBeenCalledOnce()
+    expect(screen.getByRole("button", { name: "Open fullscreen" })).toBeInTheDocument()
   })
 
   it("renders nothing when the browser has no Fullscreen API", () => {
-    delete (document as unknown as Record<string, unknown>).exitFullscreen
+    Reflect.deleteProperty(document, "exitFullscreen")
     const { container } = render(<FullscreenActionButton />)
 
     expect(container).toBeEmptyDOMElement()

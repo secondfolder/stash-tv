@@ -56,6 +56,7 @@ yarn test test/integration/feed-overview.test.tsx --project integration-stash-la
 yarn test:e2e feed-overview timeline-frames                                # E2E files whose path matches
 ```
 
+- ⚠️ Playwright matches against the file's absolute path, the checkout's folder included: `yarn test:e2e fullscreen` in a worktree called `fullscreen-state` runs every test. There, give more of the path (`e2e/fullscreen.test`).
 - The integration tests run once per Stash version unless given a `--project`. Against one version is enough while working, unless the change touches what differs between versions (the Apollo links, the queries' fields: [Stash compatibility](stash-compatibility.md)).
 - E2E is the slowest tier: run the files of the feature changed, and the rest only for a change to something every slide uses (the player, gestures, the feed).
 

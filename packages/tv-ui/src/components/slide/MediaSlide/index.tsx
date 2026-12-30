@@ -21,6 +21,7 @@ import { useDefaultMarkerLength } from "../../../hooks/useDefaultMarkerLength";
 import { useLiveMediaItem } from "../../../hooks/useLiveMediaItem";
 import { useUiVisible } from "../../../hooks/useUiVisible";
 import { useRatingShortcuts } from "../../../hooks/rating/useRatingShortcuts";
+import { toggleFullscreen } from "../../../helpers/fullscreen";
 import { getSceneStreamsKey } from '../../../helpers/getSceneStreamsKey';
 import { createPortal } from "react-dom";
 import { useGetterRef } from "../../../hooks/useGetterRef";
@@ -637,7 +638,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
       "cycle-zoom": cycleVideoZoom,
       "toggle-looping": () => toggleLooping(customLoopRef.current),
       "toggle-subtitles": () => setTvConfig("showSubtitles", (prev) => !prev),
-      "toggle-fullscreen": () => setGlobalState("fullscreen", (prev) => !prev),
+      "toggle-fullscreen": () => void toggleFullscreen(),
       "toggle-pip": () => {
         if (!isPictureInPictureSupported()) return;
         // Failures are logged; unlike the action button there's nowhere to show a note
@@ -648,7 +649,7 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
       const action = trigger.match(objectKeys(handlers));
       if (action) handlers[action]();
     });
-  }, [isCurrentVideo, openDeleteConfirmation, sceneInfoOpen, setSceneInfoOpen, setTvConfig, setGlobalState, cycleVideoZoom]);
+  }, [isCurrentVideo, openDeleteConfirmation, sceneInfoOpen, setSceneInfoOpen, setTvConfig, cycleVideoZoom]);
 
   // Every rendered slide calls this but only the current one binds the keys. Markers rate their parent scene.
   useRatingShortcuts(scene, { enabled: isCurrentVideo });

@@ -9,7 +9,7 @@
 | Store | Persistence | Purpose |
 |---|---|---|
 | `tvConfig.ts` | Hybrid (Stash plugin config + localStorage) | User preferences & plugin settings: volume, subtitles, playback rate, CRT effect, UI layout, the scene info panel's layout, the feed overview's thumbnail size and the timeline's frame size and step (each device's own, see [thumbnail panels](thumbnail-panels.md)), page size, channels, the last things picked in the search (`recentSearches`, see [search](search.md)), the keyboard shortcuts the user has changed ([keyboard shortcuts](keyboard-shortcuts.md)), what a gamepad's controls do (`gamepadMapping`) and whether one's been used (`gamepadUsed`, see [gamepad](gamepad.md)), dev options |
-| `globalState.ts` | None (transient) | UI toggles: settings panel and its open section (`settingsSection`, see [settings panel](settings-panel.md)), scene info, fullscreen, whether a shortcut's key is being recorded (`recordingShortcut`), Stash's rating system for matching shortcuts (`ratingSystem`), the current slide's media item (`currentMediaItemId`), which slide's UI is auto-hidden (`uiIdleMediaItemId`), whether the last press brought it back (`pressWokeUi`), which thumbnail panel is open (`thumbnailPanel`, see [thumbnail panels](thumbnail-panels.md)), `tvConfigLoaded` flag |
+| `globalState.ts` | None (transient) | UI toggles: settings panel and its open section (`settingsSection`, see [settings panel](settings-panel.md)), scene info, whether a shortcut's key is being recorded (`recordingShortcut`), Stash's rating system for matching shortcuts (`ratingSystem`), the current slide's media item (`currentMediaItemId`), which slide's UI is auto-hidden (`uiIdleMediaItemId`), whether the last press brought it back (`pressWokeUi`), which thumbnail panel is open (`thumbnailPanel`, see [thumbnail panels](thumbnail-panels.md)), `tvConfigLoaded` flag |
 | `mediaItemState.tsx` | None (one store per slide, via context) | Per-slide UI state: open action-button folder, the o-count the slide was shown with, the slide's element, the zoom it shows its video at, its timeline frames (whether they're open, and opening them, for the `timeline-frames` button). ⚠️ `MediaItemStateContextProvider`'s `initialValues` are only read on mount: they're the slide's starting values, and the o-counter button relies on `preIncrementOCounterValue` not following the live count. Values that should follow the slide (`videoZoom`) go in its `values` prop instead, which is copied into the store whenever they change |
 | Accumulator store (in `useMediaItems`) | None | Feed pagination state — see [media loading](media-loading.md) |
 | `gamepadState.ts` | None | Kept by `useGamepad()`: whether a gamepad is connected, whose names its controls have, and the controls held down — see [gamepad](gamepad.md) |
@@ -97,6 +97,13 @@ How auto-hide behaves:
 - **The progress bar hides with everything else, and only then.** It used to dim by itself after 5 seconds, from Video.js's own inactivity timeout, which also let touches through the dimmed bar to the video. `styled-big-play-button.css` undoes that timeout, so with auto-hide off the bar stays bright and touchable.
 
 Tests: `test/unit/hooks/useUiAutoHide.test.tsx`, and `test/e2e/ui-auto-hide.test.ts` for the CSS (fading, the cursor, and what a touch lands on).
+
+## Fullscreen
+
+- Whether the page is fullscreen isn't in any store: the browser is the source of truth, as it can enter and leave fullscreen without the app (Esc, Android's back gesture). Render from `useFullscreenActive()` (`src/hooks/`), which follows `fullscreenchange`; elsewhere call `isFullscreenActive()` (`src/helpers/fullscreen.ts`).
+- `toggleFullscreen()` switches from whatever the browser's state is, and is what the `fullscreen` button and the `toggle-fullscreen` shortcut call. ⚠️ Call it directly in the handler of a press: browsers refuse fullscreen without one. If refused, nothing changes and the button stays inactive.
+- ⚠️ It was once a flag in `globalState`, copied to the browser but never back, so leaving with Esc left the button active and the next press did nothing.
+- The browser's own fullscreen (F11, or the green button on a Mac's window) isn't included: the page isn't told of it through the Fullscreen API and can't leave it.
 
 ## Viewport rotation
 

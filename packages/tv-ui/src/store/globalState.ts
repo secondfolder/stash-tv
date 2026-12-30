@@ -54,7 +54,6 @@ type GlobalState = {
    * `besideFeed`): only when there's room for it
    */
   feedBesideDrawer: boolean;
-  fullscreen: boolean;
   sceneInfoOpen: boolean;
   /**
    * The scene info panel's layout and field options being edited, or null when they aren't. Shared so editing survives
@@ -121,7 +120,6 @@ const defaults = {
   temporaryChannels: [],
   modifiedChannels: {},
   feedBesideDrawer: false,
-  fullscreen: false,
   sceneInfoOpen: false,
   sceneInfoDraft: null,
   sceneInfoEditorPillContent: "names",
