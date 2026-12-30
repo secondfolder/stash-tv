@@ -1,4 +1,4 @@
-import { useGetPlayer } from "../../../hooks/usePlayer";
+import { useGetPlayer } from "../../../shared/hooks/usePlayer";
 import React, { useEffect, useMemo, useState } from "react";
 import * as yup from "yup";
 import ActionButtonBase, { ActionButtonIcon } from "../ActionButtonBase";

@@ -11,7 +11,7 @@ import videojs from "video.js";
 /** A fresh copy of the module, as after a hot reload or another integration test boot */
 async function freshGlobalAdditions() {
   vi.resetModules();
-  return await import("../../../src/components/ScenePlayer/video.js/global-additions");
+  return await import("../../../src/features/playback/ScenePlayer/video.js/global-additions");
 }
 
 describe("addVideoJsHook", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getSceneStreamsKey } from "../../../src/helpers/getSceneStreamsKey";
+import { getSceneStreamsKey } from "../../../src/features/playback/getSceneStreamsKey";
 
 /**
  * Unit tests for getSceneStreamsKey — the ScenePlayer remount key must ignore

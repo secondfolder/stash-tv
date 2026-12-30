@@ -4,11 +4,11 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 // RTL cleanup runs centrally in test/setup.ts
 import { buttonDefinition, ZoomActionButton } from "../../../src/components/action-buttons/buttons/ZoomActionButton";
-import { MediaItemStateContextProvider } from "../../../src/store/mediaItemState";
+import { MediaItemStateContextProvider } from "../../../src/shared/state/mediaItemState";
 import { useTvConfig } from "../../../src/config/tvConfig";
-import { getVideoZoomOptions, resolveVideoZoomLevel } from "../../../src/helpers/video-zoom";
+import { getVideoZoomOptions, resolveVideoZoomLevel } from "../../../src/features/playback/video-zoom";
 import type { VideoZoomLevel } from "../../../src/config/video-zoom-levels";
-import type { VideoZoom } from "../../../src/store/mediaItemState";
+import type { VideoZoom } from "../../../src/shared/state/mediaItemState";
 import { resetStores } from "../support/stores";
 import { useFeedback } from "../../../src/components/FeedbackOverlay";
 import { isSidePanelOpen } from "../../helpers/actionButtons";

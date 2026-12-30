@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { isListOpen } from "../store/jumpListState";
+import { isListOpen } from "../shared/state/jumpListState";
 import { useGamepadState } from "../store/gamepadState";
 import { useTvConfig } from "../config/tvConfig";
 import { useGlobalState } from "../base/globalState";

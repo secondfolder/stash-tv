@@ -7,7 +7,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import videojs, { type VideoJsPlayer } from "video.js";
-import "../../../src/components/ScenePlayer/video.js/seek-bar-redraw-plugin";
+import "../../../src/features/playback/ScenePlayer/video.js/seek-bar-redraw-plugin";
 
 let player: VideoJsPlayer;
 let videoElm: HTMLVideoElement;

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import type { VideoJsPlayer } from "video.js";
-import { useVideoDemo } from "../../../src/hooks/useVideoDemo";
+import { useVideoDemo } from "../../../src/features/playback/useVideoDemo";
 import { freshStashConfiguration, WithPlayer, WithStashConfiguration } from "../support/render";
 import React from "react";
 

@@ -16,7 +16,7 @@ import { useWindowSize } from "../../hooks/useWindowSize";
 import hashObject from "object-hash";
 import { getLogger } from "@logtape/logtape";
 import { useGlobalState } from "../../base/globalState";
-import { useJumpListState } from "../../store/jumpListState";
+import { useJumpListState } from "../../shared/state/jumpListState";
 import { onShortcut } from "../../helpers/shortcut-actions/input";
 import { useShallow } from "zustand/react/shallow";
 

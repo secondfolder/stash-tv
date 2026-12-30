@@ -11,7 +11,7 @@ import {
   rotateRect,
   type Point,
   type Rotation,
-} from "../helpers/viewport-rotation";
+} from "../base/viewport-rotation";
 
 // Exactly like useEffect but the first run happens synchronously on first render
 function useEffectKeen(effect: () => void | (() => void), deps: React.DependencyList) {

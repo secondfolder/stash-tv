@@ -1,18 +1,18 @@
 import React from "react";
 import * as yup from "yup";
 import { useTvConfig } from "../../../config/tvConfig";
-import { useOptionalMediaItemState } from "../../../store/mediaItemState";
+import { useOptionalMediaItemState } from "../../../shared/state/mediaItemState";
 import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
 import ZoomIcon from "../../../assets/zoom.svg?react";
 import ZoomOutlineIcon from "../../../assets/zoom-outline.svg?react";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
-import { useCycleVideoZoom } from "../../../hooks/useVideoZoom";
+import { useCycleVideoZoom } from "../../../features/playback/useVideoZoom";
 import { Button } from "react-bootstrap";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faThumbtack } from "@fortawesome/free-solid-svg-icons";
-import { VIDEO_ZOOM_LEVEL_DESCRIPTIONS } from "../../../helpers/video-zoom";
+import { VIDEO_ZOOM_LEVEL_DESCRIPTIONS } from "../../../features/playback/video-zoom";
 import { DEFAULT_VIDEO_ZOOM_LEVEL, VIDEO_ZOOM_LEVELS } from "../../../config/video-zoom-levels";
 import { useShallow } from "zustand/react/shallow";
 

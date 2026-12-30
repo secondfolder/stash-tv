@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useLatest } from "react-use";
-import { type OverviewDemo, useOfferGestureDemo } from "../../../store/gestureDemos";
+import { type OverviewDemo, useOfferGestureDemo } from "../../../base/gestureDemos";
 
 type OverviewDemoActions = {
   /** The middle of the handle, on the page */

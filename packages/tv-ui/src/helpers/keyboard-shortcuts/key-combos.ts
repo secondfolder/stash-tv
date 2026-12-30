@@ -1,4 +1,4 @@
-import { rotateArrowKey, type Rotation } from "../viewport-rotation";
+import { rotateArrowKey, type Rotation } from "../../base/viewport-rotation";
 /**
  * Key combos: how a key press is written down for a shortcut binding, and how a key event is matched against one.
  *

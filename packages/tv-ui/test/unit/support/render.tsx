@@ -7,7 +7,7 @@ import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { ConfigurationProvider } from "stash-ui/dist/src/hooks/Config";
 import { ToastProvider } from "stash-ui/dist/src/hooks/Toast";
 import { AppIntlProvider } from "../../../src/app/AppIntlProvider";
-import { MediaItemStateContextProvider } from "../../../src/store/mediaItemState";
+import { MediaItemStateContextProvider } from "../../../src/shared/state/mediaItemState";
 
 /**
  * Stash's configuration as a fresh install gives it (mock-stash's, as integration tests get). Stash's components

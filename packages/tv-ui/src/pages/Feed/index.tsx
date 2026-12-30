@@ -10,7 +10,7 @@ import { useAllChannels } from "../../features/channels/channel-lists";
 import { setActiveChannel, useShownChannel, useShownFilter } from "../../features/channels/shown-filter";
 import { useChannelLabel } from "../../features/channels/useSavedFilters";
 import { useShownFilterLoading, useShownFilterStatus } from "../../features/channels/useShownFilterLoading";
-import { useTrackPreviewLengths } from "../../hooks/usePreviewLengths";
+import { useTrackPreviewLengths } from "../../shared/hooks/usePreviewLengths";
 import GuideOverlay from "../../components/GuideOverlay";
 import { SearchPalette } from "../../components/SearchPalette";
 import { ErrorMessage } from "stash-ui/dist/src/components/Shared/ErrorMessage";

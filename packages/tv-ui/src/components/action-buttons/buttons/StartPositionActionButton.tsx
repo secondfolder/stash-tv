@@ -4,7 +4,7 @@ import { useTvConfig } from "../../../config/tvConfig";
 import { sharedActionButtonSchema } from "../action-button-config";
 import LocationPlayIcon from "../../../assets/location-play-outline.svg?react";
 import type { ActionButtonDefinitionInput } from "./index";
-import { usePlaybackPositionOptions } from "../../../hooks/usePlaybackPositionOptions";
+import { usePlaybackPositionOptions } from "../../../features/playback/usePlaybackPositionOptions";
 import { useCurrentChannelEntityType } from "../../../features/channels/shown-filter";
 import { CycleOptionActionButton, cycleOptionTitle } from "./CycleOptionActionButton";
 import { useShallow } from "zustand/react/shallow";

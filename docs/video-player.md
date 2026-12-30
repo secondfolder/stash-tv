@@ -8,7 +8,7 @@ How video playback works: Stash TV's `ScenePlayer` wraps Stash's ScenePlayer (vi
 
 ## Architecture
 
-- `packages/tv-ui/src/components/ScenePlayer/index.tsx` — our ScenePlayer wrapper component
+- `packages/tv-ui/src/features/playback/ScenePlayer/index.tsx` — our ScenePlayer wrapper component
 - Stash's ScenePlayer (imported from `stash-ui/wrappers/components/ScenePlayer`) — wraps Video.js
 - `src/components/ScenePlayer/video.js/` — Video.js helpers (`allow-plugin-removal.ts`, `usePlayerManager.ts`, etc.)
 - Feed playback is virtualized: `VideoScroller` renders multiple player instances, only visible slides mounted
@@ -35,13 +35,13 @@ What re-renders as the video plays is kept in small components (`PlayingMarkers`
 
 ### The part of a video played
 
-`usePlaybackRange()` works out where a slide starts and ends from the **Start Point** and **End Point** settings (`choosePlaybackStart()` and `choosePlaybackEnd()` in `src/helpers/playback-range.ts`). A marker always starts at its start, and it and a preview play to their ends. A random start is one of the scene's markers, or if it has none, anywhere but its first and last 5%.
+`usePlaybackRange()` works out where a slide starts and ends from the **Start Point** and **End Point** settings (`choosePlaybackStart()` and `choosePlaybackEnd()` in `src/features/playback/playback-range.ts`). A marker always starts at its start, and it and a preview play to their ends. A random start is one of the scene's markers, or if it has none, anywhere but its first and last 5%.
 
 ⚠️ It's chosen when the slide mounts and kept until a setting or the length of what's played changes. Not when the scene changes: its saved position is updated every few seconds as it plays, so starting from the latest would move the start along with the video.
 
 ## Getting the player
 
-A slide's player is in the slide's state, so anything on a slide can get it without being handed it (`src/hooks/usePlayer.ts`):
+A slide's player is in the slide's state, so anything on a slide can get it without being handed it (`src/shared/hooks/usePlayer.ts`):
 
 - **`usePlayer()`** gives the player, or null until it's ready and once it's disposed. It renders again when that changes, so an effect depending on it runs again for a new player: `ScenePlayer` remounts, with another player, when a scene's streams change.
 - **`useGetPlayer()`** gives a function returning the player as it is now, for event handlers and timers. ⚠️ Don't use a player from `usePlayer()` in a callback that can run later: it may have been disposed since.
@@ -119,7 +119,7 @@ Tapping a slide's video plays, pauses and skips through it, and holding it opens
 
 ### Jumps and skim rates
 
-The hold list and the keyboard's lists offer the same jumps and rates, worked out from the length of what's playing (`src/helpers/jump-options.ts`), so a short video isn't offered a jump longer than it.
+The hold list and the keyboard's lists offer the same jumps and rates, worked out from the length of what's playing (`src/shared/helpers/jump-options.ts`), so a short video isn't offered a jump longer than it.
 
 ⚠️ **Up is always more and down less**, in every list, like turning something up or down: jumps go from the biggest at the top to the smallest, and rates from the fastest to the slowest.
 
@@ -140,7 +140,7 @@ The hold list and the keyboard's lists offer the same jumps and rates, worked ou
 
 ### The hold list
 
-What holding the video opens. Each option's listed only once, as which side the pointer's on, or the skip button chosen, says which way to go. `useHoldList()` works it, `HoldList` (`src/components/HoldList/`) draws it from `useJumpListState`'s `holdList` (`src/store/jumpListState.ts`: a store of its own, as it changes with every move of the pointer, which mustn't re-render the slide), letting presses through to the video, and `hold-list-geometry.ts` has its shape, used for both.
+What holding the video opens. Each option's listed only once, as which side the pointer's on, or the skip button chosen, says which way to go. `useHoldList()` works it, `HoldList` (`src/features/playback/HoldList/`) draws it from `useJumpListState`'s `holdList` (`src/shared/state/jumpListState.ts`: a store of its own, as it changes with every move of the pointer, which mustn't re-render the slide), letting presses through to the video, and `hold-list-geometry.ts` has its shape, used for both.
 
 **While it's held it's a list of speeds**, starting at 1x where the video was held:
 
@@ -158,7 +158,7 @@ In [the guide](guide.md) § "Scaling the app" it's drawn bigger, to make up for 
 
 ### The jump and skim lists
 
-The same jumps and rates for a keyboard, or a gamepad's buttons, as a list in the middle of the video while a key's held (a gamepad's stick or d-pad can open the jumps without one: see [gamepad](gamepad.md) § "Jumping with a stick or the d-pad"). `JumpList` (`src/components/JumpList/`) draws it and `useShortcutSeeking()` works it. With the default keys:
+The same jumps and rates for a keyboard, or a gamepad's buttons, as a list in the middle of the video while a key's held (a gamepad's stick or d-pad can open the jumps without one: see [gamepad](gamepad.md) § "Jumping with a stick or the d-pad"). `JumpList` (`src/features/playback/JumpList/`) draws it and `useShortcutSeeking()` works it. With the default keys:
 
 - **Shift: the jump list**, starting on 5s. ↑ and ↓ choose (keys of their own: see [keyboard shortcuts](keyboard-shortcuts.md) § "Modifiers on their own"), and ← or → jumps that far, as many times as it's pressed. The marker's row names the marker either side.
 - **Shift+Ctrl (⇧⌥ on a Mac): the skim list.** ← or → skims at the rate chosen while it's held. Letting go of Ctrl goes back to the jump list, whichever was pressed first.
@@ -197,7 +197,7 @@ Tests: `test/e2e/gesture-controls-looping.test.ts`, and `test/unit/components/fr
 
 ### How the shortcuts that seek work
 
-What the seek keys, the lists' keys and a gamepad's sticks do depends on what's held, what's open and how long ago each was pressed. That's all in one state machine, `shortcutSeeking()` (`src/helpers/shortcut-seeking.ts`): given how things are, what's happened (a press, a release, a stick moving, a timer running out, the page losing focus) and what the video offers, it gives how things are now and what to do (seek, skip, jump, play or pause, start a timer). It does nothing itself, so what happens can be followed, and tested, without a video.
+What the seek keys, the lists' keys and a gamepad's sticks do depends on what's held, what's open and how long ago each was pressed. That's all in one state machine, `shortcutSeeking()` (`src/features/playback/shortcut-seeking.ts`): given how things are, what's happened (a press, a release, a stick moving, a timer running out, the page losing focus) and what the video offers, it gives how things are now and what to do (seek, skip, jump, play or pause, start a timer). It does nothing itself, so what happens can be followed, and tested, without a video.
 
 `useShortcutSeeking()` listens for the shortcuts and runs the timers, sending each as an event, and does what comes back. To change what a key does, change the state machine. Only a new kind of input or effect needs the hook changed.
 
@@ -211,7 +211,7 @@ Tests: `test/unit/hooks/useShortcutSeeking.test.tsx`, and `test/e2e/keyboard-see
 Holding the `loop` button opens a panel for looping only part of the video (`useCustomLoop()`), in place of looping all of it:
 
 - **A marker:** the panel lists the markers covering where the video is, one without an end lasting [its default length](media-loading.md#marker-length). They're those where it was when the panel opened: kept up to date as the video played on, one could go from under the pointer. With none, the panel only offers a manual loop. Its loop follows edits to the marker, and ends if it's deleted.
-- **Manual loop:** from 30 seconds before where the video is to 30 seconds after (less at the video's ends), with a pin on the progress bar at each end (`LoopPins`, `src/components/slide/LoopPins/`) to drag, anywhere along the bar. One dragged into the other pushes it along, 0.1 seconds ahead of it, and leaves it there. They're shared [pins](thumbnail-panels.md#pins), upright until they're less than a pin's width apart, when they lean away from each other so neither hides the other. Each says where it is, to a tenth of a second, while it's hovered over or dragged.
+- **Manual loop:** from 30 seconds before where the video is to 30 seconds after (less at the video's ends), with a pin on the progress bar at each end (`LoopPins`, `src/features/playback/LoopPins/`) to drag, anywhere along the bar. One dragged into the other pushes it along, 0.1 seconds ahead of it, and leaves it there. They're shared [pins](thumbnail-panels.md#pins), upright until they're less than a pin's width apart, when they lean away from each other so neither hides the other. Each says where it is, to a tenth of a second, while it's hovered over or dragged.
 
 How it behaves:
 
@@ -237,7 +237,7 @@ Dragging up while scrubbing the progress bar raises a strip of frames from the v
 
 ## Markers on the progress bar
 
-A scene's markers show above its progress bar while it's hovered over: a bar for how long each lasts, stacked in layers where they overlap. The names of those playing show below it, each for as long as its marker lasts, whatever others start or end meanwhile. Stash's `markers` plugin makes them, and `src/components/ScenePlayer/video.js/markers-plugin.ts` subclasses it with our changes. The subclass is registered as `markers` in place of Stash's, so Stash's ScenePlayer uses it without knowing.
+A scene's markers show above its progress bar while it's hovered over: a bar for how long each lasts, stacked in layers where they overlap. The names of those playing show below it, each for as long as its marker lasts, whatever others start or end meanwhile. Stash's `markers` plugin makes them, and `src/features/playback/ScenePlayer/video.js/markers-plugin.ts` subclasses it with our changes. The subclass is registered as `markers` in place of Stash's, so Stash's ScenePlayer uses it without knowing.
 
 - **Change how markers show in the subclass**, not by working around Stash's plugin elsewhere. Its private members are made protected when stash-ui is built (see [stash-ui package](stash-ui-package.md) § "Structure"). Call the overridden method with `super` and adjust what it made, rather than copying its body, and mark overrides `override`, so typecheck fails if Stash renames or removes what they override.
 - **Layers:** the subclass sets `--marker-layer` on each range, and `--marker-layer-height` on the player, for `ScenePlayer.scss` to position ranges with, and to extend their invisible hitboxes down to the progress bar, so they don't disappear as the mouse moves up to one through a gap.
@@ -294,9 +294,9 @@ A marker plays its clip of the scene's video with the `videojs-offset` plugin (i
 
 ### Playing on into the whole scene
 
-Beside a marker's name, under the progress bar, is the scene it's from and a button to play on into it (`MarkerScene`, `src/components/slide/MarkerScene/`). The scene's name is cut short where there isn't room, so the button's always there.
+Beside a marker's name, under the progress bar, is the scene it's from and a button to play on into it (`MarkerScene`, `src/features/playback/MarkerScene/`). The scene's name is cut short where there isn't room, so the button's always there.
 
-- **It carries on from the same frame**, without loading the video again: `setPlayedClip()` (`src/components/ScenePlayer/video.js/played-clip.ts`) changes the stretch the offset plugin plays, so everything reading the time or length has the scene's. The progress bar is then the scene's.
+- **It carries on from the same frame**, without loading the video again: `setPlayedClip()` (`src/features/playback/ScenePlayer/video.js/played-clip.ts`) changes the stretch the offset plugin plays, so everything reading the time or length has the scene's. The progress bar is then the scene's.
 - **The scene's markers show on the progress bar** while it's the scene's, as on a scene's slide. The slide's own marker is one of them, so it isn't marked any other way. The markers plugin is always loaded: `ScenePlayer`'s `markers` prop only decides whether Stash's ScenePlayer is given the scene's markers, which it updates without reloading the video.
 - **The button then goes back to just the marker**, from its start if the video's been played or moved out of it.
 - At the scene's end the feed moves on, as for a scene. Looping loops the scene.
@@ -359,7 +359,7 @@ Tests: `test/e2e/next-slide.test.ts`.
 
 ## Zoom
 
-How large a slide shows its video: one of five zoom levels. Tapping the `zoom` action button (or the `cycle-zoom` shortcut, `z`) changes to the next level the video offers, wrapping round, and says which in the feedback overlay ("Zoom level 3 - Fits window without cropping", from `useCycleVideoZoom()`); holding the button opens a panel of all five. The level picked is saved (`tvConfig.videoZoomLevel`, in Stash's config with the other settings). Logic in `src/helpers/video-zoom.ts`, measuring in `useVideoZoom()` (`src/hooks/`).
+How large a slide shows its video: one of five zoom levels. Tapping the `zoom` action button (or the `cycle-zoom` shortcut, `z`) changes to the next level the video offers, wrapping round, and says which in the feedback overlay ("Zoom level 3 - Fits window without cropping", from `useCycleVideoZoom()`); holding the button opens a panel of all five. The level picked is saved (`tvConfig.videoZoomLevel`, in Stash's config with the other settings). Logic in `src/features/playback/video-zoom.ts`, measuring in `useVideoZoom()` (`src/hooks/`).
 
 | Level | Size                                               | Offered when                                                  |
 | ----- | -------------------------------------------------- | ------------------------------------------------------------- |
@@ -395,7 +395,7 @@ Tests: `test/unit/components/rotateActionButton.test.tsx`, `test/e2e/viewport-ro
 
 ## Picture-in-picture
 
-The `picture-in-picture` action button (and the `p` shortcut) puts the current slide's video into the browser's PiP window, and PiP then follows the feed. Helpers live in `src/helpers/picture-in-picture.ts`, hooks in `src/hooks/usePictureInPicture.ts`.
+The `picture-in-picture` action button (and the `p` shortcut) puts the current slide's video into the browser's PiP window, and PiP then follows the feed. Helpers live in `src/features/playback/picture-in-picture.ts`, hooks in `src/features/playback/usePictureInPicture.ts`.
 
 - **Support:** the button hides itself unless `document.pictureInPictureEnabled` is true. That's false on Firefox Android, Android WebView, Firefox before 153, and when a permissions policy blocks PiP.
 - **`disablePictureInPicture`:** every player has it set (see above), and it also blocks `requestPictureInPicture()`. Video.js 7 then returns `undefined` instead of a promise. `enterPictureInPicture()` clears it just before the request and restores it when that player fires `leavepictureinpicture`. ⚠️ Don't restore it any earlier: setting it while the video is in PiP closes the PiP window.
@@ -422,7 +422,7 @@ The `cast` action button plays the current slide's video on another device, with
 
 ### Chromecast following the feed
 
-A connected Chromecast plays the current slide's video, moving on with the feed. There's one Chromecast session for the page, controlled by whichever player's video is on it (`src/helpers/chromecast.ts`), and `useFollowChromecast()` (called by every `MediaSlide`) says whose that is.
+A connected Chromecast plays the current slide's video, moving on with the feed. There's one Chromecast session for the page, controlled by whichever player's video is on it (`src/features/playback/chromecast.ts`), and `useFollowChromecast()` (called by every `MediaSlide`) says whose that is.
 
 - **Only the current slide's player can use it.** Stash's ScenePlayer puts the Chromecast first in every player's `techOrder`, and its plugin then plays any video that loads while it's connected there, including a slide's loaded ahead. So players start with `["html5"]`, and `takeChromecast()` adds the Chromecast to the current one's.
 - ⚠️ **The old player lets go before the new one takes over, and before it's paused.** Both control the same TV, so pausing a player still on it pauses the next one's video. `useFollowChromecast()` therefore has to be called before the effect that pauses a slide's video, and `takeChromecast()` makes whoever has it let go first, as effects run in slide order, whichever way the feed moves.
@@ -440,7 +440,7 @@ A connected Chromecast plays the current slide's video, moving on with the feed.
 
 Stash's ScenePlayer hands the scene's streams to the Video.js `sourceSelector` plugin (`source-selector.ts` in stash-ui): `setSources()` loads `sources[0]` as the default, and its control-bar menu switches between them. Stash TV hides that menu (CSS + the `controlBar.children` override in the `beforesetup` hook) and drives the plugin directly instead:
 
-- `src/components/ScenePlayer/video.js/source-selector-access.ts` — typed access to the plugin's runtime shape. Its `menu`/`items`/`selectedSource` are TypeScript-private in Stash's declarations but stable at runtime; the file re-applies the shape once, at its access boundary (`as unknown as`), rather than patching stash-ui.
+- `src/features/playback/ScenePlayer/video.js/source-selector-access.ts` — typed access to the plugin's runtime shape. Its `menu`/`items`/`selectedSource` are TypeScript-private in Stash's declarations but stable at runtime; the file re-applies the shape once, at its access boundary (`as unknown as`), rather than patching stash-ui.
 - Reading streams: `getVideoSources(player)` / `getSelectedVideoSource(player)` — or `useSceneStreamSelection()` (`src/hooks/`), a hook wrapping them that re-reads on `loadstart`. The current stream indicator in the control bar (`.right-controls`, rendered by `MediaSlide`) and the resolution action button both use it.
 - Applying preferred resolution: `useSyncPlayerWithPreferredStream()` owns the source-switch workflow for slide-level propagation.
 - Switching: `switchSceneStream(player, source)` performs a paused-state-preserving source swap: it updates the plugin menu selection, loads the new source, restores `currentTime` on `canplay`, and only calls `play()` if the player was already playing. This avoids starting playback on preloaded offscreen slides when preferences are applied. `switchSceneStream(player, source)` is a thin alias used by UI code. Sources passed here must come from `getSceneStreamOptions` for the same player (matching is by reference).

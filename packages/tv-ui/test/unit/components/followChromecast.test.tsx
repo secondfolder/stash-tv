@@ -2,9 +2,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import React from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import videojs, { type VideoJsPlayer } from "video.js";
-import { useCastDevices } from "../../../src/hooks/useCastMethods";
+import { useCastDevices } from "../../../src/features/playback/useCastMethods";
 import { WithPlayer } from "../support/render";
-import { useFollowChromecast } from "../../../src/hooks/useFollowChromecast";
+import { useFollowChromecast } from "../../../src/features/playback/useFollowChromecast";
 
 /**
  * A Chromecast follows the current slide's video: the real Chromecast plugin and Video.js players, with a stand-in for

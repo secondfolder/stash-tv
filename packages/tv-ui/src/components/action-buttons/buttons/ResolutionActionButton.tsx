@@ -1,4 +1,4 @@
-import { usePlayer } from "../../../hooks/usePlayer";
+import { usePlayer } from "../../../shared/hooks/usePlayer";
 import React, { useEffect } from "react";
 import * as yup from "yup";
 import { useTvConfig } from "../../../config/tvConfig";
@@ -18,8 +18,8 @@ import {
   DEFAULT_STREAM_LABEL,
   getOriginalVideoDetails,
   type VideoSource,
-} from "../../ScenePlayer/video.js/source-selector-access";
-import { useSceneStreamSelection } from "../../../hooks/useSceneStreamSelection";
+} from "../../../features/playback/ScenePlayer/video.js/source-selector-access";
+import { useSceneStreamSelection } from "../../../features/playback/useSceneStreamSelection";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faThumbtack } from "@fortawesome/free-solid-svg-icons";
 import { useShallow } from "zustand/react/shallow";

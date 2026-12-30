@@ -7,7 +7,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { useTimelineUse } from "../../../src/hooks/useTimelineUse";
+import { useTimelineUse } from "../../../src/features/playback/useTimelineUse";
 import { useUiAutoHide } from "../../../src/hooks/useUiAutoHide";
 import { useGlobalState } from "../../../src/base/globalState";
 import { useTvConfig } from "../../../src/config/tvConfig";

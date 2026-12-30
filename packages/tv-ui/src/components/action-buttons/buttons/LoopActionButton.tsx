@@ -10,9 +10,9 @@ import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
 import { Button } from "react-bootstrap";
 import { GeoAltFill, PinAngleFill } from "react-bootstrap-icons";
-import { useOptionalMediaItemState } from "../../../store/mediaItemState";
-import { toggleLooping } from "../../../hooks/useCustomLoop";
-import type { CustomLoop } from "../../../store/mediaItemState";
+import { useOptionalMediaItemState } from "../../../shared/state/mediaItemState";
+import { toggleLooping } from "../../../features/playback/useCustomLoop";
+import type { CustomLoop } from "../../../shared/state/mediaItemState";
 import { markerLabel, sortMarkersByStartTime } from "../../../helpers/markers";
 
 const id = "loop";

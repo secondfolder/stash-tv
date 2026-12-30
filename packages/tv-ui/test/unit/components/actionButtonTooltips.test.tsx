@@ -11,7 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { LoopActionButton } from "../../../src/components/action-buttons/buttons/LoopActionButton";
 import { ActionButtonStack } from "../../../src/components/action-buttons/ActionButtonStack";
 import { HOVER_TOOLTIP_DELAY } from "../../../src/hooks/useHoverTooltip";
-import { MediaItemStateContextProvider } from "../../../src/store/mediaItemState";
+import { MediaItemStateContextProvider } from "../../../src/shared/state/mediaItemState";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { useGlobalState } from "../../../src/base/globalState";
 import { sceneMediaItem } from "../support/mediaItems";

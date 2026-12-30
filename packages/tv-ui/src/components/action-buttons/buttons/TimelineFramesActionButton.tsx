@@ -4,7 +4,7 @@ import cx from "classnames";
 import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
 import type { ActionButtonDefinitionInput } from "./index";
-import { useMediaItemState } from "../../../store/mediaItemState";
+import { useMediaItemState } from "../../../shared/state/mediaItemState";
 
 import FilmStripIcon from "../../../assets/film-strip.svg?react";
 import FilmStripOutlineIcon from "../../../assets/film-strip-outline.svg?react";

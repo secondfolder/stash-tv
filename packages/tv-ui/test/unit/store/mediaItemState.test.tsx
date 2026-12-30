@@ -7,7 +7,7 @@ import {
   useMediaItemState,
   useOptionalMediaItemState,
   type MediaItemStoreState,
-} from "../../../src/store/mediaItemState";
+} from "../../../src/shared/state/mediaItemState";
 
 /**
  * Unit tests for the per-media-item state store and its React context.

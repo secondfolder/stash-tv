@@ -3,7 +3,7 @@ import { useTvConfig } from "../../../config/tvConfig";
 import type { SettingsSection } from "../../../base/globalState";
 import { useGamepadStatus } from "../../../hooks/useGamepadStatus";
 import { ChannelSettings } from "../../../features/channels/ChannelSettings";
-import { MediaPlayerSettings } from "./MediaPlayerSettings";
+import { MediaPlayerSettings } from "../../../features/playback/MediaPlayerSettings";
 import { UiSettings } from "./UiSettings";
 import { KeyboardShortcutSettings } from "./KeyboardShortcutSettings";
 import { GamepadSettings } from "./GamepadSettings";

@@ -4,7 +4,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import videojs, { type VideoJsPlayer } from "video.js";
 import { CastActionButton } from "../../../src/components/action-buttons/buttons/CastActionButton";
-import { useCastDevices } from "../../../src/hooks/useCastMethods";
+import { useCastDevices } from "../../../src/features/playback/useCastMethods";
 import { withPlayer } from "../support/render";
 import { resetStores } from "../support/stores";
 

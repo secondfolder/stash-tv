@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useWindowSize } from "../../hooks/useWindowSize";
 import type { PageFrame } from "../../hooks/useViewportRotate";
 import { useSafeInsets } from "../../hooks/useSafeInsets";
-import { isSideways, type Point, type Rotation } from "../../helpers/viewport-rotation";
+import { isSideways, type Point, type Rotation } from "../../base/viewport-rotation";
 import { clamp } from "../../helpers";
 import type { SafeInsets } from "../../hooks/useSafeInsets";
 import { type GuideLayout, useGlobalState } from "../../base/globalState";

@@ -103,12 +103,12 @@ There's no turning for the viewport rotation: a gamepad doesn't turn with the sc
 A stick direction or trigger bound to seeking seeks at a speed set by how far it's pushed or pressed. `useShortcutSeeking()` handles it, with `onAnalogSeek()`:
 
 - **Flicked** (let go of within 250ms, the gestures' `holdDelay`), it skips back or forwards like a tap.
-- **Held**, it seeks at one of the rates the video offers, the same as in the lists (see [video player](video-player.md) § "Jumps and skim rates"): the slowest just past the deadzone up to the fastest all the way, each for an equal share of the way (`analogRateIndex()`, `src/helpers/seek-speed.ts`). It has to move a little past the edge of a rate's share (0.02) to change, so it doesn't flicker. Seeking ends when it's let go of. A video too short to have any rates isn't seeked.
+- **Held**, it seeks at one of the rates the video offers, the same as in the lists (see [video player](video-player.md) § "Jumps and skim rates"): the slowest just past the deadzone up to the fastest all the way, each for an equal share of the way (`analogRateIndex()`, `src/features/playback/seek-speed.ts`). It has to move a little past the edge of a rate's share (0.02) to change, so it doesn't flicker. Seeking ends when it's let go of. A video too short to have any rates isn't seeked.
 - **While the jump or skim list is open** it's a seek key instead, pressed past 0.5 and released within 0.3 like a stick direction used as a button. It does nothing more until it's let go of, even if the list closes first.
 
 ## Playback rates with a stick
 
-A stick for playback rates plays when it's pushed to the right and rewinds to the left, faster the higher up it points. Nothing's drawn but the feedback overlay's speed. `useStickSkimming()` works it, with `stickSkim()` (`src/helpers/stick-skim.ts`), a pure function.
+A stick for playback rates plays when it's pushed to the right and rewinds to the left, faster the higher up it points. Nothing's drawn but the feedback overlay's speed. `useStickSkimming()` works it, with `stickSkim()` (`src/features/playback/stick-skim.ts`), a pure function.
 
 - **Each side is split into equal slices**, one for each rate the video offers (see [video player](video-player.md) § "Jumps and skim rates"), the slowest at the bottom and the fastest at the top. How far it's pushed doesn't matter past half way.
 - **It has to turn a little past a slice's edge** (3°) to change rate, and 10° past straight up or down to change direction, as straight up is between the fastest each way.

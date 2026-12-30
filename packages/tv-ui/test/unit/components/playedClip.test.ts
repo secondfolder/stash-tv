@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { VideoJsPlayer } from "video.js";
-import { setPlayedClip } from "../../../src/components/ScenePlayer/video.js/played-clip";
+import { setPlayedClip } from "../../../src/features/playback/ScenePlayer/video.js/played-clip";
 
 /**
  * Changing which stretch of a scene a marker's player plays.

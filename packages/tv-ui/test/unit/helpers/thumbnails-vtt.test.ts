@@ -7,7 +7,7 @@ import {
   parseThumbnailsVtt,
   loadSpriteFrames,
   spriteSize,
-} from "../../../src/helpers/thumbnails-vtt";
+} from "../../../src/features/playback/thumbnails-vtt";
 
 const vtt = `WEBVTT
 

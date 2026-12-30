@@ -7,7 +7,7 @@ import {
   rotateMovement,
   rotatePoint,
   rotateRect,
-} from "../../../src/helpers/viewport-rotation";
+} from "../../../src/base/viewport-rotation";
 
 /**
  * Turning the page by quarter turns: which way a turn goes, and where a point, a move, a box or an arrow key on the

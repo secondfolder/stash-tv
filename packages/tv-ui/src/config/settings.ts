@@ -10,7 +10,7 @@ import type { ShortcutBindingOverrides } from "../helpers/keyboard-shortcuts/def
 import type { GamepadMapping } from "../helpers/gamepad/bindings";
 import type { ControllerLayout } from "../helpers/gamepad/controls";
 import { DEFAULT_VIDEO_ZOOM_LEVEL, type VideoZoomLevel } from "./video-zoom-levels";
-import type { Rotation } from "../helpers/viewport-rotation";
+import type { Rotation } from "../base/viewport-rotation";
 
 export type DebuggingInfo = "render-debugging" | "onscreen-info" | "virtualizer-debugging";
 

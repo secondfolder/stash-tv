@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import videojs, { type VideoJsPlayer } from "video.js";
 import abLoopPlugin from "videojs-abloop";
-import "../../../src/components/ScenePlayer/video.js/frame-accurate-loop-plugin";
+import "../../../src/features/playback/ScenePlayer/video.js/frame-accurate-loop-plugin";
 
 abLoopPlugin(window, videojs);
 

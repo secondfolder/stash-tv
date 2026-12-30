@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import React from "react";
 import { act, render } from "@testing-library/react";
 // RTL cleanup runs centrally in test/setup.ts
-import CrtEffect from "../../../src/components/CrtEffect";
+import CrtEffect from "../../../src/features/playback/CrtEffect";
 
 /**
  * Every rendered slide has its own CRT effect, so its per-frame animations must only run while the effect can be

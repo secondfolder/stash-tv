@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { frameJumpTime, jumpOptions, markerToJumpTo, skimRates } from "../../../src/helpers/jump-options";
+import { frameJumpTime, jumpOptions, markerToJumpTo, skimRates } from "../../../src/shared/helpers/jump-options";
 
 const labels = (duration: number, hasMarkers = false) =>
   jumpOptions(duration, { hasMarkers }).map(({ label }) => label);

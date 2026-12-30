@@ -5,7 +5,7 @@ import {
   seekFeedback,
   showsThumbnail,
   analogRateIndex,
-} from "../../../src/helpers/seek-speed";
+} from "../../../src/features/playback/seek-speed";
 
 /**
  * Seek speeds for the hold list, the arrow keys and gamepads: which rate a stick or trigger's pushed to, and what the

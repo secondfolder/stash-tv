@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import React from "react";
 import { render } from "@testing-library/react";
-import ClipTimestamp from "../../../src/components/slide/ClipTimestamp";
+import ClipTimestamp from "../../../src/features/playback/ClipTimestamp";
 // RTL cleanup runs centrally in test/setup.ts
 
 /**

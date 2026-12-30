@@ -2,8 +2,8 @@ import React from "react";
 import { type GuideLayout, type GuideScreenId, useGlobalState } from "../../base/globalState";
 import type { ActionButtonStackConfig } from "../action-buttons/ActionButtonStack";
 import { useTvConfig } from "../../config/tvConfig";
-import { useGestureDemos } from "../../store/gestureDemos";
-import { HoveredFramePin, ReturnPin } from "../TimelineFrames/pins";
+import { useGestureDemos } from "../../base/gestureDemos";
+import { HoveredFramePin, ReturnPin } from "../../features/playback/TimelineFrames/pins";
 import {
   type Demonstration,
   dragToScrub,

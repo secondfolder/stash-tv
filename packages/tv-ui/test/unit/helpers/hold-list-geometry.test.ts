@@ -9,7 +9,7 @@ import {
   skipButtonsY,
   slideHit,
   tapHit,
-} from "../../../src/helpers/hold-list-geometry";
+} from "../../../src/shared/helpers/hold-list-geometry";
 
 /**
  * Where the rows of the list opened by holding the video go, and what a pointer on it is over.

@@ -6,7 +6,7 @@ import type { useFormik } from "formik";
 import { getLogger } from "@logtape/logtape";
 import cx from "classnames";
 import { useTvConfig } from "../../../config/tvConfig";
-import { useOptionalMediaItemState } from "../../../store/mediaItemState";
+import { useOptionalMediaItemState } from "../../../shared/state/mediaItemState";
 import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
 import PortraitOutlineIcon from "../../../assets/portrait-rotation-outline.svg?react";
@@ -21,7 +21,7 @@ import {
   type Orientation,
   type Rotation,
   type RotationDirection,
-} from "../../../helpers/viewport-rotation";
+} from "../../../base/viewport-rotation";
 import { useShallow } from "zustand/react/shallow";
 
 const logger = getLogger(["stash-tv", "RotateActionButton"]);

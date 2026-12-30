@@ -7,7 +7,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import videojs, { type VideoJsPlayer } from "video.js";
-import "../../../src/components/ScenePlayer/video.js/hide-stale-frames-plugin";
+import "../../../src/features/playback/ScenePlayer/video.js/hide-stale-frames-plugin";
 
 let frameCallbacks: VideoFrameRequestCallback[];
 let player: VideoJsPlayer;

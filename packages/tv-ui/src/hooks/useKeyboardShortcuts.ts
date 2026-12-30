@@ -3,7 +3,7 @@ import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { defaultRatingSystemOptions } from "stash-ui/dist/src/utils/rating";
 import { useTvConfig } from "../config/tvConfig";
 import { useGlobalState } from "../base/globalState";
-import { useJumpListState } from "../store/jumpListState";
+import { useJumpListState } from "../shared/state/jumpListState";
 import {
   comboMatchesStep,
   LIST_ACTION_IDS,

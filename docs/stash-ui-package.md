@@ -84,5 +84,5 @@ stash-ui never imports from tv-ui: what a wrapper needs from there belongs in a 
 In order of preference:
 
 1. **Wrapper in the stash-ui package** — for any change not specific to Stash TV. If the change isn't feasible to apply via a wrapper, use a **patch** instead.
-2. **Wrapper component in tv-ui for that Stash component** — for changes more specific to Stash TV that we still want abstracted from the tv-ui code using the component (e.g. `tv-ui/src/components/ScenePlayer` wraps `stash-ui/wrappers/components/ScenePlayer`).
+2. **Wrapper component in tv-ui for that Stash component** — for changes more specific to Stash TV that we still want abstracted from the tv-ui code using the component (e.g. `tv-ui/src/features/playback/ScenePlayer` wraps `stash-ui/wrappers/components/ScenePlayer`).
 3. **Change the component at its usage site in tv-ui** — when the change is specific enough that a wrapper isn't justified.

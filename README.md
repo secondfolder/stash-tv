@@ -135,7 +135,7 @@ bottom of the list of loaded media we load some more. The code for loading media
 Config for Stash TV is mostly stored in Stash's database via a Zustand store in `packages/tv-ui/src/config/tvConfig.ts`.
 
 Stash's ScenePlayer component is in some ways tightly coupled to Stash's codebase so
-`packages/tv-ui/src/components/ScenePlayer` is a wrapper around it that tries to make it a little more contained and
+`packages/tv-ui/src/features/playback/ScenePlayer` is a wrapper around it that tries to make it a little more contained and
 provide more options for tweaking it's behaviour. That is intended to be a bit more of a generic component that could be
 used in other Stash related plugins where as `packages/tv-ui/src/components/slide/MediaSlide` uses ScenePlayer but adds explicitly Stash
 TV related additions.

@@ -1,4 +1,4 @@
-import { usePlayer } from "../../../hooks/usePlayer";
+import { usePlayer } from "../../../shared/hooks/usePlayer";
 import React, { useEffect, useMemo, useState } from "react";
 import * as yup from "yup";
 import { useTvConfig } from "../../../config/tvConfig";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stickSkim, type StickSkim } from "../../../src/helpers/stick-skim";
+import { stickSkim, type StickSkim } from "../../../src/features/playback/stick-skim";
 
 /**
  * What a gamepad's stick skims at, by its angle.

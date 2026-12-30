@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { choosePlaybackEnd, choosePlaybackStart } from "../../../src/helpers/playback-range";
+import { choosePlaybackEnd, choosePlaybackStart } from "../../../src/features/playback/playback-range";
 import { markerMediaItem, sceneMediaItem } from "../support/mediaItems";
 
 /**

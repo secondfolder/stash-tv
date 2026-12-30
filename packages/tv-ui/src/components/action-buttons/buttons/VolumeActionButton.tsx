@@ -10,7 +10,7 @@ import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
 import { UAParser } from "ua-parser-js";
 import Slider from "../../controls/slider";
-import { toggleMute } from "../../../helpers/volume";
+import { toggleMute } from "../../../features/playback/volume";
 import { useShallow } from "zustand/react/shallow";
 
 const id = "volume";

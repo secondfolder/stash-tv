@@ -134,9 +134,9 @@ A marker without an end time lasts as long as Stash's "Default marker preview du
 
 ## Preview-only modes
 
-`scenePreviewOnly` / `markerPreviewOnly` play only a scene's preview (or a marker's stream). Rather than teach ScenePlayer about previews, `makeMediaItemPreviewOnly()` (`src/helpers/makeMediaItemPreviewOnly.ts`) rewrites the item so the preview is its only "stream". It also estimates the duration and clears `resume_time`, captions and markers.
+`scenePreviewOnly` / `markerPreviewOnly` play only a scene's preview (or a marker's stream). Rather than teach ScenePlayer about previews, `makeMediaItemPreviewOnly()` (`src/shared/helpers/makeMediaItemPreviewOnly.ts`) rewrites the item so the preview is its only "stream". It also estimates the duration and clears `resume_time`, captions and markers.
 
-Stash doesn't report preview lengths, so `useTrackPreviewLengths()` (`src/hooks/usePreviewLengths.ts`) records each preview video's real duration when its metadata loads. Until then the duration is estimated from Stash's preview segment config, or for a marker from its [default length](#marker-length). The rewrite is applied per slide in `useLiveMediaItem`, memoised so unrelated updates don't create new objects.
+Stash doesn't report preview lengths, so `useTrackPreviewLengths()` (`src/shared/hooks/usePreviewLengths.ts`) records each preview video's real duration when its metadata loads. Until then the duration is estimated from Stash's preview segment config, or for a marker from its [default length](#marker-length). The rewrite is applied per slide in `useLiveMediaItem`, memoised so unrelated updates don't create new objects.
 
 ---
 

@@ -1,4 +1,4 @@
-import { usePlayer } from "../../../hooks/usePlayer";
+import { usePlayer } from "../../../shared/hooks/usePlayer";
 import React from "react";
 import * as yup from "yup";
 import ActionButtonBase from "../ActionButtonBase";
@@ -8,7 +8,7 @@ import CastFillIcon from "../../../assets/cast-fill.svg?react";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
 import { Button } from "react-bootstrap";
-import { useCastMethods } from "../../../hooks/useCastMethods";
+import { useCastMethods } from "../../../features/playback/useCastMethods";
 
 const id = "cast";
 

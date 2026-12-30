@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { makeMediaItemPreviewOnly } from "../../../src/helpers/makeMediaItemPreviewOnly";
+import { makeMediaItemPreviewOnly } from "../../../src/shared/helpers/makeMediaItemPreviewOnly";
 import { stashDefaultMarkerLength } from "../../../src/helpers/mediaItem";
 import { markerMediaItem, sceneMediaItem } from "../support/mediaItems";
 

@@ -2,13 +2,13 @@ import React from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useGlobalState } from "../../../src/base/globalState";
-import type { JumpOption } from "../../../src/helpers/jump-options";
+import type { JumpOption } from "../../../src/shared/helpers/jump-options";
 import type { ShortcutActionId } from "../../../src/helpers/shortcut-actions/actions";
 import { dispatchGamepadAction } from "../../../src/helpers/shortcut-actions/input";
-import type { Jumps } from "../../../src/hooks/useJumps";
-import type { Seeking } from "../../../src/hooks/useSeeking";
-import { useShortcutSeeking } from "../../../src/hooks/useShortcutSeeking";
-import { useJumpListState } from "../../../src/store/jumpListState";
+import type { Jumps } from "../../../src/features/playback/useJumps";
+import type { Seeking } from "../../../src/features/playback/useSeeking";
+import { useShortcutSeeking } from "../../../src/features/playback/useShortcutSeeking";
+import { useJumpListState } from "../../../src/shared/state/jumpListState";
 import { WithPlayer } from "../support/render";
 import { resetStores } from "../support/stores";
 

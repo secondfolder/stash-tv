@@ -1,7 +1,7 @@
-import type { GestureDemos, HoldListDemo, TimelineDemo, VideoDemo } from "../../store/gestureDemos";
-import { useJumpListState } from "../../store/jumpListState";
-import { rowY } from "../../helpers/hold-list-geometry";
-import type { Point } from "../../helpers/viewport-rotation";
+import type { GestureDemos, HoldListDemo, TimelineDemo, VideoDemo } from "../../base/gestureDemos";
+import { useJumpListState } from "../../shared/state/jumpListState";
+import { rowY } from "../../shared/helpers/hold-list-geometry";
+import type { Point } from "../../base/viewport-rotation";
 import { currentSlide, findShownElement } from "./guide-targets";
 
 /** What a demonstration's done with: a fingertip, drawn over the app, and time passing. All in the app's coordinates */

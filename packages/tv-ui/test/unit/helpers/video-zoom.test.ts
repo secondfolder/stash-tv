@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { getVideoZoomOptions, nextVideoZoomLevel, resolveVideoZoomLevel } from "../../../src/helpers/video-zoom";
+import {
+  getVideoZoomOptions,
+  nextVideoZoomLevel,
+  resolveVideoZoomLevel,
+} from "../../../src/features/playback/video-zoom";
 import type { VideoZoomLevel } from "../../../src/config/video-zoom-levels";
 
 /**

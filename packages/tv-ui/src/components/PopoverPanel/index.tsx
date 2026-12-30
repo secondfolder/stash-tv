@@ -6,7 +6,7 @@ import type { OverlayTriggerProps } from "react-bootstrap/esm/OverlayTrigger";
 import { create } from "zustand";
 import { MenuShouldScrollIntoViewContext } from "stash-ui/dist/src/components/Shared/FilterSelect";
 import { useTvConfig } from "../../config/tvConfig";
-import { useOptionalMediaItemState } from "../../store/mediaItemState";
+import { useOptionalMediaItemState } from "../../shared/state/mediaItemState";
 import { applyArrowHideModifier } from "../../helpers/popper-modifiers/applyArrowHide";
 import { setMaxSizeModifier } from "../../helpers/popper-modifiers/setMaxSize";
 import { updateOnResizeModifier } from "../../helpers/popper-modifiers/updateOnResize";

@@ -1,4 +1,4 @@
-import { usePlayer } from "../../../hooks/usePlayer";
+import { usePlayer } from "../../../shared/hooks/usePlayer";
 import React, { useRef } from "react";
 import * as yup from "yup";
 import ActionButtonBase from "../ActionButtonBase";
@@ -6,8 +6,8 @@ import { sharedActionButtonSchema } from "../action-button-config";
 import { Pip, PipFill } from "react-bootstrap-icons";
 import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
-import { isPictureInPictureSupported, togglePictureInPicture } from "../../../helpers/picture-in-picture";
-import { usePictureInPictureActive } from "../../../hooks/usePictureInPicture";
+import { isPictureInPictureSupported, togglePictureInPicture } from "../../../features/playback/picture-in-picture";
+import { usePictureInPictureActive } from "../../../features/playback/usePictureInPicture";
 
 const id = "picture-in-picture";
 
