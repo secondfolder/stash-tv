@@ -59,7 +59,7 @@ function fakePage() {
     get firstChild() {
       return this.children[0] ?? null;
     }
-    get lastChild() {
+    get lastChild(): FakeElement | null {
       return this.children.at(-1) ?? null;
     }
     private detach() {
