@@ -5,7 +5,7 @@ import { useTvConfig } from "../../store/tvConfig";
 import { useGestureDemos } from "../../store/gestureDemos";
 import { HoveredFramePin, ReturnPin } from "../TimelineFrames/pins";
 import {
-  type Demonstration, dragToScrub, FRAME_TO_TAP, holdAndSlide, holdJumpKey, holdSkimKeys, OTHER_FRAMES, pullUpFrames, tapFrame,
+  type Demonstration, dragToScrub, FRAME_TO_TAP, holdAndSlide, holdJumpKey, holdListKeys, holdSkimKeys, OTHER_FRAMES, pullUpFrames, tapFrame,
 } from "./demonstrations";
 import { type ShortcutHint, ShortcutKey, WithKeys } from "./ShortcutHints";
 
@@ -50,6 +50,8 @@ export type GuideNote = {
   /** Only where notes are shown one at a time: elsewhere it's shown over the app instead */
   singleOnly?: boolean;
   title: string;
+  /** Says how to use the jump and skim lists (`QuickSeekKeys`), and its text only if they've no keys */
+  quickSeekKeys?: boolean;
   /** With a touch screen, and without one where that's different */
   touch: React.ReactNode;
   desktop?: React.ReactNode;
@@ -246,10 +248,18 @@ export const GUIDE_SCREENS: GuideScreen[] = [
         id: "keys",
         title: "Desktop quick seek",
         demonstrates: "shortcut",
-        layout: { notes: "both-sides", row: "steps" },
+        layout: { notes: "both-sides", row: "steps", longNotes: true },
         notes: [
           {
+            singleOnly: true, quickSeekKeys: true,
+            shownWith: `${inUse(JUMP_LIST)}, ${inUse(SKIM_LIST)}`,
+            demonstration: holdListKeys,
+            title: "On a keyboard",
+            touch: NO_KEY,
+          },
+          {
             demonstration: holdJumpKey, expectedAt: [0.3, 0.2],
+            besideOnly: true,
             title: "Hold for jumps",
             touch: <WithKeys actions={["jump-list"]} otherwise={NO_KEY}>
               Hold <ShortcutKey action="jump-list" /> on a keyboard to show a list of amounts to jump by.
@@ -260,6 +270,7 @@ export const GUIDE_SCREENS: GuideScreen[] = [
             slot: "use",
             target: [`${JUMP_LIST} .selected`], shownWith: inUse(JUMP_LIST), mayBeAbsent: true,
             demonstration: holdJumpKey, expectedAt: [0.6, 0.3],
+            besideOnly: true,
             title: "Jump",
             touch: <>Goes back or ahead by the selected amount.</>,
             shortcuts: [{ actions: ["seek-backwards", "seek-forwards"], whileHolding: ["jump-list"], does: "jump" }],
@@ -268,6 +279,7 @@ export const GUIDE_SCREENS: GuideScreen[] = [
             slot: "use",
             target: [`${SKIM_LIST} .selected`], shownWith: inUse(SKIM_LIST), mayBeAbsent: true, onlyWhileShown: true,
             expectedAt: [0.6, 0.3],
+            besideOnly: true,
             title: "Rewind or fast forward",
             touch: <>Goes at the selected speed for as long as it’s held.</>,
             shortcuts: [{
@@ -279,12 +291,14 @@ export const GUIDE_SCREENS: GuideScreen[] = [
             // Beside it: outlined, it'd run into the outline of the one selected next to it
             at: [-0.25, 0.5], dot: true,
             mayBeAbsent: true, demonstration: holdJumpKey, expectedAt: [0.4, 0.45],
+            besideOnly: true,
             title: "Choose from the list",
             touch: <>Changes the amount or speed.</>,
             shortcuts: [{ actions: ["list-increase", "list-decrease"], whileHolding: ["jump-list"], does: "choose" }],
           },
           {
             demonstration: holdSkimKeys, expectedAt: [0.3, 0.7],
+            besideOnly: true,
             title: "Hold for speeds",
             touch: <WithKeys actions={["jump-list", "skim-list"]} otherwise={NO_KEY}>
               Hold <ShortcutKey action="jump-list" /> and <ShortcutKey action="skim-list" /> for a list of speeds to rewind and

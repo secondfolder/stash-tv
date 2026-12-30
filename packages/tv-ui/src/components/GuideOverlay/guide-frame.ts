@@ -13,13 +13,15 @@ type PageSize = { width: number, height: number };
 /** Room above the app for the guide's navigation */
 export const NAVIGATION_HEIGHT = 56;
 /** How high a note is where they're shown one at a time, below the app: more in a step with a long one */
-export const oneNoteHeight = ({ longNotes }: GuideLayout) => longNotes ? 164 : 132;
+const oneNoteHeight = ({ longNotes }: GuideLayout) => longNotes ? 168 : 132;
 /** Between that and the app */
 const ONE_NOTE_GAP = 12;
 /** Room for the row above the app, if the page has one */
 const ROW_HEIGHT = 44;
 /** Room for the steps' buttons, on two lines, and the one to show a gesture again, below the app with one note at a time */
 const STEPS_HEIGHT = 86;
+/** ...of which this is the steps' buttons and the gap above them, as `GuideOverlay.css` has them */
+const STEP_BUTTONS_HEIGHT = 56;
 /** Room for notes, at the smallest text size: on each side of the app, all on one side of it, and below it */
 const SIDE_WIDTH = 230;
 const ONE_SIDE_WIDTH = 290;
@@ -114,6 +116,10 @@ export function useGuideFrame(rotation: Rotation, open: boolean, closing = false
     return closing ? FULL_SCREEN : guideFrame(page, layout, insets, leftHanded);
   }, [open, closing, page, layout, insets, leftHanded]);
 }
+
+/** Where the space for the note is, with one at a time: under the app and any steps' buttons, in the middle of which it goes */
+export const oneNoteTop = (page: PageSize, frame: PageFrame, { row }: GuideLayout) =>
+  pageToGuide(frame, { x: 0, y: page.height }, page).y + (row === "steps" ? STEP_BUTTONS_HEIGHT : 0);
 
 /** Where a list goes that's shown in place of notes: beside the app, or below it on an upright phone */
 export function listBox(page: PageSize, frame: PageFrame, insets: SafeInsets, leftHanded: boolean): React.CSSProperties {

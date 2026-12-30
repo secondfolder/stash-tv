@@ -143,16 +143,34 @@ scale and offset but not the turn: it's the way up the app is.
     @media (prefers-reduced-motion: reduce) { transition: none; }
   }
 
-  /* The keys a demonstration's holding, over the app at their own size */
-  .held-keys {
+  .quick-seek-keys {
+    p { color: #f5f8fa; padding-block: 2px; }
+    kbd { transition: background 0.1s, color 0.1s; }
+    .lit kbd { background: var(--highlight); color: #10161a; }
+    .either { display: inline-grid; > * { grid-area: 1 / 1; } }
+    .unused { visibility: hidden; }
+  }
+  /* Over the app at its own size, above the video's controls */
+  .frame > .quick-seek-keys {
     position: absolute;
     left: 50%;
-    bottom: 16%;
+    bottom: 13%;
+    transform-origin: bottom center;
     transform: translateX(-50%) scale(calc(1 / var(--page-scale)));
-    display: flex;
-    gap: 6px;
-    font-size: 20px;
-    kbd { min-width: 1.9em; padding: 3px 9px; text-align: center; box-shadow: 0 0 0 1.5px #fff, 0 0 8px rgb(0 0 0 / 0.7); }
+    width: max-content;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: rgb(16 22 26 / 0.82);
+    p { font-size: 15px; }
+  }
+  /* There the app's only as high as the list, and there's only just room below it */
+  &.short .frame > .quick-seek-keys {
+    bottom: auto;
+    top: 100%;
+    transform-origin: top center;
+    padding: 3px 0 0;
+    background: none;
+    p { padding: 0; font-size: 14px; line-height: 19px; }
   }
 
   nav {
@@ -303,28 +321,34 @@ scale and offset but not the turn: it's the way up the app is.
     .row { bottom: auto; top: 100%; transform-origin: top center; padding: 10px 0 0; max-width: calc(100% - 12px); }
     .steps-row { display: flex; flex-direction: column; align-items: center; }
     /* On two lines where they don't all fit on one */
-    .step-tab { height: auto; min-height: 30px; padding: 3px 10px; line-height: 1.2; text-wrap: balance; }
+    .step-tab { height: 40px; padding: 0 10px; line-height: 1.2; text-wrap: balance; }
     .ring rect { stroke-width: 3; &.halo { stroke-width: 7; } }
 
     .one-note {
       position: absolute;
-      inset: auto 4px calc(var(--safe-inset-bottom) + 8px);
+      inset: var(--one-note-top) 4px calc(var(--safe-inset-bottom) + 8px);
       max-width: 520px;
       margin: 0 auto;
-      height: var(--one-note-height);
       display: grid;
-      grid-template: 1fr 10px / 44px 1fr 44px;
+      /* The note's in the middle, but always clear of the button to show a gesture again, which comes and goes above it */
+      --above: 4px;
+      &.below-steps { --above: 30px; }
+      grid-template: minmax(var(--above), 1fr) auto minmax(0, 1fr) 10px / 44px 1fr 44px;
       gap: 0 8px;
       align-items: center;
+      > * { grid-row: 2; }
       .btn-link { height: 88px; font-size: 24px; }
     }
     .note { text-align: center; text-wrap: balance; &.with-picture { text-align: left; } }
     h2 { font-size: 17px; }
     p { font-size: 14.5px; }
+    .quick-seek-keys { width: fit-content; margin: 0 auto; text-align: left; text-wrap: wrap; p { padding-block: 1px; font-size: 14px; } }
+    /* As wide as it can be, for its lines to fit on a small phone */
+    .one-note:has(.quick-seek-keys) { grid-template-columns: 36px 1fr 36px; column-gap: 2px; .btn-link { width: 36px; } }
     .missing { color: #a7b6c2; .show { padding: 4px; } }
 
     .dots {
-      grid-column: 1 / -1;
+      grid-area: 4 / 1 / auto / -1;
       display: flex;
       justify-content: center;
       gap: 6px;

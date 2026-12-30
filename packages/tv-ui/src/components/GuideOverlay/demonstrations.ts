@@ -13,7 +13,7 @@ export type Stage = {
   lift(): Promise<void>;
   /** Moves the fingertip in a straight line, calling `onMove` with where it is as it goes */
   moveTo(to: Point, duration: number, onMove?: (at: Point) => void): Promise<void>;
-  /** Shows which keys are held down, by what they do, until it's called again */
+  /** Lights up the keys held down, by what they do, until it's called again */
   holdKeys(...actions: ShortcutActionId[]): void;
   wait(duration: number): Promise<void>;
   /** Gives what's now shown time to be looked at. With reduced motion it's what's left showing */
@@ -74,7 +74,7 @@ const showJumpList = (kind: "jump" | "skim", ...keys: ShortcutActionId[]): Demon
     const up = (useJumpMenuState.getState().list?.selected ?? 0) > 0;
     stage.holdKeys(...keys, up ? "list-increase" : "list-decrease");
     jumpList.choose(up ? -1 : 1);
-    await stage.wait(250);
+    await stage.wait(400);
     stage.holdKeys(...keys);
     await stage.wait(550);
   }
@@ -91,6 +91,13 @@ const showJumpList = (kind: "jump" | "skim", ...keys: ShortcutActionId[]): Demon
 
 export const holdJumpKey = showJumpList("jump", "jump-list");
 export const holdSkimKeys = showJumpList("skim", "jump-list", "skim-list");
+
+/** Both, one after the other */
+export const holdListKeys: Demonstration = async (stage, app) => {
+  await holdJumpKey(stage, app);
+  await stage.wait(900);
+  await holdSkimKeys(stage, app);
+};
 
 /** Where a finger would be on the progress bar with the video at `position` */
 function onProgressBar(position: number): Point | null {

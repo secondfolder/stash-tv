@@ -2,7 +2,7 @@ import { type Page } from '@playwright/test';
 import { test, expect } from './helpers/test';
 import { seekCurrentVideo, videoState } from './helpers/gestures';
 import { box, currentSlide } from './helpers/feed';
-import { bootGuide, expectOutlined, fingertip, goToGuidePage, goToGuideStep, goToNote, guide, guideButton, heldKeys, holdList, jumpList, shownNote, timelinePanel } from './helpers/guide';
+import { bootGuide, expectOutlined, fingertip, goToGuidePage, goToGuideStep, goToNote, guide, guideButton, holdList, jumpList, litKeys, quickSeekKeys, shownNote, timelinePanel } from './helpers/guide';
 import { setTvConfig } from './helpers/stash';
 
 /** The guide showing gestures with the app's own UI. @see docs/guide.md § "Demonstrations" */
@@ -54,25 +54,26 @@ test('the frames: pulls them up, and taps one', async ({ page }) => {
 });
 
 test('the lists on a keyboard: shows the keys held and what they do, without moving the video', async ({ page }) => {
-  await goToNote(page, 'Hold for jumps');
+  await goToNote(page, 'On a keyboard');
   await expect(jumpList(page)).toHaveAttribute('data-kind', 'jump', { timeout: 8000 });
-  await expect(heldKeys(page).locator('kbd')).toHaveCount(1);
+  await expect(litKeys(page)).toHaveCount(1);
   await expect(jumpList(page).locator('.arrow.held')).toHaveText('→', { timeout: 8000 });
-  await expect(heldKeys(page).locator('kbd')).toHaveCount(2);
+  await expect(litKeys(page)).toHaveCount(2);
   await expect(jumpList(page)).toHaveCount(0, { timeout: 8000 });
-  await expect(heldKeys(page)).toHaveCount(0);
-  await goToNote(page, 'Hold for speeds');
+  await expect(quickSeekKeys(page)).toBeVisible();
+  await expect(litKeys(page)).toHaveCount(0);
   await expect(jumpList(page)).toHaveAttribute('data-kind', 'skim', { timeout: 8000 });
   await expect(jumpList(page).locator('.arrow.held')).toHaveText('→', { timeout: 8000 });
   expect(await currentTime(page)).toBeCloseTo(START, 1);
 });
 
 test('pressing a list’s key while it’s being shown gives the user their own', async ({ page }) => {
-  await goToNote(page, 'Hold for jumps');
+  await goToNote(page, 'On a keyboard');
   await expect(jumpList(page)).toBeVisible({ timeout: 8000 });
   await page.keyboard.down('Shift');
-  await expect(heldKeys(page)).toHaveCount(0);
+  // Only the one the user's holding
   await page.waitForTimeout(1500);
+  await expect(litKeys(page)).toHaveCount(1);
   await expect(jumpList(page)).toBeVisible();
   await page.keyboard.up('Shift');
   await expect(jumpList(page)).toHaveCount(0);
@@ -80,11 +81,11 @@ test('pressing a list’s key while it’s being shown gives the user their own'
   const again = await box(guideButton(page, 'Show shortcut again'));
   const steps = await box(guide(page).locator('.steps'));
   expect(again.y).toBeGreaterThanOrEqual(steps.y + steps.height - 1);
-  expect(again.y + again.height).toBeLessThanOrEqual((await box(guide(page).locator('.one-note'))).y + 1);
+  expect(again.y + again.height).toBeLessThanOrEqual((await box(guide(page).locator('.one-note .note'))).y + 1);
 });
 
 test('a seek key while a list’s being shown skips, rather than using that list', async ({ page }) => {
-  await goToNote(page, 'Hold for jumps');
+  await goToNote(page, 'On a keyboard');
   await expect(jumpList(page)).toBeVisible({ timeout: 8000 });
   await page.keyboard.press('ArrowRight');
   await expect(jumpList(page)).toHaveCount(0);

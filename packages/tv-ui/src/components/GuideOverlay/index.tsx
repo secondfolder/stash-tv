@@ -13,11 +13,12 @@ import { hasTouchScreen } from "../../helpers/touch-screen";
 import { useSafeInsets } from "../../hooks/useSafeInsets";
 import { KeyboardShortcutsList } from "../KeyboardShortcutsList";
 import { PAGE_FRAME_TRANSITION_MS } from "../../hooks/useViewportRotate";
-import { guideTextSize, isShort, listBox, noteWidth, oneNoteHeight, showsOneNote, useGuideFrame, usePageSize } from "./guide-frame";
+import { guideTextSize, isShort, listBox, noteWidth, oneNoteTop, showsOneNote, useGuideFrame, usePageSize } from "./guide-frame";
 import { GUIDE_SCREENS, type GuideNote } from "./guide-screens";
 import { findShown, isCovered, scrollToTarget } from "./guide-targets";
 import { GuideTabs } from "./GuideTabs";
 import { pickNotes } from "./pick-notes";
+import { QuickSeekKeys } from "./QuickSeekKeys";
 import { ShortcutHints, ShortcutKey } from "./ShortcutHints";
 import { useDemonstrations } from "./useDemonstrations";
 import { useFollowApp } from "./useFollowApp";
@@ -200,10 +201,12 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const fingerRef = useRef<HTMLDivElement>(null);
 
   const [touch] = useState(hasTouchScreen);
-  const noteContents = ({ title, desktop, touch: touchText, shortcuts, picture }: GuideNote) => <>
+  const noteContents = ({ title, desktop, touch: touchText, shortcuts, picture, quickSeekKeys }: GuideNote) => <>
     {picture && <span className="picture" aria-hidden>{picture}</span>}
     <h2>{title}</h2>
-    <p>{touch ? touchText : desktop ?? touchText}</p>
+    {quickSeekKeys
+      ? <QuickSeekKeys demonstrated={demonstrations.heldKeys} otherwise={<p>{touchText}</p>} />
+      : <p>{touch ? touchText : desktop ?? touchText}</p>}
     {shortcuts && <ShortcutHints hints={shortcuts} />}
   </>;
 
@@ -333,14 +336,14 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     "--guide-text-size": `${guideTextSize(page)}px`,
     // Over the app, by its size
     "--region-icon-size": `${clamp(36, page.width * (frame?.scale ?? 1) * 0.064, 70)}px`,
-    "--one-note-height": `${oneNoteHeight(layout)}px`,
+    "--one-note-top": frame && oneNote ? `${oneNoteTop(page, frame, layout)}px` : undefined,
     "--note-width": frame && !oneNote ? `${noteWidth(page, frame, layout, notes.length)}px` : undefined,
   } as React.CSSProperties;
 
   // Beside <body>, which is clipped to the app's frame and scrolls
   return createPortal(
     <dialog
-      className={cx("GuideOverlay", oneNote ? "one-at-a-time" : `beside notes-${layout.notes}`, { closing, "left-handed": leftHanded })}
+      className={cx("GuideOverlay", oneNote ? "one-at-a-time" : `beside notes-${layout.notes}`, { closing, short, "left-handed": leftHanded })}
       data-testid="GuideOverlay"
       data-step={step.id}
       open
@@ -375,9 +378,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       {/* Over the app, in its coordinates */}
       <div className="frame">
         <div className="fingertip" data-testid="GuideOverlay--fingertip" ref={fingerRef} aria-hidden />
-        {demonstrations.heldKeys.length > 0 && <div className="held-keys" data-testid="GuideOverlay--held-keys" aria-hidden>
-          {demonstrations.heldKeys.map(action => <ShortcutKey key={action} action={action} />)}
-        </div>}
+        {step.id === "keys" && !oneNote && <QuickSeekKeys demonstrated={demonstrations.heldKeys} />}
         {(stepTabs || caption) && <div className="row">{stepTabs || caption}</div>}
       </div>
 
@@ -386,7 +387,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       </div>}
 
       {oneNote
-        ? currentNote && <div className="one-note">
+        ? currentNote && <div className={cx("one-note", { "below-steps": stepTabs })}>
           <Button variant="link" aria-label="Previous note" disabled={noteNumber === 0} onClick={() => moveNote(-1)}><ChevronLeft /></Button>
           <div className={cx("note guide-text", { "with-picture": currentNote.picture })} aria-live="polite">
             {noteContents(currentNote)}

@@ -3,7 +3,7 @@ import { openSettingsSection } from './helpers/settings';
 import { test, expect } from './helpers/test';
 import { bootFeed, expectCurrentSlide, pauseCurrentVideo, videoState } from './helpers/gestures';
 import { box, currentIndex, currentSlide } from './helpers/feed';
-import { bootGuide, expectOutlined, goToGuidePage, goToGuideStep, goToNote, guide, guideButton, holdList, jumpList, layoutBox, shownNote, shownNotes, timelinePanel } from './helpers/guide';
+import { bootGuide, expectOutlined, goToGuidePage, goToGuideStep, goToNote, guide, guideButton, holdList, jumpList, layoutBox, litKeys, quickSeekKeys, quickSeekLine, shownNote, shownNotes, timelinePanel } from './helpers/guide';
 import { setTvConfig } from './helpers/stash';
 
 /** @see docs/guide.md */
@@ -135,6 +135,21 @@ test('plays the video as it closes, without its play button showing first', asyn
 // @see docs/guide.md § "Layouts"
 test.describe('one note at a time, on an upright phone', () => {
   test.use({ viewport: PHONE });
+
+  test('puts the note in the middle of the space below the app, or its steps’ buttons', async ({ page, request }) => {
+    await bootGuide(page, request);
+    const expectCentred = async (above: number) => {
+      const note = await box(guide(page).locator('.one-note .note'));
+      const below = (await box(guide(page).locator('.dots'))).y;
+      expect(Math.abs((note.y - above) - (below - note.y - note.height))).toBeLessThan(3);
+    };
+    const app = await settledAppBox(page);
+    await expectCentred(app.y + app.height);
+    await goToGuidePage(page, 'Seek video');
+    await settledAppBox(page);
+    const steps = await box(guide(page).locator('.steps'));
+    await expectCentred(steps.y + steps.height);
+  });
 
   test('arrows go through every page and back', async ({ page, request }) => {
     await bootGuide(page, request);
@@ -321,14 +336,21 @@ test.describe('around the app, on a wide screen', () => {
 test.describe('on a small phone', () => {
   test.use({ viewport: { width: 360, height: 640 } });
 
-  test('has room below the app for the longest note', async ({ page, request }) => {
+  test('has room below the app for the longest notes', async ({ page, request }) => {
     await bootGuide(page, request);
+    const expectFits = async () => {
+      const app = await settledAppBox(page);
+      const note = await box(guide(page).locator('.one-note .note'));
+      expect(note.y).toBeGreaterThanOrEqual(app.y + app.height);
+      expect(note.y + note.height).toBeLessThanOrEqual((await box(guide(page).locator('.dots'))).y + 1);
+    };
     await goToGuidePage(page, 'Channels');
     await expect(shownNote(page)).toHaveText('What’s a channel?');
-    const app = await settledAppBox(page);
-    const note = await box(guide(page).locator('.one-note .note'));
-    expect(note.y).toBeGreaterThanOrEqual(app.y + app.height);
-    expect(note.y + note.height).toBeLessThanOrEqual((await box(guide(page).locator('.dots'))).y + 1);
+    await expectFits();
+    await goToGuidePage(page, 'Seek video');
+    await goToGuideStep(page, 'Desktop quick seek');
+    await expect(shownNote(page)).toHaveText('On a keyboard');
+    await expectFits();
   });
 });
 
@@ -397,6 +419,42 @@ test.describe('notes that go with what’s showing', () => {
     await expect(shownNotes(page)).toHaveText(['Hold for jumps', 'Jump', 'Choose from the list', 'Hold for speeds', 'Close the list']);
     await jumpList(page).getByRole('button', { name: 'Close' }).click();
     await expect(shownNotes(page)).toHaveText(always);
+  });
+
+  test('says how to use the lists with the user’s keys, each lit up while it’s held', async ({ page, request }) => {
+    await bootGuide(page, request, { keyboardShortcuts: { 'seek-forwards': ['x'] } });
+    await goToGuidePage(page, 'Seek video');
+    await goToGuideStep(page, 'Desktop quick seek');
+    const lit = () => litKeys(page).evaluateAll(keys => keys.map(key => key.getAttribute('data-action')));
+    await page.keyboard.down('Shift');
+    await expect.poll(lit).toEqual(['jump-list']);
+    expect(await quickSeekLine(page, 2)).toMatch(/to select the jump amount$/);
+    expect(await quickSeekLine(page, 3)).toMatch(/^Press . or X to jump$/i);
+    const before = await box(quickSeekKeys(page));
+
+    const skimKey = process.platform === 'darwin' ? 'Alt' : 'Control';
+    await page.keyboard.down(skimKey);
+    await expect.poll(lit).toEqual(['jump-list', 'skim-list']);
+    expect(await quickSeekLine(page, 2)).toMatch(/to select the speed$/);
+    expect(await quickSeekLine(page, 3)).toMatch(/^Hold . or X to fast forward\/rewind$/i);
+    await page.keyboard.down('ArrowUp');
+    await expect.poll(lit).toEqual(['jump-list', 'skim-list', 'list-increase']);
+    await page.keyboard.up('ArrowUp');
+    await page.keyboard.down('x');
+    await expect.poll(lit).toEqual(['jump-list', 'skim-list', 'seek-forwards']);
+    expect(await box(quickSeekKeys(page))).toEqual(before);
+    await page.keyboard.up('x');
+    await page.keyboard.up(skimKey);
+    await page.keyboard.up('Shift');
+    await expect.poll(lit).toEqual([]);
+
+    // Kept open, they're used without holding anything
+    await page.keyboard.press('Shift');
+    await page.keyboard.press('Shift');
+    await expect(jumpList(page).getByRole('button', { name: 'Close' })).toBeVisible();
+    await page.keyboard.down('ArrowDown');
+    await expect.poll(lit).toEqual(['list-decrease']);
+    await page.keyboard.up('ArrowDown');
   });
 
   // @see docs/guide.md § "Following the app"
