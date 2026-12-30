@@ -4,7 +4,7 @@ import cx from "classnames";
 import "./ActionButtonStack.css";
 import useOverflowIndicators from "../../../hooks/useOverflowIndicators";
 import { getLogger } from "@logtape/logtape";
-import type { MediaItem } from "../../../helpers/mediaItem";
+import { sceneOf, type MediaItem } from "../../../helpers/mediaItem";
 import type { ActionButtonConfig } from "../buttons/index";
 import { getActionButtonDefinition } from "../buttons";
 import { ActionButtonFolderContext } from "../ActionButtonBase";
@@ -53,7 +53,7 @@ export const ActionButtonStack = React.memo(function ActionButtonStack({
   );
   const { shown: uiShown, uiIdle } = useUiVisible(mediaItem.id);
 
-  const scene = mediaItem.entityType === "scene" ? mediaItem.entity : mediaItem.entity.scene;
+  const scene = sceneOf(mediaItem);
 
   // While the slide's timeline frames are open their backdrop covers the stack, but not the buttons beside the control
   // bar, which it stops at to leave the progress bar pressable. So a press on any button is the backdrop's: it closes

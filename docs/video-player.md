@@ -15,6 +15,30 @@ How video playback works: Stash TV's `ScenePlayer` wraps Stash's ScenePlayer (vi
 - Global additions: hooks and middleware go on Video.js itself, one instance shared by every copy of our modules, so add them with `addVideoJsHook(key, …)` / `addVideoJsMiddleware(key, …)` (`video.js/global-additions.ts`), not `videojs.hook()` / `videojs.use()`. ⚠️ A module evaluated again (a hot reload in development, every boot in the integration tests) would otherwise add them again, and every copy would run on every player from then on. Under a key, only the copy added last runs
 - Per-player setup: Video.js only offers global `beforesetup`/`setup` hooks, so `usePlayerManager` registers one of each at module level and dispatches to per-player callbacks (`playerBeforeSetupHook` / `playerSetupHook`), matched by the `data-player-id` on the player's container. ⚠️ A player's callbacks close over its component's props, so they're deleted when it unmounts. Otherwise every player ever shown would be kept in memory, and a later player given the same id would run them.
 
+## How a slide is put together
+
+`MediaSlide` says what's on a slide and hands each part what it needs. What each part does is in a hook or component of its own:
+
+| Part                      | What it does                                                                                               |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `useMarkerClip()`         | A marker's stretch of its scene, and playing on into the whole scene ([below](#marker-clips))              |
+| `usePlaybackRange()`      | [The part of a video played](#the-part-of-a-video-played)                                                  |
+| `useCustomLoop()`         | [Looping part of a video](#looping-part-of-a-video)                                                        |
+| `usePlaybackEnd()`        | What happens at the end of it: looping, or going on to the next slide                                      |
+| `useAutomaticPlayback()`  | Playing the current slide's video, and pausing one that isn't, or that's covered                           |
+| `usePlayerSettingsSync()` | Saving a volume or rate the player's changed to, and applying the subtitles setting                        |
+| `SlideShortcuts`          | The shortcuts that act on the current slide, and the dialogs they open                                     |
+| `SlideControlBar`         | What's added to the player's control bar: the names of the markers playing, the stream, the marker's scene |
+| `ProgressBarPins`         | Where what's played starts and ends, on the progress bar                                                   |
+
+What re-renders as the video plays is kept in small components (`PlayingMarkers`, `ProgressBarPins`), as rendering a whole slide is slow.
+
+### The part of a video played
+
+`usePlaybackRange()` works out where a slide starts and ends from the **Start Point** and **End Point** settings (`choosePlaybackStart()` and `choosePlaybackEnd()` in `src/helpers/playback-range.ts`). A marker always starts at its start, and it and a preview play to their ends. A random start is one of the scene's markers, or if it has none, anywhere but its first and last 5%.
+
+⚠️ It's chosen when the slide mounts and kept until a setting or the length of what's played changes. Not when the scene changes: its saved position is updated every few seconds as it plays, so starting from the latest would move the start along with the video.
+
 ## Getting the player
 
 A slide's player is in the slide's state, so anything on a slide can get it without being handed it (`src/hooks/usePlayer.ts`):

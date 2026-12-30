@@ -16,6 +16,11 @@ export type MediaItem = {
     }
 );
 
+/** The scene a media item is, or for a marker, the one it's in */
+export function sceneOf(mediaItem: MediaItem): GQL.SceneDataFragment {
+  return mediaItem.entityType === "scene" ? mediaItem.entity : mediaItem.entity.scene;
+}
+
 /**
  * A feed entry: which entity to show, not its data. The data is read from the Apollo cache where it's needed (see
  * useLiveMediaItem), so there's only ever one copy of it to keep up to date.

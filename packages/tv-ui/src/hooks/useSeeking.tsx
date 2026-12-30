@@ -261,13 +261,13 @@ export function useSeeking(options: {
       /** Whether it's seeking: the video's playback rate is then the seek's, not the user's */
       isSeeking: () => sessionRef.current !== null,
     };
-  }, []);
+  }, [setFeedback]);
 
   // Seeking belongs to the slide it started on. Its video is left paused, as videos that aren't current don't play.
   useEffect(() => {
     if (!isCurrentVideo) seeking.end({ paused: true });
-  }, [isCurrentVideo]);
-  useEffect(() => () => seeking.end({ paused: true }), []);
+  }, [isCurrentVideo, seeking]);
+  useEffect(() => () => seeking.end({ paused: true }), [seeking]);
 
   return seeking;
 }

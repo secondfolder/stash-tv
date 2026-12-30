@@ -315,6 +315,9 @@ All 2026-12-30, by Claude, unless they say otherwise.
 
 - **Step 9, one behaviour the plan didn't mention:** a setting kept on the device no longer sends anything to Stash. Every change used to save there, whichever setting it was.
 - **Step 9, a smaller query:** settings are read with a query for this plugin's config alone, not Stash's whole configuration, as each save now reads them again. It's kept out of Apollo's cache: there, every save would have redrawn all that uses Stash's configuration.
+- **Steps 11 and 12 swapped:** the slide's player went into its state first, so the parts taken out of `MediaSlide` could get it for themselves. `usePlayer()` needed no workarounds. Hooks and buttons call it rather than being handed the player.
+- **Step 11, more parts than the four planned:** those four left `MediaSlide` at about 750 lines. `useMarkerClip`, `useAutomaticPlayback`, `usePlaybackEnd`, `SlideControlBar`, `ProgressBarPins` and `useMountLogging` came out too, in one commit rather than one each, as they were cut from the same few effects.
+- **Step 11, less redrawing:** the names of the markers playing were the slide's state, so all of it was drawn again as the video passed each one. Now only the names are.
 
 ## To check with the user
 

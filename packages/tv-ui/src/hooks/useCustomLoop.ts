@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useLatest } from "react-use";
 import type { SceneDataFragment } from "stash-ui/dist/src/core/generated-graphql";
 import { markersPlayingAt } from "../helpers/markers";
@@ -42,7 +42,11 @@ export function useCustomLoop({
   const clipStart = clip?.start ?? 0;
 
   // A preview is another video, so a time in one means nothing in the other
-  useEffect(() => setSelection(null), [previewOnly]);
+  const [selectedInPreview, setSelectedInPreview] = useState(previewOnly);
+  if (selectedInPreview !== previewOnly) {
+    setSelectedInPreview(previewOnly);
+    setSelection(null);
+  }
 
   const markerRange = (marker: SceneMarker): LoopRange => ({
     start: marker.seconds,

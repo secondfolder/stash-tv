@@ -1,5 +1,5 @@
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import type { MediaItem } from "../../../helpers/mediaItem";
+import { sceneOf, type MediaItem } from "../../../helpers/mediaItem";
 import { useEffect, useMemo, useRef } from "react";
 import videojs, { type VideoJsPlayerOptions, type VideoJsPlayer } from "video.js";
 import { addVideoJsHook } from "./global-additions";
@@ -37,7 +37,7 @@ export function usePlayerManager({ mediaItem }: { mediaItem: MediaItem }) {
     [playerId],
   );
 
-  const scene = mediaItem.entityType === "scene" ? mediaItem.entity : mediaItem.entity.scene;
+  const scene = sceneOf(mediaItem);
 
   function playerBeforeSetupHook(callback: videojs.Hook.BeforeSetup) {
     beforeSetupHooks[playerId].push(callback);

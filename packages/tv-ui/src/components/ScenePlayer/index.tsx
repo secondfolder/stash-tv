@@ -19,7 +19,7 @@ import { usePlayerManager } from "./video.js/usePlayerManager";
 import type { MediaItem } from "../../helpers/mediaItem";
 import { useDefaultMarkerLength } from "../../hooks/useDefaultMarkerLength";
 import { markerEndTime } from "../../helpers/mediaItem";
-import { useShallow } from "zustand/react/shallow";
+import { useMountLogging } from "../../hooks/useMountLogging";
 
 declare module "video.js" {
   interface VideoJsPlayer {
@@ -30,8 +30,6 @@ declare module "video.js" {
     startOffset?: () => number | undefined;
   }
 }
-
-const mountCount = new Map<string, number>();
 
 addVideoJsHook("scene-player", "setup", (player) => {
   // Stop ScenePlayer from stealing focus on mount
@@ -157,28 +155,9 @@ const ScenePlayer = forwardRef<HTMLDivElement, ScenePlayerProps>(
     }: ScenePlayerProps,
     ref,
   ) => {
-    const { videoJsEventsToLog, showDebuggingInfo } = useTvConfig(
-      useShallow((state) => ({
-        videoJsEventsToLog: state.videoJsEventsToLog,
-        showDebuggingInfo: state.showDebuggingInfo,
-      })),
-    );
+    const videoJsEventsToLog = useTvConfig((state) => state.videoJsEventsToLog);
 
-    useMemo(() => {
-      if (!showDebuggingInfo.includes("render-debugging")) return;
-      const timesMounted = mountCount.get(otherProps.scene.id) || 0;
-      console.log(
-        `🔜 ScenePlayer (scene id ${otherProps.scene.id}) mounting${timesMounted ? ` (count: ${timesMounted})` : ""}`,
-      );
-      mountCount.set(otherProps.scene.id, timesMounted + 1);
-    }, []);
-    useEffect(
-      () => () => {
-        showDebuggingInfo.includes("render-debugging") &&
-          console.log(`🔚 ScenePlayer (scene id ${otherProps.scene.id}) unmounting`);
-      },
-      [],
-    );
+    useMountLogging(`ScenePlayer (scene id ${otherProps.scene.id})`);
 
     const { playerRef, modifyPlayerSetupOptions, playerSetupHook, playerParentProps } = usePlayerManager({ mediaItem });
 

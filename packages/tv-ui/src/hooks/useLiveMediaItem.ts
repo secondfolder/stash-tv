@@ -9,6 +9,7 @@ import {
   type MediaItemRef,
   mediaItemFragment,
   mediaItemFromEntity,
+  sceneOf,
 } from "../helpers/mediaItem";
 import { makeMediaItemPreviewOnly } from "../helpers/makeMediaItemPreviewOnly";
 import { useTvConfig } from "../config/tvConfig";
@@ -20,7 +21,7 @@ const logger = getLogger(["stash-tv", "useLiveMediaItem"]);
 
 function sceneIdOf(mediaItem: MediaItem | undefined) {
   if (!mediaItem) return undefined;
-  return mediaItem.entityType === "scene" ? mediaItem.entity.id : mediaItem.entity.scene.id;
+  return sceneOf(mediaItem).id;
 }
 
 /**

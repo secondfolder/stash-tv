@@ -1,7 +1,9 @@
 import { useEffect } from "react";
+import videojs, { type VideoJsPlayer } from "video.js";
+import type { MediaItem } from "../helpers/mediaItem";
+import { usePlayer } from "./usePlayer";
 import { useTvConfig } from "../config/tvConfig";
 import { useGlobalState } from "../base/globalState";
-import { useShallow } from "zustand/react/shallow";
 
 declare global {
   interface Window {
@@ -9,22 +11,14 @@ declare global {
     showSettings?(): void;
     setTvConfig?(propName: string, value: any): void;
     getAppState?(propName: string): void;
+    tvCurrentPlayer?: VideoJsPlayer | null;
+    tvAllPlayers?: VideoJsPlayer[] | undefined;
+    tvCurrentMediaItem?: MediaItem;
   }
 }
 
 export function useDevConsoleHelpers() {
-  const {
-    showDevOptions,
-    get: getAppState,
-    set: setTvConfig,
-  } = useTvConfig(
-    useShallow((state) => ({
-      showDevOptions: state.showDevOptions,
-      get: state.get,
-      set: state.set,
-    })),
-  );
-  const setGlobalState = useGlobalState((state) => state.set);
+  const showDevOptions = useTvConfig((state) => state.showDevOptions);
   useEffect(() => {
     if (showDevOptions) {
       window.freeze = (countdown = 2) => {
@@ -32,9 +26,9 @@ export function useDevConsoleHelpers() {
           debugger;
         }, countdown * 1000);
       };
-      window.showSettings = () => setGlobalState("showSettings", true);
-      window.setTvConfig = setTvConfig;
-      window.getAppState = getAppState;
+      window.showSettings = () => useGlobalState.getState().set("showSettings", true);
+      window.setTvConfig = useTvConfig.getState().set;
+      window.getAppState = useTvConfig.getState().get;
     } else {
       delete window.freeze;
       delete window.showSettings;
@@ -42,4 +36,23 @@ export function useDevConsoleHelpers() {
       delete window.getAppState;
     }
   }, [showDevOptions]);
+}
+
+/** Make the current slide's player and media item available in the browser's console, with developer options on */
+export function useCurrentSlideConsoleHelpers({
+  isCurrentVideo,
+  mediaItem,
+}: {
+  isCurrentVideo: boolean;
+  mediaItem: MediaItem;
+}) {
+  const player = usePlayer();
+  const showDevOptions = useTvConfig((state) => state.showDevOptions);
+  useEffect(() => {
+    if (!isCurrentVideo || !player) return;
+    window.videojs = videojs as unknown as typeof window.videojs;
+    window.tvCurrentPlayer = showDevOptions ? player : undefined;
+    window.tvAllPlayers = showDevOptions ? videojs.getAllPlayers() : undefined;
+    window.tvCurrentMediaItem = showDevOptions ? mediaItem : undefined;
+  }, [isCurrentVideo, showDevOptions, player, mediaItem]);
 }

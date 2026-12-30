@@ -88,26 +88,25 @@ export function useVideoZoom({
   const file = scene.files[0];
   const unturnedVideoSize =
     streamSize ?? (file?.width && file?.height ? { width: file.width, height: file.height } : null);
-  const videoSize =
-    unturnedVideoSize && isSideways(rotation)
-      ? { width: unturnedVideoSize.height, height: unturnedVideoSize.width }
-      : unturnedVideoSize;
+  const sideways = isSideways(rotation);
+  const videoWidth = sideways ? unturnedVideoSize?.height : unturnedVideoSize?.width;
+  const videoHeight = sideways ? unturnedVideoSize?.width : unturnedVideoSize?.height;
 
   return useMemo(() => {
-    if (!frameSize?.width || !frameSize.height || !videoSize) {
+    if (!frameSize?.width || !frameSize.height || !videoWidth || !videoHeight) {
       // Only until the player's measured, or for a scene whose file has no size: the video's just fitted
       const options = VIDEO_ZOOM_LEVELS.map((level) => ({ level, scale: 1, available: true }));
       return { options, level: savedLevel, scale: 1, frame: frameSize };
     }
     const options = getVideoZoomOptions({
-      video: videoSize,
+      video: { width: videoWidth, height: videoHeight },
       frame: frameSize,
       devicePixelRatio: window.devicePixelRatio || 1,
     });
     const level = resolveVideoZoomLevel(options, savedLevel);
     const scale = options.find((option) => option.level === level)?.scale ?? 1;
     return { options, level, scale, frame: frameSize };
-  }, [frameSize?.width, frameSize?.height, videoSize?.width, videoSize?.height, savedLevel]);
+  }, [frameSize, videoWidth, videoHeight, savedLevel]);
 }
 
 /** How long the video takes to grow or shrink to a level the user picks: `.zoom-animating`'s transition in MediaSlide.scss */

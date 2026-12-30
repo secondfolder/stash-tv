@@ -68,7 +68,7 @@ export function useTimelineUse(options: { mediaItemId: string; isCurrentVideo: b
 
   useEffect(() => {
     if (isCurrentVideo) return timelineUse.activate();
-  }, [isCurrentVideo]);
+  }, [isCurrentVideo, timelineUse]);
 
   return { ...timelineUse, inUse };
 }
