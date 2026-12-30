@@ -110,3 +110,48 @@ describe("PluginSettings patch", () => {
     expect(JSON.stringify(rerendered)).toContain("Stash TV settings JSON");
   });
 });
+
+describe("Resetting all Stash TV settings", () => {
+  async function renderReset(plugins: Record<string, unknown> = { "stash-tv": { initialSetupComplete: true } }) {
+    const mock = await importPlugin({ plugins });
+    const patch = mock.patchFor("PluginSettings");
+    const renderNow = () => render(mock, patch, ownProps);
+    const button = () => flatten(renderNow()).find((element) => element.type === mock.pluginApi.libraries.Bootstrap.Button)!;
+    return { mock, renderNow, reset: () => (button().props.onClick as () => Promise<void>)() };
+  }
+  const saysDone = (tree: unknown) => JSON.stringify(tree).includes('"iconName":"check"');
+
+  it("says it's done only once Stash has saved it", async () => {
+    const { mock, renderNow, reset } = await renderReset();
+    let save = () => {};
+    mock.mutate.mockImplementation(() => new Promise<object>((resolve) => { save = () => resolve({}) }));
+
+    const resetting = reset();
+    await flushAsyncWork();
+    expect(saysDone(renderNow())).toBe(false);
+    save();
+    await resetting;
+
+    expect(saysDone(renderNow())).toBe(true);
+  });
+
+  it("says so if it fails", async () => {
+    const { mock, renderNow, reset } = await renderReset();
+    mock.mutate.mockRejectedValue(new Error("Stash is busy"));
+
+    await reset();
+
+    expect(saysDone(renderNow())).toBe(false);
+    expect(JSON.stringify(renderNow())).toContain("Stash is busy");
+  });
+
+  /** The app sends people here when its saved settings can't be read. @see docs/state-and-config.md § "When the settings can't be loaded" */
+  it("can still be done when the saved settings can't be read", async () => {
+    const { mock, renderNow } = await renderReset({ "stash-tv": { initialSetupComplete: true, "app-state": "not JSON" } });
+    renderNow();
+    mock.react.runEffects();
+    await flushAsyncWork();
+
+    expect(JSON.stringify(renderNow())).toContain("Reset all Stash TV settings");
+  });
+});

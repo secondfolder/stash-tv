@@ -43,7 +43,7 @@ updateTvConfig(
       initialSetupComplete: true,
     }
   }
-)
+).catch(error => console.error("Stash TV couldn't finish setting itself up, so will try again next time", error))
 
 // Show Stash TV in the menu bar if it's been enabled in the plugin config
 patch.instead(
@@ -51,13 +51,20 @@ patch.instead(
   function (props, ...args) {
     const Original = originalFrom(args);
     const [settingResetComplete, setSettingResetComplete] = React.useState(false);
+    const [settingResetError, setSettingResetError] = React.useState<string | null>(null);
     const [stashTvConfig, setStashTvConfig] = PluginApi.React.useState<StashTvConfig | null>(null);
 
     if (props.pluginID !== PLUGIN_NAMESPACE) return <Original {...props} />;
 
     const resetStashTvSettings = async () => {
       setSettingResetComplete(false);
-      await updateTvConfig(() => ({}))
+      setSettingResetError(null);
+      try {
+        await updateTvConfig(() => ({}))
+      } catch (error) {
+        setSettingResetError(error instanceof Error ? error.message : String(error));
+        return;
+      }
       setStashTvConfig(null);
       setSettingResetComplete(true);
     }
@@ -67,9 +74,16 @@ patch.instead(
     }, [])
 
     const isDevOptionsEnabled = PluginApi.React.useMemo(
-      () => JSON.parse(
-        stashTvConfig && TV_CONFIG_STORAGE_KEY in stashTvConfig && typeof stashTvConfig[TV_CONFIG_STORAGE_KEY] === "string" ? stashTvConfig[TV_CONFIG_STORAGE_KEY] : '{}'
-      )?.state?.showDevOptions,
+      () => {
+        const savedState = stashTvConfig && TV_CONFIG_STORAGE_KEY in stashTvConfig ? stashTvConfig[TV_CONFIG_STORAGE_KEY] : undefined;
+        if (typeof savedState !== "string") return false;
+        try {
+          return JSON.parse(savedState)?.state?.showDevOptions;
+        } catch {
+          // Settings that can't be read are what someone may be here to reset, so they mustn't take the page with them
+          return false;
+        }
+      },
       [stashTvConfig]
     );
 
@@ -86,6 +100,9 @@ patch.instead(
                 Stash TV has its own settings which are configurable from the settings panel in the
                 Stash TV interface. This resets those settings to default.
               </div>
+              {settingResetError && <div className="sub-heading text-danger" role="alert">
+                Couldn't reset the settings: {settingResetError}
+              </div>}
             </div>
             <div>
               <PluginApi.libraries.Bootstrap.Button onClick={resetStashTvSettings} variant="warning">
@@ -343,7 +360,8 @@ async function updateTvConfig(
   configUpdate: Partial<StashTvConfig> | (
     (tvConfig: StashTvConfig, allStashConfig: Config) => StashTvConfig | null | Promise<StashTvConfig | null>
   )
-) {  getStashConfig()
+) {
+  return getStashConfig()
     .then(async config => typeof configUpdate === "function"
           ? await configUpdate(config.plugins[PLUGIN_NAMESPACE], config)
           : {...config.plugins[PLUGIN_NAMESPACE], ...configUpdate}
@@ -364,7 +382,7 @@ async function updateTvConfig(
 async function updateInterfaceConfig(configUpdate: Partial<ConfigInterfaceResult> | (
   (interfaceConfig: ConfigInterfaceResult) => ConfigInterfaceResult
 )) {
-  getStashConfig()
+  return getStashConfig()
     .then(allStashConfig => typeof configUpdate === "function"
       ? configUpdate(allStashConfig.interface)
       : {...allStashConfig.interface, ...configUpdate}
@@ -398,7 +416,7 @@ async function getStashConfig() {
 
 export async function setupPlugin() {
   // Add Stash TV to nav bar menu items
-  updateInterfaceConfig(
+  await updateInterfaceConfig(
     (interfaceConfig) => ({
       ...interfaceConfig,
       menuItems: Array.from(new Set([...(interfaceConfig.menuItems || []), 'tv'])),

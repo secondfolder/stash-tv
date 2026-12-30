@@ -75,7 +75,7 @@ Temporary channels and unsaved edits to channels' filters aren't in tvConfig at 
 
 ⚠️ **Not all config keys persist to the same backend.** Check `localStorageKeys` before assuming where a key lives. Changing which backend an existing key uses can affect users' saved settings — ask first.
 
-**Resetting every setting** empties the plugin's config in Stash: "Reset all Stash TV settings" in Stash's plugin settings (`tv-plugin/main.tsx`), and **Reset All Settings** in the app's Developer Options (`resetStashTvConfig()`, in `stash-config-storage.ts`). Neither touches the keys kept in localStorage. ⚠️ In the app, it then reloads: the settings loaded in the store would otherwise be saved again with the next change. It waits for config writes still on their way first, so one can't land after it.
+**Resetting every setting** empties the plugin's config in Stash: "Reset all Stash TV settings" in Stash's plugin settings (`tv-plugin/main.tsx`, which says it's done, or why it failed, once Stash has answered, and works when the saved settings can't be read), and **Reset All Settings** in the app's Developer Options (`resetStashTvConfig()`, in `stash-config-storage.ts`). Neither touches the keys kept in localStorage. ⚠️ In the app, it then reloads: the settings loaded in the store would otherwise be saved again with the next change. It waits for config writes still on their way first, so one can't land after it.
 
 ## Adding a New Configuration Option
 
