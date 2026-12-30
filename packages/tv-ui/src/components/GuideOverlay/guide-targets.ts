@@ -41,7 +41,10 @@ function shownBox(element: Element, page: { width: number, height: number }): Bo
 
   const { x, y, width, height } = element.getBoundingClientRect();
   // Things drawn around a point (the hold list's options) have no size of their own
-  const whole = width || height ? { x, y, width, height } : { x: x - 26, y: y - 17, width: 52, height: 34 };
+  const listScale = parseFloat(getComputedStyle(element).getPropertyValue("--list-scale")) || 1;
+  const whole = width || height
+    ? { x, y, width, height }
+    : { x: x - 26 * listScale, y: y - 17 * listScale, width: 52 * listScale, height: 34 * listScale };
   let shown = intersect(whole, { x: 0, y: 0, ...page });
   let position = getComputedStyle(element).position;
   for (let parent = element.parentElement; shown && parent && parent !== document.body && position !== "fixed"; parent = parent.parentElement) {

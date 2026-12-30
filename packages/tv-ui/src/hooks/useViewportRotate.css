@@ -89,6 +89,13 @@ html {
     it clips position: fixed descendants without becoming what they're positioned by, which would scroll them. */
     body {
       clip-path: inset(0 round var(--page-radius));
+      transition: opacity var(--page-transition-duration) ease-in-out, visibility var(--page-transition-duration);
+      @media (prefers-reduced-motion: reduce) { transition: none; }
+    }
+
+    &.viewport-app-hidden body {
+      opacity: 0;
+      visibility: hidden;
     }
   }
 

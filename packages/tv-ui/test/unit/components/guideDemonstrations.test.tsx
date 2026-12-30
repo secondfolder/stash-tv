@@ -2,10 +2,10 @@ import React, { useMemo, useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { useDemonstrations } from "../../../src/components/GuideOverlay/useDemonstrations";
-import type { Demonstration } from "../../../src/components/GuideOverlay/demonstrations";
+import { type Demonstration, pullOutOverview } from "../../../src/components/GuideOverlay/demonstrations";
 import type { GuideNote } from "../../../src/components/GuideOverlay/guide-screens";
 import { dispatchGamepadAction } from "../../../src/helpers/shortcut-actions/input";
-import { type HoldListDemo, type JumpListDemo, type TimelineDemo, useGestureDemos, type VideoDemo } from "../../../src/store/gestureDemos";
+import { type HoldListDemo, type JumpListDemo, type OverviewDemo, type TimelineDemo, useGestureDemos, type VideoDemo } from "../../../src/store/gestureDemos";
 import { useGlobalState } from "../../../src/store/globalState";
 
 /** When the guide's demonstrations run and stop. @see docs/guide.md § "Demonstrations" */
@@ -20,7 +20,10 @@ function makeDemos() {
     show: vi.fn(), hide: vi.fn(), pick: vi.fn(), isOpen: () => false, end: vi.fn(),
   } satisfies TimelineDemo;
   const video = { begin: vi.fn(() => true), position: () => 0, end: vi.fn() } satisfies VideoDemo;
-  return { video, holdList, jumpList, timeline };
+  const overview = {
+    handle: () => ({ x: 384, y: 100 }), firstColumn: () => ({ distance: 200, inwards: -1 as const }), pull: vi.fn(), letGo: vi.fn(), cancel: vi.fn(),
+  } satisfies OverviewDemo;
+  return { video, holdList, jumpList, timeline, overview };
 }
 
 const Guide = ({ demonstration, autoplay = true }: { demonstration: Demonstration, autoplay?: boolean }) => {
@@ -60,6 +63,16 @@ describe("useDemonstrations", () => {
     await wait(2000);
     expect(demonstration).toHaveBeenCalledTimes(2);
     expect(demos.timeline.end).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves what one opens open once it's done, and doesn't show it again", async () => {
+    render(<Guide demonstration={pullOutOverview} />);
+    await wait(4000);
+    expect(demos.overview.pull).toHaveBeenLastCalledWith(200);
+    expect(demos.overview.letGo).toHaveBeenCalledTimes(1);
+    demos.overview.pull.mockClear();
+    await wait(10_000);
+    expect(demos.overview.pull).not.toHaveBeenCalled();
   });
 
   it.each([

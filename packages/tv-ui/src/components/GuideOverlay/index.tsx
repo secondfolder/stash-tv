@@ -180,8 +180,11 @@ const STEPS = GUIDE_SCREENS.flatMap((screen, screenIndex) => screen.steps.map((s
 
 const indexOfScreen = (screenId: GuideScreenId) => GUIDE_SCREENS.findIndex(({ id }) => id === screenId);
 
-/** The guide's screens with one that's about something the app has to be showing */
-const SCREENS_OF_APP: readonly GuideScreenId[] = ["channels", "overview", "settings"];
+/**
+ * The guide's screens left when what they're about is closed. Not the overview's, which is about opening it too: its
+ * shortcut both opens and closes it, and trying that would go back and forth
+ */
+const LEFT_ONCE_CLOSED: readonly GuideScreenId[] = ["channels", "settings"];
 
 /**
  * Shows how the app's used, around the app itself, which is scaled down (by `useGuideFrame()`) but still works. On an
@@ -214,7 +217,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const screen = GUIDE_SCREENS[screenIndex];
   const step = screen.steps[stepIndex];
   const goTo = (screenIndex: number, stepIndex = 0, note?: GuideNote) => {
-    GUIDE_SCREENS[screenIndex].open();
+    (note?.open ?? GUIDE_SCREENS[screenIndex].open)();
     setPosition({ screenIndex, stepIndex, note });
   };
   useEffect(() => screen.open(), []);
@@ -227,6 +230,11 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   }, [pageToOpen]);
   const layout = useLayoutOfStep(step.layout);
   const frame = useGuideFrame(viewportRotation, true);
+  const appHidden = !!frame?.hidden && !closing;
+  useEffect(() => {
+    useGlobalState.getState().set("appHidden", appHidden);
+    return () => useGlobalState.getState().set("appHidden", false);
+  }, [appHidden]);
 
   // Not off the list of shortcuts, where they may be being tried, nor as it closes
   const staysPut = screen.id === "shortcuts" || closing;
@@ -238,7 +246,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     if (lastAppScreenRef.current === appScreen) return;
     lastAppScreenRef.current = appScreen;
     if (staysPut) return;
-    const shown = appScreen ?? (SCREENS_OF_APP.includes(screen.id) ? "watching" : screen.id);
+    const shown = appScreen ?? (LEFT_ONCE_CLOSED.includes(screen.id) ? "watching" : screen.id);
     if (shown !== screen.id) setPosition({ screenIndex: indexOfScreen(shown), stepIndex: 0, followed: true });
   }, [appScreen]);
 
@@ -275,12 +283,19 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   // Whichever of the step's notes are picked, or using the app would start its demonstrations over
   const besideNotes = useMemo(() => inStep(availableNotes), [availableNotes, screenIndex, stepIndex]);
-  const demonstrations = useDemonstrations({ notes: closing ? NO_NOTES : oneNote ? notes : besideNotes, autoplay: !followed, fingerRef, page });
+  const demonstrations = useDemonstrations({
+    notes: closing ? NO_NOTES : oneNote ? notes : besideNotes, autoplay: !followed, fingerRef, page,
+    // On to the note about what it's opened, where they're not all shown
+    onDone: note => {
+      if (oneNote) setPosition({ screenIndex, stepIndex, note: stepNotes[stepNotes.indexOf(note) + 1], followed: true });
+    },
+  });
   // Only moves the guide: the app's already there
   useFollowApp({
     notes: availableNotes.map(({ note }) => note),
     current: currentNote,
     currentStep: stepNotes,
+    otherSteps: availableNotes.filter(item => item.screenIndex === screenIndex && item.stepIndex !== stepIndex).map(({ note }) => note),
     page,
     ignoreRef: demonstrations.runningRef,
     onFollow: note => {
@@ -292,7 +307,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   useSelectingInOneBlock();
   const placed = usePlacedNotes({ layerRef, notes, frame, page, layout: oneNote ? null : layout, leftHanded });
 
-  const isMissing = oneNote && !!currentNote?.target && !currentNote.mayBeAbsent && !placed[0]?.ring && !placed[0]?.dot && !isCovered();
+  const isMissing = oneNote && !!currentNote?.target && !currentNote.mayBeAbsent && !placed[0]?.shown && !isCovered();
   // Once whatever's opening has had time to
   const showsMissing = useLasting(isMissing, 500);
   // What a note's about may need scrolling to, once it's opened
@@ -340,7 +355,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   // Beside <body>, which is clipped to the app's frame and scrolls
   return createPortal(
     <dialog
-      className={cx("GuideOverlay", oneNote ? "one-at-a-time" : `beside notes-${layout.notes}`, { closing, "left-handed": leftHanded })}
+      className={cx("GuideOverlay", oneNote ? "one-at-a-time" : `beside notes-${layout.notes}`, { closing, "app-hidden": appHidden, "left-handed": leftHanded })}
       data-testid="GuideOverlay"
       data-step={step.id}
       open

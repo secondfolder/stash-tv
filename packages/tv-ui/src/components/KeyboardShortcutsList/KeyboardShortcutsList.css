@@ -7,9 +7,12 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
+    /* Between the tables and the scroll bar */
+    padding-right: var(--list-gap, 0);
     overscroll-behavior: contain;
   }
-  .btn { align-self: flex-start; }
+  /* In the middle under the tables, rather than them and the gap beside them */
+  .btn { align-self: center; margin-right: var(--list-gap, 0); }
 
   section:not(:first-child) { margin-top: 32px; }
   h2 { color: #fff; font-size: 1.5em; font-weight: 700; line-height: 1.2; margin: 0 0 10px; }

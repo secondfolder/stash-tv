@@ -52,10 +52,14 @@ const HoldList = memo(({ mediaItemId, jumps, playerRef }: {
   const activeSkip = jumpDirection ?? onSkip;
   // Only from 1x can they be got to
   const showsSkips = list.kind === "jumps" || !onRow || onRow.index === 0;
-  const at = (y: number, across = 0): React.CSSProperties => ({ left: layout.labelsX + across, top: y });
+  const at = (y: number, across = 0): React.CSSProperties => ({ left: layout.labelsX + across * layout.scale, top: y });
 
   return (
-    <ul className={cx("HoldList video-overlay-shadow", list.kind)} aria-label={list.kind === "jumps" ? "Jumps" : "Speeds"}>
+    <ul
+      className={cx("HoldList video-overlay-shadow", list.kind)}
+      aria-label={list.kind === "jumps" ? "Jumps" : "Speeds"}
+      style={{ "--list-scale": layout.scale } as React.CSSProperties}
+    >
       {list.kind === "speeds" && list.rates.map((rate, index) => {
         // Held where it was opened, it's on 1x
         const selectedIndex = hit ? onRow?.index : 0;
@@ -97,7 +101,7 @@ const HoldList = memo(({ mediaItemId, jumps, playerRef }: {
         );
       })}
       {list.kind === "jumps" && (
-        <li className={cx({ selected: hit?.on === "close" })} style={at(skipButtonsY(layout, closeButtonDistance))}>
+        <li className={cx({ selected: hit?.on === "close" })} style={at(skipButtonsY(layout, closeButtonDistance * layout.scale))}>
           <CloseIcon />
         </li>
       )}

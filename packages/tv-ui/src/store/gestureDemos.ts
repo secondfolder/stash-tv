@@ -57,16 +57,31 @@ export type TimelineDemo = {
   end(options?: { leaveOpen?: boolean }): void;
 };
 
-/** What the current slide offers to demonstrate */
+/** The feed overview, pulled out without a pointer. Points are on the page */
+export type OverviewDemo = {
+  /** The middle of the handle it's pulled out by */
+  handle(): Point;
+  /** How far into the screen it has to be pulled for its first column, and which way (-1 for left) */
+  firstColumn(): { distance: number, inwards: 1 | -1 };
+  /** Pulls it `distance` px out from the screen's edge, as dragging the handle does, until `letGo()` */
+  pull(distance: number): void;
+  /** Leaves it open at the nearest column */
+  letGo(): void;
+  /** Lets go without opening it, if it's being pulled */
+  cancel(): void;
+};
+
+/** What the app offers to demonstrate: the current slide's gestures, and the feed overview */
 export type GestureDemos = {
   video: VideoDemo | null,
   holdList: HoldListDemo | null,
   jumpList: JumpListDemo | null,
   timeline: TimelineDemo | null,
+  overview: OverviewDemo | null,
 };
 
 /**
- * How the guide shows the current slide's gestures, with the slide's own UI: null where there's none to show.
+ * How the guide shows gestures, with the app's own UI: null where there's none to show.
  *
  * @see docs/guide.md § "Demonstrations"
  */
@@ -75,9 +90,10 @@ export const useGestureDemos = create<GestureDemos>(() => ({
   holdList: null,
   jumpList: null,
   timeline: null,
+  overview: null,
 }));
 
-/** Offers the guide one of the current slide's gestures. `demo` must be memoized */
+/** Offers the guide one of the gestures. `demo` must be memoized */
 export function useOfferGestureDemo<Kind extends keyof GestureDemos>(
   kind: Kind,
   demo: GestureDemos[Kind],

@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo } from "react";
 import { useLatest } from "react-use";
 import { useFeedback } from "../components/FeedbackOverlay";
-import { holdListLayout, optionsThatFit, pressHit, slideHit, tapHit, type HoldListHit } from "../helpers/hold-list-geometry";
+import { holdListLayout, holdListScale, optionsThatFit, pressHit, slideHit, tapHit, type HoldListHit } from "../helpers/hold-list-geometry";
 import type { JumpDirection } from "../helpers/jump-options";
 import { onCloseMenu } from "../helpers/shortcut-actions/input";
 import type { Point } from "../helpers/viewport-rotation";
 import { useJumpMenuState, type HoldList } from "../store/jumpMenuState";
+import { useGlobalState } from "../store/globalState";
 import { useMenuClosing, type HoldMenu } from "./hold-menu";
+import { getPageScale } from "./useViewportRotate";
 import { jumpWithFeedback, type Jumps } from "./useJumps";
 import type { Seeking } from "./useSeeking";
 import type { HoldListDemo } from "../store/gestureDemos";
@@ -102,14 +104,14 @@ export function useHoldList(options: {
       if (!list || !slide) return;
       endSkim();
       const { mediaItemId, layout } = list;
-      const jumps = optionsThatFit(latest.current.jumps.options().reverse(), layout.first, slide, layout.goes);
+      const jumps = optionsThatFit(latest.current.jumps.options().reverse(), layout.first, slide, layout);
       useJumpMenuState.setState({
         holdList: {
           mediaItemId,
           kind: "jumps",
           jumps,
           direction,
-          layout: holdListLayout(layout.first, slide, jumps.length, layout),
+          layout: holdListLayout(layout.first, slide, jumps.length, { previous: layout }),
           hit: null,
         },
       });
@@ -125,8 +127,10 @@ export function useHoldList(options: {
         skimmed = false;
         const point = onSlide(at);
         const rates = optionsThatFit([...jumps.rates(), 1].reverse(), point, slide);
+        // In the guide, about its usual size
+        const scale = holdListScale(point, slide, rates.length, 1 / getPageScale());
         useJumpMenuState.setState({
-          holdList: { mediaItemId, kind: "speeds", rates, layout: holdListLayout(point, slide, rates.length), hit: null },
+          holdList: { mediaItemId, kind: "speeds", rates, layout: holdListLayout(point, slide, rates.length, { scale }), hit: null },
         });
       },
       pointAt(at) {
@@ -211,6 +215,11 @@ export function useHoldList(options: {
   }, []);
 
   useMenuClosing(menu, isCurrentVideo);
+  // One left open in the guide would be too big without it
+  const guideClosing = useGlobalState((state) => state.guideClosing);
+  useEffect(() => {
+    if (guideClosing) menu.close();
+  }, [guideClosing]);
   // Escape, or B on a gamepad, closes it, as it does the jump menu
   useEffect(() => isCurrentVideo ? onCloseMenu(() => menu.close()) : undefined, [isCurrentVideo]);
 

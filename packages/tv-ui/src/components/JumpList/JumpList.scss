@@ -11,6 +11,9 @@
   padding: 0;
   list-style: none;
   pointer-events: none;
+  /* About its usual size with the page scaled down for the guide, if there's room. (Not with
+  `transform`, which MediaSlide.scss sets on everything over the player) */
+  scale: max(1, min(1 / var(--page-scale, 1), var(--most-scale)));
   /* Never fully opaque, so it never hides what's playing */
   opacity: 0.9;
   /* As the jump menu's */

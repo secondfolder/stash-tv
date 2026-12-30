@@ -183,7 +183,8 @@ function resolveKeptOpenListKey(event: KeyboardEvent, chord: KeyCombo | null): R
 }
 
 function resolve(event: KeyboardEvent): Resolution {
-  if (useGlobalState.getState().recordingShortcut || isTypingTarget(event)) return NOTHING;
+  const { recordingShortcut, appHidden } = useGlobalState.getState();
+  if (recordingShortcut || appHidden || isTypingTarget(event)) return NOTHING;
   const keyContext = { viewportRotation: useTvConfig.getState().viewportRotation, heldKeys };
   const chord = comboFromEvent(event, keyContext);
   const keptOpenListKey = resolveKeptOpenListKey(event, chord);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closeButtonDistance, holdListLayout, optionsThatFit, pressHit, rowY, skipButtonsY, slideHit, tapHit } from "../../../src/helpers/hold-list-geometry";
+import { closeButtonDistance, holdListLayout, holdListScale, optionsThatFit, pressHit, rowY, skipButtonsY, slideHit, tapHit } from "../../../src/helpers/hold-list-geometry";
 
 /**
  * Where the rows of the list opened by holding the video go, and what a pointer on it is over.
@@ -54,7 +54,7 @@ describe("holdListLayout()", () => {
     for (const y of [60, 150, 250]) {
       const point = { x: 400, y };
       const before = holdListLayout(point, sideways, 7);
-      const after = holdListLayout(point, sideways, 3, before);
+      const after = holdListLayout(point, sideways, 3, { previous: before });
       expect(after.goes).toBe(before.goes);
       expect(skipButtonsY(after)).toBe(skipButtonsY(before));
     }
@@ -92,8 +92,8 @@ describe("optionsThatFit() with which way they go settled", () => {
   it("only counts the room that way", () => {
     const options = [1, 2, 3, 4, 5, 6, 7, 8];
     const slide = { height: 400 };
-    expect(optionsThatFit(options, { x: 0, y: 100 }, slide, "down")).toEqual(options);
-    expect(optionsThatFit(options, { x: 0, y: 100 }, slide, "up").length).toBeLessThan(5);
+    expect(optionsThatFit(options, { x: 0, y: 100 }, slide, { goes: "down" })).toEqual(options);
+    expect(optionsThatFit(options, { x: 0, y: 100 }, slide, { goes: "up" }).length).toBeLessThan(5);
   });
 });
 
@@ -179,5 +179,29 @@ describe("pressHit()", () => {
   it("isn't swiped from a skip button", () => {
     const button = { x: 220, y: skipButtonsY(layout) };
     expect(pressHit(layout, button, { x: 165, y: button.y }, null)).toEqual({ on: "skip", direction: "backwards" });
+  });
+});
+
+describe("scaled up, for the guide", () => {
+  const sideways = { width: 800, height: 360 };
+  it("is as big as wanted where its rows fit, and never smaller than usual", () => {
+    expect(holdListScale(middle, phone, 6, 1.5)).toBe(1.5);
+    expect(holdListScale(middle, phone, 6, 0.8)).toBe(1);
+    const point = { x: 400, y: 234 };
+    const scale = holdListScale(point, sideways, 7, 3);
+    expect(scale).toBeGreaterThan(1);
+    expect(scale).toBeLessThan(3);
+    const layout = holdListLayout(point, sideways, 7, { scale });
+    expect(rowY(layout, 6)).toBeGreaterThan(0);
+  });
+
+  it("is pressed where it's drawn", () => {
+    const layout = holdListLayout(middle, phone, 4, { scale: 1.5 });
+    const x = layout.labelsX;
+    for (let index = 0; index < 4; index++) expect(tapHit(layout, { x, y: rowY(layout, index) })).toMatchObject({ on: "row", index });
+    expect(tapHit(layout, { x: x + 28 * 1.5, y: skipButtonsY(layout) })).toEqual({ on: "skip", direction: "forwards" });
+    expect(tapHit(layout, { x, y: skipButtonsY(layout, closeButtonDistance * 1.5) })).toEqual({ on: "close" });
+    // What takes its place is as big
+    expect(holdListLayout(middle, phone, 3, { previous: layout }).scale).toBe(1.5);
   });
 });

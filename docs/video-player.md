@@ -120,6 +120,8 @@ What holding the video opens, unless **Settings → Developer Options → Menu W
 
 **The jumps are left open to tap**, the smallest where the video was held (some are left out where there isn't room for all, like the speeds). Each jumps the way of the skip button that's solid, as many times as wanted. The buttons stay exactly where they were: tapping the other turns the jumps round. So does swiping a jump the other way (20px or more, straight away or after holding it), which jumps that way as well. A marker's row names the marker it goes to that way, as part of its label. With none that way it's a gap, so the rest don't move, and pressing it does nothing (not even close the list, as the last tap may have been what got rid of it). While a jump's held the feedback overlay says where it'd go, and sliding off it makes no jump. Past the skip buttons is an X: a press on it or anywhere else only closes the list, as does Escape and everything that closes the pie left open.
 
+In [the guide](guide.md) § "Scaling the app" it's drawn bigger, to make up for the app being scaled down. The geometry takes that `scale` (`holdListScale()`: less where there isn't room), so what's pointed at still matches what's drawn.
+
 ⚠️ Don't give its rows Bootstrap's class names: `.row` has a negative margin, which put them 15px to the left of where they're pointed at.
 
 `useGestureControls()` works either menu through the same `HoldMenu` type (`src/hooks/hold-menu.ts`). A gamepad's stick for playback rates works the pie if that's what's chosen, and otherwise just plays and rewinds, with nothing drawn (see [gamepad](gamepad.md) § "Playback rates with a stick").
@@ -152,6 +154,7 @@ The same jumps and rates for a keyboard, or a gamepad's buttons, as a list in th
 - Only the selected row has arrows, bold while their key's held. The list of speeds has only the arrow held.
 - Any other key closes the jump and skim lists, as Shift was being held for that (typing `?`), as does the window losing focus.
 - **They show for at least 400ms** (`doubleTapTime`), however quickly their key's let go of. That's how soon a second tap has to come to be a double tap, so the list never flashes off and on between the two.
+- In [the guide](guide.md) § "Scaling the app" it's drawn bigger, up to what fits (`--most-scale`). ⚠️ That's with `scale`, as `MediaSlide.scss` sets the `transform` of everything over the player.
 
 #### Keeping a list open
 

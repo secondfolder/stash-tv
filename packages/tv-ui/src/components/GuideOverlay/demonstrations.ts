@@ -19,8 +19,11 @@ export type Stage = {
   reducedMotion: boolean;
 };
 
-/** Shows a gesture with the app's own UI. Returns without doing anything if the app can't show it right now */
-export type Demonstration = (stage: Stage, app: GestureDemos) => Promise<void>;
+/**
+ * Shows a gesture with the app's own UI. Returns without doing anything if the app can't show it right now. It's shown
+ * over and over, unless it returns "done": then what it's opened is left open, for the user.
+ */
+export type Demonstration = (stage: Stage, app: GestureDemos) => Promise<void | "done">;
 
 /** How far to a side of where it's held the finger leans: past the icon there, so it can be seen */
 const LEAN = 62;
@@ -50,7 +53,7 @@ async function holdVideo(stage: Stage, list: HoldListDemo, still: boolean) {
   const { layout } = open;
   return {
     /** To a side of a speed, by its row from where it's held */
-    speed: (row: number, side: -1 | 1) => ({ x: held.x + side * LEAN, y: slide.y + rowY(layout, Math.min(row, layout.rowCount - 1)) }),
+    speed: (row: number, side: -1 | 1) => ({ x: held.x + side * LEAN * layout.scale, y: slide.y + rowY(layout, Math.min(row, layout.rowCount - 1)) }),
   };
 }
 
@@ -159,4 +162,17 @@ export const tapFrame: Demonstration = async (stage, { timeline }) => {
   await stage.lift();
   await stage.wait(1900);
   await hideFrames(stage, timeline);
+};
+
+export const pullOutOverview: Demonstration = async (stage, { overview }) => {
+  if (!overview) return;
+  const from = overview.handle();
+  const { distance, inwards } = overview.firstColumn();
+  await stage.appear(from);
+  await stage.press();
+  await stage.moveTo({ x: from.x + distance * inwards, y: from.y }, 1400, ({ x }) => overview.pull((x - from.x) * inwards));
+  await stage.wait(350);
+  overview.letGo();
+  await stage.lift();
+  return "done";
 };

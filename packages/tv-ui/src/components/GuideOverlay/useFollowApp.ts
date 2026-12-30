@@ -2,9 +2,23 @@ import { useEffect, useRef } from "react";
 import type { GuideNote } from "./guide-screens";
 import { findShown } from "./guide-targets";
 
+type FollowOptions = {
+  notes: GuideNote[],
+  current: GuideNote | undefined,
+  currentStep: readonly GuideNote[],
+  /** The notes of the current page's other steps */
+  otherSteps: readonly GuideNote[],
+  page: { width: number, height: number },
+  ignoreRef: React.RefObject<boolean>,
+  onFollow: (note: GuideNote) => void,
+};
+
 /** Notes about what's just opened in the app: which of them the guide should move to, if any */
-function noteToFollow(opened: GuideNote[], before: GuideNote[], current: GuideNote | undefined, currentStep: readonly GuideNote[]): GuideNote | null {
-  const newlyOpened = opened.filter(note => !before.includes(note));
+function noteToFollow(
+  opened: GuideNote[], before: GuideNote[],
+  { current, currentStep, otherSteps }: Pick<FollowOptions, "current" | "currentStep" | "otherSteps">,
+): GuideNote | null {
+  const newlyOpened = opened.filter(note => !before.includes(note) && (!note.shownWithOnPage || otherSteps.includes(note)));
   // Already on one that's about it
   if (current && newlyOpened.includes(current)) return null;
   if (newlyOpened.length) return newlyOpened[0];
@@ -19,25 +33,21 @@ function noteToFollow(opened: GuideNote[], before: GuideNote[], current: GuideNo
  *
  * @see docs/guide.md § "Following the app"
  */
-export function useFollowApp(options: {
-  notes: GuideNote[],
-  current: GuideNote | undefined,
-  currentStep: readonly GuideNote[],
-  page: { width: number, height: number },
-  ignoreRef: React.RefObject<boolean>,
-  onFollow: (note: GuideNote) => void,
-}) {
+export function useFollowApp(options: FollowOptions) {
   const latestRef = useRef(options);
   latestRef.current = options;
   useEffect(() => {
-    const findOpened = () => latestRef.current.notes.filter(({ shownWith }) => shownWith && findShown([shownWith], latestRef.current.page));
+    const findOpened = () => latestRef.current.notes.filter(({ shownWith, shownWithOnPage }) => {
+      const selector = shownWith ?? shownWithOnPage;
+      return selector && findShown([selector], latestRef.current.page);
+    });
     let before = findOpened();
     let request = requestAnimationFrame(function update() {
       request = requestAnimationFrame(update);
       const opened = findOpened();
       if (opened.length === before.length && opened.every((note, i) => note === before[i])) return;
-      const { current, currentStep, ignoreRef, onFollow } = latestRef.current;
-      const note = ignoreRef.current ? null : noteToFollow(opened, before, current, currentStep);
+      const { ignoreRef, onFollow } = latestRef.current;
+      const note = ignoreRef.current ? null : noteToFollow(opened, before, latestRef.current);
       before = opened;
       if (note) onFollow(note);
     });

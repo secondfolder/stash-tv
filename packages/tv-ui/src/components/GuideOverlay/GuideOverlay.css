@@ -52,6 +52,7 @@ scale and offset but not the turn: it's the way up the app is.
     border-radius: 20px;
     &.outline { box-shadow: 0 0 0 2px #5c7080; }
   }
+  &.app-hidden .frame { display: none; }
 
   /* Right above or below the app, moving with it but at its own size */
   .row {

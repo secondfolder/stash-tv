@@ -187,7 +187,7 @@ test.describe('one note at a time, on an upright phone', () => {
     await page.keyboard.press('Escape');
     await expect(guide(page)).toBeVisible();
     await goToGuidePage(page, 'Overview');
-    await expect(shownNote(page)).toHaveText('Hold to preview');
+    await expect(shownNote(page)).toHaveText('It starts at the edge');
     await expect(currentSlide(page)).toBeVisible();
     await page.setViewportSize({ width: 560, height: 900 });
     await expect(guide(page).locator('.screen-tab', { hasText: 'Overview' })).toBeVisible();
@@ -336,6 +336,31 @@ test.describe('around the app, on a wide screen', () => {
 test.describe('on a small phone', () => {
   test.use({ viewport: { width: 360, height: 640 } });
 
+  test('has only the shortcuts and their button on their page, with no app for them to work', async ({ page, request }) => {
+    await bootGuide(page, request);
+    const app = page.locator('body');
+    await goToGuidePage(page, 'Shortcuts');
+    await expect(app).toHaveCSS('visibility', 'hidden');
+    const list = await box(guide(page).locator('.KeyboardShortcutsList .list'));
+    const button = await box(guideButton(page, 'Edit shortcuts'));
+    expect(list.y).toBeLessThan(100);
+    expect(button.y + button.height).toBeLessThanOrEqual(640);
+    expect(button.y + button.height).toBeGreaterThan(600);
+    // Out of sight, they'd leave things open to be found later
+    await page.keyboard.press('v');
+    await page.keyboard.press('/');
+    await page.waitForTimeout(400);
+    await expect(page.locator('.feed-overview-panel, .command-palette')).toHaveCount(0);
+
+    await goToGuidePage(page, 'Watching');
+    await expect(app).toHaveCSS('visibility', 'visible');
+    await expect(app).toHaveCSS('opacity', '1');
+    await goToGuidePage(page, 'Shortcuts');
+    await page.keyboard.press('Escape');
+    await expect(guide(page)).toHaveCount(0);
+    await expect(app).toHaveCSS('visibility', 'visible');
+  });
+
   test('has room below the app for the longest notes', async ({ page, request }) => {
     await bootGuide(page, request);
     const expectFits = async () => {
@@ -442,6 +467,29 @@ test.describe('notes that go with what’s showing', () => {
     await page.keyboard.up('ArrowRight');
     await page.keyboard.up('Shift');
   });
+
+  for (const viewport of [{ width: 1280, height: 720 }, PHONE]) {
+    test(`switches between the quick seek steps by using either, ${viewport.width}px wide`, async ({ page, request }) => {
+      await page.setViewportSize(viewport);
+      await bootGuide(page, request);
+      await goToGuidePage(page, 'Seek video');
+      for (const keys of [['Shift'], ['Shift', 'Alt']]) {
+        await expect(guide(page)).toHaveAttribute('data-step', 'hold');
+        for (const key of keys) await page.keyboard.down(key);
+        await expect(jumpList(page)).toBeVisible();
+        await expect(guide(page)).toHaveAttribute('data-step', 'keys');
+        for (const key of keys) await page.keyboard.up(key);
+        await expect(jumpList(page)).toHaveCount(0);
+        await expect(guide(page)).toHaveAttribute('data-step', 'keys');
+        await settledAppBox(page);
+        const video = await box(currentSlide(page));
+        await page.mouse.move(video.x + video.width / 2, video.y + video.height / 2);
+        await page.mouse.down();
+        await expect(guide(page)).toHaveAttribute('data-step', 'hold');
+        await page.mouse.up();
+      }
+    });
+  }
 
   test('explains the frames, and their pins, while they’re there', async ({ page, request }) => {
     await bootGuide(page, request);
@@ -565,6 +613,13 @@ test.describe('the shortcuts page', () => {
     await expect(list.getByText('Toggle fullscreen')).toBeAttached();
     const app = await settledAppBox(page);
     expect((await box(list)).x).toBeGreaterThanOrEqual(app.x + app.width);
+    // Its scroll bar's at the screen's edge, clear of the tables, with the button in the middle under them
+    const scroller = await box(list.locator('.list'));
+    const table = await box(list.locator('table').first());
+    const button = await box(list.getByRole('button', { name: 'Edit shortcuts' }));
+    expect(scroller.x + scroller.width).toBeCloseTo(WIDE.width, 0);
+    expect(table.x + table.width).toBeLessThanOrEqual(WIDE.width - 16);
+    expect(Math.abs(button.x + button.width / 2 - table.x - table.width / 2)).toBeLessThan(10);
 
     await page.keyboard.press('v');
     await expect(page.locator('.feed-overview-panel')).toBeInViewport();

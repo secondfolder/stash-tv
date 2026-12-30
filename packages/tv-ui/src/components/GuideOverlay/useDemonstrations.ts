@@ -83,17 +83,19 @@ const isInUse = () => {
 };
 
 /**
- * Shows the notes' gestures with the app's own UI, over and over, until the user does anything themselves: then it's
- * left to them, and `stopped` until it's asked for again. Not started at all where `autoplay` is false, or they already
- * have what it'd show open.
+ * Shows the notes' gestures with the app's own UI, over and over (or until one's "done"), until the user does anything
+ * themselves: then it's left to them, and `stopped` until it's asked for again. Not started at all where `autoplay` is
+ * false, or they already have what it'd show open.
  *
  * @see docs/guide.md § "Demonstrations"
  */
-export function useDemonstrations({ notes, autoplay, fingerRef, page }: {
+export function useDemonstrations({ notes, autoplay, fingerRef, page, onDone }: {
   notes: readonly GuideNote[],
   autoplay: boolean,
   fingerRef: React.RefObject<HTMLElement>,
   page: Stage["page"],
+  /** Called with the note of one that's finished, having opened what it's about */
+  onDone?: (note: GuideNote) => void,
 }) {
   const [stopped, setStopped] = useState(false);
   const [current, setCurrent] = useState<GuideNote | null>(null);
@@ -104,6 +106,8 @@ export function useDemonstrations({ notes, autoplay, fingerRef, page }: {
   const runningRef = useRef(false);
   const autoplayRef = useRef(autoplay);
   autoplayRef.current = autoplay;
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
 
   useEffect(() => {
     setStopped(false);
@@ -129,13 +133,14 @@ export function useDemonstrations({ notes, autoplay, fingerRef, page }: {
       finger.classList.remove("shown", "pressed");
       setCurrent(null);
       if (!playing) return;
-      const { video, holdList, jumpList, timeline } = playing;
+      const { video, holdList, jumpList, timeline, overview } = playing;
       playing = null;
       if (!(handOver && holdList?.isResting())) holdList?.close();
       jumpList?.close();
       // Once they're no longer moving it
       video?.end();
       timeline?.end({ leaveOpen: handOver });
+      overview?.cancel();
     };
     const end = (handOver = false) => {
       ended = true;
@@ -159,7 +164,11 @@ export function useDemonstrations({ notes, autoplay, fingerRef, page }: {
           staysAtRest: demos.length === 1,
         });
         try {
-          await demos[i].demonstration(stage, app);
+          if (await demos[i].demonstration(stage, app) === "done") {
+            end();
+            onDoneRef.current?.(demos[i]);
+            return;
+          }
         } catch (error) {
           if (!(error instanceof Stopped)) throw error;
         } finally {

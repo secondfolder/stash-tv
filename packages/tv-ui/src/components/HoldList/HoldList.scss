@@ -21,6 +21,7 @@
     justify-content: center;
     width: 0;
     height: 0;
+    transform: scale(var(--list-scale));
     white-space: nowrap;
     font-size: 17px;
     font-weight: 500;

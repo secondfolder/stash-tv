@@ -15,6 +15,7 @@ import { onShortcut } from "../../helpers/shortcut-actions/input";
 import { useMediaItemFilters } from "../../hooks/useMediaItemFilters";
 import { useTvConfig } from "../../store/tvConfig";
 import { useGlobalState } from "../../store/globalState";
+import { type OverviewDemo, useOfferGestureDemo } from "../../store/gestureDemos";
 import { clamp } from "../../helpers";
 import {
   HANDLE_MIN_LENGTH,
@@ -334,6 +335,38 @@ const FeedOverview: React.FC = () => {
     setPanelColumns(0);
   };
 
+  // The guide showing how it's pulled out, with no pointer
+  const demoPullingRef = useRef(false);
+  const latestForDemo = useLatest({
+    handle: { x: leftHandedUi ? edgeInset + 6 : viewportWidth - edgeInset - 6, y: track.top + handleTop + handleHeight / 2 },
+    firstColumn: { distance: stops[1].extent - edgeInset, inwards } as const,
+    pull: (distance: number) => pull(clamp(0, edgeInset + distance, fullExtent)),
+    endPull: (cancelled: boolean) => setPanelColumns(endPull(cancelled).lines),
+  });
+  const demo = useMemo((): OverviewDemo => {
+    const end = (cancelled: boolean) => {
+      if (!demoPullingRef.current) return;
+      demoPullingRef.current = false;
+      setDragging(false);
+      latestForDemo.current.endPull(cancelled);
+    };
+    return {
+      handle: () => latestForDemo.current.handle,
+      firstColumn: () => latestForDemo.current.firstColumn,
+      pull(distance) {
+        if (!demoPullingRef.current) {
+          demoPullingRef.current = true;
+          setDragging(true);
+          startPull();
+        }
+        latestForDemo.current.pull(distance);
+      },
+      letGo: () => end(false),
+      cancel: () => end(true),
+    };
+  }, []);
+  useOfferGestureDemo("overview", shown.length > 0 ? demo : null);
+
   const dragHandlers = (verticalJumps: boolean, captureAtOnce: boolean, onTap?: () => void) => ({
     onPointerDown: (event: React.PointerEvent<HTMLElement>) => startDrag(event, verticalJumps, captureAtOnce, onTap),
     onPointerMove: moveDrag,
@@ -424,6 +457,8 @@ const FeedOverview: React.FC = () => {
         jumping: jumpTarget !== undefined,
       })}
       data-testid="FeedOverview"
+      // Set as it's let go of, not as it's pulled about
+      data-columns={panelColumns}
     >
       {!open && !viewportRotation && (
         // A pull can start anywhere along the edge, even with the UI hidden. Vertical swipes here still scroll the feed

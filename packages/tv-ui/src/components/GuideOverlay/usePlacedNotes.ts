@@ -17,7 +17,7 @@ const EDGE = 12;
 
 export type PlacedNote = {
   title: string;
-  /** Whether it's shown beside the app: what it's about is, or it's not about anything in particular */
+  /** Whether it applies right now: what it's about is showing, or it's not about anything in particular */
   shown: boolean;
   /** The outline or dot over what it's about, if that's on screen */
   ring: Box | null;
@@ -187,7 +187,8 @@ export function usePlacedNotes({ layerRef, notes, frame, page, layout, leftHande
         ? { ring: null, dot: target.point }
         : { ring: outlinePadding ? ringAround(target.box, outlinePadding, nowApp) : ringOf(target.box), dot: null };
     });
-    if (!layout) return marks.map((mark, i) => ({ ...mark, title: notes[i].title, shown: true, onRight: true, left: 0, top: 0, line: null }));
+    const isShown = notes.map(({ target, shownWhile }, i) => shownWhile ? findShown([shownWhile], page) !== null : !target || !!found[i]);
+    if (!layout) return marks.map((mark, i) => ({ ...mark, title: notes[i].title, shown: isShown[i], onRight: true, left: 0, top: 0, line: null }));
 
     const app = appBox(frame);
     const below = layout.notes === "below";
@@ -214,7 +215,7 @@ export function usePlacedNotes({ layerRef, notes, frame, page, layout, leftHande
         ...marks[i],
         ...own,
         title: note.title,
-        shown: !note.target || !!target,
+        shown: isShown[i],
         line: target && !note.picture ? lineTo({ ring: marks[i].ring, point: target.point }, own, cards[i], nowApp, below) : null,
       };
     });

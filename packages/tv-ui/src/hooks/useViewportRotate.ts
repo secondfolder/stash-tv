@@ -21,9 +21,9 @@ function useEffectKeen(effect: () => void | (() => void), deps: React.Dependency
 
 /**
  * Where the page is shown on the screen when it doesn't fill it: scaled down, and its middle moved from the screen's by
- * `x` and `y` (px, along the turned page's own axes).
+ * `x` and `y` (px, along the turned page's own axes). `hidden` fades it out.
  */
-export type PageFrame = { scale: number; x: number; y: number };
+export type PageFrame = { scale: number; x: number; y: number; hidden?: boolean };
 
 /** How long the page takes to move to a new frame */
 export const PAGE_FRAME_TRANSITION_MS = 200;
@@ -62,6 +62,7 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
     "viewport-sideways": sideways,
     [`viewport-rotated-${rotation}`]: rotationEnabled,
     "viewport-scaled": scaled,
+    "viewport-app-hidden": !!frame?.hidden,
   });
   const { style } = document.documentElement;
   style.setProperty("--page-scale", String(frame?.scale ?? 1));
@@ -290,3 +291,6 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
     window.dispatchEvent(new Event("resize"));
   }, [rotation, scaled])
 }
+
+/** The scale the page is shown at, or on its way to: 1, but for in the guide */
+export const getPageScale = () => parseFloat(document.documentElement.style.getPropertyValue("--page-scale")) || 1;

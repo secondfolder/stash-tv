@@ -104,7 +104,8 @@ export function onShortcut(
     if (detail.kind !== phase) return;
     // Nothing fires while a shortcut's keys are being typed in the settings, as for the keyboard (a release still
     // does, so a hold started before then ends)
-    if (phase === "press" && useGlobalState.getState().recordingShortcut) return;
+    const { recordingShortcut, appHidden } = useGlobalState.getState();
+    if (phase === "press" && (recordingShortcut || appHidden)) return;
     handler({
       match: (actionIds) => actionIds.find((actionId) => detail.actionIds.includes(actionId)) ?? null,
       source: "gamepad",

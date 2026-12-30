@@ -5,7 +5,7 @@ import { useTvConfig } from "../../store/tvConfig";
 import { useGestureDemos } from "../../store/gestureDemos";
 import { HoveredFramePin, ReturnPin } from "../TimelineFrames/pins";
 import {
-  type Demonstration, dragToScrub, FRAME_TO_TAP, holdAndSlide, holdJumpKey, holdSkimKeys, OTHER_FRAMES, pullUpFrames, tapFrame,
+  type Demonstration, dragToScrub, FRAME_TO_TAP, holdAndSlide, holdJumpKey, holdSkimKeys, OTHER_FRAMES, pullOutOverview, pullUpFrames, tapFrame,
 } from "./demonstrations";
 import { type ShortcutHint, ShortcutKey, WithKeys } from "./ShortcutHints";
 
@@ -24,8 +24,17 @@ export type GuideNote = {
   notWith?: string;
   /** Left out where they're shown one at a time until its target's showing */
   onlyWhileShown?: boolean;
+  /**
+   * Shown for as long as this is, rather than its target: with that out of sight, it points at nothing. For one that's
+   * as true without it, like how to use any of a list's items
+   */
+  shownWhile?: string;
+  /** Puts the app how the note's about it, where that isn't how its page does: used where they're shown one at a time */
+  open?: () => void;
   /** What opening in the app moves the guide to this note */
   shownWith?: string;
+  /** The same, but only from its page's other steps: for something that opens too easily to be followed from anywhere */
+  shownWithOnPage?: string;
   /** What it points at is only there at times (during a gesture, say, which it says how to do), so isn't missing otherwise */
   mayBeAbsent?: boolean;
   /** Shows how it's done, in the app, for a gesture there's nothing to point at until it's made */
@@ -124,6 +133,10 @@ const openScreen = (state: { settings?: "channels" | "ui", overview?: boolean, k
     if (!state.keepFrames) useGestureDemos.getState().timeline?.hide();
   } else set("thumbnailPanel", null);
 };
+
+/** The feed overview closed, and open. It's still closed while it's being pulled out, until it's let go of */
+const CLOSED_OVERVIEW = '.FeedOverview[data-columns="0"]';
+const OPEN_OVERVIEW = '.FeedOverview:not([data-columns="0"])';
 
 const hasButton = (...buttonTypes: string[]) => (actionButtons: readonly ActionButtonStackConfig[]) =>
   actionButtons.some(item => item.type === "button" && buttonTypes.includes(item.buttonType));
@@ -251,6 +264,7 @@ export const GUIDE_SCREENS: GuideScreen[] = [
           // About the jumps on the left, and the speeds on the right. They point at nothing, so they're there all the time
           // rather than coming and going with the lists
           {
+            shownWithOnPage: JUMP_LIST,
             demonstration: holdJumpKey, expectedAt: [0.2, 0.2],
             title: "Hold for jumps",
             touch: <WithKeys actions={["jump-list"]} otherwise={NO_KEY}>
@@ -264,7 +278,7 @@ export const GUIDE_SCREENS: GuideScreen[] = [
             shortcuts: [{ actions: ["list-increase", "list-decrease"], whileHolding: ["jump-list"], does: "choose" }],
           },
           {
-            // Not as soon as it's open: its key's held for plenty of other things, like typing `?`
+            // From another page, not as soon as it's open: its key's held for plenty of other things, like typing `?`
             shownWith: inUse(JUMP_LIST),
             demonstration: holdJumpKey, expectedAt: [0.2, 0.7],
             title: "Jump",
@@ -272,6 +286,7 @@ export const GUIDE_SCREENS: GuideScreen[] = [
             shortcuts: [{ actions: ["seek-backwards", "seek-forwards"], whileHolding: ["jump-list"], does: "jump" }],
           },
           {
+            shownWithOnPage: SKIM_LIST,
             demonstration: holdSkimKeys, expectedAt: [0.8, 0.2],
             title: "Hold for speeds",
             touch: <WithKeys actions={["jump-list", "skim-list"]} otherwise={NO_KEY}>
@@ -416,38 +431,50 @@ export const GUIDE_SCREENS: GuideScreen[] = [
   {
     id: "overview",
     title: "Overview",
-    open: openScreen({ overview: true }),
+    // Closed, for how it's opened to be shown
+    open: openScreen({}),
     steps: [{
       id: "overview",
       title: "Overview",
       layout: { notes: "buttons-side" },
       notes: [
         {
-          target: [".feed-overview-panel .channel-picker"],
+          // Not once it's pulled out at all, when the handle's its scroll bar
+          target: [`${CLOSED_OVERVIEW}:not(.open) .feed-handle`],
+          shownWhile: `${CLOSED_OVERVIEW} .feed-track`, expectedAt: [0.9, 0.2],
+          open: openScreen({}),
+          demonstration: pullOutOverview,
+          title: "It starts at the edge",
+          touch: <>Pull the bar on the screen’s edge inwards. Slide it up or down to jump.</>,
+          desktop: <>Drag the bar on the screen’s edge inwards. Slide it up or down to jump.</>,
+          shortcuts: [
+            { actions: ["feed-overview"], does: "open" }, { actions: ["first"], does: "first video" }, { actions: ["last"], does: "last" },
+          ],
+        },
+        {
+          target: [`${OPEN_OVERVIEW} .channel-picker`],
           title: "Switch channel",
           touch: <>Tap the name to pick another without leaving.</>,
           desktop: <>Click the name to pick another without leaving.</>,
           besideOnly: true,
         },
         {
-          target: [".feed-overview-tile.current", ".feed-overview-tile"],
-          title: "Hold to preview",
+          target: [`${OPEN_OVERVIEW} .feed-overview-tile.current`],
+          shownWhile: `${OPEN_OVERVIEW} .feed-overview-panel`, shownWith: `${OPEN_OVERVIEW} .feed-overview-panel`, expectedAt: [0.9, 0.3],
+          open: openScreen({ overview: true }),
+          title: "Hold a video to preview",
           touch: <>Tap a video to go to it, or hold it for a preview.</>,
           desktop: <>Click a video to go to it, or hold it for a preview.</>,
         },
         {
-          target: [".feed-overview-tab"],
+          target: [`${OPEN_OVERVIEW} .feed-overview-tab`],
+          // As the one before's, so going back to this one, which opens it, doesn't then move to that
+          shownWith: `${OPEN_OVERVIEW} .feed-overview-panel`,
+          open: openScreen({ overview: true }),
           title: "Pull for more",
           touch: <>Pull further out for more columns, then a full grid.</>,
           desktop: <>Drag further out for more columns, then a full grid.</>,
-          shortcuts: [{ actions: ["feed-overview"], does: "open or widen" }],
-        },
-        {
-          target: [".feed-handle"], at: [0.5, 0.75],
-          title: "It starts at the edge",
-          touch: <>Pull the bar on the screen’s edge inwards. Slide it up or down to jump.</>,
-          desktop: <>Drag the bar on the screen’s edge inwards. Slide it up or down to jump.</>,
-          shortcuts: [{ actions: ["first"], does: "first video" }, { actions: ["last"], does: "last" }],
+          shortcuts: [{ actions: ["feed-overview"], does: "widen" }],
         },
       ],
     }],

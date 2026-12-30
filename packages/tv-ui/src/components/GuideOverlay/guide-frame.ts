@@ -70,9 +70,8 @@ export function guideFrame(page: PageSize, layout: GuideLayout, insets: SafeInse
   /** The offset, from the middle, that puts the app's top at `top` */
   const offsetForTop = (top: number, scale: number) => top - height * (1 - scale) / 2;
   const underNavigation = insets.top + NAVIGATION_HEIGHT;
-  if (layout.notes === "list") {
+  if (layout.notes === "list" && !showsOneNote(page)) {
     // Out of the list's way, but big enough to see what a shortcut does
-    if (showsOneNote(page)) return { scale: 0.32, x: 0, y: offsetForTop(underNavigation + 4, 0.32) };
     const edge = EDGE_GAP + (leftHanded ? insets.right : insets.left);
     const scale = Math.min(0.45, (height - underNavigation - insets.bottom - EDGE_GAP) / height);
     const offset = width * (1 - scale) / 2 - edge;
@@ -82,7 +81,8 @@ export function guideFrame(page: PageSize, layout: GuideLayout, insets: SafeInse
     // Right under the navigation, leaving the rest for the note, and the steps' buttons
     const below = insets.bottom + oneNoteHeight(layout) + ONE_NOTE_GAP + (layout.row === "steps" ? STEPS_HEIGHT : 0);
     const scale = Math.min(0.75, (height - underNavigation - below) / height);
-    return { scale, x: 0, y: offsetForTop(underNavigation + 4, scale) };
+    // There's no room for a list as well, so it has the whole screen, and the app fades where it is
+    return { scale, x: 0, y: offsetForTop(underNavigation + 4, scale), hidden: layout.notes === "list" };
   }
 
   const text = textScale(page);
@@ -121,17 +121,23 @@ export function useGuideFrame(rotation: Rotation, open: boolean, closing = false
 export const oneNoteTop = (page: PageSize, frame: PageFrame, { row }: GuideLayout) =>
   pageToGuide(frame, { x: 0, y: page.height }, page).y + (row === "steps" ? STEP_BUTTONS_HEIGHT : 0);
 
-/** Where a list goes that's shown in place of notes: beside the app, or below it on an upright phone */
-export function listBox(page: PageSize, frame: PageFrame, insets: SafeInsets, leftHanded: boolean): React.CSSProperties {
+/**
+ * Where a list goes that's shown in place of notes: beside the app, or in its place on an upright phone. It goes right up
+ * to the screen's edge, for its scroll bar to be there, with `--list-gap` for it to leave inside, before the bar.
+ */
+export function listBox(page: PageSize, frame: PageFrame, insets: SafeInsets, leftHanded: boolean): React.CSSProperties & { "--list-gap": string } {
   const bottom = insets.bottom + EDGE_GAP;
-  const [left, right] = [insets.left + EDGE_GAP, insets.right + EDGE_GAP];
-  if (showsOneNote(page)) {
-    return { top: pageToGuide(frame, { x: 0, y: page.height }, page).y + EDGE_GAP, bottom, left, right };
-  }
+  const left = insets.left + EDGE_GAP;
+  const atEdge = { right: 0, "--list-gap": `${insets.right + EDGE_GAP}px` };
   const top = insets.top + NAVIGATION_HEIGHT + EDGE_GAP;
+  if (showsOneNote(page)) return { top, bottom, left, ...atEdge };
   return leftHanded
-    ? { top, bottom, left, right: page.width - pageToGuide(frame, { x: 0, y: 0 }, page).x + NOTES_GAP }
-    : { top, bottom, right, left: pageToGuide(frame, { x: page.width, y: 0 }, page).x + NOTES_GAP };
+    ? {
+      // Up to near the app instead
+      top, bottom, left, right: page.width - pageToGuide(frame, { x: 0, y: 0 }, page).x + NOTES_GAP - EDGE_GAP,
+      "--list-gap": `${EDGE_GAP}px`,
+    }
+    : { top, bottom, ...atEdge, left: pageToGuide(frame, { x: page.width, y: 0 }, page).x + NOTES_GAP };
 }
 
 /** How wide notes can be with all `count` of them shown around the app */

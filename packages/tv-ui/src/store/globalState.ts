@@ -81,6 +81,8 @@ type GlobalState = {
   uiIdleMediaItemId: string | null;
   /** Whether the guide's closing: the app's growing back, with the guide (`tvConfig.showGuideOverlay`) open until it has */
   guideClosing: boolean;
+  /** Whether the guide's hidden the app, for a list on a phone: shortcuts do nothing then, as it'd be out of sight */
+  appHidden: boolean;
   /** A page the guide's been asked to go to, until it has (see `openGuide()`) */
   guidePageToOpen: GuideScreenId | null;
   /** Where the guide wants the scaled app, for the page of it that's shown (see `useGuideFrame()`) */
@@ -148,6 +150,7 @@ const defaults = {
   currentMediaItemId: null,
   uiIdleMediaItemId: null,
   guideClosing: false,
+  appHidden: false,
   guidePageToOpen: null,
   guideLayout: { notes: "both-sides" },
   pressWokeUi: false,
