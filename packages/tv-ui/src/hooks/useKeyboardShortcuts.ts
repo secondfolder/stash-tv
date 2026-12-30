@@ -7,6 +7,7 @@ import { useJumpMenuState } from "../store/jumpMenuState";
 import {
   comboMatchesStep,
   LIST_ACTION_IDS,
+  LIST_CHOICE_ACTION_IDS,
   listModifiers,
   resolveShortcutBindings,
   shortcutPatterns,
@@ -157,12 +158,15 @@ function complete(combo: KeyCombo, actionIds: readonly ShortcutActionId[]): Reso
 
 /**
  * What a key pressed while the jump or skim list's open is for, if it works the list. Its modifier's held, so it's
- * matched without it.
+ * matched without it. A key given to choosing from the lists does only that, whatever else it does to them.
  */
 function resolveListKey(chord: KeyCombo): Resolution | null {
   const list = useJumpMenuState.getState().list;
   if (list?.kind !== "jump" && list?.kind !== "skim") return null;
-  return complete(withoutHeldKeys(withoutModifiers(chord, listModifiers(getShortcutBindings()))), LIST_ACTION_IDS);
+  const bindings = getShortcutBindings();
+  const key = withoutHeldKeys(withoutModifiers(chord, listModifiers(bindings)));
+  const choice = LIST_CHOICE_ACTION_IDS.find((actionId) => bindings[actionId].includes(key));
+  return choice ? { actions: new Set([choice]), digits: [] } : complete(key, LIST_ACTION_IDS);
 }
 
 /**

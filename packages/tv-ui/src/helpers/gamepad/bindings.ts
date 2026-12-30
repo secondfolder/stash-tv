@@ -1,3 +1,4 @@
+import { LIST_CHOICE_ACTION_IDS } from "../keyboard-shortcuts/definitions";
 import { getShortcutAction, SHORTCUT_ACTION_IDS, type ShortcutActionId } from "../shortcut-actions/actions";
 import {
   CONTROL_IDS,
@@ -18,10 +19,14 @@ import { GAMEPAD_PRESETS, type GamepadPresetId } from "./presets";
  */
 
 /**
- * The shortcut actions a control can be given: all but rating, which is the rating key followed by the rating's digits,
- * which a gamepad can't type
+ * The shortcut actions a gamepad doesn't have: rating, as that's the rating key followed by the rating's digits, which it
+ * can't type, and choosing from the jump and skim lists, as its previous and next controls do that
  */
-export const GAMEPAD_ACTION_IDS: readonly ShortcutActionId[] = SHORTCUT_ACTION_IDS.filter((actionId) => actionId !== "rate");
+const KEYBOARD_ONLY_ACTION_IDS: readonly ShortcutActionId[] = ["rate", ...LIST_CHOICE_ACTION_IDS];
+
+/** The shortcut actions a control can be given */
+export const GAMEPAD_ACTION_IDS: readonly ShortcutActionId[] =
+  SHORTCUT_ACTION_IDS.filter((actionId) => !KEYBOARD_ONLY_ACTION_IDS.includes(actionId));
 
 /** What a control whose range can be read can do with it */
 export type AnalogAction = "analog-seek-forwards" | "analog-seek-backwards";

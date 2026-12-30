@@ -8,7 +8,7 @@ import {
   defaultShortcutBindings,
   describeClashes,
   findClashingBindings,
-  heldWithKeys,
+  isUsable,
   withActionBindings,
 } from "../../../../helpers/keyboard-shortcuts/definitions";
 import {
@@ -93,17 +93,20 @@ export function KeyboardShortcutSettings() {
     {SHORTCUT_GROUPS.map((group) => {
       const groupActions = SHORTCUT_ACTION_IDS.filter((actionId) =>
         getShortcutAction(actionId).group === group
-        // Its keys are pressed while holding another action's, which has none, so it can't be used (e.g. the seek speed
-        // without seek keys)
-        && heldWithKeys(actionId, bindings)?.length !== 0
+        && !getShortcutAction(actionId).hidden
+        // (e.g. the jump list without seek keys)
+        && isUsable(actionId, bindings)
       );
       return <Form.Group key={group} className="KeyboardShortcutSettings">
         <Form.Label as="h4">{group}</Form.Label>
         <ul className="shortcut-list">
           {groupActions.map((actionId) => {
-            const { title } = getShortcutAction(actionId);
+            const { title, note } = getShortcutAction(actionId);
             return <li key={actionId} className="shortcut" data-action={actionId}>
-              <span className="shortcut-title">{title}</span>
+              <span className="shortcut-title">
+                {title}
+                {note && <span className="shortcut-title-note text-muted">{note}</span>}
+              </span>
               <span className="shortcut-keys">
                 {bindings[actionId].map((sequence) => {
                   const keys = formatKeySequence(sequence);

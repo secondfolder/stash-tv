@@ -173,15 +173,34 @@ describe("matching shortcuts", () => {
     });
 
     it("matches the keys that work a list without its modifier only while it's open", () => {
-      const pressUp = () => press("ArrowUp", ["previous", "jump-list"], { shiftKey: true });
-      expect(pressUp()).toBeNull();
+      const pressLeft = () => press("ArrowLeft", ["seek-backwards", "jump-list"], { shiftKey: true });
+      expect(pressLeft()).toBeNull();
 
       useJumpMenuState.setState({
         list: { mediaItemId: "scene:1", kind: "jump", jumps: [], selected: 0, heldDirection: null, leftOpen: false, keptOpen: false },
       });
-      expect(pressUp()).toBe("previous");
+      expect(pressLeft()).toBe("seek-backwards");
       // Nothing else is
       expect(press("M", ["toggle-mute"], { shiftKey: true })).toBeNull();
+      useJumpMenuState.setState({ list: null });
+    });
+
+    it("chooses from a list with its own keys, or the previous and next keys that aren't one of those", () => {
+      const choices = ["previous", "next", "list-increase", "list-decrease"] as const;
+      const list = { mediaItemId: "scene:1", kind: "jump", jumps: [], selected: 0, heldDirection: null, leftOpen: false } as const;
+      useJumpMenuState.setState({ list: { ...list, keptOpen: false } });
+      expect(press("ArrowUp", [...choices], { shiftKey: true })).toBe("list-increase");
+      expect(press("ArrowDown", [...choices], { shiftKey: true })).toBe("list-decrease");
+
+      // The other way up to the previous and next keys
+      useTvConfig.getState().set("keyboardShortcuts", { "list-increase": ["ArrowDown"], "list-decrease": ["x"] });
+      expect(press("ArrowDown", [...choices], { shiftKey: true })).toBe("list-increase");
+      expect(press("X", [...choices], { shiftKey: true })).toBe("list-decrease");
+      expect(press("ArrowUp", [...choices], { shiftKey: true })).toBe("previous");
+
+      // With nothing held, while it's kept open
+      useJumpMenuState.setState({ list: { ...list, keptOpen: true } });
+      expect(press("x", [...choices])).toBe("list-decrease");
       useJumpMenuState.setState({ list: null });
     });
   });

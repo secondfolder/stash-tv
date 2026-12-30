@@ -31,6 +31,9 @@ export const KEYBOARD_DEFAULTS = {
   // Held with the jump list's key. macOS takes Ctrl with the arrows (even with Shift) to switch between spaces. Alt with
   // them goes back a page in other systems' browsers, and with Shift can switch the keyboard's layout.
   "skim-list": [isMac ? "Alt" : "Ctrl"],
+  // Held with the jump list's key too. The lists have the biggest jump and fastest rate at the top
+  "list-increase": ["ArrowUp"],
+  "list-decrease": ["ArrowDown"],
   "next": ["ArrowDown"],
   "previous": ["ArrowUp"],
   "first": ["Home"],
@@ -118,9 +121,21 @@ export type KeyPatternStep = { combo: KeyCombo } | { digits: readonly string[] }
 
 /** The keys held while pressing an action's keys, if it has any: the last key of each of its `heldWith` actions' keys */
 export function heldWithKeys(actionId: ShortcutActionId, bindings: ShortcutBindings): string[] | null {
-  const heldWith = getShortcutAction(actionId).heldWith;
-  if (!heldWith) return null;
-  return [...new Set(heldWith.flatMap((otherId) => bindings[otherId].map(lastKeyOfSequence)))];
+  return lastKeysOf(getShortcutAction(actionId).heldWith, bindings);
+}
+
+/** The keys pressed while holding an action's keys, if it's for that: the last key of each of its `usedWith` actions' keys */
+export function usedWithKeys(actionId: ShortcutActionId, bindings: ShortcutBindings): string[] | null {
+  return lastKeysOf(getShortcutAction(actionId).usedWith, bindings);
+}
+
+function lastKeysOf(actionIds: readonly ShortcutActionId[] | undefined, bindings: ShortcutBindings): string[] | null {
+  return actionIds ? [...new Set(actionIds.flatMap((actionId) => bindings[actionId].map(lastKeyOfSequence)))] : null;
+}
+
+/** Whether an action's keys can do anything: not if they're pressed with another action's, which has none */
+export function isUsable(actionId: ShortcutActionId, bindings: ShortcutBindings): boolean {
+  return heldWithKeys(actionId, bindings)?.length !== 0 && usedWithKeys(actionId, bindings)?.length !== 0;
 }
 
 /**
@@ -174,8 +189,16 @@ export type ShortcutClash = {
   clash: "same" | "starts" | "started-by";
 };
 
-/** The actions whose keys work the jump and skim lists while one's open: choosing from it, and using what's chosen */
+/** The actions for choosing from the jump and skim lists while one's open */
+export const LIST_CHOICE_ACTION_IDS = ["list-increase", "list-decrease"] as const satisfies readonly ShortcutActionId[];
+
+/**
+ * The other actions whose keys work the lists while one's open: choosing from it too (unless the key's one of those
+ * above), and using what's chosen
+ */
 export const LIST_ACTION_IDS = ["previous", "next", "seek-backwards", "seek-forwards"] as const satisfies readonly ShortcutActionId[];
+
+const isListChoice = (actionId: ShortcutActionId) => (LIST_CHOICE_ACTION_IDS as readonly ShortcutActionId[]).includes(actionId);
 
 /** The modifiers held to open the jump and skim lists, if that's what their keys are */
 export function listModifiers(bindings: ShortcutBindings): string[] {
@@ -184,19 +207,25 @@ export function listModifiers(bindings: ShortcutBindings): string[] {
 
 /**
  * Everything typed for one of an action's sequences that nothing else could be typed with: what it's matched by, and for
- * a list opened by holding a modifier, the keys that work it, which are typed with the modifier held (`Shift+ArrowUp`)
+ * a list opened by holding a modifier, the keys that work it, which are typed with the modifier held (`Shift+ArrowUp`).
+ * `comparedWith` is the action it's being compared with: a list's own keys for choosing from it can be any that would
+ * choose from it anyway
  */
 function reservedPatterns(
   actionId: ShortcutActionId,
   sequence: KeySequence,
   ratingSystem: RatingSystemType,
   bindings: ShortcutBindings,
+  comparedWith: ShortcutActionId,
 ): KeyPatternStep[][] {
   const patterns = shortcutPatterns(actionId, sequence, ratingSystem, bindings);
   if (!getShortcutAction(actionId).held || !isLoneModifier(sequence)) return patterns;
   const heldModifiers = [sequence, ...(heldWithKeys(actionId, bindings) ?? []).filter(isLoneModifier)];
   // (Not a sequence: those can't be typed in one press)
-  const listKeys = LIST_ACTION_IDS.flatMap((listAction) => bindings[listAction]).filter((keys) => parseKeySequence(keys).length === 1);
+  const listActions: readonly ShortcutActionId[] = isListChoice(comparedWith)
+    ? ["seek-backwards", "seek-forwards"]
+    : [...LIST_ACTION_IDS, ...LIST_CHOICE_ACTION_IDS];
+  const listKeys = listActions.flatMap((listAction) => bindings[listAction]).filter((keys) => parseKeySequence(keys).length === 1);
   return [
     ...patterns,
     ...listKeys.map((keys) => [{ combo: heldModifiers.reduce(withHeldKey, keys) }]),
@@ -213,23 +242,36 @@ export function findClashingBindings(
   actionId: ShortcutActionId,
   sequence: KeySequence,
 ): ShortcutClash[] {
-  const patterns = reservedPatterns(actionId, sequence, ratingSystem, bindings);
   return SHORTCUT_ACTION_IDS.flatMap((otherId) => bindings[otherId].flatMap((otherSequence): ShortcutClash[] => {
     if (otherId === actionId && otherSequence === sequence) return [];
-    const otherPatterns = reservedPatterns(otherId, otherSequence, ratingSystem, bindings);
+    const patterns = reservedPatterns(actionId, sequence, ratingSystem, bindings, otherId);
+    const otherPatterns = reservedPatterns(otherId, otherSequence, ratingSystem, bindings, actionId);
     const clash = patterns.flatMap((pattern) => otherPatterns.map((other) => patternClash(pattern, other))).find(Boolean);
     return clash ? [{ actionId: otherId, sequence: otherSequence, clash }] : [];
   }));
 }
 
-/** How the keys held while pressing an action's are shown, e.g. `{←/→}`, or null if it has none */
-export function formatHeldWithKeys(actionId: ShortcutActionId, bindings: ShortcutBindings): string | null {
-  const heldKeys = heldWithKeys(actionId, bindings);
-  if (!heldKeys) return null;
-  return `{${heldKeys.map((key) => formatKeyCombo(key)).join("/")}}`;
+/** How a key that can be any of several is shown, e.g. `{←/→}`, or just the key if there's only one */
+function formatAnyKey(keys: string[] | null): string | null {
+  if (!keys?.length) return null;
+  const labels = keys.map((key) => formatKeyCombo(key));
+  return labels.length === 1 ? labels[0] : `{${labels.join("/")}}`;
 }
 
-/** How a binding is shown to the user, with the keys held while pressing it (`{←/→}+↑`) and the rating's digits */
+/** How the keys held while pressing an action's are shown, e.g. `{←/→}`, or null if it has none */
+export function formatHeldWithKeys(actionId: ShortcutActionId, bindings: ShortcutBindings): string | null {
+  return formatAnyKey(heldWithKeys(actionId, bindings));
+}
+
+/** How the keys pressed while holding an action's are shown, e.g. `{←/→}`, or null if it has none */
+export function formatUsedWithKeys(actionId: ShortcutActionId, bindings: ShortcutBindings): string | null {
+  return formatAnyKey(usedWithKeys(actionId, bindings));
+}
+
+/**
+ * How a binding is shown to the user, with the keys held while pressing it (`⇧+↑`), those pressed while holding it
+ * (`⇧+{←/→}`) and the rating's digits
+ */
 export function formatShortcut(
   actionId: ShortcutActionId,
   sequence: KeySequence,
@@ -237,7 +279,8 @@ export function formatShortcut(
   bindings: ShortcutBindings,
 ): string {
   const held = formatHeldWithKeys(actionId, bindings);
-  const keys = `${held ? `${held}+` : ""}${formatKeySequence(sequence)}`;
+  const usedWith = formatUsedWithKeys(actionId, bindings);
+  const keys = `${held ? `${held}+` : ""}${formatKeySequence(sequence)}${usedWith ? `+${usedWith}` : ""}`;
   return actionId === "rate" ? `${keys} ${formatRatingDigitSlots(ratingSystem)}` : keys;
 }
 

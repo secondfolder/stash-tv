@@ -60,6 +60,7 @@ $palette-bg: #30404d;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.3em;
+    cursor: text;
     background: none;
     border: none;
     color: inherit;
@@ -69,6 +70,41 @@ $palette-bg: #30404d;
 
   .command-palette-placeholder {
     opacity: 0.6;
+  }
+
+  // The text field of a custom input, for its focus and text cursor. It fills the space left after what's before it, or
+  // if there's fixed content after it, is just wide enough for the cursor
+  .command-palette-key-input {
+    position: relative;
+    display: flex;
+    flex: 0 0 2px;
+    min-width: 0;
+
+    &:last-child {
+      flex: 1 1 2px;
+    }
+
+    input {
+      width: 100%;
+      min-width: 0;
+      background: none;
+      border: none;
+      color: inherit;
+      outline: none;
+      padding: 0;
+    }
+
+    // Over the start of the placeholder, which wraps beside any fixed content before it rather than moving under it
+    &.empty {
+      flex: 1 1 0;
+
+      input {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 1.5em;
+      }
+    }
   }
 
   .command-palette-input-prefix,
@@ -254,8 +290,11 @@ $palette-bg: #30404d;
       opacity: 1;
     }
 
-    // Can't be removed
+    // Can't be removed: only an outline, where a token that can be is filled in. Drawn inside it, so both are one size
     &.fixed {
+      background: none;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+      color: inherit;
       cursor: default;
     }
   }

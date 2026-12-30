@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import React, { useState } from "react";
 import { Badge } from "react-bootstrap";
 import { fn } from "@storybook/test";
-import { CommandPalette } from ".";
+import { CommandPalette, CommandPaletteToken } from ".";
 
 const meta = {
   title: "Components/Command Palette",
@@ -54,6 +54,12 @@ export const RecordKeys: Story = {
       ]}
     />;
   },
+};
+
+/** Custom input with a fixed part before what's typed, there from the start */
+export const RecordKeysAfterFixedPart: Story = {
+  ...RecordKeys,
+  args: { ...RecordKeys.args, inputContentBefore: <><CommandPaletteToken>{"{←/→}"}</CommandPaletteToken>+</> },
 };
 
 /** Without its backdrop, the page behind isn't darkened or blurred */

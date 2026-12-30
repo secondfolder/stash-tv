@@ -41,10 +41,14 @@ export type CommandPaletteProps = {
   query?: string;
   onQueryChange?: (query: string) => void;
   /**
-   * Custom contents for the input in place of a text field (e.g. keys pressed), in a focusable `role="textbox"`. Empty
-   * (null, false or an empty array) shows the placeholder
+   * Custom contents for the input in place of text (e.g. keys pressed), followed by a text field that only takes focus
+   * and key presses: nothing's typed into it. Empty (null, false or an empty array) shows the placeholder
    */
   inputContent?: ReactNode;
+  /** Fixed content always shown before `inputContent`, or before the placeholder while that's empty */
+  inputContentBefore?: ReactNode;
+  /** Fixed content shown after `inputContent` and the text cursor */
+  inputContentAfter?: ReactNode;
   /** Every key pressed in the input, before the palette's own handling (moving through the items). Call `preventDefault()` to stop that */
   onInputKeyDown?: (event: React.KeyboardEvent<HTMLElement>) => void;
   /** Every key let go of in the input */
@@ -121,7 +125,7 @@ const isEmpty = (content: ReactNode) =>
 /**
  * A token in a palette's custom input (e.g. a key typed). Given `onRemove`, it's removed by clicking it: hovering over
  * it darkens it and shows an ×. Clicking it leaves focus in the input, to carry on typing, and Tab skips it. Without
- * `onRemove` it's fixed, looking the same but with nothing on hover.
+ * `onRemove` it's fixed: just an outline, with nothing on hover, so it's clear it can't be changed.
  */
 export function CommandPaletteToken({ children, removeLabel, onRemove, className }: {
   children: ReactNode;
@@ -135,7 +139,7 @@ export function CommandPaletteToken({ children, removeLabel, onRemove, className
   | { removeLabel?: undefined, onRemove?: undefined }
 )) {
   if (!onRemove) {
-    return <span className={cx("command-palette-token", "fixed", "badge", "badge-secondary", "tag-item", className)}>
+    return <span className={cx("command-palette-token", "fixed", "badge", className)}>
       <span className="command-palette-token-label">{children}</span>
     </span>;
   }
@@ -168,6 +172,8 @@ export function CommandPalette({
   query = "",
   onQueryChange,
   inputContent,
+  inputContentBefore,
+  inputContentAfter,
   onInputKeyDown,
   onInputKeyUp,
   inputPrefix,
@@ -278,7 +284,6 @@ export function CommandPalette({
 
   const inputProps = {
     ref: inputRef,
-    className: "command-palette-input-field",
     "aria-label": label,
     "aria-controls": items ? `${id}-listbox` : undefined,
     "aria-activedescendant": highlightedItem ? optionId(highlightedItem) : undefined,
@@ -316,11 +321,38 @@ export function CommandPalette({
       <div className="command-palette-bar form-control">
         {!isEmpty(inputPrefix) && <span className="command-palette-input-prefix">{inputPrefix}</span>}
         {customInput
-          ? <div {...inputProps} role="textbox" tabIndex={0} aria-placeholder={placeholder} aria-readonly>
-            {isEmpty(inputContent) ? <span className="command-palette-placeholder">{placeholder}</span> : inputContent}
+          ? <div
+            id={`${id}-content`}
+            className="command-palette-input-field"
+            // A click anywhere in it focuses its text field, as it would in one
+            onMouseDown={(event) => {
+              if (event.target === inputRef.current) return;
+              event.preventDefault();
+              inputRef.current?.focus();
+            }}
+          >
+            {inputContentBefore}
+            {inputContent}
+            <span className={cx("command-palette-key-input", { empty: isEmpty(inputContent) })}>
+              {/* Not the field's own placeholder, as that can't wrap */}
+              {isEmpty(inputContent) && <span className="command-palette-placeholder">{placeholder}</span>}
+              <input
+                {...inputProps}
+                type="text"
+                aria-describedby={`${id}-content`}
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                // Always empty: what's typed is up to the caller, from its key presses
+                value=""
+                onChange={() => {}}
+              />
+            </span>
+            {inputContentAfter}
           </div>
           : <input
             {...inputProps}
+            className="command-palette-input-field"
             type="text"
             role={items ? "combobox" : undefined}
             aria-expanded={items ? true : undefined}

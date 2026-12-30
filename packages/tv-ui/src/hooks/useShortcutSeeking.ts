@@ -70,8 +70,8 @@ function updateKeptList(jumps: Jumps, mediaItemId: string) {
  * The current slide's playback shortcuts (← → ↑ ↓, Shift and Space by default, or a gamepad's controls for them):
  * - tapping a seek key skips back or forwards, and holding one seeks at 2x either way
  * - the faster/slower keys while one's held choose its speed, from a list shown while it's held
- * - holding the jump list's or skim list's key shows that list: the next/previous keys choose from it, and the seek keys
- *   jump that far or skim that fast
+ * - holding the jump list's or skim list's key shows that list: the increase/decrease keys (or next/previous) choose from
+ *   it, and the seek keys jump that far or skim that fast
  * - double tapping the jump list's key keeps it open, until it's double tapped again or closed with its button. Tapping the
  *   skim list's key then switches between the two, and holding it shows the skim list for as long
  * - the play/pause key plays/pauses
@@ -347,7 +347,9 @@ export function useShortcutSeeking(options: {
       const seekAction = trigger.match(["seek-backwards", "seek-forwards"]);
       // Up or down any list that's open. The faster and slower keys are those too, for a gamepad control that's one of
       // them while a seek control's held
-      const step = trigger.match(["previous", "seek-faster"]) ? -1 : trigger.match(["next", "seek-slower"]) ? 1 : null;
+      const step = trigger.match(["list-increase", "previous", "seek-faster"]) ? -1
+        : trigger.match(["list-decrease", "next", "seek-slower"]) ? 1
+        : null;
       const isSpeedKey = trigger.match(["seek-faster", "seek-slower"]) !== null;
       if (seekAction) {
         const direction = directionOf(seekAction);

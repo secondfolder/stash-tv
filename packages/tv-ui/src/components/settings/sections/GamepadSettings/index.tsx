@@ -57,7 +57,11 @@ type ActionOption = {
   chosenLabel?: string,
 };
 
-const speedActions: readonly ShortcutActionId[] = ["seek-faster", "seek-slower"];
+/** What an action's called here */
+const actionTitle = (actionId: ShortcutActionId) => {
+  const { title, gamepadTitle } = getShortcutAction(actionId);
+  return gamepadTitle ?? title;
+};
 
 const noAction: ActionOption = { value: null, label: "Nothing" };
 
@@ -79,9 +83,9 @@ function actionOptions(controlId: ControlId) {
     ...SHORTCUT_GROUPS.map((group) => ({
       label: group,
       options: GAMEPAD_ACTION_IDS
-        .filter((actionId) => getShortcutAction(actionId).group === group && !speedActions.includes(actionId))
+        .filter((actionId) => getShortcutAction(actionId).group === group && !getShortcutAction(actionId).hidden)
         .flatMap((actionId): ActionOption[] => [
-          { value: actionId, label: getShortcutAction(actionId).title },
+          { value: actionId, label: actionTitle(actionId) },
           // After jumping forwards (and backwards)
           ...(actionId === "seek-forwards" ? analog : []),
         ]),
@@ -90,7 +94,7 @@ function actionOptions(controlId: ControlId) {
 }
 
 const findOption = (actionId: ShortcutActionId | null): ActionOption =>
-  actionId === null ? noAction : { value: actionId, label: getShortcutAction(actionId).title };
+  actionId === null ? noAction : { value: actionId, label: actionTitle(actionId) };
 
 export function GamepadSettings() {
   const setTvConfig = useTvConfig(state => state.set);

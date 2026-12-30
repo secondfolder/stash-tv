@@ -142,8 +142,8 @@ export const GUIDE_SCREENS: GuideScreen[] = [
             demonstration: slideToSpeed, expectedAt: [0.6, 0.4],
             title: "Slide to a speed",
             touch: <>Hold the video, then slide up. It plays until you let go.</>,
-            desktop: key => key("seek-forwards") && key("seek-faster")
-              ? <>Hold the mouse on the video, or hold {key("seek-forwards")} and tap {key("seek-faster")}.</>
+            desktop: key => key("jump-list") && key("skim-list") && key("seek-forwards")
+              ? <>Hold the mouse on the video, or hold {key("jump-list")} {key("skim-list")} {key("seek-forwards")}.</>
               : <>Hold the mouse on the video, then slide up.</>,
           },
           {

@@ -9,7 +9,9 @@ import {
   heldWithKeys,
   formatRatingDigitSlotList,
   formatShortcut,
+  formatUsedWithKeys,
   shortcutPatterns,
+  usedWithKeys,
   type ShortcutBindings,
   type ShortcutClash,
 } from "../../../helpers/keyboard-shortcuts/definitions";
@@ -61,12 +63,29 @@ function midSentence(title: string) {
   return isAcronym ? title : title.charAt(0).toLowerCase() + title.slice(1);
 }
 
+/** Between keys pressed together, and between those typed one after another */
+const PLUS = <span className="shortcut-recorder-joiner">+</span>;
+const THEN = <span className="shortcut-recorder-joiner"> then </span>;
+
+/**
+ * What's always pressed after an action's own keys, if anything: each key as it's shown, what joins it to what's before
+ * it, and a placeholder saying it's coming, as it isn't shown until a key's been typed
+ */
+function fixedSuffix(actionId: ShortcutActionId, ratingSystem: RatingSystemType, bindings: ShortcutBindings) {
+  const usedWith = formatUsedWithKeys(actionId, bindings);
+  if (usedWith) return { keys: [usedWith], joiner: PLUS, placeholder: `Type shortcut to hold while pressing ${usedWith}` };
+  if (actionId !== "rate") return null;
+  const keys = formatRatingDigitSlotList(ratingSystem);
+  const digits = keys.length === 1 ? `a ${keys[0]} number key` : `${keys.join(" ")} number keys`;
+  return { keys, joiner: THEN, placeholder: `Type shortcut to press before the rating (${digits})` };
+}
+
 /**
  * A command palette recording the keys of one of an action's shortcuts: every key typed is added to the sequence,
  * except Escape (which closes it) and Tab (which moves to its buttons). A key pressed while holding another is a chord
  * with it (← + ↑). A modifier pressed and let go of on its own is a key only for an action that lasts while it's held (the
- * jump list). A key typed is removed by clicking it. Clashes with other shortcuts are shown as keys
- * are typed, but nothing changes until Done.
+ * jump list). A key typed is removed by clicking it, but the fixed parts of a shortcut can't be. Clashes with other
+ * shortcuts are shown as keys are typed, but nothing changes until Done.
  *
  * @see docs/keyboard-shortcuts.md § "Changing shortcuts"
  */
@@ -109,6 +128,9 @@ export function ShortcutRecorder({
     // Nothing else happens with the key, e.g. Space scrolling
     event.preventDefault();
     if (event.repeat) return;
+    // Pressing the fixed part after these keys too, as when using the shortcut, doesn't record it, and what's held for it
+    // is still a modifier on its own
+    if (usedWithKeys(actionId, bindings)?.includes(keyFromEvent(event, { viewportRotation }) ?? "")) return;
     loneModifier.current = canBeModifier ? modifierFromEvent(event) : null;
     // Arrow keys are recorded as they are in portrait, so they do what they were pressed for in either orientation. Keys
     // held that are the fixed part held with these keys (a seek key, for the seek speed) aren't part of them
@@ -139,18 +161,11 @@ export function ShortcutRecorder({
     if (!(heldWithKeys(actionId, bindings) ?? []).includes(modifier)) setCombos([modifier]);
   };
 
-  // The keys typed, and once anything's been typed, the fixed parts of the shortcut that aren't its own keys: before
-  // them the keys held while pressing them (a seek key, for the seek speed), and after them the rating's digits
+  // The fixed parts of the shortcut, which aren't its own keys: the keys held while pressing them (a seek key, for the
+  // seek speed), always shown before them, and those pressed after them (the rating's digits, or a seek key for
+  // the jump list), shown once there are any
   const heldWith = formatHeldWithKeys(actionId, bindings);
-  /** A token in the bar: a key typed (and where in what's been typed), or a fixed part */
-  type Token = { comboIndex: number | null, label: string, heldWithNext?: boolean };
-  const tokens: Token[] = [
-    ...(heldWith && combos.length ? [{ comboIndex: null, label: heldWith, heldWithNext: true }] : []),
-    ...combos.map((combo, comboIndex) => ({ comboIndex, label: formatKeyCombo(combo) })),
-    ...(actionId === "rate" && combos.length
-      ? formatRatingDigitSlotList(ratingSystem).map((label) => ({ comboIndex: null, label }))
-      : []),
-  ];
+  const suffix = fixedSuffix(actionId, ratingSystem, bindings);
 
   const sequence = joinKeySequence(combos);
   const otherBindings = { ...bindings, [actionId]: bindings[actionId].filter((other) => other !== initial) };
@@ -164,20 +179,28 @@ export function ShortcutRecorder({
     onClose={onClose}
     className="ShortcutRecorder"
     label={`Shortcut for "${title}"`}
-    placeholder={`Type shortcut for "${title}"`}
-    inputContent={tokens.map((token, index) => (
+    placeholder={suffix?.placeholder ?? `Type shortcut for "${title}"`}
+    inputContentBefore={heldWith && <>
+      <CommandPaletteToken className="shortcut-recorder-key">{heldWith}</CommandPaletteToken>
+      {/* Held while pressing the keys, rather than typed before them */}
+      {PLUS}
+    </>}
+    inputContent={combos.map((combo, index) => (
       <React.Fragment key={index}>
-        {/* The keys are typed one after another, but the keys held with them are held while pressing them */}
-        {index > 0 && <span className="shortcut-recorder-then">{tokens[index - 1].heldWithNext ? "+" : " then "}</span>}
-        {token.comboIndex === null
-          ? <CommandPaletteToken className="shortcut-recorder-key">{token.label}</CommandPaletteToken>
-          : <CommandPaletteToken
-            className="shortcut-recorder-key"
-            removeLabel={`Remove ${token.label}`}
-            onRemove={() => setCombos((previous) => previous.filter((_, other) => other !== token.comboIndex))}
-          >
-            {token.label}
-          </CommandPaletteToken>}
+        {index > 0 && THEN}
+        <CommandPaletteToken
+          className="shortcut-recorder-key"
+          removeLabel={`Remove ${formatKeyCombo(combo)}`}
+          onRemove={() => setCombos((previous) => previous.filter((_, other) => other !== index))}
+        >
+          {formatKeyCombo(combo)}
+        </CommandPaletteToken>
+      </React.Fragment>
+    ))}
+    inputContentAfter={combos.length > 0 && suffix?.keys.map((key, index) => (
+      <React.Fragment key={index}>
+        {suffix.joiner}
+        <CommandPaletteToken className="shortcut-recorder-key">{key}</CommandPaletteToken>
       </React.Fragment>
     ))}
     onInputKeyDown={handleKeyDown}

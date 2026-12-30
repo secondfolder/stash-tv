@@ -232,9 +232,19 @@ describe("clashing bindings", () => {
 
   // @see docs/keyboard-shortcuts.md § "Modifiers on their own"
   it("counts the keys that work the jump list, with its modifier held, as taken", () => {
-    expect(clashes({}, "toggle-mute", "Shift+ArrowUp")).toEqual([["jump-list", "Shift", "same"]]);
+    expect(clashes({}, "toggle-mute", "Shift+ArrowLeft")).toEqual([["jump-list", "Shift", "same"]]);
+    expect(clashes({}, "toggle-mute", "Shift+ArrowUp"))
+      .toEqual([["jump-list", "Shift", "same"], ["list-increase", "ArrowUp", "same"]]);
+    // With the skim list's held too
+    expect(clashes({ "list-increase": ["x"] }, "toggle-mute", "Ctrl+Shift+x")).toEqual([["skim-list", "Ctrl", "same"]]);
     expect(clashes({}, "toggle-mute", "Shift+x")).toEqual([]);
     expect(clashes({ "jump-list": ["j"] }, "toggle-mute", "Shift+ArrowUp")).toEqual([]);
+  });
+
+  it("lets the keys for choosing from a list be the previous and next keys, but not each other's or the seek keys", () => {
+    expect(clashes({ "previous": ["j"] }, "list-decrease", "j")).toEqual([]);
+    expect(clashes({}, "list-decrease", "ArrowUp")).toEqual([["list-increase", "ArrowUp", "same"]]);
+    expect(clashes({}, "list-decrease", "ArrowLeft")).toEqual([["jump-list", "Shift", "same"]]);
   });
 
   it("counts a sequence starting another as clashing", () => {

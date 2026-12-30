@@ -7,8 +7,11 @@ How Stash TV's keyboard shortcuts are wired, how users change them, and the rule
 Every shortcut is an **action** in `SHORTCUT_ACTIONS` (`src/helpers/shortcut-actions/actions.ts`), shared by the keyboard and gamepads (see [gamepad](gamepad.md)). An action has:
 - a title, shown in the settings
 - a short title, for the gamepad diagram's labels
-- a group (General, Playback, Scene/Marker Actions, Display), the same groups as the help
+- a group (General, Media Control, Channel Navigation, Scene/Marker Management, Display), the same groups as the help
+- optionally, a `note` shown muted under the title in the keyboard settings ("Hold key down"), and a `gamepadTitle` for the gamepad settings, where the title only makes sense beside its keys (the jump and skim lists)
 - optionally, `heldWith`: actions whose keys are held down while pressing this one's (see [Held keys](#held-keys))
+- optionally, `usedWith`: actions whose keys are pressed while holding this one's (also in [Held keys](#held-keys))
+- optionally, `hidden`: it still works, but isn't in the settings or the help, as something else has replaced it. Speeding up and slowing down while a seek key's held (`seek-faster`, `seek-slower`) are, replaced by the skim list: they're kept, with their default keys, for whoever's used to them
 - optionally, `held`: it lasts for as long as its key's held (the jump and skim lists), so its key can be a modifier (see [Modifiers on their own](#modifiers-on-their-own))
 
 Its default keys are in `KEYBOARD_DEFAULTS` (`src/helpers/keyboard-shortcuts/definitions.ts`), either one set or one per rating system (`unset-rating` is `r 0` for stars, but ``r ` `` for decimal, where `r 0` starts `r 0 0`). A default can also depend on the platform (`isMac`, from `key-combos.ts`, read once when the module loads): next/previous channel are ⌘↓/⌘↑ on a Mac, as its apps use ⌘↑/⌘↓ to jump to the start or end, and Alt+↓/Alt+↑ elsewhere. The skim list is held with Ctrl, but ⌥ on a Mac, where macOS takes ⌃ with the arrows, even with Shift (⌥ isn't used elsewhere, as Alt+← is the browser's Back and Alt+Shift can switch the keyboard's layout). Defaults aren't stored, so each device gets its own while the user's changes still sync. Everything else in `keyboard-shortcuts/` is about keys too: bindings, matching, clashes, formatting.
@@ -20,7 +23,7 @@ To add a shortcut:
 2. Add a row for it to `HELP_ENTRIES` (see [Help text](#help-text)).
 3. Handle it in a listener with `onShortcut()` and `trigger.match([actionId])` (see [Where shortcuts live](#where-shortcuts-live)).
 
-Settings list every action, for the keyboard and for gamepads, so nothing else needs to change.
+Settings list every action that isn't `hidden`, for the keyboard and for gamepads, so nothing else needs to change.
 
 ## Key sequences
 
@@ -45,10 +48,11 @@ A combo is a normalised string of modifiers (`Ctrl`, `Alt`, `Meta`, `Shift`, in 
 - **Stuck keys:** held keys are forgotten when the page loses focus (their release never comes), and when ⌘ is let go of (on macOS no other key's release comes while ⌘ is held).
 - **`heldWith`:** a definition can say its keys are pressed while holding another action's keys. Its own binding is just the key pressed (↑), and the held part follows those actions' keys:
   - It's expanded to one chord per held key (`ArrowLeft+ArrowUp`, `ArrowRight+ArrowUp`) for matching and clashes (`shortcutPatterns()`).
-  - It's shown as a fixed part before the keys: `{←/→}+↑` (`formatHeldWithKeys()`).
-  - Speed up and slow down use it, held with the seek keys. Rebinding seek to `j`/`l` makes speed up `{j/l}+↑` with no other change. They only do anything while rewinding or fast forwarding: `useShortcutSeeking` ignores them otherwise.
+  - It's shown as a fixed part before the keys: `⇧+↑`, or `{←/→}+↑` if it can be any of several (`formatHeldWithKeys()`).
+  - Choosing from the jump and skim lists (`list-increase`, `list-decrease`) and the skim list use it, held with the jump list's key. Speed up and slow down do too, held with the seek keys. Rebinding seek to `j`/`l` makes speed up `{j/l}+↑` with no other change. They only do anything while rewinding or fast forwarding: `useShortcutSeeking` ignores them otherwise.
   - Since ↑ held with a seek key is a different combo from ↑ alone, it never goes to the previous media while seeking.
-  - An action whose `heldWith` actions have no keys between them can't be used, so the settings hide it (the seek speed with no seek keys). It comes back with its keys when they get some.
+  - An action whose `heldWith` actions have no keys between them can't be used, so the settings hide it (the skim list with no key for the jump list). It comes back with its keys when they get some.
+- **`usedWith`:** the jump and skim lists do nothing until a seek key's pressed, so they're shown with those after their own key: `⇧+{←/→}` (`formatUsedWithKeys()`). It's only for showing them (and hiding them in the settings while there are no seek keys): the seek keys are matched as themselves.
 
 ### Modifiers on their own
 
@@ -56,7 +60,8 @@ The jump list is shown while Shift is held, and the skim list while Ctrl (⌥ on
 - `modifierComboFromEvent()` gives the combo for a modifier's own key press. Modifiers held together are always written in the same order (`Ctrl+Shift`), so it doesn't matter which was pressed first.
 - The tracker matches it only against `held` actions, and otherwise ignores it, so it never interrupts a sequence being typed.
 - `heldWith` an action whose key's a modifier gives a combo with that modifier, rather than a chord (`Ctrl+Shift`, `Shift+k`).
-- **While the jump or skim list is open**, next/previous and the seek keys work it. Shift's held, so they arrive as `Shift+ArrowUp`: the tracker tries them first without the lists' modifiers, for those four actions (`LIST_ACTION_IDS`) alone.
+- **While the jump or skim list is open**, `list-increase`/`list-decrease` (↑ and ↓) choose from it and the seek keys use it. Shift's held, so they arrive as `Shift+ArrowUp`: the tracker tries them first without the lists' modifiers, for those actions alone (`LIST_CHOICE_ACTION_IDS`, then `LIST_ACTION_IDS`).
+- **Next/previous choose from a list too**, as they did before that had keys of its own, so changing those keys for both still works. A key given to `list-increase` or `list-decrease` does only that, and isn't counted as clashing with next/previous. A gamepad has only next/previous for it.
 - **While a list's kept open** (by double tapping its key: see [video player](video-player.md) § "Keeping a list open") nothing's held for it, so the skim list's key is matched on its own (`resolveKeptOpenListKey()`). If that's a key another shortcut has too, the list gets it until it's closed, as it does the arrows. The settings don't count that as a clash.
 - So a shortcut on `Shift+ArrowUp` could never be pressed, and `findClashingBindings()` counts it as clashing with the list.
 - The settings record one when it's let go of without another key having been pressed, as until then it may be the start of a combo. It replaces whatever's been typed.
@@ -121,15 +126,16 @@ So every shortcut works from a gamepad with no code of its own. The listeners:
 
 ## Changing shortcuts
 
-The **Settings → Keyboard Shortcuts** section (`src/components/settings/sections/KeyboardShortcutSettings/`) lists every action by group. Each binding is a chip (Stash's `.tag-item` badge) showing its sequence, with a × to remove it. The rating's chips end in its digits (`r {1-5}` or `r {0-9} {0-9}`), shown like the rest of the keys, so it's clear a number is typed after them.
+The **Settings → Keyboard Shortcuts** section (`src/components/settings/sections/KeyboardShortcutSettings/`) lists every action by group. Each binding is a chip (Stash's `.tag-item` badge) showing its sequence, with a × to remove it. Keys pressed one after another are joined by a faint "then" (`g then i`), as those pressed together are by a faint `+`. The rating's chips end in its digits (`r then {1-5}` or `r then {0-9} then {0-9}`), shown like the rest of the keys, so it's clear a number is typed after them.
 
 Keys are typed into a **command palette**: `ShortcutRecorder` (`src/components/settings/ShortcutRecorder/`), built on the generic `CommandPalette` (`src/components/CommandPalette/`).
 - **+** opens it to add a binding. Clicking a chip's keys opens it with them filled in, to change that binding.
-- It shows "Type shortcut for …" with the action's title (in lower case, unless it starts with an acronym, so the placeholder is in sentence case) until a key is typed. Every key typed (with its modifiers) is added to the sequence, shown as key badges with "then" between them. A modifier pressed on its own isn't a key, except for the lists (see [Modifiers on their own](#modifiers-on-their-own)).
+- It shows `Type shortcut for "…"` with the action's title until a key is typed. Every key typed (with its modifiers) is added to the sequence, shown as key badges with "then" between them. A modifier pressed on its own isn't a key, except for the lists (see [Modifiers on their own](#modifiers-on-their-own)).
 - Clicking a key typed removes it (hovering over it darkens it and shows an ×), and typing carries on.
-- For the rating action, once anything's been typed, its digits follow as tokens of their own (`then {1-5}`, or `then {0-9} then {0-9}`). They're fixed: they can't be removed, and hovering over them shows nothing. Only the keys before them are saved.
+- For the rating action, once anything's been typed, its digits follow as tokens of their own (`then {1-5}`, or `then {0-9} then {0-9}`). They're fixed: they can't be removed, and hovering over them shows nothing. Only the keys before them are saved. Until then the placeholder says they're coming: `Type shortcut to press before the rating (a {1-5} number key)`.
 - A key pressed while holding the key just typed becomes a chord with it, in its place (hold `g`, press `m`: `g + m`).
-- For an action with `heldWith` (the seek speed), once anything's been typed, the held part comes first as a fixed token joined by `+` (`{←/→} + ↑`). Holding a seek key while typing, as when using the shortcut, doesn't record it.
+- For an action with `heldWith` (choosing from a list, the skim list), the held part always comes first as a fixed token joined by `+` (`⇧ + ↑`). It's there before anything's typed, with the cursor and placeholder after it, so it's clear that it isn't to be typed. Holding it while typing, as when using the shortcut, doesn't record it.
+- For an action with `usedWith` (the jump and skim lists), those keys follow what's typed as a fixed token (`⇧ + {←/→}`), and until then the placeholder says so: `Type shortcut to hold while pressing {←/→}`. Pressing one doesn't record it either.
 - **Done** saves the sequence (adding it, or in place of the one changed), and is disabled while nothing's been typed. **Cancel** closes it, changing nothing, as Escape does. Both sit at the end of the bar.
 - **Escape** closes it, changing nothing, and **Tab** moves to its buttons. So neither can be part of a shortcut (Stash's modals use Escape too).
 - While it's open, `globalState.recordingShortcut` is set, so no shortcut fires (see [Matching](#matching)). The keys it takes are `preventDefault`ed, so Space doesn't scroll and Enter doesn't press anything.
@@ -154,9 +160,9 @@ The settings panel's open section is `globalState.settingsSection` (Channels by 
   - **`loading`** says the results may still change order. They're covered with a spinner, and clicks and taps on them are ignored, but the keyboard still works. The overlay fades in at once, so results never change before it's seen.
   - **The panel's height animates to fit its content**, at a constant speed (`useAnimatedHeight()`) rather than eased or over a set time. So as results arrive in several lots the panel's target can change part way, and it carries on from where it is.
   - The first result is highlighted until another's moved to. When the results change, the highlighted one stays highlighted while it's still there, so results arriving late (from Stash) don't move it. When what's typed changes, the first is highlighted again. The highlighted result is scrolled into view.
-- **Custom input:** `inputContent` replaces the text field with any content, in a focusable `role="textbox"`. `onInputKeyDown` gets its key presses first; ShortcutRecorder records keys this way.
+- **Custom input:** `inputContent` shows any content in place of text, followed by a real text field (over the start of the placeholder while it's empty), so it has the browser's own text cursor and focus. Nothing's ever typed into that field: it's always empty, and clicking anywhere in the input focuses it. `inputContentBefore` and `inputContentAfter` are fixed content either side of it, there whether or not it's empty. `onInputKeyDown` gets its key presses first; ShortcutRecorder records keys this way.
 - `inputSuffix` (read-only content after the input), `status` (notes), and `actions` (buttons in the bar; `focusInput` puts focus back in the input afterwards, e.g. after an action that disables itself). An action with an `icon` shows just that, with its `label` as its accessible name, and no button around it until it's hovered over or focused (the search's Clear).
-- **`CommandPaletteToken`**: a token for a custom input (Stash's tag badge). Given `onRemove`, it's removed by clicking it: hovering darkens it and shows an ×, clicking it leaves focus in the input, and Tab skips it. Without `onRemove` it's fixed, looking the same with nothing on hover.
+- **`CommandPaletteToken`**: a token for a custom input (Stash's tag badge). Given `onRemove`, it's removed by clicking it: hovering darkens it and shows an ×, clicking it leaves focus in the input, and Tab skips it. Without `onRemove` it's fixed: just an outline rather than filled in, with nothing on hover, so it's clear it can't be changed.
 - **`backdrop`** (default true): a backdrop that fades in (0.45s, slower than it fades out, at 0.25s), darkening the page and blurring it slightly (`.CommandPalette-backdrop`). ⚠️ Not blurred in Firefox: on macOS it can draw a playing video as an OS overlay, which `backdrop-filter` can't blur, so some videos blurred and others didn't. A palette unmounted rather than given `show={false}`, as `ShortcutRecorder` is, disappears at once. Without it the backdrop is still there but unseen, as react-bootstrap only closes a modal on a click outside through its backdrop.
 - ⚠️ **The input is focused in the modal's `onEnter`, not with `autoFocus` or in `onEntered`.** iOS is only sure to bring up its on-screen keyboard for a field focused while a tap is being handled. react-bootstrap keeps the modal `display: none` until `onEnter`, so `autoFocus` runs too early and does nothing, and `onEntered` runs on a timer after the tap: the search opened from its button without the keyboard. `test/e2e/command-palette.test.ts` covers it.
 - **Focus is trapped in it:** Tab and Shift+Tab go round its own controls, from the last back to the first and the other way, and never reach the page behind. react-bootstrap's `enforceFocus` only brings focus back once it has left, so the palette handles Tab itself.

@@ -505,6 +505,22 @@ test.describe('Seeking with keys the user has given it', () => {
     await expectFeedbackGone(page);
     expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
   });
+
+  test('chooses from the jump list with the keys given to that, and still the previous and next keys', async ({ page, request }) => {
+    await bootFeed(page, request, { keyboardShortcuts: { 'list-increase': ['u'], 'list-decrease': ['n'] } });
+    const selected = page.locator('.JumpList .selected');
+
+    await page.keyboard.down('Shift');
+    const first = await selected.textContent();
+    await page.keyboard.press('n');
+    await expect(selected).not.toHaveText(first!);
+    await page.keyboard.press('u');
+    await expect(selected).toHaveText(first!);
+    await page.keyboard.press('ArrowDown');
+    await expect(selected).not.toHaveText(first!);
+    await page.keyboard.up('Shift');
+    expect(await currentIndex(page)).toBe(0);
+  });
 });
 
 test.describe('With autoplay off', () => {

@@ -8,13 +8,17 @@
  * @see docs/keyboard-shortcuts.md § "The registry"
  */
 
-export const SHORTCUT_GROUPS = ["General", "Playback", "Scene/Marker Actions", "Display"] as const;
+export const SHORTCUT_GROUPS = ["General", "Media Control", "Channel Navigation", "Scene/Marker Management", "Display"] as const;
 export type ShortcutGroup = typeof SHORTCUT_GROUPS[number];
 
 export type ShortcutAction<ActionId extends string = ShortcutActionId> = {
   group: ShortcutGroup;
   /** What the settings call it */
   title: string;
+  /** Shown under its title in the keyboard settings, saying more about how to press it */
+  note?: string;
+  /** What the gamepad settings call it, if its title only makes sense beside its keys */
+  gamepadTitle?: string;
   /** A word or two for it, where there's little room (the gamepad diagram's labels) */
   shortTitle: string;
   /**
@@ -24,6 +28,16 @@ export type ShortcutAction<ActionId extends string = ShortcutActionId> = {
    */
   heldWith?: readonly ActionId[];
   /**
+   * Actions whose keys are pressed while holding this one's, for one that does nothing without them. Only for showing
+   * its keys (`⇧+{←/→}`): those are matched as the other actions'
+   */
+  usedWith?: readonly ActionId[];
+  /**
+   * Whether it still works but is no longer shown anywhere (the settings and the help), as something else has replaced
+   * it. It's kept for whoever's used to it
+   */
+  hidden?: boolean;
+  /**
    * Whether it lasts for as long as its key's held, doing nothing by itself. So its key can be a modifier on its own
    * (Shift), which for any other action is only the start of a combo
    */
@@ -31,58 +45,79 @@ export type ShortcutAction<ActionId extends string = ShortcutActionId> = {
 };
 
 export const SHORTCUT_ACTIONS = {
-  "show-shortcuts": { group: "General", title: "Show keyboard shortcuts", shortTitle: "Shortcuts" },
   "search": { group: "General", title: "Search", shortTitle: "Search" },
-  "next-channel": { group: "General", title: "Go to next channel", shortTitle: "Next channel" },
-  "previous-channel": { group: "General", title: "Go to previous channel", shortTitle: "Prev channel" },
-  "play-pause": { group: "Playback", title: "Play/pause", shortTitle: "Play/pause" },
-  "seek-backwards": { group: "Playback", title: "Jump backwards (hold to rewind)", shortTitle: "Jump back" },
-  "seek-forwards": { group: "Playback", title: "Jump forwards (hold to fast forward)", shortTitle: "Jump fwd" },
-  // Pressed while holding a seek key: they only do anything while rewinding or fast forwarding
-  "seek-faster": {
-    group: "Playback",
-    title: "Speed up while rewinding/fast forwarding",
-    shortTitle: "Faster",
-    heldWith: ["seek-backwards", "seek-forwards"],
-  },
-  "seek-slower": {
-    group: "Playback",
-    title: "Slow down while rewinding/fast forwarding",
-    shortTitle: "Slower",
-    heldWith: ["seek-backwards", "seek-forwards"],
-  },
-  // Lists shown while they're held: the previous and next keys choose from them and the seek keys use what's chosen
+  "show-shortcuts": { group: "General", title: "Show keyboard shortcuts", shortTitle: "Shortcuts" },
+  "play-pause": { group: "Media Control", title: "Play/pause", shortTitle: "Play/pause" },
+  "toggle-looping": { group: "Media Control", title: "Loop on/off", shortTitle: "Loop" },
+  "toggle-mute": { group: "Media Control", title: "Mute/unmute", shortTitle: "Mute" },
+  "seek-forwards": { group: "Media Control", title: "Jump forwards", shortTitle: "Jump fwd" },
+  "seek-backwards": { group: "Media Control", title: "Jump backwards", shortTitle: "Jump back" },
+  // Lists shown while they're held: the seek keys use what's chosen from them
   "jump-list": {
-    group: "Playback",
-    title: "Jump list (hold, or double tap to keep open)",
+    group: "Media Control",
+    title: "Jump by specific amount",
+    gamepadTitle: "Jump list (hold, or double tap to keep open)",
     shortTitle: "Jump list",
+    usedWith: ["seek-backwards", "seek-forwards"],
     held: true,
   },
   "skim-list": {
-    group: "Playback",
-    title: "Skim list (hold)",
+    group: "Media Control",
+    title: "Fast forward/rewind",
+    note: "Hold key down",
+    gamepadTitle: "Skim list (hold)",
     shortTitle: "Skim list",
     heldWith: ["jump-list"],
+    usedWith: ["seek-backwards", "seek-forwards"],
     held: true,
   },
-  "next": { group: "Playback", title: "Go to next media", shortTitle: "Next" },
-  "previous": { group: "Playback", title: "Go to previous media", shortTitle: "Previous" },
-  "first": { group: "Playback", title: "Go to first media", shortTitle: "First" },
-  "last": { group: "Playback", title: "Go to last media", shortTitle: "Last" },
-  "toggle-looping": { group: "Playback", title: "Toggle looping", shortTitle: "Loop" },
-  "toggle-mute": { group: "Playback", title: "Mute/unmute", shortTitle: "Mute" },
-  "rate": { group: "Scene/Marker Actions", title: "Rate", shortTitle: "Rate" },
-  "unset-rating": { group: "Scene/Marker Actions", title: "Unset rating", shortTitle: "Unrate" },
-  "delete": { group: "Scene/Marker Actions", title: "Delete scene/marker", shortTitle: "Delete" },
-  "edit-tags": { group: "Scene/Marker Actions", title: "Edit tags", shortTitle: "Tags" },
-  "toggle-scene-info": { group: "Scene/Marker Actions", title: "Toggle scene info", shortTitle: "Info" },
+  // Choose from either list. The previous and next keys do too, unless they're given to one of these
+  "list-increase": {
+    group: "Media Control",
+    title: "Increase jump amount/playback rate",
+    shortTitle: "Increase",
+    heldWith: ["jump-list"],
+  },
+  "list-decrease": {
+    group: "Media Control",
+    title: "Decrease jump amount/playback rate",
+    shortTitle: "Decrease",
+    heldWith: ["jump-list"],
+  },
+  // Pressed while holding a seek key: they only do anything while rewinding or fast forwarding. The skim list has
+  // replaced them
+  "seek-faster": {
+    group: "Media Control",
+    title: "Speed up while rewinding/fast forwarding",
+    shortTitle: "Faster",
+    heldWith: ["seek-backwards", "seek-forwards"],
+    hidden: true,
+  },
+  "seek-slower": {
+    group: "Media Control",
+    title: "Slow down while rewinding/fast forwarding",
+    shortTitle: "Slower",
+    heldWith: ["seek-backwards", "seek-forwards"],
+    hidden: true,
+  },
+  "next": { group: "Channel Navigation", title: "Go to next media in channel", shortTitle: "Next" },
+  "previous": { group: "Channel Navigation", title: "Go to previous media in channel", shortTitle: "Previous" },
+  "first": { group: "Channel Navigation", title: "Go to first media in channel", shortTitle: "First" },
+  "last": { group: "Channel Navigation", title: "Go to last media in channel", shortTitle: "Last" },
+  // Once for a column, again for the grid, again to close (see docs/thumbnail-panels.md § "Keyboard and gamepad")
+  "feed-overview": { group: "Channel Navigation", title: "Show list of media in channel", shortTitle: "Thumbnails" },
+  "next-channel": { group: "Channel Navigation", title: "Go to next channel", shortTitle: "Next channel" },
+  "previous-channel": { group: "Channel Navigation", title: "Go to previous channel", shortTitle: "Prev channel" },
+  "rate": { group: "Scene/Marker Management", title: "Rate", shortTitle: "Rate" },
+  "unset-rating": { group: "Scene/Marker Management", title: "Unset rating", shortTitle: "Unrate" },
+  "delete": { group: "Scene/Marker Management", title: "Delete scene/marker", shortTitle: "Delete" },
+  "edit-tags": { group: "Scene/Marker Management", title: "Edit tags", shortTitle: "Tags" },
+  "toggle-scene-info": { group: "Scene/Marker Management", title: "Toggle scene info", shortTitle: "Info" },
   "cycle-zoom": { group: "Display", title: "Change zoom level", shortTitle: "Zoom" },
   "toggle-crt": { group: "Display", title: "Toggle CRT effect", shortTitle: "CRT" },
   "toggle-fullscreen": { group: "Display", title: "Toggle fullscreen", shortTitle: "Fullscreen" },
   "toggle-viewport-rotation": { group: "Display", title: "Rotate the screen", shortTitle: "Rotate" },
   "toggle-pip": { group: "Display", title: "Toggle picture-in-picture", shortTitle: "PiP" },
-  // Once for a column, again for the grid, again to close (see docs/thumbnail-panels.md § "Keyboard and gamepad")
-  "feed-overview": { group: "Display", title: "Show the feed's thumbnails", shortTitle: "Thumbnails" },
   "toggle-subtitles": { group: "Display", title: "Toggle subtitles", shortTitle: "Subtitles" },
 } as const satisfies Record<string, ShortcutAction<string>>;
 

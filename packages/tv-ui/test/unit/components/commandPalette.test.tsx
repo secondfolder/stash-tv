@@ -143,7 +143,8 @@ describe("CommandPalette", () => {
     await userEvent.keyboard("ab");
 
     expect(keys).toEqual(["a", "b"]);
-    expect(input).toHaveTextContent("Press keys");
+    expect(input).toHaveAccessibleDescription("Press keys");
+    expect(input).toHaveValue("");
     expect(screen.getByText("{suffix}")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("A note");
   });
@@ -169,8 +170,30 @@ describe("CommandPalette", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Remove a" }));
 
-    expect(input).toHaveTextContent(/^b$/);
+    expect(screen.queryByRole("button", { name: "Remove a" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove b" })).toBeInTheDocument();
     expect(input).toHaveFocus();
+  });
+
+  it("focuses a custom input when what it shows is clicked", async () => {
+    render(<CommandPalette
+      show
+      onClose={() => {}}
+      label="Keys"
+      placeholder="Press keys"
+      inputContent={null}
+      inputContentBefore={<CommandPaletteToken>Shift</CommandPaletteToken>}
+      actions={[{ label: "Done", onClick: () => {} }]}
+    />);
+    const input = screen.getByRole("textbox", { name: "Keys" });
+    await waitFor(() => expect(input).toHaveFocus());
+
+    for (const shown of ["Shift", "Press keys"]) {
+      await userEvent.click(screen.getByRole("button", { name: "Done" }));
+      expect(input).not.toHaveFocus();
+      await userEvent.click(screen.getByText(shown));
+      expect(input).toHaveFocus();
+    }
   });
 
   it("doesn't let a token without onRemove be removed", () => {
@@ -182,7 +205,7 @@ describe("CommandPalette", () => {
       inputContent={<CommandPaletteToken>{"{1-5}"}</CommandPaletteToken>}
     />);
 
-    expect(screen.getByRole("textbox", { name: "Keys" })).toHaveTextContent("{1-5}");
+    expect(screen.getByText("{1-5}")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Remove/ })).not.toBeInTheDocument();
   });
 

@@ -7,7 +7,7 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 import React from "react";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
 import { KeyboardShortcutSettings } from "../../../src/components/settings/sections/KeyboardShortcutSettings";
@@ -48,6 +48,13 @@ async function palette(title: string) {
   return dialog;
 }
 
+/** What the palette's input shows: the keys typed and fixed parts, or the placeholder, around its (empty) text field */
+function shownIn(dialog: HTMLElement) {
+  const shown = document.getElementById(within(dialog).getByRole("textbox").getAttribute("aria-describedby") ?? "");
+  if (!shown) throw new Error("The palette's text field isn't described by what's shown");
+  return shown;
+}
+
 async function openToAdd(title: string) {
   await userEvent.click(within(row(title)).getByRole("button", { name: `Add a key for "${title}"` }));
   return palette(title);
@@ -64,7 +71,7 @@ describe("Keyboard shortcut settings", () => {
 
     const dialog = await openToAdd("Mute/unmute");
 
-    expect(within(dialog).getByRole("textbox")).toHaveTextContent(/^Type shortcut for "Mute\/unmute"$/);
+    expect(shownIn(dialog)).toHaveTextContent(/^Type shortcut for "Mute\/unmute"$/);
     expect(within(dialog).getByRole("button", { name: "Done" })).toBeDisabled();
   });
 
@@ -73,7 +80,7 @@ describe("Keyboard shortcut settings", () => {
 
     const dialog = await openToAdd("Toggle CRT effect");
 
-    expect(within(dialog).getByRole("textbox")).toHaveTextContent(/^Type shortcut for "Toggle CRT effect"$/);
+    expect(shownIn(dialog)).toHaveTextContent(/^Type shortcut for "Toggle CRT effect"$/);
   });
 
   it("gives an action every key typed, with its modifiers, as a sequence", async () => {
@@ -81,7 +88,7 @@ describe("Keyboard shortcut settings", () => {
 
     const dialog = await openToAdd("Mute/unmute");
     await userEvent.keyboard("{Shift>}G{/Shift}u");
-    expect(within(dialog).getByRole("textbox")).toHaveTextContent("Shift + g then u");
+    expect(shownIn(dialog)).toHaveTextContent("Shift + g then u");
     await done(dialog);
 
     expect(keys("Mute/unmute")).toEqual(["m", "Shift + g u"]);
@@ -92,14 +99,14 @@ describe("Keyboard shortcut settings", () => {
   it("records a key pressed while holding the one before as a chord with it", async () => {
     renderSettings();
 
-    const dialog = await openToAdd("Toggle looping");
+    const dialog = await openToAdd("Loop on/off");
     await userEvent.keyboard("{g>}x{/g}");
-    expect(within(dialog).getByRole("textbox")).toHaveTextContent(/^g \+ x$/);
+    expect(shownIn(dialog)).toHaveTextContent(/^g \+ x$/);
     await userEvent.keyboard("u");
-    expect(within(dialog).getByRole("textbox")).toHaveTextContent(/^g \+ x then u$/);
+    expect(shownIn(dialog)).toHaveTextContent(/^g \+ x then u$/);
     await done(dialog);
 
-    expect(keys("Toggle looping")).toEqual(["l", "g + x u"]);
+    expect(keys("Loop on/off")).toEqual(["l", "g + x u"]);
   });
 
   it("shows keys pressed together joined by a + that isn't spaced out like a key", () => {
@@ -110,44 +117,81 @@ describe("Keyboard shortcut settings", () => {
       .toHaveTextContent(/^g\+m$/);
   });
 
-  // @see docs/keyboard-shortcuts.md § "The registry"
-  it("shows the seek speed's keys as pressed while holding a seek key, following the seek keys", () => {
-    useTvConfig.getState().set("keyboardShortcuts", { "seek-forwards": ["l"] });
+  it("shows keys pressed one after another joined by then", () => {
+    useTvConfig.getState().set("keyboardShortcuts", { "toggle-mute": ["g m"] });
     renderSettings();
 
-    expect(within(row("Speed up while rewinding/fast forwarding"))
-      .getByRole("button", { name: 'Change ↑ for "Speed up while rewinding/fast forwarding"' }))
-      .toHaveTextContent(/^\{←\/l\}\+↑$/);
+    expect(within(row("Mute/unmute")).getByRole("button", { name: 'Change g m for "Mute/unmute"' }))
+      .toHaveTextContent(/^g then m$/);
   });
 
-  it("hides the seek speed's shortcuts while there are no seek keys to hold", () => {
+  // @see docs/keyboard-shortcuts.md § "Held keys"
+  it("shows the keys used with an action's own, following those actions' keys", () => {
+    useTvConfig.getState().set("keyboardShortcuts", { "seek-forwards": ["l"], "skim-list": ["k"] });
+    renderSettings();
+
+    const shown = (title: string, key: string) => within(row(title)).getByRole("button", { name: `Change ${key} for "${title}"` });
+    expect(shown("Jump by specific amount", "Shift")).toHaveTextContent(/^Shift\+\{←\/l\}$/);
+    expect(shown("Fast forward/rewind", "k")).toHaveTextContent(/^Shift\+k\+\{←\/l\}$/);
+    expect(shown("Increase jump amount/playback rate", "↑")).toHaveTextContent(/^Shift\+↑$/);
+    expect(shown("Decrease jump amount/playback rate", "↓")).toHaveTextContent(/^Shift\+↓$/);
+  });
+
+  it("hides shortcuts that can't be used while the actions they're used with have no keys", () => {
     useTvConfig.getState().set("keyboardShortcuts", { "seek-backwards": [], "seek-forwards": [] });
     renderSettings();
+    expect(screen.queryByText("Jump by specific amount")).not.toBeInTheDocument();
+    expect(screen.queryByText("Fast forward/rewind")).not.toBeInTheDocument();
 
-    expect(screen.queryByText("Speed up while rewinding/fast forwarding")).not.toBeInTheDocument();
-    expect(screen.queryByText("Slow down while rewinding/fast forwarding")).not.toBeInTheDocument();
+    act(() => useTvConfig.getState().set("keyboardShortcuts", { "jump-list": [] }));
+    expect(screen.getByText("Jump by specific amount")).toBeInTheDocument();
+    expect(screen.queryByText("Fast forward/rewind")).not.toBeInTheDocument();
+    expect(screen.queryByText("Increase jump amount/playback rate")).not.toBeInTheDocument();
   });
 
-  it("shows the seek speed's shortcuts with just one seek key, held with that one", () => {
-    useTvConfig.getState().set("keyboardShortcuts", { "seek-backwards": [] });
+  it("doesn't list the seek speed's shortcuts, which only still work for whoever's used to them", () => {
+    useTvConfig.getState().set("keyboardShortcuts", { "seek-faster": ["j"] });
     renderSettings();
 
-    expect(within(row("Speed up while rewinding/fast forwarding"))
-      .getByRole("button", { name: 'Change ↑ for "Speed up while rewinding/fast forwarding"' }))
-      .toHaveTextContent(/^\{→\}\+↑$/);
+    expect(screen.queryByText(/while rewinding/)).not.toBeInTheDocument();
   });
 
-  it("shows the seek speed's held seek key as a fixed key before those typed, once any are, and doesn't record it", async () => {
+  it("has no clashes by default", () => {
     renderSettings();
 
-    const dialog = await openToAdd("Speed up while rewinding/fast forwarding");
-    expect(within(dialog).getByRole("textbox")).toHaveTextContent(/^Type shortcut/);
-    // Holding a seek key while typing, as when using the shortcut
-    await userEvent.keyboard("{ArrowRight>}u{/ArrowRight}");
+    expect(document.querySelectorAll(".shortcut-notice")).toHaveLength(0);
+  });
 
-    expect(within(dialog).getByRole("textbox")).toHaveTextContent(/^\{←\/→\}\+u$/);
+  it("always shows the keys held with an action's own as fixed keys before those typed, and doesn't record them", async () => {
+    renderSettings();
+
+    const dialog = await openToAdd("Increase jump amount/playback rate");
+    expect(shownIn(dialog)).toHaveTextContent(/^Shift\+Type shortcut for "Increase jump amount\/playback rate"$/);
+    expect(within(dialog).queryByRole("button", { name: /^Remove / })).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Done" })).toBeDisabled();
+    // Holding Shift while typing, as when using the shortcut
+    await userEvent.keyboard("{Shift>}U{/Shift}");
+
+    expect(shownIn(dialog)).toHaveTextContent(/^Shift\+u$/);
     expect(within(dialog).getAllByRole("button", { name: /^Remove / }).map((button) => button.getAttribute("aria-label")))
       .toEqual(["Remove u"]);
+
+    // Removing what was typed leaves the held key
+    await userEvent.click(within(dialog).getByRole("button", { name: "Remove u" }));
+    expect(shownIn(dialog)).toHaveTextContent(/^Shift\+Type shortcut/);
+  });
+
+  it("shows the keys pressed while holding an action's own as fixed keys after those typed, and doesn't record them", async () => {
+    renderSettings();
+
+    const dialog = await openToAdd("Fast forward/rewind");
+    expect(shownIn(dialog)).toHaveTextContent(/^Shift\+Type shortcut to hold while pressing \{←\/→\}$/);
+    // All of it pressed, as when using the shortcut
+    await userEvent.keyboard("{Shift>}{Meta>}{ArrowRight}{/Meta}{/Shift}");
+
+    expect(shownIn(dialog)).toHaveTextContent(/^Shift\+Meta\+\{←\/→\}$/);
+    await done(dialog);
+    expect(useTvConfig.getState().keyboardShortcuts["skim-list"]).toEqual(["Ctrl", "Meta"]);
   });
 
   it("doesn't count a modifier pressed on its own as a key", async () => {
@@ -156,28 +200,28 @@ describe("Keyboard shortcut settings", () => {
     const dialog = await openToAdd("Mute/unmute");
     await userEvent.keyboard("{Control}");
 
-    expect(within(dialog).getByRole("textbox")).toHaveTextContent("Type shortcut");
+    expect(shownIn(dialog)).toHaveTextContent("Type shortcut");
   });
 
   // @see docs/keyboard-shortcuts.md § "Modifiers on their own"
   it("records a modifier let go of on its own for an action that lasts while its key's held, in place of what was typed", async () => {
     renderSettings();
 
-    const dialog = await openToAdd("Jump list (hold, or double tap to keep open)");
+    const dialog = await openToAdd("Jump by specific amount");
     await userEvent.keyboard("j{Alt}");
     await done(dialog);
 
-    expect(keys("Jump list (hold, or double tap to keep open)")).toEqual(["Shift", "Alt"]);
+    expect(keys("Jump by specific amount")).toEqual(["Shift", "Alt"]);
   });
 
   it("records the start of a combo as part of it, even for an action that can have a modifier on its own", async () => {
     renderSettings();
 
-    const dialog = await openToAdd("Jump list (hold, or double tap to keep open)");
+    const dialog = await openToAdd("Jump by specific amount");
     await userEvent.keyboard("{Alt>}j{/Alt}");
     await done(dialog);
 
-    expect(keys("Jump list (hold, or double tap to keep open)")).toEqual(["Shift", "Alt + j"]);
+    expect(keys("Jump by specific amount")).toEqual(["Shift", "Alt + j"]);
   });
 
   it("closes with Cancel, changing nothing", async () => {
@@ -198,7 +242,7 @@ describe("Keyboard shortcut settings", () => {
     const dialog = await openToAdd("Mute/unmute");
     await userEvent.keyboard("gxu");
     await userEvent.click(within(dialog).getByRole("button", { name: "Remove x" }));
-    expect(within(dialog).getByRole("textbox")).toHaveTextContent(/^g then u$/);
+    expect(shownIn(dialog)).toHaveTextContent(/^g then u$/);
     expect(within(dialog).getByRole("textbox")).toHaveFocus();
     await userEvent.keyboard("m");
     await done(dialog);
@@ -224,7 +268,7 @@ describe("Keyboard shortcut settings", () => {
     await userEvent.keyboard("g");
     await userEvent.tab();
 
-    expect(within(dialog).getByRole("textbox")).toHaveTextContent(/^g$/);
+    expect(shownIn(dialog)).toHaveTextContent(/^g$/);
     expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
   });
 
@@ -248,7 +292,7 @@ describe("Keyboard shortcut settings", () => {
   it("doesn't let the keys typed trigger their shortcuts", async () => {
     renderSettings();
 
-    const dialog = await openToAdd("Toggle looping");
+    const dialog = await openToAdd("Loop on/off");
     expect(useGlobalState.getState().recordingShortcut).toBe(true);
     await userEvent.keyboard("?");
 
@@ -263,7 +307,7 @@ describe("Keyboard shortcut settings", () => {
 
     await userEvent.click(within(row("Mute/unmute")).getByRole("button", { name: 'Change g u for "Mute/unmute"' }));
     const dialog = await palette("Mute/unmute");
-    expect(within(dialog).getByRole("textbox")).toHaveTextContent("g then u");
+    expect(shownIn(dialog)).toHaveTextContent("g then u");
     await userEvent.keyboard("x");
     await done(dialog);
 
@@ -275,16 +319,16 @@ describe("Keyboard shortcut settings", () => {
     useTvConfig.getState().set("keyboardShortcuts", { "toggle-mute": ["g m"] });
     renderSettings();
 
-    const dialog = await openToAdd("Toggle looping");
+    const dialog = await openToAdd("Loop on/off");
     await userEvent.keyboard("g");
     expect(within(dialog).getByRole("status")).toHaveTextContent('The "g m" shortcut for "Mute/unmute" will be removed as it starts with the same key.');
     expect(within(dialog).getByRole("button", { name: "Done" })).toHaveClass("btn-warning");
     expect(useTvConfig.getState().keyboardShortcuts["toggle-mute"]).toEqual(["g m"]);
     await done(dialog);
 
-    expect(keys("Toggle looping")).toEqual(["l", "g"]);
+    expect(keys("Loop on/off")).toEqual(["l", "g"]);
     expect(keys("Mute/unmute")).toEqual([]);
-    expect(within(row("Toggle looping")).getByRole("status"))
+    expect(within(row("Loop on/off")).getByRole("status"))
       .toHaveTextContent('The "g m" shortcut for "Mute/unmute" was removed as it starts with the same key.');
   });
 
@@ -292,7 +336,7 @@ describe("Keyboard shortcut settings", () => {
     useTvConfig.getState().set("keyboardShortcuts", { "toggle-mute": ["g m"] });
     renderSettings();
 
-    const dialog = await openToAdd("Toggle looping");
+    const dialog = await openToAdd("Loop on/off");
     await userEvent.keyboard("gmx");
 
     expect(within(dialog).getByRole("status"))
@@ -302,12 +346,12 @@ describe("Keyboard shortcut settings", () => {
   it("takes a key from the action that had it", async () => {
     renderSettings();
 
-    const dialog = await openToAdd("Toggle looping");
+    const dialog = await openToAdd("Loop on/off");
     await userEvent.keyboard("m");
     expect(within(dialog).getByRole("status")).toHaveTextContent('The "m" shortcut for "Mute/unmute" will be removed as it uses the same key.');
     await done(dialog);
 
-    expect(keys("Toggle looping")).toEqual(["l", "m"]);
+    expect(keys("Loop on/off")).toEqual(["l", "m"]);
     expect(keys("Mute/unmute")).toEqual([]);
   });
 
@@ -317,7 +361,19 @@ describe("Keyboard shortcut settings", () => {
     renderSettings();
 
     expect(within(row("Rate")).getByRole("button", { name: 'Change r for "Rate"' }))
-      .toHaveTextContent(/^r \{0-9\} \{0-9\}$/);
+      .toHaveTextContent(/^r then \{0-9\} then \{0-9\}$/);
+  });
+
+  it.each([
+    [RatingSystemType.Stars, "Type shortcut to press before the rating (a {1-5} number key)"],
+    [RatingSystemType.Decimal, "Type shortcut to press before the rating ({0-9} {0-9} number keys)"],
+  ])("says in the placeholder that the rating comes after its keys (%s)", async (ratingSystem, placeholder) => {
+    useGlobalState.getState().set("ratingSystem", ratingSystem);
+    renderSettings();
+
+    const dialog = await openToAdd("Rate");
+
+    expect(shownIn(dialog).textContent).toBe(placeholder);
   });
 
   it("shows the rating's digits as fixed keys after those typed, once any are", async () => {
@@ -328,7 +384,7 @@ describe("Keyboard shortcut settings", () => {
     expect(within(dialog).queryByText("{0-9}")).not.toBeInTheDocument();
     await userEvent.keyboard("g");
 
-    expect(within(dialog).getByRole("textbox")).toHaveTextContent(/^g then \{0-9\} then \{0-9\}$/);
+    expect(shownIn(dialog)).toHaveTextContent(/^g then \{0-9\} then \{0-9\}$/);
     // Only the key typed can be removed
     expect(within(dialog).getAllByRole("button", { name: /^Remove / }).map((button) => button.getAttribute("aria-label")))
       .toEqual(["Remove g"]);

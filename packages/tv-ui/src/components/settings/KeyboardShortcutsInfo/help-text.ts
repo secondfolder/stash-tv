@@ -44,17 +44,14 @@ const afterRatingKey = ({ keyLabels }: HelpContext, suffix: string) =>
   keyLabels("rate").map((prefix) => code(`${prefix} ${suffix}`)).join(" or ");
 
 const HELP_ENTRIES: HelpEntry[] = [
-  single("General", "show-shortcuts", "Show keyboard shortcuts"),
   single("General", "search", "Search for scenes, markers, performers, tags, studios or channels"),
-  {
-    group: "General",
-    actions: ["next-channel", "previous-channel"],
-    rows: ({ keys }) => [[`${keys("next-channel")} or ${keys("previous-channel")}`, "Go to next/previous channel"]],
-  },
+  single("General", "show-shortcuts", "Show keyboard shortcuts"),
 
-  single("Playback", "play-pause", "Play/pause player"),
+  single("Media Control", "play-pause", "Play/pause player"),
+  single("Media Control", "toggle-looping", "Toggle looping the scene"),
+  single("Media Control", "toggle-mute", "Mute/unmute"),
   {
-    group: "Playback",
+    group: "Media Control",
     actions: ["seek-backwards", "seek-forwards"],
     rows: ({ keys }) => [
       [
@@ -65,57 +62,72 @@ const HELP_ENTRIES: HelpEntry[] = [
     ],
   },
   {
-    group: "Playback",
-    actions: ["seek-backwards", "seek-forwards", "seek-faster", "seek-slower"],
+    group: "Media Control",
+    actions: ["jump-list", "seek-backwards", "seek-forwards"],
     rows: ({ keys }) => [[
-      `Hold down ${keys("seek-backwards")} or ${keys("seek-forwards")} then tap ${keys("seek-faster")} or ${keys("seek-slower")}`,
-      "Choose a faster/slower speed to rewind/play at",
+      `Hold down ${keys("jump-list")} then tap ${keys("seek-backwards")} or ${keys("seek-forwards")}`,
+      "Jump backwards/forwards by a specific amount, chosen from the list shown",
     ]],
   },
   {
-    group: "Playback",
-    actions: ["jump-list", "previous", "next", "seek-backwards", "seek-forwards"],
+    group: "Media Control",
+    actions: ["jump-list", "skim-list", "seek-backwards", "seek-forwards"],
     rows: ({ keys }) => [[
-      `Hold down ${keys("jump-list")} then tap ${keys("previous")} or ${keys("next")}`,
-      `Choose how far to jump, then tap ${keys("seek-backwards")} or ${keys("seek-forwards")} to jump that far`,
+      `Hold down ${keys("jump-list")} and ${keys("skim-list")} then hold down ${keys("seek-backwards")} or ${keys("seek-forwards")}`,
+      "Rewind/fast forward at a specific speed, chosen from the list shown",
     ]],
   },
   {
-    group: "Playback",
-    actions: ["jump-list", "skim-list", "previous", "next", "seek-backwards", "seek-forwards"],
+    group: "Media Control",
+    actions: ["jump-list", "list-increase", "list-decrease"],
     rows: ({ keys }) => [[
-      `Hold down ${keys("jump-list")} and ${keys("skim-list")} then tap ${keys("previous")} or ${keys("next")}`,
-      `Choose how fast to skim, then hold down ${keys("seek-backwards")} or ${keys("seek-forwards")} to skim at that speed`,
+      `${keys("list-increase")} or ${keys("list-decrease")} with either list showing`,
+      "Increase/decrease the jump amount or playback rate",
     ]],
   },
   {
-    group: "Playback",
-    actions: ["jump-list", "previous", "next"],
+    group: "Media Control",
+    actions: ["jump-list", "list-decrease"],
     rows: ({ keys }) => [[
       `Double tap ${keys("jump-list")}`,
-      `Keep the list of jumps open, or close it again (as does choosing its close button with ${keys("previous")} or ${keys("next")} then pressing \`Enter\`, or pressing \`Esc\`)`,
+      `Keep the list of jumps open, or close it again (as does choosing its close button with ${keys("list-decrease")} then pressing \`Enter\`, or pressing \`Esc\`)`,
     ]],
   },
   {
-    group: "Playback",
+    group: "Media Control",
     actions: ["jump-list", "skim-list"],
     rows: ({ keys }) => [[
       `Tap ${keys("skim-list")} with the list kept open`,
-      "Switch between how far to jump and how fast to skim, or hold it down to switch only while it's held",
+      "Switch between the jump amounts and playback rates, or hold it down to switch only while it's held",
     ]],
   },
-  {
-    group: "Playback",
-    actions: ["next", "previous"],
-    rows: ({ keys }) => [[`${keys("next")} or ${keys("previous")}`, "Go to next/previous media"]],
-  },
-  single("Playback", "first", "Go to the first media in the feed"),
-  single("Playback", "last", "Go to the last media in the feed"),
-  single("Playback", "toggle-looping", "Toggle looping the scene"),
-  single("Playback", "toggle-mute", "Mute/unmute"),
 
   {
-    group: "Scene/Marker Actions",
+    group: "Channel Navigation",
+    actions: ["next", "previous"],
+    rows: ({ keys }) => [[`${keys("next")} or ${keys("previous")}`, "Go to next/previous media in the channel"]],
+  },
+  single("Channel Navigation", "first", "Go to the first media in the channel"),
+  single("Channel Navigation", "last", "Go to the last media in the channel"),
+  {
+    group: "Channel Navigation",
+    actions: ["feed-overview", "next", "previous", "seek-backwards", "seek-forwards", "play-pause"],
+    rows: ({ keys }) => [
+      [keys("feed-overview"), "Show a list of the media in the channel, again for a grid of them, and again to close it"],
+      [
+        `${keys("previous")} ${keys("next")} ${keys("seek-backwards")} ${keys("seek-forwards")} with the list showing`,
+        `Move between the media, then ${keys("play-pause")} to play the one picked`,
+      ],
+    ],
+  },
+  {
+    group: "Channel Navigation",
+    actions: ["next-channel", "previous-channel"],
+    rows: ({ keys }) => [[`${keys("next-channel")} or ${keys("previous-channel")}`, "Go to next/previous channel"]],
+  },
+
+  {
+    group: "Scene/Marker Management",
     actions: ["rate"],
     rows: (context) => [[
       afterRatingKey(context, formatRatingDigitSlots(context.ratingSystem)),
@@ -124,32 +136,21 @@ const HELP_ENTRIES: HelpEntry[] = [
         : "Set star rating",
     ]],
   },
-  single("Scene/Marker Actions", "unset-rating", "Unset rating"),
-  single("Scene/Marker Actions", "delete", "Delete the current scene/marker (opens the confirmation dialog with Delete focused, so `Enter` confirms)"),
-  single("Scene/Marker Actions", "edit-tags", "Edit scene/marker tags"),
-  single("Scene/Marker Actions", "toggle-scene-info", "Toggle scene info"),
+  single("Scene/Marker Management", "unset-rating", "Unset rating"),
+  single("Scene/Marker Management", "delete", "Delete the current scene/marker (opens the confirmation dialog with Delete focused, so `Enter` confirms)"),
+  single("Scene/Marker Management", "edit-tags", "Edit scene/marker tags"),
+  single("Scene/Marker Management", "toggle-scene-info", "Toggle scene info"),
 
   single("Display", "cycle-zoom", "Change to the next zoom level this video offers, after the largest going back to the smallest"),
   single("Display", "toggle-crt", "Toggle CRT effect"),
   single("Display", "toggle-fullscreen", "Toggle fullscreen"),
   single("Display", "toggle-viewport-rotation", "Rotate the screen 90° anticlockwise, or back if it's rotated"),
   single("Display", "toggle-pip", "Toggle picture-in-picture"),
-  {
-    group: "Display",
-    actions: ["feed-overview", "next", "previous", "seek-backwards", "seek-forwards", "play-pause"],
-    rows: ({ keys }) => [
-      [keys("feed-overview"), "Show a column of the feed's thumbnails, again for a grid of them, and again to close it"],
-      [
-        `${keys("previous")} ${keys("next")} ${keys("seek-backwards")} ${keys("seek-forwards")} with the thumbnails showing`,
-        `Move between the thumbnails, then ${keys("play-pause")} to play the one picked`,
-      ],
-    ],
-  },
   single("Display", "toggle-subtitles", "Toggle subtitles"),
 ];
 
 const GROUP_NOTES: Partial<Record<ShortcutGroup, string>> = {
-  "Scene/Marker Actions": "Ratings set on a marker apply to the marker's scene.",
+  "Scene/Marker Management": "Ratings set on a marker apply to the marker's scene.",
 };
 
 /**

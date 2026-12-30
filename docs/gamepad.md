@@ -2,7 +2,7 @@
 
 How a gamepad (game controller) controls Stash TV: what its controls are, how they're mapped to shortcut actions, how it's read, and the settings for choosing what each control does.
 
-A gamepad does the same **shortcut actions** as the keyboard (see [keyboard shortcuts](keyboard-shortcuts.md)): every action in `SHORTCUT_ACTIONS` (`src/helpers/shortcut-actions/actions.ts`) but rating (see [Rating](#rating)) can be given to a control, and the listeners handling them don't know which was used. A new shortcut action is automatically available to gamepads.
+A gamepad does the same **shortcut actions** as the keyboard (see [keyboard shortcuts](keyboard-shortcuts.md)): every action in `SHORTCUT_ACTIONS` (`src/helpers/shortcut-actions/actions.ts`) but rating (see [Rating](#rating)) and the keys for choosing from the jump and skim lists (its previous and next controls do that) can be given to a control, and the listeners handling them don't know which was used. A new shortcut action is automatically available to gamepads.
 
 ## Controls
 

@@ -56,6 +56,13 @@ describe("keyboard shortcut help text", () => {
     expect(help).toContain("| `g r {1-5}` |");
   });
 
+  it("doesn't mention speeding up while rewinding, which only still works for whoever's used to it", () => {
+    const helpWith = (key: string) =>
+      shortcutHelpMarkdown(resolveShortcutBindings({ "seek-faster": [key] }, RatingSystemType.Stars), RatingSystemType.Stars);
+
+    expect(helpWith("F9")).not.toContain("F9");
+  });
+
   it("leaves out a shortcut with no keys", () => {
     const help = shortcutHelpMarkdown(resolveShortcutBindings({ "toggle-mute": [] }, RatingSystemType.Stars), RatingSystemType.Stars);
 
