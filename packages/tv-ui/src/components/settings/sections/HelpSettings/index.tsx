@@ -2,7 +2,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faHeart } from "@fortawesome/free-solid-svg-icons";
 import React from "react";
 import { Button, Form } from "react-bootstrap";
-import { openGuide } from "../../../../helpers/open-guide";
+import { openGuide } from "../../../../features/guide/open-guide";
 import { isDemo } from "../../../../base/constants/demo";
 import { CREDITS_URL, INSTALL_URL, resetDemo } from "../../../../helpers/demo";
 

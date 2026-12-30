@@ -9,7 +9,7 @@ import React from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useGuideKey } from "../../../src/hooks/useGuideKey";
+import { useGuideKey } from "../../../src/features/guide/useGuideKey";
 import { useGlobalState } from "../../../src/base/globalState";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { resetStores } from "../support/stores";

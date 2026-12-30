@@ -11,7 +11,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
 import { KeyboardShortcutSettings } from "../../../src/features/input/KeyboardShortcutSettings";
-import { useGuideKey } from "../../../src/hooks/useGuideKey";
+import { useGuideKey } from "../../../src/features/guide/useGuideKey";
 import { useGlobalState } from "../../../src/base/globalState";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { WithStashConfiguration } from "../support/render";

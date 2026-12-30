@@ -6,7 +6,7 @@ import { ConfigurationProvider } from "stash-ui/dist/src/hooks/Config";
 import useScript from "stash-ui/dist/src/hooks/useScript";
 import { ToastProvider } from "stash-ui/dist/src/hooks/Toast";
 import { LoadingIndicator } from "stash-ui/wrappers/components/shared/LoadingIndicator";
-import { useGuideFrame } from "../components/GuideOverlay/guide-frame";
+import { useGuideFrame } from "../features/guide/guide-frame";
 import { useViewportRotate } from "../hooks/useViewportRotate";
 import { useBrowserZoomResetOnViewportChange } from "../hooks/useBrowserZoomResetOnViewportChange";
 import { ErrorBoundary } from "stash-ui/dist/src/components/ErrorBoundary";

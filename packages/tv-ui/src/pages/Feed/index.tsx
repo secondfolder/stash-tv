@@ -11,13 +11,13 @@ import { setActiveChannel, useShownChannel, useShownFilter } from "../../feature
 import { useChannelLabel } from "../../features/channels/useSavedFilters";
 import { useShownFilterLoading, useShownFilterStatus } from "../../features/channels/useShownFilterLoading";
 import { useTrackPreviewLengths } from "../../shared/hooks/usePreviewLengths";
-import GuideOverlay from "../../components/GuideOverlay";
+import GuideOverlay from "../../features/guide";
 import { SearchPalette } from "../../features/search";
 import { ErrorMessage } from "stash-ui/dist/src/components/Shared/ErrorMessage";
 import cx from "classnames";
 import { SettingsActionButton } from "../../features/action-buttons/buttons/SettingsActionButton";
 import { useGlobalState } from "../../base/globalState";
-import { useGuideKey } from "../../hooks/useGuideKey";
+import { useGuideKey } from "../../features/guide/useGuideKey";
 import { useChannelShortcuts } from "../../features/channels/useChannelStepping";
 import { useHeldKeyTracking, useSyncRatingSystem } from "../../features/input/useKeyboardShortcuts";
 import { useUiAutoHide } from "../../hooks/useUiAutoHide";

@@ -1,6 +1,6 @@
 # Guide
 
-The guide (`src/components/GuideOverlay/`) shows how the app's used around the app itself: the whole app is scaled down, still working, with notes about what's on it beside or below. It opens on the first visit, from Settings → Help / Info → Show Guide, and with `?` (`tvConfig.showGuideOverlay`, set with `openGuide(page)`). The video's paused while it's open, and plays once it's closed unless it was paused before. It's drawn around the app rather than over it so what it explains isn't covered, and can be tried as it's read.
+The guide (`src/features/guide/`) shows how the app's used around the app itself: the whole app is scaled down, still working, with notes about what's on it beside or below. It opens on the first visit, from Settings → Help / Info → Show Guide, and with `?` (`tvConfig.showGuideOverlay`, set with `openGuide(page)`). The video's paused while it's open, and plays once it's closed unless it was paused before. It's drawn around the app rather than over it so what it explains isn't covered, and can be tried as it's read.
 
 - **Content** is all in `guide-screens.tsx`: pages (`GUIDE_SCREENS`: Watching, Seek video, Channels, Overview, Settings, Shortcuts), each with one or more steps. A step has notes and the [layout](#layouts) they're shown in. A page's `open()` puts the app on what it's about.
 - ⚠️ **Changing something the guide points at or describes means changing its note.** Notes find what they're about by CSS selector (`target`, `shownWith`), so renaming a class makes the note lose its outline without an error.

@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import cx from "classnames";
 import { useResizeObserver } from "../../hooks/useResizeObserver";
-import TitlePicker from "../TitlePicker";
+import TitlePicker from "../../components/TitlePicker";
 import type { GuideScreenId } from "../../base/globalState";
 import { GUIDE_SCREENS } from "./guide-screens";
 

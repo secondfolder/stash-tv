@@ -9,7 +9,7 @@ import "./GuideOverlay.css";
 import { type GuideLayout, type GuideScreenId, useGlobalState } from "../../base/globalState";
 import { useTvConfig } from "../../config/tvConfig";
 import { clamp } from "../../helpers";
-import { hasTouchScreen } from "../../helpers/touch-screen";
+import { hasTouchScreen } from "./touch-screen";
 import { useSafeInsets } from "../../hooks/useSafeInsets";
 import { KeyboardShortcutsList } from "../../features/input/KeyboardShortcutsList";
 import { PAGE_FRAME_TRANSITION_MS } from "../../hooks/useViewportRotate";

@@ -1,9 +1,9 @@
 import React, { useMemo, useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
-import { useDemonstrations } from "../../../src/components/GuideOverlay/useDemonstrations";
-import { type Demonstration, pullOutOverview } from "../../../src/components/GuideOverlay/demonstrations";
-import type { GuideNote } from "../../../src/components/GuideOverlay/guide-screens";
+import { useDemonstrations } from "../../../src/features/guide/useDemonstrations";
+import { type Demonstration, pullOutOverview } from "../../../src/features/guide/demonstrations";
+import type { GuideNote } from "../../../src/features/guide/guide-screens";
 import { dispatchGamepadAction } from "../../../src/features/input/shortcut-actions/input";
 import {
   type HoldListDemo,

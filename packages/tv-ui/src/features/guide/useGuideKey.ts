@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { onShortcut } from "../features/input/shortcut-actions/input";
-import { openGuide } from "../helpers/open-guide";
+import { onShortcut } from "../input/shortcut-actions/input";
+import { openGuide } from "./open-guide";
 
 /**
  * Open the guide, as the settings' Show Guide button does, when the shortcut for it (`?` by default, like Stash's `?`

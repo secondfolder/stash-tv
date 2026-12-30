@@ -7,10 +7,10 @@
 import React from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
-import type { GuideNote } from "../../../src/components/GuideOverlay/guide-screens";
-import { pickNotes } from "../../../src/components/GuideOverlay/pick-notes";
-import { spreadOut } from "../../../src/components/GuideOverlay/usePlacedNotes";
-import { ShortcutHints, type ShortcutHint } from "../../../src/components/GuideOverlay/ShortcutHints";
+import type { GuideNote } from "../../../src/features/guide/guide-screens";
+import { pickNotes } from "../../../src/features/guide/pick-notes";
+import { spreadOut } from "../../../src/features/guide/usePlacedNotes";
+import { ShortcutHints, type ShortcutHint } from "../../../src/features/guide/ShortcutHints";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { resetStores } from "../support/stores";
 
