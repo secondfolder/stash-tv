@@ -96,19 +96,19 @@ describe("Create marker settings", () => {
     expect(await stackButtons()).toHaveLength(buttonCountBefore);
   });
 
-  it("starts a second create marker button with defaults switched on", async () => {
-    act(() =>
-      useTvConfig.getState().set("actionButtonStackConfig", [
-        {
-          id: "marker",
-          type: "button",
-          buttonType: "create-marker",
-          pinned: false,
-          iconId: "add-marker",
-          markerDefaults: null,
-        },
-      ]),
-    );
+  const plainMarkerButton = {
+    id: "marker",
+    type: "button" as const,
+    buttonType: "create-marker" as const,
+    pinned: false,
+    iconId: "add-marker",
+    markerDefaults: null,
+  };
+  it.each([
+    ["at the top level", [plainMarkerButton]],
+    ["in a folder", [{ id: "folder", type: "folder" as const, pinned: false, contents: [plainMarkerButton] }]],
+  ])("starts a second create marker button with defaults switched on, with the first %s", async (_, stackConfig) => {
+    act(() => useTvConfig.getState().set("actionButtonStackConfig", stackConfig));
 
     addButton("Add/edit scene marker");
     const modal = await settingsModal();

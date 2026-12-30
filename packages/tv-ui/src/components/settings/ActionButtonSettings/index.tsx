@@ -17,7 +17,7 @@ import {
   allButtonDefinition,
   getActionButtonDefinition,
 } from "../../action-buttons/buttons";
-import { createNewActionButtonConfig } from "../../action-buttons/action-button-config";
+import { buttonsInStack, createNewActionButtonConfig } from "../../action-buttons/action-button-config";
 import type { ActionButtonStackConfig } from "../../action-buttons/ActionButtonStack";
 import { InfoButton } from "../InfoButton";
 import { useShallow } from "zustand/react/shallow";
@@ -88,9 +88,7 @@ export function ActionButtonSettings() {
 
   // All but those that can only be in the stack once and already are, in a folder or not
   const buttonTypesInStack = new Set<string>(
-    actionButtonStackConfig
-      .flatMap((config) => (config.type === "folder" ? config.contents : [config]))
-      .map((config) => config.buttonType),
+    buttonsInStack(actionButtonStackConfig).map((config) => config.buttonType),
   );
   const addableActionButtons = allButtonDefinition
     .map((definition): AnyActionButtonDefinition => definition)
