@@ -136,6 +136,9 @@ export async function changeSlideWithKeyboard(page: Page, direction: 'next' | 'p
 
 /* ---------------------------------- Input --------------------------------- */
 
+/** The skim list's default key: Alt on a Mac, where Ctrl with the arrows is macOS's, and Ctrl elsewhere (as in CI) */
+export const skimKey = process.platform === 'darwin' ? 'Alt' : 'Control';
+
 /** Where on the current slide's video a gesture in the given third of it starts. */
 export async function areaPoint(page: Page, area: Area): Promise<Point> {
   const box = await currentSlide(page).boundingBox();

@@ -8,6 +8,7 @@ import {
   feedbackShownDuring,
   pauseCurrentVideo,
   seekCurrentVideo,
+  skimKey,
   timeMovedOver,
   videoState,
 } from './helpers/gestures';
@@ -39,9 +40,6 @@ const jumpList = (page: Page) => currentSlide(page).locator('.JumpList');
 /** The list's rows' text, with the arrows beside the selected one */
 const rows = (page: Page) => jumpList(page).getByRole('listitem').allTextContents();
 const selectedRow = (page: Page) => jumpList(page).locator('[aria-current]');
-
-// The skim list's key: Alt on a Mac, where Ctrl with the arrows is macOS's
-const skimKey = process.platform === 'darwin' ? 'Alt' : 'Control';
 
 test.describe('The jump list', () => {
   test('shows while Shift is held, with 5s selected, and → and ← jump by what is', async ({ page }) => {

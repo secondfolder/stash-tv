@@ -1,7 +1,7 @@
 import { type Locator, type Page } from '@playwright/test';
 import { openSettingsSection } from './helpers/settings';
 import { test, expect } from './helpers/test';
-import { bootFeed, expectCurrentSlide, pauseCurrentVideo, videoState } from './helpers/gestures';
+import { bootFeed, expectCurrentSlide, pauseCurrentVideo, skimKey, videoState } from './helpers/gestures';
 import { box, currentIndex, currentSlide } from './helpers/feed';
 import { bootGuide, expectOutlined, goToGuidePage, goToGuideStep, goToNote, guide, guideButton, holdList, jumpList, layoutBox, shownNote, shownNotes, timelinePanel } from './helpers/guide';
 import { setTvConfig } from './helpers/stash';
@@ -573,7 +573,7 @@ test.describe('notes that go with what’s showing', () => {
       await page.setViewportSize(viewport);
       await bootGuide(page, request);
       await goToGuidePage(page, 'Seek video');
-      for (const keys of [['Shift'], ['Shift', 'Alt']]) {
+      for (const keys of [['Shift'], ['Shift', skimKey]]) {
         await expect(guide(page)).toHaveAttribute('data-step', 'hold');
         for (const key of keys) await page.keyboard.down(key);
         await expect(jumpList(page)).toBeVisible();
