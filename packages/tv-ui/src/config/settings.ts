@@ -6,9 +6,9 @@ import type { ChannelConfig, StartupChannel } from "../features/channels/channel
 import type { RecentSearch } from "../components/SearchPalette/search-history";
 import { defaultSceneInfoLayout } from "./default-scene-info-layout";
 import type { SceneInfoFieldOptionsConfig, SceneInfoLayout } from "../features/scene-info/SceneInfo/scene-info-config";
-import type { ShortcutBindingOverrides } from "../helpers/keyboard-shortcuts/definitions";
-import type { GamepadMapping } from "../helpers/gamepad/bindings";
-import type { ControllerLayout } from "../helpers/gamepad/controls";
+import type { ShortcutBindingOverrides } from "../features/input/keyboard-shortcuts/definitions";
+import type { GamepadMapping } from "../features/input/gamepad/bindings";
+import type { ControllerLayout } from "../features/input/gamepad/controls";
 import { DEFAULT_VIDEO_ZOOM_LEVEL, type VideoZoomLevel } from "./video-zoom-levels";
 import type { Rotation } from "../base/viewport-rotation";
 

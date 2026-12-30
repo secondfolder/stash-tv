@@ -4,7 +4,7 @@ import { act, render, screen } from "@testing-library/react";
 import { useDemonstrations } from "../../../src/components/GuideOverlay/useDemonstrations";
 import { type Demonstration, pullOutOverview } from "../../../src/components/GuideOverlay/demonstrations";
 import type { GuideNote } from "../../../src/components/GuideOverlay/guide-screens";
-import { dispatchGamepadAction } from "../../../src/helpers/shortcut-actions/input";
+import { dispatchGamepadAction } from "../../../src/features/input/shortcut-actions/input";
 import {
   type HoldListDemo,
   type JumpListDemo,

@@ -8,10 +8,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import React from "react";
 import { act, render, screen } from "@testing-library/react";
 import { RatingStarPrecision, RatingSystemType } from "stash-ui/dist/src/utils/rating";
-import { KeyboardShortcutsList } from "../../../src/components/KeyboardShortcutsList";
-import type { ShortcutBindingOverrides } from "../../../src/helpers/keyboard-shortcuts/definitions";
+import { KeyboardShortcutsList } from "../../../src/features/input/KeyboardShortcutsList";
+import type { ShortcutBindingOverrides } from "../../../src/features/input/keyboard-shortcuts/definitions";
 import { useTvConfig } from "../../../src/config/tvConfig";
-import { useSyncRatingSystem } from "../../../src/hooks/useKeyboardShortcuts";
+import { useSyncRatingSystem } from "../../../src/features/input/useKeyboardShortcuts";
 import { freshStashConfiguration, WithStashConfiguration } from "../support/render";
 import { resetStores } from "../support/stores";
 

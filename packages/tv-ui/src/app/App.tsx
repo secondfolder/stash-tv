@@ -18,8 +18,8 @@ import NewVersionNotice from "../components/NewVersionNotice";
 import { SettingsSaveError } from "./SettingsSaveError";
 import { useDevConsoleHelpers } from "../hooks/useDevConsoleHelpers";
 import { useGlobalState } from "../base/globalState";
-import { useGamepad } from "../hooks/useGamepad";
-import { useFakeGamepad } from "../hooks/useFakeGamepad";
+import { useGamepad } from "../features/input/useGamepad";
+import { useFakeGamepad } from "../features/input/useFakeGamepad";
 import { useShallow } from "zustand/react/shallow";
 
 await setupLogging();

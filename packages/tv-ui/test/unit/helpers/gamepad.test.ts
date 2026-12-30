@@ -6,28 +6,28 @@ import {
   withControlAction,
   withGroupAction,
   type GamepadBindings,
-} from "../../../src/helpers/gamepad/bindings";
+} from "../../../src/features/input/gamepad/bindings";
 import {
   controllerLayout,
   controlLabel,
   controlShortLabel,
   directionArrow,
   isAnalogControl,
-} from "../../../src/helpers/gamepad/controls";
-import { GAMEPAD_PRESETS } from "../../../src/helpers/gamepad/presets";
+} from "../../../src/features/input/gamepad/controls";
+import { GAMEPAD_PRESETS } from "../../../src/features/input/gamepad/presets";
 import {
   controlsDown,
   initialGamepadReadState,
   readGamepad,
   type GamepadReadState,
   type GamepadSnapshot,
-} from "../../../src/helpers/gamepad/reader";
+} from "../../../src/features/input/gamepad/reader";
 import {
   dispatchGamepadAction,
   onAnalogSeek,
   onShortcut,
   type ShortcutTrigger,
-} from "../../../src/helpers/shortcut-actions/input";
+} from "../../../src/features/input/shortcut-actions/input";
 import { useGlobalState } from "../../../src/base/globalState";
 
 /**

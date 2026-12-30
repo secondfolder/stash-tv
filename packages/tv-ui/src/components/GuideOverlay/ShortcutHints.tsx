@@ -1,7 +1,7 @@
 import React from "react";
-import { useShortcutBindings } from "../../hooks/useKeyboardShortcuts";
-import { PLUS, SequenceKeys } from "../ShortcutKeys";
-import type { ShortcutActionId } from "../../helpers/shortcut-actions/actions";
+import { useShortcutBindings } from "../../features/input/useKeyboardShortcuts";
+import { PLUS, SequenceKeys } from "../../features/input/ShortcutKeys";
+import type { ShortcutActionId } from "../../features/input/shortcut-actions/actions";
 
 /** A keyboard shortcut a note mentions: its keys are always the user's own, and it's left out if they've taken them away */
 export type ShortcutHint = {

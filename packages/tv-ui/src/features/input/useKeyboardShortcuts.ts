@@ -1,9 +1,9 @@
 import { useEffect, useMemo } from "react";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { defaultRatingSystemOptions } from "stash-ui/dist/src/utils/rating";
-import { useTvConfig } from "../config/tvConfig";
-import { useGlobalState } from "../base/globalState";
-import { useJumpListState } from "../shared/state/jumpListState";
+import { useTvConfig } from "../../config/tvConfig";
+import { useGlobalState } from "../../base/globalState";
+import { useJumpListState } from "../../shared/state/jumpListState";
 import {
   comboMatchesStep,
   LIST_ACTION_IDS,
@@ -12,8 +12,8 @@ import {
   resolveShortcutBindings,
   shortcutPatterns,
   type ShortcutBindings,
-} from "../helpers/keyboard-shortcuts/definitions";
-import { getShortcutAction, SHORTCUT_ACTION_IDS, type ShortcutActionId } from "../helpers/shortcut-actions/actions";
+} from "./keyboard-shortcuts/definitions";
+import { getShortcutAction, SHORTCUT_ACTION_IDS, type ShortcutActionId } from "./shortcut-actions/actions";
 import {
   comboFromEvent,
   isTypingTarget,
@@ -24,8 +24,8 @@ import {
   withoutHeldKeys,
   withoutModifiers,
   type KeyCombo,
-} from "../helpers/keyboard-shortcuts/key-combos";
-import { lastKeyOfSequence } from "../helpers/keyboard-shortcuts/key-sequences";
+} from "./keyboard-shortcuts/key-combos";
+import { lastKeyOfSequence } from "./keyboard-shortcuts/key-sequences";
 
 /**
  * The user's keyboard shortcuts, and matching key events against them.

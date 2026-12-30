@@ -15,14 +15,14 @@ import {
   withHeldKey,
   withoutHeldKeys,
   withoutModifiers,
-} from "../../../src/helpers/keyboard-shortcuts/key-combos";
+} from "../../../src/features/input/keyboard-shortcuts/key-combos";
 import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
 import {
   findClashingBindings,
   resolveShortcutBindings,
   withActionBindings,
-} from "../../../src/helpers/keyboard-shortcuts/definitions";
-import { formatKeySequence, lastKeyOfSequence } from "../../../src/helpers/keyboard-shortcuts/key-sequences";
+} from "../../../src/features/input/keyboard-shortcuts/definitions";
+import { formatKeySequence, lastKeyOfSequence } from "../../../src/features/input/keyboard-shortcuts/key-sequences";
 
 const press = (
   key: string,
@@ -177,7 +177,7 @@ describe("shortcut bindings", () => {
     async function defaultsOn(platform: string) {
       vi.stubGlobal("navigator", { ...navigator, platform });
       vi.resetModules();
-      const { resolveShortcutBindings } = await import("../../../src/helpers/keyboard-shortcuts/definitions");
+      const { resolveShortcutBindings } = await import("../../../src/features/input/keyboard-shortcuts/definitions");
       const bindings = resolveShortcutBindings({}, RatingSystemType.Stars);
       return [bindings["next-channel"], bindings["previous-channel"]];
     }

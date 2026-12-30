@@ -8,7 +8,7 @@ import {
   onJumpDirection,
   onShortcut,
   type ShortcutTrigger,
-} from "../../helpers/shortcut-actions/input";
+} from "../input/shortcut-actions/input";
 import {
   initialShortcutSeekingState,
   keptListFor,

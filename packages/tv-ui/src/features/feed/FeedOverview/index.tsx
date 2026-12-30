@@ -14,7 +14,7 @@ import { useDraftValue } from "../../../hooks/useDraftValue";
 import { usePanelDrag } from "../../../hooks/usePanelDrag";
 import { usePanelPull } from "../../../hooks/usePanelPull";
 import { useLatest } from "react-use";
-import { onShortcut } from "../../../helpers/shortcut-actions/input";
+import { onShortcut } from "../../input/shortcut-actions/input";
 import { useTvConfig } from "../../../config/tvConfig";
 import { useGlobalState } from "../../../base/globalState";
 import { clamp } from "../../../helpers";

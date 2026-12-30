@@ -6,10 +6,10 @@ import {
   heldWithKeys,
   usedWithKeys,
   type ShortcutBindings,
-} from "../../helpers/keyboard-shortcuts/definitions";
-import type { ShortcutActionId } from "../../helpers/shortcut-actions/actions";
-import { formatKeyCombo, formatKeyComboParts, type KeyCombo } from "../../helpers/keyboard-shortcuts/key-combos";
-import { parseKeySequence, type KeySequence } from "../../helpers/keyboard-shortcuts/key-sequences";
+} from "../keyboard-shortcuts/definitions";
+import type { ShortcutActionId } from "../shortcut-actions/actions";
+import { formatKeyCombo, formatKeyComboParts, type KeyCombo } from "../keyboard-shortcuts/key-combos";
+import { parseKeySequence, type KeySequence } from "../keyboard-shortcuts/key-sequences";
 import "./ShortcutKeys.scss";
 
 /** A key on the keyboard */

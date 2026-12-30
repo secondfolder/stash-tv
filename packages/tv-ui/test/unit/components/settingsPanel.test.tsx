@@ -13,7 +13,7 @@ import SettingsPanel from "../../../src/components/settings/SettingsPanel";
 import SideDrawer from "../../../src/components/settings/SideDrawer";
 import { useGlobalState } from "../../../src/base/globalState";
 import { useTvConfig } from "../../../src/config/tvConfig";
-import { useGamepadState } from "../../../src/store/gamepadState";
+import { useGamepadState } from "../../../src/features/input/gamepadState";
 import { listedSections, openSettingsSection, sectionItem, sectionPickerToggle } from "../../helpers/settingsPanel";
 import { renderOnSlide } from "../support/render";
 import { resetStores } from "../support/stores";

@@ -4,7 +4,7 @@ How Stash TV's keyboard shortcuts are wired, how users change them, and the rule
 
 ## The registry
 
-Every shortcut is an **action** in `SHORTCUT_ACTIONS` (`src/helpers/shortcut-actions/actions.ts`), shared by the keyboard and gamepads (see [gamepad](gamepad.md)). An action has:
+Every shortcut is an **action** in `SHORTCUT_ACTIONS` (`src/features/input/shortcut-actions/actions.ts`), shared by the keyboard and gamepads (see [gamepad](gamepad.md)). An action has:
 
 - a title, shown in the settings
 - a short title, for the gamepad diagram's labels
@@ -15,7 +15,7 @@ Every shortcut is an **action** in `SHORTCUT_ACTIONS` (`src/helpers/shortcut-act
 - optionally, `hidden`: it still works, but isn't in the settings or the help, as something else has replaced it. Speeding up and slowing down while a seek key's held (`seek-faster`, `seek-slower`) are, replaced by the skim list: they're kept, with their default keys, for whoever's used to them
 - optionally, `held`: it lasts for as long as its key's held (the jump and skim lists), so its key can be a modifier (see [Modifiers on their own](#modifiers-on-their-own))
 
-Its default keys are in `KEYBOARD_DEFAULTS` (`src/helpers/keyboard-shortcuts/definitions.ts`), either one set or one per rating system (`unset-rating` is `r 0` for stars, but ``r ` `` for decimal, where `r 0` starts `r 0 0`). A default can also depend on the platform (`isMac`, from `key-combos.ts`, read once when the module loads): next/previous channel are ⌘↓/⌘↑ on a Mac, as its apps use ⌘↑/⌘↓ to jump to the start or end, and Alt+↓/Alt+↑ elsewhere. The skim list is held with Ctrl, but ⌥ on a Mac, where macOS takes ⌃ with the arrows, even with Shift (⌥ isn't used elsewhere, as Alt+← is the browser's Back and Alt+Shift can switch the keyboard's layout). Defaults aren't stored, so each device gets its own while the user's changes still sync. Everything else in `keyboard-shortcuts/` is about keys too: bindings, matching, clashes, formatting.
+Its default keys are in `KEYBOARD_DEFAULTS` (`src/features/input/keyboard-shortcuts/definitions.ts`), either one set or one per rating system (`unset-rating` is `r 0` for stars, but ``r ` `` for decimal, where `r 0` starts `r 0 0`). A default can also depend on the platform (`isMac`, from `key-combos.ts`, read once when the module loads): next/previous channel are ⌘↓/⌘↑ on a Mac, as its apps use ⌘↑/⌘↓ to jump to the start or end, and Alt+↓/Alt+↑ elsewhere. The skim list is held with Ctrl, but ⌥ on a Mac, where macOS takes ⌃ with the arrows, even with Shift (⌥ isn't used elsewhere, as Alt+← is the browser's Back and Alt+Shift can switch the keyboard's layout). Defaults aren't stored, so each device gets its own while the user's changes still sync. Everything else in `keyboard-shortcuts/` is about keys too: bindings, matching, clashes, formatting.
 
 The user's keys are tvConfig's `keyboardShortcuts`, which is synced through Stash's config like most settings. It holds **only the actions the user has changed**: an action left out has its defaults. So a new action, or a new default, reaches users who never touched it. Resetting an action deletes its entry (`withActionBindings()` does this whenever an action is given its defaults). An empty list turns a shortcut off.
 
@@ -29,11 +29,11 @@ Settings list every action that isn't `hidden`, for the keyboard and for gamepad
 
 ## Key sequences
 
-A binding is a **key sequence**: one or more key combos pressed one after another, written Mousetrap style with a space between them. Examples: `d`, `g i`, `Ctrl+k s`. The space bar is written `Space`, so a space always separates combos. `src/helpers/keyboard-shortcuts/key-sequences.ts` parses and formats them.
+A binding is a **key sequence**: one or more key combos pressed one after another, written Mousetrap style with a space between them. Examples: `d`, `g i`, `Ctrl+k s`. The space bar is written `Space`, so a space always separates combos. `src/features/input/keyboard-shortcuts/key-sequences.ts` parses and formats them.
 
 ### Key combos
 
-A combo is a normalised string of modifiers (`Ctrl`, `Alt`, `Meta`, `Shift`, in that order), then any other keys held down while it's pressed (a **chord**, in alphabetical order), then the key, joined with `+`. Examples: `d`, `Shift+d`, `Ctrl+Alt+k`, `Space`, `ArrowUp`, `?`, `g+m` (m pressed while holding g). `src/helpers/keyboard-shortcuts/key-combos.ts` turns events into combos (`comboFromEvent()`) and combos into labels (`formatKeyCombo()`).
+A combo is a normalised string of modifiers (`Ctrl`, `Alt`, `Meta`, `Shift`, in that order), then any other keys held down while it's pressed (a **chord**, in alphabetical order), then the key, joined with `+`. Examples: `d`, `Shift+d`, `Ctrl+Alt+k`, `Space`, `ArrowUp`, `?`, `g+m` (m pressed while holding g). `src/features/input/keyboard-shortcuts/key-combos.ts` turns events into combos (`comboFromEvent()`) and combos into labels (`formatKeyCombo()`).
 
 - The key is `KeyboardEvent.key`, so it follows the keyboard layout: `?` is `?` wherever it is on the keyboard.
 - **Shift:** letters are lower case with Shift written (`Shift+d`). Any other character already says whether Shift was held (`?`, not `Shift+/`), so Shift isn't written for it. Named keys write Shift (`Shift+ArrowUp`).
@@ -45,7 +45,7 @@ A combo is a normalised string of modifiers (`Ctrl`, `Alt`, `Meta`, `Shift`, in 
 
 ### Showing keys
 
-Keys look the same everywhere they're shown (the settings, the guide's notes and its shortcut list), as they're all made from `src/components/ShortcutKeys/`. Use it for any others rather than a `<kbd>` or `<code>`:
+Keys look the same everywhere they're shown (the settings, the guide's notes and its shortcut list), as they're all made from `src/features/input/ShortcutKeys/`. Use it for any others rather than a `<kbd>` or `<code>`:
 
 - `ShortcutKeys` is one of an action's shortcuts in full: its keys, the ones held or pressed with them (`⇧+←/→`), and the rating's digits (`r then 1-5`). With `plain` its keys are only text, for inside something that's a box itself, like the settings' chips.
 - `SequenceKeys` is only the keys of a sequence, for where the words around it say the rest ("Hold ⇧ then tap →").
@@ -82,7 +82,7 @@ The jump list is shown while Shift is held, and the skim list while Ctrl (⌥ on
 
 ## Matching
 
-`src/hooks/useKeyboardShortcuts.ts`:
+`src/features/input/useKeyboardShortcuts.ts`:
 
 - `matchShortcut(event, actionIds)` gives which of the actions a key press is for.
 - `shortcutDigits(event)` gives the digits typed into the rating's sequence.
@@ -112,7 +112,7 @@ Rules:
 
 ## Where shortcuts live
 
-Listeners don't listen for keys themselves. `onShortcut(phase, handler, { capture })` (`src/helpers/shortcut-actions/input.ts`) calls them for every press (or release) of a key or a gamepad control, with a `ShortcutTrigger`:
+Listeners don't listen for keys themselves. `onShortcut(phase, handler, { capture })` (`src/features/input/shortcut-actions/input.ts`) calls them for every press (or release) of a key or a gamepad control, with a `ShortcutTrigger`:
 
 - `trigger.match(actionIds)` gives which of the actions it's for. For a key press that's `matchShortcut()`, for a release `matchShortcutKey()`, and for a gamepad the actions it sent (see [gamepad](gamepad.md)).
 - `source` (`"keyboard"` or `"gamepad"`), `repeat`, and `digits()` (the rating's, keyboard only).
@@ -145,9 +145,9 @@ So every shortcut works from a gamepad with no code of its own. The listeners:
 
 ## Changing shortcuts
 
-The **Settings → Keyboard Shortcuts** section (`src/components/settings/sections/KeyboardShortcutSettings/`) lists every action by group. Each binding is a chip (Stash's `.tag-item` badge) showing its sequence, with a × to remove it. Keys pressed one after another are joined by a faint "then" (`g then i`), as those pressed together are by a faint `+`. The rating's chips end in its digits (`r then {1-5}` or `r then {0-9} then {0-9}`), shown like the rest of the keys, so it's clear a number is typed after them.
+The **Settings → Keyboard Shortcuts** section (`src/features/input/KeyboardShortcutSettings/`) lists every action by group. Each binding is a chip (Stash's `.tag-item` badge) showing its sequence, with a × to remove it. Keys pressed one after another are joined by a faint "then" (`g then i`), as those pressed together are by a faint `+`. The rating's chips end in its digits (`r then {1-5}` or `r then {0-9} then {0-9}`), shown like the rest of the keys, so it's clear a number is typed after them.
 
-Keys are typed into a **command palette**: `ShortcutRecorder` (`src/components/settings/ShortcutRecorder/`), built on the generic `CommandPalette` (`src/components/CommandPalette/`).
+Keys are typed into a **command palette**: `ShortcutRecorder` (`src/features/input/ShortcutRecorder/`), built on the generic `CommandPalette` (`src/components/CommandPalette/`).
 
 - **+** opens it to add a binding. Clicking a chip's keys opens it with them filled in, to change that binding.
 - It shows `Type shortcut for "…"` with the action's title until a key is typed. Every key typed (with its modifiers) is added to the sequence, shown as key badges with "then" between them. A modifier pressed on its own isn't a key, except for the lists (see [Modifiers on their own](#modifiers-on-their-own)).
@@ -193,7 +193,7 @@ The settings panel's open section is `globalState.settingsSection` (Channels by 
 
 ## Help text
 
-The shortcut list, a page of the [guide](guide.md) (its Shortcuts page, which Settings → Help / Info → "Show Keyboard Shortcuts" opens), is generated from the user's bindings. `shortcutHelp()` (`src/components/KeyboardShortcutsList/help-text.tsx`) gives the rows of a table per group, like those of Stash's own `KeyboardShortcuts.md` manual page:
+The shortcut list, a page of the [guide](guide.md) (its Shortcuts page, which Settings → Help / Info → "Show Keyboard Shortcuts" opens), is generated from the user's bindings. `shortcutHelp()` (`src/features/input/KeyboardShortcutsList/help-text.tsx`) gives the rows of a table per group, like those of Stash's own `KeyboardShortcuts.md` manual page:
 
 - It works from `HELP_ENTRIES`, each about one or more actions.
 - An entry is left out if one of its actions has no keys.

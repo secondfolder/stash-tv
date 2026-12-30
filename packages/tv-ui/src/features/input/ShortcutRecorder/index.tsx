@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { RatingSystemType } from "stash-ui/dist/src/utils/rating";
-import { CommandPalette, CommandPaletteToken } from "../../CommandPalette";
-import { PLUS, THEN } from "../../ShortcutKeys";
+import { CommandPalette, CommandPaletteToken } from "../../../components/CommandPalette";
+import { PLUS, THEN } from "../ShortcutKeys";
 import { useGlobalState } from "../../../base/globalState";
 import { useTvConfig } from "../../../config/tvConfig";
 import {
@@ -15,8 +15,8 @@ import {
   usedWithKeys,
   type ShortcutBindings,
   type ShortcutClash,
-} from "../../../helpers/keyboard-shortcuts/definitions";
-import { getShortcutAction, type ShortcutActionId } from "../../../helpers/shortcut-actions/actions";
+} from "../keyboard-shortcuts/definitions";
+import { getShortcutAction, type ShortcutActionId } from "../shortcut-actions/actions";
 import {
   comboFromEvent,
   formatKeyCombo,
@@ -27,8 +27,8 @@ import {
   withoutHeldKeys,
   withoutModifiers,
   type KeyCombo,
-} from "../../../helpers/keyboard-shortcuts/key-combos";
-import { joinKeySequence, parseKeySequence, type KeySequence } from "../../../helpers/keyboard-shortcuts/key-sequences";
+} from "../keyboard-shortcuts/key-combos";
+import { joinKeySequence, parseKeySequence, type KeySequence } from "../keyboard-shortcuts/key-sequences";
 import "./ShortcutRecorder.scss";
 
 /**

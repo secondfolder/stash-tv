@@ -1,4 +1,4 @@
-import { analogDeadzone } from "../../helpers/gamepad/reader";
+import { analogDeadzone } from "../input/gamepad/reader";
 
 /**
  * Seeking through a video at a speed, for the hold list, the arrow keys and gamepads. A speed is how many seconds of

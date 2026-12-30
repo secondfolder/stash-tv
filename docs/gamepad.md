@@ -2,11 +2,11 @@
 
 How a gamepad (game controller) controls Stash TV: what its controls are, how they're mapped to shortcut actions, how it's read, and the settings for choosing what each control does.
 
-A gamepad does the same **shortcut actions** as the keyboard (see [keyboard shortcuts](keyboard-shortcuts.md)): every action in `SHORTCUT_ACTIONS` (`src/helpers/shortcut-actions/actions.ts`) but rating (see [Rating](#rating)) and the keys for choosing from the jump and skim lists (its previous and next controls do that) can be given to a control, and the listeners handling them don't know which was used. A new shortcut action is automatically available to gamepads.
+A gamepad does the same **shortcut actions** as the keyboard (see [keyboard shortcuts](keyboard-shortcuts.md)): every action in `SHORTCUT_ACTIONS` (`src/features/input/shortcut-actions/actions.ts`) but rating (see [Rating](#rating)) and the keys for choosing from the jump and skim lists (its previous and next controls do that) can be given to a control, and the listeners handling them don't know which was used. A new shortcut action is automatically available to gamepads.
 
 ## Controls
 
-`src/helpers/gamepad/controls.ts` lists the controls of the browser's [standard gamepad mapping](https://w3c.github.io/gamepad/#remapping):
+`src/features/input/gamepad/controls.ts` lists the controls of the browser's [standard gamepad mapping](https://w3c.github.io/gamepad/#remapping):
 
 - the buttons: face buttons (south, east, west, north), shoulders (LB, RB) and triggers (LT, RT), the d-pad, the stick presses (L3, R3), and the menu buttons (select, start, home, touchpad)
 - each stick's four **directions** (`left-stick-up`…), so a stick can be used as four more buttons, or [as a whole](#sticks-and-the-d-pad-as-a-whole)
@@ -17,7 +17,7 @@ Controls are named as the controller names them: Xbox's (A, B, X, Y, LB…) or P
 
 ## Bindings
 
-What the controls do is a `GamepadBindings` (`src/helpers/gamepad/bindings.ts`):
+What the controls do is a `GamepadBindings` (`src/features/input/gamepad/bindings.ts`):
 
 - `buttons`: each control's actions
 - `analog`: the stick directions and triggers read as how far they're pushed or pressed, seeking forwards or backwards (`analog-seek-forwards`/`analog-seek-backwards`). A control is one or the other (`withControlAction()`/`withAnalogAction()`), and a control seeking is never pressed. Each direction of a stick is its own control, so ← can seek while → does something else, or both can seek the same way.
@@ -47,7 +47,7 @@ A stick or the d-pad is either four directions, each for something of its own, o
 
 ### Presets
 
-`src/helpers/gamepad/presets.ts`. Both share the face and menu buttons:
+`src/features/input/gamepad/presets.ts`. Both share the face and menu buttons:
 
 - A (✕): play/pause. B (○): scene info. X (□): edit tags. Y (△): looping.
 - Select and the touchpad: play/pause. Start: fullscreen.
@@ -84,7 +84,7 @@ Browsers don't send events for gamepad input, so gamepads are polled. `useGamepa
 - remembers in tvConfig's `gamepadUsed` that one's been connected (see [Changing a preset](#changing-a-preset))
 - reads the mapping from the store every frame, so a change in the settings applies at once
 
-What changed since the last frame is worked out by `readGamepad()` (`src/helpers/gamepad/reader.ts`), a pure function so it can be tested without a gamepad:
+What changed since the last frame is worked out by `readGamepad()` (`src/features/input/gamepad/reader.ts`), a pure function so it can be tested without a gamepad:
 
 - **Buttons** send their actions as they're pressed and as they're released. A release is sent with the actions its press was, even if what the control does has changed since (a d-pad ↑ pressed as "speed up" releases "speed up").
 - **Stick directions** are pressed once pushed past 0.5 and released once back within 0.3, so one held near the threshold doesn't flicker. A direction is only pressed if it's the way the stick is mostly pushed, so a diagonal can't press two. It isn't pressed while another direction of the same stick is seeking either.
@@ -94,7 +94,7 @@ What changed since the last frame is worked out by `readGamepad()` (`src/helpers
 - **A gamepad that's gone** has everything it held released, so a seek can't carry on forever.
 - Each gamepad's state is kept apart, so two gamepads don't interfere.
 
-The actions are sent as a `window` event (`GAMEPAD_ACTION_EVENT`, `src/helpers/shortcut-actions/input.ts`), which `onShortcut()` hands to its listeners as it does key presses (see [keyboard shortcuts](keyboard-shortcuts.md) § "Where shortcuts live"). Nothing is pressed while a shortcut's keys are being typed into the settings, as for the keyboard.
+The actions are sent as a `window` event (`GAMEPAD_ACTION_EVENT`, `src/features/input/shortcut-actions/input.ts`), which `onShortcut()` hands to its listeners as it does key presses (see [keyboard shortcuts](keyboard-shortcuts.md) § "Where shortcuts live"). Nothing is pressed while a shortcut's keys are being typed into the settings, as for the keyboard.
 
 There's no turning for the viewport rotation: a gamepad doesn't turn with the screen, so d-pad ↑ is always the previous media. (When the d-pad sent arrow keys, it was turned so that the keyboard's own turning cancelled it out.)
 
@@ -131,13 +131,13 @@ Rating is the one shortcut action a gamepad can't do: it's the rating key follow
 
 ## Settings
 
-**Settings → Game Controller** (`src/components/settings/sections/GamepadSettings/`) is a section only there while a gamepad is connected.
+**Settings → Game Controller** (`src/features/input/GamepadSettings/`) is a section only there while a gamepad is connected.
 
 - **The presets and Custom** are buttons, each with a small `GamepadDiagram` of the controller's front showing what it does. Choosing Custom the first time starts it as a copy of the mapping chosen before.
 - **Two large diagrams** label each control with what it does (the actions' `shortTitle`s), and light up the controls held down, so pressing a control shows which it is: the controller's front, and under it its top edge with the shoulders and triggers.
 - **With Custom chosen**, every control is listed by group (the groups spaced apart, each heading nearer its controls than the group above), each its name with a dropdown beside it taking the rest of the line. Each is named without what its group's heading already says (`controlShortLabel()`): the d-pad's buttons and the sticks' directions by just their arrows, a stick's press as "Press (L3)". The dropdown has every action but speed up and slow down (which only do anything while a seek control is held, and stay in the presets for the d-pad). The d-pad's and each stick's group starts with buttons for using it by **each direction** (or button) or as a **whole**, which has one row ("Stick" or "D-pad") in place of the directions', offering Playback rate, Jump, Next/previous video and Nothing. Choosing one gives the control just that action, so a control copied from a preset that also sped up or slowed down while seeking (the standard preset's d-pad ↑ and ↓) no longer does. For a stick direction or trigger, the Playback group also has **Fast forward** and **Rewind**, seeking at a speed set by how far it's pushed or pressed ("faster the further it's pushed", or "the harder it's pressed"), shown as just "Fast forward"/"Rewind" once chosen. The row of a control held down is lit up. **Reset to…** replaces the custom mapping with a preset's.
 
-`GamepadDiagram` (`src/components/GamepadDiagram/`) is an inline SVG drawn in JSX, in one of two views (`view`):
+`GamepadDiagram` (`src/features/input/GamepadDiagram/`) is an inline SVG drawn in JSX, in one of two views (`view`):
 
 - **Front** (the default): every control but the shoulders and triggers, in an outline shaped like a real controller (grips reaching well below the middle).
 - **Top**: the controller's top edge seen from above, its front towards the bottom: the shoulders along the front, the triggers behind them. The shoulders and triggers are drawn here because they can't be seen from the front; drawn above the front view's outline they looked like they were floating.

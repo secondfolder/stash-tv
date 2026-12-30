@@ -1,7 +1,7 @@
 import React from "react";
 import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
-import type { ShortcutBindings } from "../../helpers/keyboard-shortcuts/definitions";
-import { SHORTCUT_GROUPS, type ShortcutActionId, type ShortcutGroup } from "../../helpers/shortcut-actions/actions";
+import type { ShortcutBindings } from "../keyboard-shortcuts/definitions";
+import { SHORTCUT_GROUPS, type ShortcutActionId, type ShortcutGroup } from "../shortcut-actions/actions";
 import { Key, SequenceKeys, ShortcutKeys } from "../ShortcutKeys";
 
 /**

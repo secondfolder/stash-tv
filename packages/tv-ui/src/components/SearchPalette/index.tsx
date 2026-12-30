@@ -9,7 +9,7 @@ import { useGlobalState } from "../../base/globalState";
 import { useTvConfig } from "../../config/tvConfig";
 import { setActiveChannel, showTemporarySource, useActiveChannel } from "../../features/channels/shown-filter";
 import { useChannelLabel, useSavedFilters } from "../../features/channels/useSavedFilters";
-import { onShortcut } from "../../helpers/shortcut-actions/input";
+import { onShortcut } from "../../features/input/shortcut-actions/input";
 import { useFeedback } from "../FeedbackOverlay";
 import {
   channelForTarget,

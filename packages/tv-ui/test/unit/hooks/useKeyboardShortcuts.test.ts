@@ -6,8 +6,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
-import { matchShortcut, shortcutDigits, trackHeldKeys } from "../../../src/hooks/useKeyboardShortcuts";
-import type { ShortcutActionId } from "../../../src/helpers/shortcut-actions/actions";
+import { matchShortcut, shortcutDigits, trackHeldKeys } from "../../../src/features/input/useKeyboardShortcuts";
+import type { ShortcutActionId } from "../../../src/features/input/shortcut-actions/actions";
 import { useGlobalState } from "../../../src/base/globalState";
 import { useJumpListState } from "../../../src/shared/state/jumpListState";
 import { useTvConfig } from "../../../src/config/tvConfig";

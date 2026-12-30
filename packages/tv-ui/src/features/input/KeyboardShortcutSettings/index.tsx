@@ -1,25 +1,25 @@
 import React, { useState } from "react";
 import { Badge, Button, Form } from "react-bootstrap";
 import { PlusLg, XLg } from "react-bootstrap-icons";
-import { useTvConfig } from "../../../../config/tvConfig";
-import { useGlobalState } from "../../../../base/globalState";
-import { useShortcutBindings } from "../../../../hooks/useKeyboardShortcuts";
+import { useTvConfig } from "../../../config/tvConfig";
+import { useGlobalState } from "../../../base/globalState";
+import { useShortcutBindings } from "../useKeyboardShortcuts";
 import {
   defaultShortcutBindings,
   describeClashes,
   findClashingBindings,
   isUsable,
   withActionBindings,
-} from "../../../../helpers/keyboard-shortcuts/definitions";
+} from "../keyboard-shortcuts/definitions";
 import {
   getShortcutAction,
   SHORTCUT_ACTION_IDS,
   SHORTCUT_GROUPS,
   type ShortcutActionId,
-} from "../../../../helpers/shortcut-actions/actions";
-import { formatKeySequence, type KeySequence } from "../../../../helpers/keyboard-shortcuts/key-sequences";
-import { describeClashRemoval, ShortcutRecorder } from "../../ShortcutRecorder";
-import { ShortcutKeys } from "../../../ShortcutKeys";
+} from "../shortcut-actions/actions";
+import { formatKeySequence, type KeySequence } from "../keyboard-shortcuts/key-sequences";
+import { describeClashRemoval, ShortcutRecorder } from "../ShortcutRecorder";
+import { ShortcutKeys } from "../ShortcutKeys";
 import { useShallow } from "zustand/react/shallow";
 import "./KeyboardShortcutSettings.scss";
 

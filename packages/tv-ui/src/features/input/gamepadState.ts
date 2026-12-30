@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { ControllerLayout, ControlId } from "../helpers/gamepad/controls";
+import type { ControllerLayout, ControlId } from "./gamepad/controls";
 
 const noControls: ReadonlySet<ControlId> = new Set();
 

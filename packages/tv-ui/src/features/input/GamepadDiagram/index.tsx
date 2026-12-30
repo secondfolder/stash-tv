@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import cx from "classnames";
 import "./GamepadDiagram.scss";
-import { getShortcutAction } from "../../helpers/shortcut-actions/actions";
-import { controlActions, GROUP_ACTIONS, wholeGroupAction, type GamepadBindings } from "../../helpers/gamepad/bindings";
+import { getShortcutAction } from "../shortcut-actions/actions";
+import { controlActions, GROUP_ACTIONS, wholeGroupAction, type GamepadBindings } from "../gamepad/bindings";
 import {
   CONTROL_IDS,
   controlLabel,
@@ -11,7 +11,7 @@ import {
   directionOf,
   type ControllerLayout,
   type ControlId,
-} from "../../helpers/gamepad/controls";
+} from "../gamepad/controls";
 
 /**
  * A picture of a gamepad showing what its controls do: the controls bound to something are picked out, and in the

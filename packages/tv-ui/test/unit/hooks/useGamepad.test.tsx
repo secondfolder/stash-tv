@@ -8,10 +8,10 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render } from "@testing-library/react";
-import { useGamepad } from "../../../src/hooks/useGamepad";
-import { useGamepadState } from "../../../src/store/gamepadState";
+import { useGamepad } from "../../../src/features/input/useGamepad";
+import { useGamepadState } from "../../../src/features/input/gamepadState";
 import { useTvConfig } from "../../../src/config/tvConfig";
-import { GAMEPAD_ACTION_EVENT, type GamepadActionDetail } from "../../../src/helpers/shortcut-actions/input";
+import { GAMEPAD_ACTION_EVENT, type GamepadActionDetail } from "../../../src/features/input/shortcut-actions/input";
 import { resetStores } from "../support/stores";
 
 const gamepad = {

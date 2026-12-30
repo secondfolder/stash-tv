@@ -3,7 +3,7 @@ import { useLatest } from "react-use";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
 import { useGlobalState } from "../../base/globalState";
-import { onShortcut } from "../../helpers/shortcut-actions/input";
+import { onShortcut } from "../../features/input/shortcut-actions/input";
 import { useSetRating } from "./useSetRating";
 
 /** The rating each digit sets with star ratings */

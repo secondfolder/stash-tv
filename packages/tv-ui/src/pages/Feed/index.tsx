@@ -19,7 +19,7 @@ import { SettingsActionButton } from "../../features/action-buttons/buttons/Sett
 import { useGlobalState } from "../../base/globalState";
 import { useGuideKey } from "../../hooks/useGuideKey";
 import { useChannelShortcuts } from "../../features/channels/useChannelStepping";
-import { useHeldKeyTracking, useSyncRatingSystem } from "../../hooks/useKeyboardShortcuts";
+import { useHeldKeyTracking, useSyncRatingSystem } from "../../features/input/useKeyboardShortcuts";
 import { useUiAutoHide } from "../../hooks/useUiAutoHide";
 import { useOrientationLimitFeedback } from "../../features/channels/useOrientationLimitFeedback";
 import { useChannelPreviewFeedback } from "../../features/channels/useChannelPreviewFeedback";

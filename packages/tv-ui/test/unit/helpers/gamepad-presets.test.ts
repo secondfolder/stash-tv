@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { GAMEPAD_PRESETS } from "../../../src/helpers/gamepad/presets";
+import { GAMEPAD_PRESETS } from "../../../src/features/input/gamepad/presets";
 import { keepOldPreset } from "../../../src/config/gamepad-preset-changes";
-import type { GamepadBindings } from "../../../src/helpers/gamepad/bindings";
+import type { GamepadBindings } from "../../../src/features/input/gamepad/bindings";
 
 /**
  * The gamepad presets, as users have them. Changing a preset can change what someone's gamepad does under their thumbs,

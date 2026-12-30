@@ -16,7 +16,7 @@ import {
 import { expect, test } from "./helpers/test";
 import { currentIndex, currentSlide } from "./helpers/feed";
 import { addFakeGamepad, buttons, pressButton, setAxes, setAxis, setButton } from "./helpers/gamepad";
-import { GAMEPAD_PRESETS } from "../../src/helpers/gamepad/presets";
+import { GAMEPAD_PRESETS } from "../../src/features/input/gamepad/presets";
 import { expandSectionPicker, openSettingsSection, sectionItem } from "./helpers/settings";
 
 /**

@@ -1,4 +1,4 @@
-import { useGamepadState } from "../store/gamepadState";
+import { useGamepadState } from "./gamepadState";
 
 /** Returns the global gamepad connection status tracked by useGamepad. */
 export function useGamepadStatus(): { isConnected: boolean; connectedAt: number | null } {

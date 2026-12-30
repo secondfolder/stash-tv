@@ -1,5 +1,5 @@
-import type { Direction } from "../../helpers/gamepad/controls";
-import { stickPressThreshold, stickReleaseThreshold } from "../../helpers/gamepad/reader";
+import type { Direction } from "../input/gamepad/controls";
+import { stickPressThreshold, stickReleaseThreshold } from "../input/gamepad/reader";
 import { shortestFixedJump, type JumpDirection, type JumpOption } from "../../shared/helpers/jump-options";
 import { analogRateIndex, holdDelay } from "./seek-speed";
 import { clamp } from "../../helpers";

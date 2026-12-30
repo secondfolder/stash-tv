@@ -11,7 +11,7 @@ import { useTvConfig } from "../../config/tvConfig";
 import { clamp } from "../../helpers";
 import { hasTouchScreen } from "../../helpers/touch-screen";
 import { useSafeInsets } from "../../hooks/useSafeInsets";
-import { KeyboardShortcutsList } from "../KeyboardShortcutsList";
+import { KeyboardShortcutsList } from "../../features/input/KeyboardShortcutsList";
 import { PAGE_FRAME_TRANSITION_MS } from "../../hooks/useViewportRotate";
 import {
   guideTextSize,

@@ -11,7 +11,7 @@ import {
   type HoldListHit,
 } from "../../shared/helpers/hold-list-geometry";
 import type { JumpDirection } from "../../shared/helpers/jump-options";
-import { onCloseMenu } from "../../helpers/shortcut-actions/input";
+import { onCloseMenu } from "../input/shortcut-actions/input";
 import type { Point } from "../../base/viewport-rotation";
 import { useGlobalState } from "../../base/globalState";
 import { useJumpListState, type HoldList } from "../../shared/state/jumpListState";

@@ -4,7 +4,7 @@ import { setActiveChannel, useActiveChannel } from "./shown-filter";
 import { useChannelLabel } from "./useSavedFilters";
 import { useFeedback } from "../../components/FeedbackOverlay";
 import { getNextOption } from "../../helpers";
-import { onShortcut } from "../../helpers/shortcut-actions/input";
+import { onShortcut } from "../input/shortcut-actions/input";
 
 /**
  * Switch the feed to the next channel (or with a `step` of -1, the previous one), wrapping around, and say which in the

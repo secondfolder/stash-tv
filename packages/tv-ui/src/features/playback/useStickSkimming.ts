@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import { useLatest } from "react-use";
-import { onStick } from "../../helpers/shortcut-actions/input";
+import { onStick } from "../input/shortcut-actions/input";
 import { stickSkim, type StickSkim } from "./stick-skim";
 import { useGlobalState } from "../../base/globalState";
 import { useJumpListState } from "../../shared/state/jumpListState";
-import { isWholeStickPushed } from "../../hooks/whole-stick";
+import { isWholeStickPushed } from "../input/whole-stick";
 import type { Jumps } from "./useJumps";
 import type { Seeking } from "./useSeeking";
 

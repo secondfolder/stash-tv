@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { useTvConfig } from "../config/tvConfig";
-import { CONTROLS, type ControllerLayout, type ControlId } from "../helpers/gamepad/controls";
+import { useTvConfig } from "../../config/tvConfig";
+import { CONTROLS, type ControllerLayout, type ControlId } from "./gamepad/controls";
 
 /**
  * A pretend gamepad for trying gamepad support without one: chosen in Settings → Developer Options (tvConfig's

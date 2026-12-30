@@ -1,12 +1,12 @@
 import { useEffect } from "react";
-import { isListOpen } from "../shared/state/jumpListState";
-import { useGamepadState } from "../store/gamepadState";
-import { useTvConfig } from "../config/tvConfig";
-import { useGlobalState } from "../base/globalState";
-import { resolveGamepadBindings } from "../helpers/gamepad/bindings";
-import { controllerLayout, type ControlId } from "../helpers/gamepad/controls";
-import { controlsDown, initialGamepadReadState, readGamepad, type GamepadReadState } from "../helpers/gamepad/reader";
-import { dispatchGamepadAction } from "../helpers/shortcut-actions/input";
+import { isListOpen } from "../../shared/state/jumpListState";
+import { useGamepadState } from "./gamepadState";
+import { useTvConfig } from "../../config/tvConfig";
+import { useGlobalState } from "../../base/globalState";
+import { resolveGamepadBindings } from "./gamepad/bindings";
+import { controllerLayout, type ControlId } from "./gamepad/controls";
+import { controlsDown, initialGamepadReadState, readGamepad, type GamepadReadState } from "./gamepad/reader";
+import { dispatchGamepadAction } from "./shortcut-actions/input";
 
 const connectedGamepads = () => navigator.getGamepads().filter((gamepad): gamepad is Gamepad => Boolean(gamepad));
 

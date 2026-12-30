@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { onShortcut } from "../helpers/shortcut-actions/input";
+import { onShortcut } from "../features/input/shortcut-actions/input";
 import { openGuide } from "../helpers/open-guide";
 
 /**

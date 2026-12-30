@@ -1,6 +1,6 @@
-import { useGlobalState } from "../../base/globalState";
-import { isListOpen } from "../../shared/state/jumpListState";
-import { matchShortcut, matchShortcutKey, shortcutDigits } from "../../hooks/useKeyboardShortcuts";
+import { useGlobalState } from "../../../base/globalState";
+import { isListOpen } from "../../../shared/state/jumpListState";
+import { matchShortcut, matchShortcutKey, shortcutDigits } from "../useKeyboardShortcuts";
 import { isTypingTarget } from "../keyboard-shortcuts/key-combos";
 import type { Direction } from "../gamepad/controls";
 import type { ShortcutActionId } from "./actions";
