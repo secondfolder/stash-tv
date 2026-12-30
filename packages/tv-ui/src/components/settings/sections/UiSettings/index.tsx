@@ -3,7 +3,7 @@ import { Form } from "react-bootstrap";
 import { useTvConfig } from "../../../../config/tvConfig";
 import Select from "../../Select";
 import Switch from "../../Switch";
-import { ActionButtonSettings } from "../../ActionButtonSettings";
+import { ActionButtonSettings } from "../../../../features/action-buttons/ActionButtonSettings";
 import { useShallow } from "zustand/react/shallow";
 
 const uiAutoHideDelayOptions = [

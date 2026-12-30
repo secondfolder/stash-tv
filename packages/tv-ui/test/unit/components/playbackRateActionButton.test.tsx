@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import {
   PlaybackRateActionButton,
   buttonDefinition,
-} from "../../../src/components/action-buttons/buttons/PlaybackRateActionButton";
+} from "../../../src/features/action-buttons/buttons/PlaybackRateActionButton";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { withPlayer } from "../support/render";
 import { resetStores } from "../support/stores";

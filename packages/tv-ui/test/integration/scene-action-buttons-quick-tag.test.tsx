@@ -105,7 +105,7 @@ describe("Quick tag button", () => {
 
     const button = await actionButton(app, 'Add "Delta" to scene/marker');
 
-    const { actionButtonIcons } = await import("../../src/components/action-buttons/icons");
+    const { actionButtonIcons } = await import("../../src/features/action-buttons/icons");
     expect(await displayedIconState(actionButtonRoot(button), actionButtonIcons["star"].states)).toBe("inactive");
 
     await app.unmount();

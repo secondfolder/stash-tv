@@ -1,6 +1,6 @@
 # Action Buttons (Action Button Stack)
 
-**Read this when:** adding or modifying action buttons, the action button stack, folders, button settings forms, or button icons — anything under `src/components/action-buttons/`.
+**Read this when:** adding or modifying action buttons, the action button stack, folders, button settings forms, or button icons — anything under `src/features/action-buttons/`.
 
 ---
 
@@ -8,7 +8,7 @@
 
 The action buttons are the vertical button rail on each media slide (TikTok-style), rendered per-slide by `MediaSlide` via `ActionButtonStack`. The stack is fully user-configurable from the settings panel: which buttons appear, their order, pinning, grouping into folders, and per-button options. The configuration persists in `tvConfig.actionButtonStackConfig` (see [state & config](state-and-config.md)).
 
-## Structure (`src/components/action-buttons/`)
+## Structure (`src/features/action-buttons/`)
 
 | Path                             | Purpose                                                                                                                                                                                                                                                                                 |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -220,7 +220,7 @@ What each remaining button does, as the tests check it. Buttons not listed here 
 
 ## Settings Integration
 
-- `ActionButtonSettings` (`src/components/settings/ActionButtonSettings/`, in the settings panel's UI section) edits the stack with a `ConfigList`, the settings panel's styled wrapper around `DraggableList`. Rows are `ConfigListItem`s and the add buttons are `AddConfigItemButton`s (`src/components/settings/ConfigList/`). The [channel](channels.md) list uses the same list and rows. ⚠️ The editor displays the list **reversed** (bottom-of-stack first) with pinned buttons last, and reverses back on save. Dragging a pinned button above an unpinned one **unpins it** automatically. Dragging reorders only the list on screen: the new order is saved once, when the item's let go (`DraggableList`), rather than writing every order it passes through to Stash.
+- `ActionButtonSettings` (`src/features/action-buttons/ActionButtonSettings/`, in the settings panel's UI section) edits the stack with a `ConfigList`, the settings panel's styled wrapper around `DraggableList`. Rows are `ConfigListItem`s and the add buttons are `AddConfigItemButton`s (`src/components/settings/ConfigList/`). The [channel](channels.md) list uses the same list and rows. ⚠️ The editor displays the list **reversed** (bottom-of-stack first) with pinned buttons last, and reverses back on save. Dragging a pinned button above an unpinned one **unpins it** automatically. Dragging reorders only the list on screen: the new order is saved once, when the item's let go (`DraggableList`), rather than writing every order it passes through to Stash.
 - Adding a button: `createNewActionButtonConfig(definition, stackConfig)` creates the initial config, with the options its definition gives new buttons (`newButtonOptions`), e.g. `quick-tag`'s empty `tagId`. `create-marker`'s first button adds markers without defaults, and any after it starts with them switched on. If the definition has a `components.settings` form, an `ActionButtonSettingsModal` opens first. It's built on the shared `ConfigItemModal` (`src/components/settings/ConfigItemModal/`), which owns the Formik form (`yupFormikValidate(schema)`, cast on save) and the Cancel / Add|Save footer; otherwise the button is added immediately.
 - Editing a button's options re-opens the same modal with its saved config (the pen button, "Edit button settings", only appears for definitions with a `settings` component). Saving replaces the button where it is, at the top level or inside a folder. The modal reads "Add …"/"Add" when adding and "Edit …"/"Save" when editing; `ActionButtonSettings` tells it which by whether the button is already in the stack (new configs already have an id, so the id can't tell).
 - Buttons can be moved into/out of folders and pinned/unpinned via inline controls; folders can be created empty and deleted.

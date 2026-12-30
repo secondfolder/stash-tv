@@ -13,8 +13,8 @@ import userEvent from "@testing-library/user-event";
 import {
   ActionButtonStack,
   type ActionButtonStackConfig,
-} from "../../../src/components/action-buttons/ActionButtonStack";
-import { getActionButtonDefinition } from "../../../src/components/action-buttons/buttons";
+} from "../../../src/features/action-buttons/ActionButtonStack";
+import { getActionButtonDefinition } from "../../../src/features/action-buttons/buttons";
 import { MediaItemStateContextProvider } from "../../../src/shared/state/mediaItemState";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { displayedIconState } from "../../helpers/actionButtons";

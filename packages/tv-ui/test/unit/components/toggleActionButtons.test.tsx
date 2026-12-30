@@ -3,11 +3,11 @@ import React from "react";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 // RTL cleanup runs centrally in test/setup.ts
-import { UiVisibilityActionButton } from "../../../src/components/action-buttons/buttons/UiVisibilityActionButton";
-import { SettingsActionButton } from "../../../src/components/action-buttons/buttons/SettingsActionButton";
-import { LoopActionButton } from "../../../src/components/action-buttons/buttons/LoopActionButton";
-import { FullscreenActionButton } from "../../../src/components/action-buttons/buttons/FullscreenActionButton";
-import { ShowSceneInfoActionButton } from "../../../src/components/action-buttons/buttons/ShowSceneInfoActionButton";
+import { UiVisibilityActionButton } from "../../../src/features/action-buttons/buttons/UiVisibilityActionButton";
+import { SettingsActionButton } from "../../../src/features/action-buttons/buttons/SettingsActionButton";
+import { LoopActionButton } from "../../../src/features/action-buttons/buttons/LoopActionButton";
+import { FullscreenActionButton } from "../../../src/features/action-buttons/buttons/FullscreenActionButton";
+import { ShowSceneInfoActionButton } from "../../../src/features/action-buttons/buttons/ShowSceneInfoActionButton";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { useGlobalState } from "../../../src/base/globalState";
 import { resetStores } from "../support/stores";

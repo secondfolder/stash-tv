@@ -3,7 +3,7 @@ import React from "react";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 // RTL cleanup runs centrally in test/setup.ts
-import { PictureInPictureActionButton } from "../../../src/components/action-buttons/buttons/PictureInPictureActionButton";
+import { PictureInPictureActionButton } from "../../../src/features/action-buttons/buttons/PictureInPictureActionButton";
 import { useFollowPictureInPicture } from "../../../src/features/playback/usePictureInPicture";
 import { WithPlayer, withPlayer } from "../support/render";
 import { resetStores } from "../support/stores";

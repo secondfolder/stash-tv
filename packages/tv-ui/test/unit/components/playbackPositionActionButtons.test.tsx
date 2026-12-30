@@ -3,15 +3,15 @@ import React from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 // RTL cleanup runs centrally in test/setup.ts
-import { ActionButtonIcon, ActionButtonTitle } from "../../../src/components/action-buttons/ActionButtonBase";
+import { ActionButtonIcon, ActionButtonTitle } from "../../../src/features/action-buttons/ActionButtonBase";
 import {
   StartPositionActionButton,
   buttonDefinition as startPositionButtonDefinition,
-} from "../../../src/components/action-buttons/buttons/StartPositionActionButton";
+} from "../../../src/features/action-buttons/buttons/StartPositionActionButton";
 import {
   EndPositionActionButton,
   buttonDefinition as endPositionButtonDefinition,
-} from "../../../src/components/action-buttons/buttons/EndPositionActionButton";
+} from "../../../src/features/action-buttons/buttons/EndPositionActionButton";
 import { useFeedback } from "../../../src/components/FeedbackOverlay";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { resetStores } from "../support/stores";

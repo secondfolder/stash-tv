@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import React from "react";
 import { render } from "@testing-library/react";
-import { ActionButtonIcon } from "../../../src/components/action-buttons/ActionButtonBase";
-import type { ActionButtonIconSource } from "../../../src/components/action-buttons/icons";
+import { ActionButtonIcon } from "../../../src/features/action-buttons/ActionButtonBase";
+import type { ActionButtonIconSource } from "../../../src/features/action-buttons/icons";
 // RTL cleanup runs centrally in test/setup.ts
 
 /**

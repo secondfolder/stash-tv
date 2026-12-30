@@ -3,10 +3,7 @@ import React, { useState } from "react";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 // RTL cleanup runs centrally in test/setup.ts
-import {
-  buttonDefinition,
-  RotateActionButton,
-} from "../../../src/components/action-buttons/buttons/RotateActionButton";
+import { buttonDefinition, RotateActionButton } from "../../../src/features/action-buttons/buttons/RotateActionButton";
 import { MediaItemStateContextProvider, useProvideMediaItemState } from "../../../src/shared/state/mediaItemState";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { isSideways, type Rotation } from "../../../src/base/viewport-rotation";

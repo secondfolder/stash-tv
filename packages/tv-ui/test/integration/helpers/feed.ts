@@ -3,8 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { expect, vi } from "vitest";
 import { bootApp, type BootedApp } from "./harness";
 import type { useTvConfig } from "../../../src/config/tvConfig";
-import type { ActionButtonConfig } from "../../../src/components/action-buttons/buttons";
-import type { ActionButtonStackConfig } from "../../../src/components/action-buttons/ActionButtonStack";
+import type { ActionButtonConfig } from "../../../src/features/action-buttons/buttons";
+import type { ActionButtonStackConfig } from "../../../src/features/action-buttons/ActionButtonStack";
 import type { ChannelSource } from "../../../src/features/channels/channel-config";
 
 /**

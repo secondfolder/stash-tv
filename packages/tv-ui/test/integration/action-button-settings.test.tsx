@@ -21,7 +21,7 @@ import {
 } from "../helpers/actionButtonSettings";
 import { click, currentSlide, setStackConfig } from "./helpers/feed";
 import { chooseSelectOption, openSelectMenu } from "../helpers/selects";
-import type { ActionButtonIconName } from "../../src/components/action-buttons/icons";
+import type { ActionButtonIconName } from "../../src/features/action-buttons/icons";
 
 const integration = setupIntegrationTest();
 
@@ -42,7 +42,7 @@ async function chooseAnotherIcon(modal: HTMLElement) {
 
 // Imported after boot: see docs/testing-unit-integration.md § "Gotchas" (importing app code at the top of an integration test)
 async function loadActionButtonIcons() {
-  return (await import("../../src/components/action-buttons/icons")).actionButtonIcons;
+  return (await import("../../src/features/action-buttons/icons")).actionButtonIcons;
 }
 
 function isIconName(name: unknown, icons: Record<ActionButtonIconName, unknown>): name is ActionButtonIconName {

@@ -47,7 +47,7 @@ import { useUiVisible } from "../../../hooks/useUiVisible";
 import { useVideoDemo } from "../../../features/playback/useVideoDemo";
 import { useAnimateVideoZoom, useVideoZoom } from "../../../features/playback/useVideoZoom";
 import type { ScrollToIndexOptions } from "../../VideoScroller";
-import { ActionButtonStack } from "../../action-buttons/ActionButtonStack";
+import { ActionButtonStack } from "../../../features/action-buttons/ActionButtonStack";
 import HoldList from "../../../features/playback/HoldList";
 import JumpList from "../../../features/playback/JumpList";
 import TimelineFrames from "../../../features/playback/TimelineFrames";

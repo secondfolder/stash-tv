@@ -15,7 +15,7 @@ import GuideOverlay from "../../components/GuideOverlay";
 import { SearchPalette } from "../../components/SearchPalette";
 import { ErrorMessage } from "stash-ui/dist/src/components/Shared/ErrorMessage";
 import cx from "classnames";
-import { SettingsActionButton } from "../../components/action-buttons/buttons/SettingsActionButton";
+import { SettingsActionButton } from "../../features/action-buttons/buttons/SettingsActionButton";
 import { useGlobalState } from "../../base/globalState";
 import { useGuideKey } from "../../hooks/useGuideKey";
 import { useChannelShortcuts } from "../../features/channels/useChannelStepping";

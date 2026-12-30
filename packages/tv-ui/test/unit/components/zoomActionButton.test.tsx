@@ -3,7 +3,7 @@ import React from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 // RTL cleanup runs centrally in test/setup.ts
-import { buttonDefinition, ZoomActionButton } from "../../../src/components/action-buttons/buttons/ZoomActionButton";
+import { buttonDefinition, ZoomActionButton } from "../../../src/features/action-buttons/buttons/ZoomActionButton";
 import { MediaItemStateContextProvider } from "../../../src/shared/state/mediaItemState";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { getVideoZoomOptions, resolveVideoZoomLevel } from "../../../src/features/playback/video-zoom";

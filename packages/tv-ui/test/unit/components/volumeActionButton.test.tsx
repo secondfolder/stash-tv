@@ -3,10 +3,7 @@ import React from "react";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 // RTL cleanup runs centrally in test/setup.ts
-import {
-  VolumeActionButton,
-  buttonDefinition,
-} from "../../../src/components/action-buttons/buttons/VolumeActionButton";
+import { VolumeActionButton, buttonDefinition } from "../../../src/features/action-buttons/buttons/VolumeActionButton";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { resetStores } from "../support/stores";
 import { actionButtonRoot, displayedIconState, holdActionButton, isSidePanelOpen } from "../../helpers/actionButtons";

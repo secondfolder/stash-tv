@@ -1,6 +1,6 @@
 import React from "react";
 import { type GuideLayout, type GuideScreenId, useGlobalState } from "../../base/globalState";
-import type { ActionButtonStackConfig } from "../action-buttons/ActionButtonStack";
+import type { ActionButtonStackConfig } from "../../features/action-buttons/ActionButtonStack";
 import { useTvConfig } from "../../config/tvConfig";
 import { useGestureDemos } from "../../base/gestureDemos";
 import { HoveredFramePin, ReturnPin } from "../../features/playback/TimelineFrames/pins";

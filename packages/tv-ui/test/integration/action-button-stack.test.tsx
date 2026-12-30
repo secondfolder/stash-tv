@@ -47,7 +47,7 @@ describe("Action button folders", () => {
 
     const folder = within(currentSlide(app)).getByRole("button", { name: "Open folder" });
 
-    const { getActionButtonDefinition } = await import("../../src/components/action-buttons/buttons");
+    const { getActionButtonDefinition } = await import("../../src/features/action-buttons/buttons");
     expect(folder.querySelectorAll(".ActionButtonIcon")).toHaveLength(1);
     expect(await displayedIconState(folder, getActionButtonDefinition("loop").icon)).not.toBeNull();
 
@@ -69,7 +69,7 @@ describe("Action button folders", () => {
 
     const folder = within(currentSlide(app)).getByRole("button", { name: "Open folder" });
 
-    const { actionButtonIcons } = await import("../../src/components/action-buttons/icons");
+    const { actionButtonIcons } = await import("../../src/features/action-buttons/icons");
     expect(await displayedIconState(folder, actionButtonIcons["star"].states)).toBe("inactive");
 
     await app.unmount();

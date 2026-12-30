@@ -2,7 +2,7 @@ import React from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { fireEvent, waitFor } from "@testing-library/react";
-import type { ActionButtonIcon as ActionButtonIconDefinition } from "../../src/components/action-buttons/icons";
+import type { ActionButtonIcon as ActionButtonIconDefinition } from "../../src/features/action-buttons/icons";
 
 // App modules are imported inside functions rather than here: integration tests must not import anything that creates
 // an Apollo client before the harness has pointed the API at the mock server (see docs/testing-unit-integration.md § "Gotchas"), and
@@ -22,7 +22,7 @@ export async function displayedIconState<State extends string>(
 ): Promise<State | null> {
   const rendered = actionButton.querySelector(".ActionButtonIcon")?.outerHTML;
   if (!rendered) throw new Error("Action button has no icon");
-  const { ActionButtonIcon } = await import("../../src/components/action-buttons/ActionButtonBase");
+  const { ActionButtonIcon } = await import("../../src/features/action-buttons/ActionButtonBase");
   const matches = states.filter((state) => renderIconMarkup(ActionButtonIcon, icon, state) === rendered);
   if (matches.length > 1) throw new Error(`States ${matches.join(", ")} share an icon so can't be told apart`);
   return matches[0] ?? null;
@@ -30,7 +30,7 @@ export async function displayedIconState<State extends string>(
 
 /** The markup of a button's icon in the given state, rendered the way the DOM serialises it. */
 function renderIconMarkup(
-  ActionButtonIcon: typeof import("../../src/components/action-buttons/ActionButtonBase").ActionButtonIcon,
+  ActionButtonIcon: typeof import("../../src/features/action-buttons/ActionButtonBase").ActionButtonIcon,
   icon: ActionButtonIconDefinition,
   state: string,
 ) {
@@ -85,7 +85,7 @@ export async function closeSidePanelByClickingOutside() {
  */
 export async function holdActionButton(button: HTMLElement) {
   const { act } = await import("@testing-library/react");
-  const { SIDE_PANEL_HOLD_DELAY } = await import("../../src/components/action-buttons/ActionButtonBase");
+  const { SIDE_PANEL_HOLD_DELAY } = await import("../../src/features/action-buttons/ActionButtonBase");
   // As MouseEvents, which carry `button`: jsdom has no PointerEvent, so fireEvent.pointerDown's would be lost
   const pointer = (type: string) =>
     fireEvent(button, new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 }));

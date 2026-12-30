@@ -111,7 +111,7 @@ describe("Create-marker button with defaults", () => {
     const app = await bootApp();
     await pinDefaultsButton();
     // Imported after boot: see docs/testing-unit-integration.md § "Gotchas" (importing app code at the top of an integration test)
-    const { actionButtonIcons } = await import("../../src/components/action-buttons/icons");
+    const { actionButtonIcons } = await import("../../src/features/action-buttons/icons");
     const displayedState = async () =>
       await displayedIconState(actionButtonRoot(await defaultsButton(app)), actionButtonIcons["bookmark"].states);
     expect(await displayedState()).toBe("inactive");
