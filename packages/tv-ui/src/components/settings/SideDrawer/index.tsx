@@ -118,7 +118,7 @@ export default function SideDrawer({children, title, closeDisabled, className, v
   const overlayOpacity = x.to((open) => visibleBackdrop ? 0.2 * open : 0)
   const overlayDisplay = x.to((open) => open > 0 ? 'block' : 'none')
   const overlayStyle = useMemo(() => ({ display: overlayDisplay, opacity: overlayOpacity }), [overlayDisplay, overlayOpacity])
-  const onOverlayClick = useCallback(() => close(), [])
+  const onOverlayClick = useCallback(() => close(), [close])
 
   let closeButton = null;
   if (closeDisabled === "because loading") {

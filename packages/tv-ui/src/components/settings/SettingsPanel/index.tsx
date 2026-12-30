@@ -1,4 +1,4 @@
-import React, { memo, useEffect, useId, useMemo } from "react";
+import React, { memo, useId, useRef } from "react";
 import "./SettingsPanel.scss";
 import { useTvConfig } from "../../../store/tvConfig";
 import { useGlobalState } from "../../../store/globalState";
@@ -17,6 +17,19 @@ import { ItemListEditorBody, ItemListEditorFooter, ItemListEditorHeader } from "
 import { useChannel } from "../../channels/channel-lists";
 import { useShallow } from "zustand/react/shallow";
 
+/** The panel's title. Tapping it five times, each within a second of the last, shows the developer options */
+function SettingsTitle() {
+  const setTvConfig = useTvConfig(state => state.set);
+  const tapsRef = useRef({ count: 0, lastAt: 0 });
+  const handleClick = () => {
+    const now = performance.now();
+    const { count, lastAt } = tapsRef.current;
+    tapsRef.current = { count: now - lastAt < 1000 ? count + 1 : 1, lastAt: now };
+    if (tapsRef.current.count >= 5) setTvConfig("showDevOptions", true);
+  };
+  return <span onClick={handleClick}>Settings</span>;
+}
+
 /**
  * The settings, in a drawer from the side of the screen, its open section chosen from the list its title expands.
  *
@@ -24,7 +37,6 @@ import { useShallow } from "zustand/react/shallow";
  */
 const SettingsPanel = memo(() => {
   const { mediaItemFiltersLoading, mediaItemFiltersError } = useMediaItemFilters()
-  const setTvConfig = useTvConfig(state => state.set);
   const { set: setGlobalState, settingsSection, channelFilterEditor } = useGlobalState(useShallow(state => ({
     set: state.set,
     settingsSection: state.settingsSection,
@@ -46,28 +58,6 @@ const SettingsPanel = memo(() => {
   const activeSection = sections.some(section => section.id === settingsSection) ? settingsSection : sections[0].id;
   const sectionTitleId = useId();
 
-  // Tapping the title five times shows the developer options
-  const titleRef = React.useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!titleRef.current) return;
-    let clearClickCountTimer: NodeJS.Timeout | undefined;
-    let clickCount = 0
-    const handlePointerUp = () => {
-      clickCount += 1;
-      if (clickCount > 4) {
-        setTvConfig("showDevOptions", true);
-      }
-      clearTimeout(clearClickCountTimer);
-      clearClickCountTimer = setTimeout(() => {
-        clickCount = 0;
-      }, 1000);
-    };
-    titleRef.current.addEventListener("pointerup", handlePointerUp)
-    return () => {
-      titleRef.current?.removeEventListener("pointerup", handlePointerUp)
-    }
-  }, [titleRef])
-
   // The settings can't be closed while there's nothing to go back to
   const noMediaItemsAvailable = !mediaItemFiltersLoading && !mediaItemsLoading && mediaItems.length === 0
   const isFirstLoad = mediaItemsNeverLoaded && !mediaItemFiltersError && !mediaItemsError
@@ -83,7 +73,7 @@ const SettingsPanel = memo(() => {
   // Only the open section is rendered
   const Section = sections.find(section => section.id === activeSection)!.Component;
 
-  const title = useMemo(() => <span ref={titleRef}>Settings</span>, []);
+  const title = <SettingsTitle />;
 
   // A channel being edited takes the place of the sections: a list of scenes or markers in the list editor
   if (channelFilterEditor && editingList) {

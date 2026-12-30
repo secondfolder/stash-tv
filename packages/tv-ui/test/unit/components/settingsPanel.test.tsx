@@ -10,6 +10,7 @@ import React from "react";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import SettingsPanel from "../../../src/components/settings/SettingsPanel";
+import SideDrawer from "../../../src/components/settings/SideDrawer";
 import { useGlobalState } from "../../../src/store/globalState";
 import { useTvConfig } from "../../../src/store/tvConfig";
 import { useGamepadState } from "../../../src/store/gamepadState";
@@ -120,5 +121,37 @@ describe("Settings panel", () => {
     await userEvent.click(screen.getByLabelText("Menu When Holding the Video"));
     await userEvent.click(screen.getByText("Pie"));
     expect(useTvConfig.getState().holdMenu).toBe("pie");
+  });
+});
+
+describe("Showing the developer options", () => {
+  const tapTitle = async (times: number) => {
+    for (let i = 0; i < times; i++) await userEvent.click(screen.getByText("Settings"));
+  };
+
+  /** @see docs/settings-panel.md § "Layout" */
+  it("takes five taps of the title, including after a channel's editor has been open", async () => {
+    await renderSettings();
+    act(() => useGlobalState.getState().set("channelFilterEditor", { channelId: "all-scenes", isNew: false }));
+    act(() => useGlobalState.getState().set("channelFilterEditor", null));
+
+    await tapTitle(4);
+    expect(useTvConfig.getState().showDevOptions).toBe(false);
+    await tapTitle(1);
+
+    expect(useTvConfig.getState().showDevOptions).toBe(true);
+  });
+});
+
+describe("SideDrawer", () => {
+  it("closes from its backdrop once it can be closed, though it couldn't when it opened", async () => {
+    const { rerender } = renderOnSlide(<SideDrawer closeDisabled />);
+    await act(async () => useGlobalState.getState().set("showSettings", true));
+    await waitFor(() => expect(screen.getByTestId("SideDrawer").style.transform).toBe("translateX(0%)"));
+    rerender(<SideDrawer closeDisabled={false} />);
+
+    await userEvent.click(document.querySelector(".settings-overlay")!);
+
+    await waitFor(() => expect(useGlobalState.getState().showSettings).toBe(false));
   });
 });
