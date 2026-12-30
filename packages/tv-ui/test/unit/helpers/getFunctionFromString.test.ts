@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getFunctionFromString } from "../../../src/helpers/getFunctionFromString";
+import { getFunctionFromString } from "../../../src/shared/helpers/getFunctionFromString";
 
 /**
  * Unit tests for getFunctionFromString — the parser behind user-supplied

@@ -87,14 +87,14 @@ Also note:
 - Player options are injected/modified via `modifyPlayerSetupOptions` and the `optionsToMerge` /
   `onVideojsPlayerCreated` props
 - ⚠️ **A new `scene` object re-renders the player but doesn't reload the video.** Slides get live data from the Apollo cache (see [media loading](docs/media-loading.md) § "Live item data"), so the scene object changes whenever anything about it does, including the play position Stash saves every few seconds. Stash's ScenePlayer only reinitialises the source when `scene.id` changes (its source effect bails out on `scene.id === sceneId.current`). Its other `scene`-dependent effects (markers, interactive) do re-run. Don't key the player on scene data: `MediaSlide` keys `ScenePlayer` on the scene ID and `sceneStreams` only, so a remount happens only when the streams really change (e.g. toggling preview-only)
-- ⚠️ **Signed stream URLs change on every refetch.** Stash versions with signed URLs (stashapp/stash#6529) add `cid`/`expires`/`signature` query params that the server regenerates whenever it resolves `sceneStreams`. Stash's save-activity mutation (every 10s of playback, and on pause) evicts all cached `findScenes` results, so the feed query refetches and every scene on that page gets new URLs. The `sceneStreams` part of the key therefore comes from `getSceneStreamsKey()` (`src/helpers/`), which drops those three params. Hashing the raw URLs remounted the player, so playback restarted every 10s. Since the player isn't remounted, it keeps the URL it loaded with, which expires after Stash's signed-URL TTL (24h by default)
+- ⚠️ **Signed stream URLs change on every refetch.** Stash versions with signed URLs (stashapp/stash#6529) add `cid`/`expires`/`signature` query params that the server regenerates whenever it resolves `sceneStreams`. Stash's save-activity mutation (every 10s of playback, and on pause) evicts all cached `findScenes` results, so the feed query refetches and every scene on that page gets new URLs. The `sceneStreams` part of the key therefore comes from `getSceneStreamsKey()` (`src/shared/helpers/`), which drops those three params. Hashing the raw URLs remounted the player, so playback restarted every 10s. Since the player isn't remounted, it keeps the URL it loaded with, which expires after Stash's signed-URL TTL (24h by default)
 - The browser's native PiP hover icon is disabled (`disablePictureInPicture`) as it interferes with our menu overlay. Our own PiP support works around this — see [Picture-in-picture](#picture-in-picture)
 
 ---
 
 ## Gestures
 
-Tapping a slide's video plays, pauses and skips through it, and holding it opens [the hold list](#the-hold-list), to jump or to skim (play or rewind it at a speed until let go of). The hooks `MediaSlide` calls (in `src/hooks/`), over pure helpers in `src/helpers/` (`seek-speed.ts`, `jump-options.ts`, `hold-list-geometry.ts`):
+Tapping a slide's video plays, pauses and skips through it, and holding it opens [the hold list](#the-hold-list), to jump or to skim (play or rewind it at a speed until let go of). The hooks `MediaSlide` calls (in `src/shared/hooks/`), over pure helpers in `src/shared/helpers/` (`seek-speed.ts`, `jump-options.ts`, `hold-list-geometry.ts`):
 
 - `useSeeking()`: the seek engine. `seek(speed)` seeks at a speed until `seek(null)`, showing it in the feedback overlay; `isSeeking()`. Used by all the inputs below.
 - `useJumps()`: how far a tap skips, the jumps and rates the video offers, and jumping, all through the same code for what happens at the video's ends (see [Jumps and skim rates](#jumps-and-skim-rates)).
@@ -359,7 +359,7 @@ Tests: `test/e2e/next-slide.test.ts`.
 
 ## Zoom
 
-How large a slide shows its video: one of five zoom levels. Tapping the `zoom` action button (or the `cycle-zoom` shortcut, `z`) changes to the next level the video offers, wrapping round, and says which in the feedback overlay ("Zoom level 3 - Fits window without cropping", from `useCycleVideoZoom()`); holding the button opens a panel of all five. The level picked is saved (`tvConfig.videoZoomLevel`, in Stash's config with the other settings). Logic in `src/features/playback/video-zoom.ts`, measuring in `useVideoZoom()` (`src/hooks/`).
+How large a slide shows its video: one of five zoom levels. Tapping the `zoom` action button (or the `cycle-zoom` shortcut, `z`) changes to the next level the video offers, wrapping round, and says which in the feedback overlay ("Zoom level 3 - Fits window without cropping", from `useCycleVideoZoom()`); holding the button opens a panel of all five. The level picked is saved (`tvConfig.videoZoomLevel`, in Stash's config with the other settings). Logic in `src/features/playback/video-zoom.ts`, measuring in `useVideoZoom()` (`src/shared/hooks/`).
 
 | Level | Size                                               | Offered when                                                  |
 | ----- | -------------------------------------------------- | ------------------------------------------------------------- |
@@ -410,7 +410,7 @@ The `picture-in-picture` action button (and the `p` shortcut) puts the current s
 
 ## Casting
 
-The `cast` action button plays the current slide's video on another device, with AirPlay or a Chromecast. It replaces the buttons Stash's player adds to the control bar. `useCastMethods()` (`src/hooks/`) gives the ways there are to cast.
+The `cast` action button plays the current slide's video on another device, with AirPlay or a Chromecast. It replaces the buttons Stash's player adds to the control bar. `useCastMethods()` (`src/shared/hooks/`) gives the ways there are to cast.
 
 - **Support:** the button hides itself unless there's a way to cast, so it goes by each one's own signs:
   - **AirPlay:** the browser has `WebKitPlaybackTargetAvailabilityEvent` (Safari, and every browser on iOS), and hasn't said there are no devices. It needs no Stash setting, though Stash's own button does. ⚠️ Safari only looks for devices for a video with a `webkitplaybacktargetavailabilitychanged` listener on the video element itself, and Video.js replaces that element when it changes tech, so the hook listens to the new one on `loadstart`.
@@ -441,7 +441,7 @@ A connected Chromecast plays the current slide's video, moving on with the feed.
 Stash's ScenePlayer hands the scene's streams to the Video.js `sourceSelector` plugin (`source-selector.ts` in stash-ui): `setSources()` loads `sources[0]` as the default, and its control-bar menu switches between them. Stash TV hides that menu (CSS + the `controlBar.children` override in the `beforesetup` hook) and drives the plugin directly instead:
 
 - `src/features/playback/ScenePlayer/video.js/source-selector-access.ts` — typed access to the plugin's runtime shape. Its `menu`/`items`/`selectedSource` are TypeScript-private in Stash's declarations but stable at runtime; the file re-applies the shape once, at its access boundary (`as unknown as`), rather than patching stash-ui.
-- Reading streams: `getVideoSources(player)` / `getSelectedVideoSource(player)` — or `useSceneStreamSelection()` (`src/hooks/`), a hook wrapping them that re-reads on `loadstart`. The current stream indicator in the control bar (`.right-controls`, rendered by `MediaSlide`) and the resolution action button both use it.
+- Reading streams: `getVideoSources(player)` / `getSelectedVideoSource(player)` — or `useSceneStreamSelection()` (`src/shared/hooks/`), a hook wrapping them that re-reads on `loadstart`. The current stream indicator in the control bar (`.right-controls`, rendered by `MediaSlide`) and the resolution action button both use it.
 - Applying preferred resolution: `useSyncPlayerWithPreferredStream()` owns the source-switch workflow for slide-level propagation.
 - Switching: `switchSceneStream(player, source)` performs a paused-state-preserving source swap: it updates the plugin menu selection, loads the new source, restores `currentTime` on `canplay`, and only calls `play()` if the player was already playing. This avoids starting playback on preloaded offscreen slides when preferences are applied. `switchSceneStream(player, source)` is a thin alias used by UI code. Sources passed here must come from `getSceneStreamOptions` for the same player (matching is by reference).
 - `ScenePlayer/index.tsx` wraps `player.sourceSelector` (`addSourceSelectorWrappers`): its `setSources` interception reverts preview URLs (see quirks table) and moves the user's `preferredStreamLabel` (tvConfig, set by the resolution action button) to the front of the list so the plugin loads it as the default. Applying the preference by _playing_ the stream instead would start playback on preloaded adjacent slides.

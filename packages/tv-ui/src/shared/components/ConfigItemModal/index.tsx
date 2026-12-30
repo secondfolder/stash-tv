@@ -4,7 +4,7 @@ import { type FormikValues, useFormik } from "formik";
 import type * as yup from "yup";
 import cx from "classnames";
 import { yupFormikValidate } from "stash-ui/dist/src/utils/yup";
-import { Modal } from "../../containers/Modal";
+import { Modal } from "../containers/Modal";
 
 type Props<Values extends FormikValues> = {
   className?: string;

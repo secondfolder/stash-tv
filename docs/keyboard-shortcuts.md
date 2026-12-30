@@ -125,7 +125,7 @@ So every shortcut works from a gamepad with no code of its own. The listeners:
 
 - **Next/previous, first/last (Home and End) and the CRT toggle**: `VideoScroller`. The last is the end of the whole channel, loaded or not.
 - **Per-slide shortcuts** (delete, tag edit, info, mute, looping, subtitles, fullscreen, picture-in-picture, viewport rotation): `MediaSlide`, registered only while `isCurrentVideo` is true. An action → handler map.
-- **Seeking and play/pause** (seek backwards/forwards, speed up/slow down while seeking, play/pause): `useShortcutSeeking()` (`src/hooks/`), called by `MediaSlide`, likewise only while `isCurrentVideo`.
+- **Seeking and play/pause** (seek backwards/forwards, speed up/slow down while seeking, play/pause): `useShortcutSeeking()` (`src/shared/hooks/`), called by `MediaSlide`, likewise only while `isCurrentVideo`.
   - Its listeners use the capture phase, so Video.js never sees the arrow keys.
   - It works the jump and skim lists, and the list of speeds (see [video player](video-player.md) § "The jump and skim lists"). The one that's open is in `useJumpListState`.
   - Holding is about the last key of the sequence.
@@ -133,7 +133,7 @@ So every shortcut works from a gamepad with no code of its own. The listeners:
   - It shares its seeking with gestures (see [video player](video-player.md) § "Gestures").
 - **Next/previous channel**: `useChannelShortcuts()` (`src/features/channels/useChannelStepping.ts`), called by `FeedPage`. It captures the keys and calls `handled()`, so ⌘↓ doesn't scroll the page and Video.js never sees the arrow. It ignores key repeats: each switch reloads the feed, so holding the keys mustn't race through the channels. See [channels](channels.md) § "Active channel".
 - **Search**: `SearchPalette`, rendered by `FeedPage`, `/` by default. It sets `globalState.searchOpen`, as the search action button does (see [search](search.md)).
-- **Help**: `useGuideKey()` (`src/hooks/`), called by `FeedPage`, `?` by default, mirroring Stash's `?` (which opens Stash's manual).
+- **Help**: `useGuideKey()` (`src/features/guide/`), called by `FeedPage`, `?` by default, mirroring Stash's `?` (which opens Stash's manual).
   - It opens the [guide](guide.md) at its start (`openGuide()`), as the Settings → "Show Guide" button does.
   - Its action's ID is still `show-shortcuts`, from when it opened the shortcut list, as users' changes to its keys are saved under that.
 - **Rating**: `useRatingShortcuts()` (`src/hooks/rating/`). See [Rating shortcuts](#rating-shortcuts).
@@ -147,7 +147,7 @@ So every shortcut works from a gamepad with no code of its own. The listeners:
 
 The **Settings → Keyboard Shortcuts** section (`src/features/input/KeyboardShortcutSettings/`) lists every action by group. Each binding is a chip (Stash's `.tag-item` badge) showing its sequence, with a × to remove it. Keys pressed one after another are joined by a faint "then" (`g then i`), as those pressed together are by a faint `+`. The rating's chips end in its digits (`r then {1-5}` or `r then {0-9} then {0-9}`), shown like the rest of the keys, so it's clear a number is typed after them.
 
-Keys are typed into a **command palette**: `ShortcutRecorder` (`src/features/input/ShortcutRecorder/`), built on the generic `CommandPalette` (`src/components/CommandPalette/`).
+Keys are typed into a **command palette**: `ShortcutRecorder` (`src/features/input/ShortcutRecorder/`), built on the generic `CommandPalette` (`src/shared/components/CommandPalette`).
 
 - **+** opens it to add a binding. Clicking a chip's keys opens it with them filled in, to change that binding.
 - It shows `Type shortcut for "…"` with the action's title until a key is typed. Every key typed (with its modifiers) is added to the sequence, shown as key badges with "then" between them. A modifier pressed on its own isn't a key, except for the lists (see [Modifiers on their own](#modifiers-on-their-own)).

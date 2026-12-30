@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { makeMediaItemPreviewOnly } from "../../../src/shared/helpers/makeMediaItemPreviewOnly";
-import { stashDefaultMarkerLength } from "../../../src/helpers/mediaItem";
+import { stashDefaultMarkerLength } from "../../../src/shared/helpers/mediaItem";
 import { markerMediaItem, sceneMediaItem } from "../support/mediaItems";
 
 const PREVIEW = "https://stash.test/scene/1/preview";

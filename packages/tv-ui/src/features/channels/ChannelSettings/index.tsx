@@ -5,8 +5,8 @@ import { useShownFilterStatus } from "../useShownFilterLoading";
 import { useMediaItems } from "../../feed/useMediaItems";
 import type { StartupChannel } from "../channel-config";
 import { ChannelList } from "../ChannelList";
-import Select from "../../../components/settings/Select";
-import Switch from "../../../components/settings/Switch";
+import Select from "../../../shared/components/Select";
+import Switch from "../../../shared/components/Switch";
 import { useShallow } from "zustand/react/shallow";
 
 const startupChannelOptions: { value: StartupChannel; label: string }[] = [

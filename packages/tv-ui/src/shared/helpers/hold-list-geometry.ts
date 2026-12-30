@@ -1,4 +1,4 @@
-import { clamp } from "../../helpers";
+import { clamp } from "./";
 import type { JumpDirection } from "./jump-options";
 import type { Point } from "../../base/viewport-rotation";
 

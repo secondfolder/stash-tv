@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { useResizeObserver } from "../../../../hooks/useResizeObserver";
+import { useResizeObserver } from "../../../../shared/hooks/useResizeObserver";
 import cx from "classnames";
 import { type OptionsOf, toggle } from "../field-options";
 import { defineField, Field, type SceneInfoFieldProps } from "./shared";

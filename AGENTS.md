@@ -41,7 +41,7 @@ Feature-specific documentation lives under `docs/`. Read the one that covers wha
 | [mock-stash tests](docs/testing-mock-stash.md)               | Changing mock-stash, its fixtures, or its tests, including the conformance tests against a real Stash, or the tests of the built plugin in a real Stash                                                                                                                                        |
 | [Thumbnail panels](docs/thumbnail-panels.md)                 | Touching the feed overview (`src/features/feed/FeedOverview/`: the handle on the screen's edge, its columns and grid), the timeline frames, the shared `ThumbnailPanel`, `ThumbnailPanelHeader`, `ThumbnailPanelTab`, `EdgeTab`, `Pin` and `usePanelPull()`, or the page's (hidden) scroll bar |
 | [Scene info panel](docs/scene-info-panel.md)                 | Touching the scene info panel (`src/features/scene-info/SceneInfo/`), its fields, or how users customise it                                                                                                                                                                                    |
-| [Line layout editor](docs/line-layout-editor.md)             | Touching `src/components/LineLayoutEditor/` (dragging items onto lines, ghosts, insertion lines, right-aligning) or using it for something new                                                                                                                                                 |
+| [Line layout editor](docs/line-layout-editor.md)             | Touching `src/shared/components/LineLayoutEditor` (dragging items onto lines, ghosts, insertion lines, right-aligning) or using it for something new                                                                                                                                           |
 | [Entity popovers](docs/entity-popovers.md)                   | Touching `src/features/scene-info/entity-popovers/` (a tag's, performer's or studio's popover in the info panel, and its card and buttons) or adding a popover for another kind of entity                                                                                                      |
 | [Guide](docs/guide.md)                                       | Touching the guide (`src/features/guide/`), the way it scales the app, or its demonstrations of gestures, or changing or renaming anything its notes describe or point at                                                                                                                      |
 | [Gamepad](docs/gamepad.md)                                   | Touching gamepad support (`useGamepad()`, `src/features/input/gamepad/`), its presets, or the gamepad settings and diagram                                                                                                                                                                     |
@@ -151,13 +151,13 @@ The project uses a monorepo structure with Yarn workspaces. The three packages b
 - **Technology:** React 18, TypeScript, Vite, Zustand (state management)
 - **Key Directories:**
   - `src/features/` - A folder per feature, with everything it's made of: `feed/` (what the feed lists, and loading it) and `channels/` (what it's given to list)
-  - `src/components/` - Reusable React components (CrtEffect, DraggableList, DraggableGrid, VideoScroller, ScenePlayer, tags, controls, etc.)
-  - `src/hooks/` - Custom React hooks for data fetching, state, and UI behavior
+  - `src/shared/components/` - Reusable React components (CrtEffect, DraggableList, DraggableGrid, VideoScroller, ScenePlayer, tags, controls, etc.)
+  - `src/shared/hooks/` - Custom React hooks for data fetching, state, and UI behavior
   - `src/base/` - What everything else builds on: constants, logging, `globalState`, the Apollo client. Imports nothing from the rest
   - `src/config/` - The user's settings: their types and defaults, migrations, and the only code that saves to Stash's config ([state & config](docs/state-and-config.md))
   - `src/store/` - Zustand stores
   - `src/app/FeedPage/` - Main feed page implementation
-  - `src/helpers/` - Utility functions and helpers
+  - `src/shared/helpers/` - Utility functions and helpers
   - `src/styles/` - Global CSS styles
   - `test/` - Test fixtures (e.g., video-cache)
 
@@ -205,7 +205,7 @@ Three Zustand stores, each exposing the same typed `set` / `get` / `setToDefault
 
 Small stores for one feature are plain Zustand, like `gestureDemos.ts` (the current slide's gestures, for the guide to demonstrate) and `jumpListState.ts` (the hold list or jump list that's open, which changes with every move of the pointer: see [video player](docs/video-player.md) § "The hold list").
 
-### Key Hooks (`src/hooks/`)
+### Key Hooks (`src/shared/hooks/`)
 
 `useMediaItems()` (the feed's list of item references and pagination) and `useLiveMediaItem()` (a slide's live data from the Apollo cache) — see [media loading](docs/media-loading.md), `shown-filter.ts`'s hooks (which channel the feed shows, the active one or one previewed while it's edited, and the filter it resolves to: `useActiveChannel()`, `useShownChannel()`, `useShownFilter()`, `useCurrentChannelEntityType()`; loaded only by `FeedPage`'s `useShownFilterLoading()` — see [channels](docs/channels.md)), `useChannelStepping()` (switch to the next/previous channel, shared by the change channel button and shortcuts), `useChannelFilterSaving()` (save a channel's edited filter to Stash, over its filter or as a new one, and save a temporary channel, saving only what has to be: see [channels](docs/channels.md) § "Editing a channel's filter" and § "Temporary channels"), `useChannelListEditing()` (add and remove channels, shared by the channel list and its "Add channel" dialog: see [channels](docs/channels.md) § "Adding a channel"), `getApolloClient()` (singleton Apollo client for the Stash API), `useGamepad()` (reads gamepads every frame, sending their controls' shortcut actions — see [gamepad](docs/gamepad.md)), `useViewportRotate()`, `useBrowserZoomResetOnViewportChange()`, `useResizeObserver()` (re-measure when elements resize: use it rather than hand-rolling a `ResizeObserver` effect), `useSafeInsets()` (the screen's `--safe-inset-*` in px, for layout worked out in JS), `useEasedValue()` (0 to 1, eased, for a change of shape drawn in JS, like an `EdgeTab`'s, which CSS can't transition), `useDraftValue()` (a setting dragged or pinched, saved once it's still: every tvConfig `set` writes to Stash and re-renders every slide), `usePanelPull()` (how far a thumbnail panel's pulled out, held to its levels by a rubber band: see [thumbnail panels](docs/thumbnail-panels.md) § "Levels"), `usePanelDrag()` (pulling one by dragging something), `useSeeking()` (seek a slide's video at a speed until stopped, with feedback: shared by the hold list, the arrow keys and gamepads, see [video player](docs/video-player.md) § "Gestures"), `useTimelineUse()` (whether a slide's video is being seeked or jumped through, to show its markers), `useProgressBarTouch()` (what a finger on the progress bar does: tap, scrub, or hold to see the markers without seeking, see [video player](docs/video-player.md) § "Touching the progress bar"), `useJumps()` (jump through a slide's video, and what jumps and skim rates it offers) and `useHoldList()` (what the list opened by holding the video does), `useUiVisible()` (whether the UI is shown: read its `shown` to hide anything with the UI) and `useUiAutoHide()` (fades the UI out after the mouse or touch screen's been idle), see [state & config](docs/state-and-config.md) § "UI visibility & auto-hide", `useFullscreenActive()` (whether the page is fullscreen, read from the browser and never kept in a store, see [state & config](docs/state-and-config.md) § "Fullscreen"), `useCustomLoop()` (looping part of a slide's video: a marker, or a stretch set by hand, see [video player](docs/video-player.md) § "Looping part of a video"), `useVideoZoom()` (the zoom level a slide shows its video at, see [video player](docs/video-player.md) § "Zoom"), `useMorphTransition()` (animate a change to what's shown, each `data-morph-key` element sliding and morphing into its counterpart: used for the scene info panel's editor), `useHoverTooltip()` (a tooltip saying what something is while a mouse or pen rests on it, never for touch: see [action buttons](docs/action-buttons.md) § "Tooltips")
 
@@ -259,11 +259,11 @@ Settings & UI Overlays:
 
 ### File Structure Best Practices
 
-- **Components:** one per folder in `src/components/<Name>/` (usually `index.tsx`), styles colocated next to it
+- **Components:** one per folder in `src/shared/components/<Name>/` (usually `index.tsx`), styles colocated next to it
 - **Styles:** plain global stylesheets applied with `classnames` (`cx(...)`) — not CSS modules; Bootstrap 4 + custom CSS
 - **Look & feel:** match Stash's UI. Build UI from the same components Stash uses (react-bootstrap's `Button`, `Badge`, `Form`… or Stash's own components via `stash-ui/wrappers/`), or at least the same style (e.g. Stash's classes like `.tag-item`), rather than custom-styled lookalikes
 - **Minimum font size:** no text smaller than the equivalent of 14px, unless there's a specific reason for it to be, given in a comment beside it. ⚠️ That's `1rem`, not `0.875rem`: the page's root font size is 14px (Stash's), not 16px. So anything under `1rem`, or under `1em` in text of the usual size, is too small, (Bootstrap's `small`, `btn-sm`… are raised to it in `globals.scss`). Smaller on purpose: tags, which look as Stash's do (12px), and the gamepad diagram's labels in the settings. Icons don't count
-- **Search boxes:** use `SearchInput` (`src/components/SearchInput/`: a search icon, and a clear button once something's typed) rather than building one
+- **Search boxes:** use `SearchInput` (`src/shared/components/SearchInput`: a search icon, and a clear button once something's typed) rather than building one
 - **Icons:** `react-bootstrap-icons` and FontAwesome are both fine, as they look alike. Where an icon matches one in Stash, use the one Stash does (FontAwesome)
 - **Types:** all Stash API types come from `stash-ui/dist/src/core/generated-graphql`
 - **Constants:** centralized in `src/base/constants/index.ts`
@@ -408,7 +408,7 @@ The plugin version is injected at build time via `VITE_STASH_TV_VERSION` environ
 
 ### Adding a New Component
 
-1. Create in appropriate subdirectory under `src/components/` (one component per folder, styles colocated)
+1. Create in appropriate subdirectory under `src/shared/components/` (one component per folder, styles colocated)
 2. Export from the component file
 3. Update `AGENTS.md` and the relevant topic doc if the change affects anything documented — see [Maintaining This File](#maintaining-this-file)
 

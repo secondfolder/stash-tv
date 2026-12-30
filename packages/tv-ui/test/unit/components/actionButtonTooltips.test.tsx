@@ -10,7 +10,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { LoopActionButton } from "../../../src/features/action-buttons/buttons/LoopActionButton";
 import { ActionButtonStack } from "../../../src/features/action-buttons/ActionButtonStack";
-import { HOVER_TOOLTIP_DELAY } from "../../../src/hooks/useHoverTooltip";
+import { HOVER_TOOLTIP_DELAY } from "../../../src/shared/hooks/useHoverTooltip";
 import { MediaItemStateContextProvider } from "../../../src/shared/state/mediaItemState";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { useGlobalState } from "../../../src/base/globalState";

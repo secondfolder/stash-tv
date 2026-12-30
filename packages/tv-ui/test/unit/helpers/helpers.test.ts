@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GenderEnum } from "stash-ui/dist/src/core/generated-graphql";
-import { clamp, formatDuration, getNextOption, roundTo, sortPerformers } from "../../../src/helpers";
+import { clamp, formatDuration, getNextOption, roundTo, sortPerformers } from "../../../src/shared/helpers";
 
 describe("clamp", () => {
   it("clamps below the minimum", () => {

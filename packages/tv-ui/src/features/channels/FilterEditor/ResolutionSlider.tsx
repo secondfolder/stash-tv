@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import cx from "classnames";
 import type { CriterionValue, ModifierCriterion } from "stash-ui/dist/src/models/list-filter/criteria/criterion";
-import Slider from "../../../components/controls/slider";
+import Slider from "../../../shared/components/controls/slider";
 
 type Props = {
   criterion: ModifierCriterion<CriterionValue>;

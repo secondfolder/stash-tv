@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { propertyRemap } from "../../../src/helpers/propertyRemap";
+import { propertyRemap } from "../../../src/shared/helpers/propertyRemap";
 
 /**
  * Tests for propertyRemap — temporarily replaces properties on an object and

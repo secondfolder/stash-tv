@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { chooseMenuFit } from "../../../src/helpers/fitDropdownMenu";
+import { chooseMenuFit } from "../../../src/shared/helpers/fitDropdownMenu";
 
 // A menu whose option list is 200px tall, plus 10px of padding around it
 const menu = { listContentHeight: 200, menuChromeHeight: 10 };

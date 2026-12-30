@@ -9,15 +9,15 @@ import type { ActionButtonDefinitionInput } from "./";
 import cx from "classnames";
 import { queryFindTagsByIDForSelect, useSceneMarkerCreate } from "stash-ui/dist/src/core/StashService";
 import { getLogger } from "@logtape/logtape";
-import type { MediaItem } from "../../../helpers/mediaItem";
+import type { MediaItem } from "../../../shared/helpers/mediaItem";
 import type { Tag } from "stash-ui/wrappers/components/TagSelect";
 import type { useFormik } from "formik";
 import { Form } from "react-bootstrap";
 import { MarkerTitleSuggest } from "stash-ui/dist/src/components/Shared/Select";
 import { TagIdSelect } from "stash-ui/wrappers/components/TagIdSelect";
-import Switch from "../../../components/settings/Switch";
+import Switch from "../../../shared/components/Switch";
 import { IconSelect } from "../IconSelect";
-import { CreateMarkerPanel, DefaultMarkersPanel } from "../../../components/MarkerPanels";
+import { CreateMarkerPanel, DefaultMarkersPanel } from "../../../shared/components/MarkerPanels";
 
 const logger = getLogger(["stash-tv", "CreateMarkerActionButton"]);
 

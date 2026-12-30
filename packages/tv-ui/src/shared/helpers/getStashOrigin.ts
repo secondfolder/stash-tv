@@ -1,4 +1,4 @@
-import { isDemo } from "../base/constants/demo";
+import { isDemo } from "../../base/constants/demo";
 
 export const getStashOrigin = () => import.meta.env.STASH_ADDRESS || location.origin;
 

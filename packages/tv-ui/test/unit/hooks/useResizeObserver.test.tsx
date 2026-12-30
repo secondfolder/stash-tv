@@ -1,7 +1,7 @@
 import React, { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
-import { useResizeObserver } from "../../../src/hooks/useResizeObserver";
+import { useResizeObserver } from "../../../src/shared/hooks/useResizeObserver";
 
 /** The observers made, each with the elements it's observing, to trigger by hand */
 const observers: { callback: ResizeObserverCallback; targets: Set<Element>; disconnected: boolean }[] = [];

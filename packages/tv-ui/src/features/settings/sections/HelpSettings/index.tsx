@@ -2,9 +2,9 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faHeart } from "@fortawesome/free-solid-svg-icons";
 import React from "react";
 import { Button, Form } from "react-bootstrap";
-import { openGuide } from "../../../../features/guide/open-guide";
+import { openGuide } from "../../../guide/open-guide";
 import { isDemo } from "../../../../base/constants/demo";
-import { CREDITS_URL, INSTALL_URL, resetDemo } from "../../../../helpers/demo";
+import { CREDITS_URL, INSTALL_URL, resetDemo } from "../../../../shared/helpers/demo";
 
 /** The settings panel's Help / Info section: the guide, the shortcut list, resetting the website's demo (only there), the version, and how to donate */
 export function HelpSettings() {

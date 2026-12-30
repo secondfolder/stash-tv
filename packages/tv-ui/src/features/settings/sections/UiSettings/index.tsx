@@ -1,8 +1,8 @@
 import React from "react";
 import { Form } from "react-bootstrap";
 import { useTvConfig } from "../../../../config/tvConfig";
-import Select from "../../../../components/settings/Select";
-import Switch from "../../../../components/settings/Switch";
+import Select from "../../../../shared/components/Select";
+import Switch from "../../../../shared/components/Switch";
 import { ActionButtonSettings } from "../../../action-buttons/ActionButtonSettings";
 import { useShallow } from "zustand/react/shallow";
 

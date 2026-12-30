@@ -1,7 +1,7 @@
 import { gql, type ApolloClient, type TypedDocumentNode } from "@apollo/client";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import type { ChannelSourceEntityType } from "../channel-config";
-import { fetchByIdsSkippingMissing } from "../../../helpers/fetch-by-ids";
+import { fetchByIdsSkippingMissing } from "../../../shared/helpers/fetch-by-ids";
 
 /**
  * What the list editor shows of the scenes or markers in a list, and of those found to add to it: a thumbnail, a title

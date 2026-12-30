@@ -1,4 +1,4 @@
-import type { MediaItemRef } from "../../helpers/mediaItem";
+import type { MediaItemRef } from "../../shared/helpers/mediaItem";
 
 /**
  * A position in the feed that shows nothing: a marker that can't be played (it starts after its scene ends), or an item

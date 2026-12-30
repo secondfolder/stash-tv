@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { useDefaultMarkerLength } from "../../../hooks/useDefaultMarkerLength";
+import { useDefaultMarkerLength } from "../../../shared/hooks/useDefaultMarkerLength";
 import { usePlayer } from "../../../shared/hooks/usePlayer";
-import { markersPlayingAt } from "../../../helpers/markers";
-import type { MediaItem } from "../../../helpers/mediaItem";
+import { markersPlayingAt } from "../../../shared/helpers/markers";
+import type { MediaItem } from "../../../shared/helpers/mediaItem";
 
 /** The names of the markers the video's in at the moment, or on a marker's slide, that marker's */
 export function PlayingMarkers({ mediaItem }: { mediaItem: MediaItem }) {

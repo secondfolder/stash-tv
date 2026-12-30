@@ -3,21 +3,21 @@ import cx from "classnames";
 import { PlayFill } from "react-bootstrap-icons";
 import { useCurrentFeedPosition, useFeedSourceKey, jumpToPosition } from "../feed-store";
 import { useMediaItems } from "../useMediaItems";
-import type { MediaItemRef } from "../../../helpers/mediaItem";
+import type { MediaItemRef } from "../../../shared/helpers/mediaItem";
 import { type FeedEntry, isLoadedItem } from "../feed-positions";
-import { useLiveMediaItem } from "../../../hooks/useLiveMediaItem";
-import { useUiVisible } from "../../../hooks/useUiVisible";
-import { useWindowSize } from "../../../hooks/useWindowSize";
-import { useResizeObserver } from "../../../hooks/useResizeObserver";
-import { useSafeInsets } from "../../../hooks/useSafeInsets";
-import { useDraftValue } from "../../../hooks/useDraftValue";
-import { usePanelDrag } from "../../../hooks/usePanelDrag";
-import { usePanelPull } from "../../../hooks/usePanelPull";
+import { useLiveMediaItem } from "../../../shared/hooks/useLiveMediaItem";
+import { useUiVisible } from "../../../shared/hooks/useUiVisible";
+import { useWindowSize } from "../../../shared/hooks/useWindowSize";
+import { useResizeObserver } from "../../../shared/hooks/useResizeObserver";
+import { useSafeInsets } from "../../../shared/hooks/useSafeInsets";
+import { useDraftValue } from "../../../shared/hooks/useDraftValue";
+import { usePanelDrag } from "../../../shared/hooks/usePanelDrag";
+import { usePanelPull } from "../../../shared/hooks/usePanelPull";
 import { useLatest } from "react-use";
 import { onShortcut } from "../../input/shortcut-actions/input";
 import { useTvConfig } from "../../../config/tvConfig";
 import { useGlobalState } from "../../../base/globalState";
-import { clamp } from "../../../helpers";
+import { clamp } from "../../../shared/helpers";
 import {
   HANDLE_MIN_LENGTH,
   type PanelLines,
@@ -29,18 +29,18 @@ import {
   rubberBandToWhole,
   scrollOffsetFor,
   spreadAcross,
-} from "../../../helpers/thumbnail-panel";
-import TitlePicker from "../../../components/TitlePicker";
+} from "../../../shared/helpers/thumbnail-panel";
+import TitlePicker from "../../../shared/components/TitlePicker";
 import ThumbnailPanel, {
   type ThumbnailPanelHandle,
   type ThumbnailPanelScroll,
-} from "../../../components/ThumbnailPanel";
-import ThumbnailPanelHeader from "../../../components/ThumbnailPanelHeader";
+} from "../../../shared/components/ThumbnailPanel";
+import ThumbnailPanelHeader from "../../../shared/components/ThumbnailPanelHeader";
 import { mediaItemThumbnail, shownIndexOf, shownPositions } from "./feed-overview-items";
 import { useActionButtonsBeside } from "./useActionButtonsBeside";
 import { useOverviewDemo } from "./useOverviewDemo";
 import HandleBar from "./HandleBar";
-import Pin from "../../../components/Pin";
+import Pin from "../../../shared/components/Pin";
 import { useShallow } from "zustand/react/shallow";
 import "./FeedOverview.scss";
 

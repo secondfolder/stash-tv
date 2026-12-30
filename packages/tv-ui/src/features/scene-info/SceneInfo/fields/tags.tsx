@@ -1,12 +1,12 @@
 import React, { useRef, useState } from "react";
-import { useResizeObserver } from "../../../../hooks/useResizeObserver";
+import { useResizeObserver } from "../../../../shared/hooks/useResizeObserver";
 import cx from "classnames";
 import { Button } from "react-bootstrap";
-import { Tag } from "../../../../components/tags/tag";
+import { Tag } from "../../../../shared/components/tags/tag";
 import { TagPopover } from "../../entity-popovers/TagPopover";
 import { type OptionsOf, toggle } from "../field-options";
 import { defineField, Field, type SceneInfoFieldProps } from "./shared";
-import { getStashUrl } from "../../../../helpers/getStashOrigin";
+import { getStashUrl } from "../../../../shared/helpers/getStashOrigin";
 
 const schema = {
   /** Whether every tag is always shown, rather than cut short until "Show N more" is clicked */

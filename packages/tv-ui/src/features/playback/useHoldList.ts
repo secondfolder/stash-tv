@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from "react";
 import { useLatest } from "react-use";
-import { useFeedback } from "../../components/FeedbackOverlay";
+import { useFeedback } from "../../shared/components/FeedbackOverlay";
 import {
   holdListLayout,
   holdListScale,
@@ -15,7 +15,7 @@ import { onCloseMenu } from "../input/shortcut-actions/input";
 import type { Point } from "../../base/viewport-rotation";
 import { useGlobalState } from "../../base/globalState";
 import { useJumpListState, type HoldList } from "../../shared/state/jumpListState";
-import { getPageScale } from "../../hooks/useViewportRotate";
+import { getPageScale } from "../../shared/hooks/useViewportRotate";
 import { jumpWithFeedback, type Jumps } from "./useJumps";
 import type { Seeking } from "./useSeeking";
 import type { HoldListDemo } from "../../base/gestureDemos";

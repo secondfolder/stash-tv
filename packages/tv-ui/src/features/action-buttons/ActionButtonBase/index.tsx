@@ -5,9 +5,9 @@ import { useTvConfig } from "../../../config/tvConfig";
 import { actionButtonIcons, type ActionButtonIconSource } from "../icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { getLogger } from "@logtape/logtape";
-import { PopoverPanel, type PopoverPanelContent } from "../../../components/PopoverPanel";
-import { useHoverTooltip } from "../../../hooks/useHoverTooltip";
-import { useUiVisible } from "../../../hooks/useUiVisible";
+import { PopoverPanel, type PopoverPanelContent } from "../../../shared/components/PopoverPanel";
+import { useHoverTooltip } from "../../../shared/hooks/useHoverTooltip";
+import { useUiVisible } from "../../../shared/hooks/useUiVisible";
 
 const logger = getLogger(["stash-tv", "ActionButtonBase"]);
 

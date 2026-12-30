@@ -17,7 +17,7 @@ import {
   isSidePanelOpen,
   sidePanel,
 } from "../../helpers/actionButtons";
-import { useFeedback } from "../../../src/components/FeedbackOverlay";
+import { useFeedback } from "../../../src/shared/components/FeedbackOverlay";
 
 /**
  * The playback rate button: tapping steps up to the next speed, saying which in the feedback overlay, and holding

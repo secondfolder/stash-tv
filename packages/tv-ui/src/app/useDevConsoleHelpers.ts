@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import videojs, { type VideoJsPlayer } from "video.js";
-import type { MediaItem } from "../helpers/mediaItem";
+import type { MediaItem } from "../shared/helpers/mediaItem";
 import { usePlayer } from "../shared/hooks/usePlayer";
 import { useTvConfig } from "../config/tvConfig";
 import { useGlobalState } from "../base/globalState";

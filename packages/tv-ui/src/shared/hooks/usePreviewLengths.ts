@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { create } from "zustand";
 import { getLogger } from "@logtape/logtape";
-import { getMediaItemIdForVideoJsPlayer } from "../../helpers";
+import { getMediaItemIdForVideoJsPlayer } from "../helpers";
 
 const logger = getLogger(["stash-tv", "usePreviewLengths"]);
 

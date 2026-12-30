@@ -10,15 +10,15 @@ import type { ChannelFilterPart, TemporaryFilter } from "../channel-config";
 import { discardChannelDraft, draftKey } from "../channel-drafts";
 import { FilterEditor, passOnWaitingChanges } from "../FilterEditor";
 import { FLOW_ROWS } from "../FilterEditor/useFlowColumns";
-import { PopoverPanel } from "../../../components/PopoverPanel";
-import { SearchInput } from "../../../components/SearchInput";
+import { PopoverPanel } from "../../../shared/components/PopoverPanel";
+import { SearchInput } from "../../../shared/components/SearchInput";
 import { SaveAsNewDialog } from "../SaveAsNewDialog";
 import { useEditedChannelFilter } from "./useEditedChannelFilter";
 import { useSceneFilterField } from "./SceneFilterField";
 import { FIND_SAVED_FILTER_FROM, makeNewFilter, openChannelFilterPart } from "./channel-filter-editing";
 
 export { FIND_SAVED_FILTER_FROM, makeNewFilter, openChannelFilterPart };
-import { DRAWER_COLUMN_WIDTH, type DrawerLayout, useDrawerColumns } from "../../settings/SideDrawer/drawer-columns";
+import { DRAWER_COLUMN_WIDTH, type DrawerLayout, useDrawerColumns } from "../../../shared/helpers/drawer-columns";
 import "./ChannelFilterEditor.scss";
 import { useChannelsState } from "../channelsState";
 

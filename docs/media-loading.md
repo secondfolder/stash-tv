@@ -11,7 +11,7 @@ How Stash TV loads and paginates scenes/markers from the Stash API, and how each
 The feed is split into two halves:
 
 - **The list** (`useMediaItems()`, `src/features/feed/useMediaItems.ts`): the feed's positions, mirroring the server's list. Each holds a `MediaItemRef` saying which entity is there (`{ id, entityType, cacheId }`, never its data), or is collapsed, or isn't loaded yet (see [A feed with gaps](#a-feed-with-gaps)).
-- **The data** (`useLiveMediaItem(ref)`, `src/hooks/useLiveMediaItem.ts`): each `MediaSlide` reads its entity from the Apollo cache with `useFragment`.
+- **The data** (`useLiveMediaItem(ref)`, `src/shared/hooks/useLiveMediaItem.ts`): each `MediaSlide` reads its entity from the Apollo cache with `useFragment`.
 
 The Apollo cache is the only copy of any scene/marker data, so every update to it (a rating, tags, o-count, the play position being saved) shows up without extra syncing code. This is Apollo's recommended "parent holds references, children read fragments" pattern.
 
@@ -35,7 +35,7 @@ So pages are fetched with one-shot `client.query({ fetchPolicy: "network-only" }
 
 `MediaSlide` (default export) is a thin wrapper: `useLiveMediaItem(mediaItemRef)`, then renders `MediaSlideContent` with the full `MediaItem`. `useLiveMediaItem`:
 
-- reads `SceneData` for scenes, or a local `MarkerForTv` fragment (`SceneMarkerData` + `scene { SceneData }`, matching `FindSceneMarkersForTv`) for markers. Both are defined in `src/helpers/mediaItem.ts`
+- reads `SceneData` for scenes, or a local `MarkerForTv` fragment (`SceneMarkerData` + `scene { SceneData }`, matching `FindSceneMarkersForTv`) for markers. Both are defined in `src/shared/helpers/mediaItem.ts`
 - returns the same object until that entity's data changes, so a background update re-renders only that one slide
 - keeps returning the last complete item if the entity disappears from the cache (e.g. it was just deleted and the slide is about to be removed), so the slide doesn't blank out
 - refetches the item's scene (`FindScene`) whenever its fragment goes incomplete. Some Stash mutations evict the fields they changed instead of updating them. For example, creating, editing or deleting a marker evicts its scene's `scene_markers`, expecting a watched query to refetch them. The feed has no watched queries, so without this the slide would keep showing the old markers forever. Deleting a scene also refetches the other rendered slides' scenes, since Stash's delete evicts fields they share (e.g. tag and performer counts). The deleted scene itself isn't refetched: its slide is removed first. ⚠️ This holds for a slide that mounts after the eviction too (e.g. the next one down the feed, which was loaded but not yet rendered when a scene was deleted): it has no earlier complete data, so it refetches the scene its entry names. Without that, `MediaSlide` renders nothing for it and the feed shows a gap there for good.
@@ -111,7 +111,7 @@ A slide is as tall as the viewport (and a little more in Safari on an iPhone, se
 
 ### The `MediaItem` type
 
-`MediaItem` (defined in `src/helpers/mediaItem.ts`, re-exported from `useMediaItems.ts`) is a discriminated union. Narrow it before accessing `entity`:
+`MediaItem` (defined in `src/shared/helpers/mediaItem.ts`, re-exported from `useMediaItems.ts`) is a discriminated union. Narrow it before accessing `entity`:
 
 ```ts
 // ✅ CORRECT — narrow the union with a type predicate before use
@@ -126,7 +126,7 @@ item.entity.title; // TS error: entity is a union of scene and marker fragments
 
 ### Marker length
 
-A marker without an end time lasts as long as Stash's "Default marker preview duration" setting (Settings → System), read with `useDefaultMarkerLength()`. That's how long Stash makes such a marker's preview, so the slide plays the same stretch the preview shows. `markerEndTime()` (`src/helpers/mediaItem.ts`) works out where a marker slide stops playing, and which of a scene's markers is playing. The same length is the estimate for a marker's preview in preview-only mode. A marker's end isn't stored on its `MediaItem`: it's worked out where it's needed, so nothing that only loads or passes items around depends on Stash's config. In preview-only mode a marker slide plays the whole preview, so its length comes from the preview, as a scene's does.
+A marker without an end time lasts as long as Stash's "Default marker preview duration" setting (Settings → System), read with `useDefaultMarkerLength()`. That's how long Stash makes such a marker's preview, so the slide plays the same stretch the preview shows. `markerEndTime()` (`src/shared/helpers/mediaItem.ts`) works out where a marker slide stops playing, and which of a scene's markers is playing. The same length is the estimate for a marker's preview in preview-only mode. A marker's end isn't stored on its `MediaItem`: it's worked out where it's needed, so nothing that only loads or passes items around depends on Stash's config. In preview-only mode a marker slide plays the whole preview, so its length comes from the preview, as a scene's does.
 
 ⚠️ Stash releases older than the setting leave it out, so it reads `null`; it then falls back to Stash's own default, `stashDefaultMarkerLength` (20s).
 
@@ -145,7 +145,7 @@ Stash doesn't report preview lengths, so `useTrackPreviewLengths()` (`src/shared
 Users can define custom JavaScript functions to filter/transform media items (power-user feature, only with dev options on):
 
 - Stored as a string in config (`mediaItemsModifierFunction`)
-- Parsed at runtime via `getFunctionFromString()` (`src/helpers/getFunctionFromString.ts`)
+- Parsed at runtime via `getFunctionFromString()` (`src/shared/helpers/getFunctionFromString.ts`)
 - Given full `MediaItem`s read from the cache when the list changes (`cache.readFragment`). It isn't re-run when an item's data later changes. Its result is mapped back to refs, and `maxMedia` is applied after it
 
 ---

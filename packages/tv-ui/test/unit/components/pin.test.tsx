@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import Pin from "../../../src/components/Pin";
+import Pin from "../../../src/shared/components/Pin";
 
 /** @see docs/thumbnail-panels.md § "Pins" */
 describe("Pin", () => {

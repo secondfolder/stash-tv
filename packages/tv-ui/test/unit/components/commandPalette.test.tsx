@@ -9,7 +9,11 @@ import { describe, expect, it, vi } from "vitest";
 import React, { useState } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { CommandPalette, CommandPaletteToken, type CommandPaletteProps } from "../../../src/components/CommandPalette";
+import {
+  CommandPalette,
+  CommandPaletteToken,
+  type CommandPaletteProps,
+} from "../../../src/shared/components/CommandPalette";
 
 const fruit = ["Apple", "Banana", "Cherry"];
 

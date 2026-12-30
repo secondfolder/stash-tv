@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placeItem, preferVacatedLine } from "../../../src/components/LineLayoutEditor/line-layout";
+import { placeItem, preferVacatedLine } from "../../../src/shared/components/LineLayoutEditor/line-layout";
 import {
   getDropTarget,
   getSlotNearGhost,
@@ -8,7 +8,7 @@ import {
   sideAt,
   startsRow,
   type Rect,
-} from "../../../src/components/LineLayoutEditor/drag-geometry";
+} from "../../../src/shared/components/LineLayoutEditor/drag-geometry";
 
 /** @see docs/line-layout-editor.md § "Moving items" */
 describe("placing an item in a line layout", () => {

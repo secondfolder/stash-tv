@@ -5,7 +5,7 @@ import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useFindSavedFilters } from "stash-ui/dist/src/core/StashService";
 import { needsNameToSave, useChannelFilterSaving } from "../useChannelFilterSaving";
 import { type ChannelConfig, getEditableSource } from "../channel-config";
-import { useFeedback } from "../../../components/FeedbackOverlay";
+import { useFeedback } from "../../../shared/components/FeedbackOverlay";
 import { SaveAsNewDialog } from "../SaveAsNewDialog";
 
 /**

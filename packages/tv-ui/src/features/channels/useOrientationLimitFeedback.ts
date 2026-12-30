@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { usePrevious } from "react-use";
 import { useTvConfig } from "../../config/tvConfig";
-import { useFeedback } from "../../components/FeedbackOverlay";
+import { useFeedback } from "../../shared/components/FeedbackOverlay";
 import { useCurrentChannelEntityType, useLimitOrientation } from "./shown-filter";
 
 /**

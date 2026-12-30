@@ -10,7 +10,7 @@ import {
   loadSpriteFrames,
   spriteSize,
 } from "../thumbnails-vtt";
-import { useDraftValue } from "../../../hooks/useDraftValue";
+import { useDraftValue } from "../../../shared/hooks/useDraftValue";
 
 /** The most frames a step skips: every tenth frame shown */
 export const TIMELINE_FRAME_STEP_MAX = 10;

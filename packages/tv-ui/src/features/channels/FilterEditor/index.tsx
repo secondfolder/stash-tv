@@ -14,7 +14,7 @@ import { groupFields } from "./field-groups";
 import { sortDirections } from "./sort-directions";
 import { ChangedDot, FilterField } from "./FilterField";
 import { ClearButton } from "./ClearButton";
-import { SearchInput } from "../../../components/SearchInput";
+import { SearchInput } from "../../../shared/components/SearchInput";
 import "./FilterEditor.scss";
 
 /**

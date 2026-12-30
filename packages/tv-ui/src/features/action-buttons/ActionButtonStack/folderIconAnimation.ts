@@ -1,4 +1,4 @@
-import { prefersReducedMotion } from "../../../helpers/reduced-motion";
+import { prefersReducedMotion } from "../../../shared/helpers/reduced-motion";
 
 const duration = 100;
 const easing = "cubic-bezier(0.4, 0, 0.2, 1)";

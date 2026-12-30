@@ -5,10 +5,10 @@ import React, { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { useSpring, animated, config, type AnimatedComponent } from "@react-spring/web";
 import "./SideDrawer.scss";
 import { useTvConfig } from "../../../config/tvConfig";
-import useOverflowIndicators from "../../../hooks/useOverflowIndicators";
+import useOverflowIndicators from "../../../shared/hooks/useOverflowIndicators";
 import { useGlobalState } from "../../../base/globalState";
-import { useWindowSize } from "../../../hooks/useWindowSize";
-import { useSafeInsets } from "../../../hooks/useSafeInsets";
+import { useWindowSize } from "../../../shared/hooks/useWindowSize";
+import { useSafeInsets } from "../../../shared/hooks/useSafeInsets";
 import { useShallow } from "zustand/react/shallow";
 
 const AnimatedDivPure = memo(animated.div) as AnimatedComponent<"div">;

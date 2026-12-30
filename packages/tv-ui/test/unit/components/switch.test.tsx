@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import React from "react";
 // RTL cleanup runs centrally in test/setup.ts
 import { render, screen } from "@testing-library/react";
-import Switch from "../../../src/components/settings/Switch";
+import Switch from "../../../src/shared/components/Switch";
 
 /**
  * Tests the Switch wrapper's own behaviour: the label is wrapped in a span

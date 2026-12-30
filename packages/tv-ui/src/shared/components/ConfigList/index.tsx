@@ -3,7 +3,7 @@ import { Button } from "react-bootstrap";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faAdd, faGripVertical } from "@fortawesome/free-solid-svg-icons";
 import cx from "classnames";
-import DraggableList from "../../DraggableList";
+import DraggableList from "../DraggableList";
 import "./ConfigList.scss";
 
 /** A reorderable list of config items in the settings panel, such as action buttons or channels */

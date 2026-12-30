@@ -9,9 +9,9 @@ import cx from "classnames";
 import { useTvConfig } from "../../../config/tvConfig";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { defaultRatingSystemOptions } from "stash-ui/dist/src/utils/rating";
-import { RatingControl } from "../../../components/RatingControl";
-import { useSetRating } from "../../../hooks/rating/useSetRating";
-import { formatRating } from "../../../helpers/rating";
+import { RatingControl } from "../../../shared/components/RatingControl";
+import { useSetRating } from "../../../shared/hooks/rating/useSetRating";
+import { formatRating } from "../../../shared/helpers/rating";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 
 const id = "rate-scene";

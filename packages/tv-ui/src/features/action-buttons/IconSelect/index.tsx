@@ -1,5 +1,5 @@
 import React, { type ReactNode } from "react";
-import Select, { type SelectProps } from "../../../components/settings/Select";
+import Select, { type SelectProps } from "../../../shared/components/Select";
 import { components, type GroupBase, type MenuListProps, type OptionProps, type SingleValueProps } from "react-select";
 
 type IconOption = { label: ReactNode };

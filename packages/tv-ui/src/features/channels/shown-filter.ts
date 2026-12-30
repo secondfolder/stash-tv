@@ -3,7 +3,7 @@ import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { create } from "zustand";
 import { useGlobalState } from "../../base/globalState";
 import { useTvConfig } from "../../config/tvConfig";
-import { useWindowSize } from "../../hooks/useWindowSize";
+import { useWindowSize } from "../../shared/hooks/useWindowSize";
 import type { MediaFilter } from "../feed/media-filter";
 import {
   type ChannelConfig,

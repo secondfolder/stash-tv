@@ -1,10 +1,10 @@
 import { useMemo } from "react";
-import { useWindowSize } from "../../hooks/useWindowSize";
-import type { PageFrame } from "../../hooks/useViewportRotate";
-import { useSafeInsets } from "../../hooks/useSafeInsets";
+import { useWindowSize } from "../../shared/hooks/useWindowSize";
+import type { PageFrame } from "../../shared/hooks/useViewportRotate";
+import { useSafeInsets } from "../../shared/hooks/useSafeInsets";
 import { isSideways, type Point, type Rotation } from "../../base/viewport-rotation";
-import { clamp } from "../../helpers";
-import type { SafeInsets } from "../../hooks/useSafeInsets";
+import { clamp } from "../../shared/helpers";
+import type { SafeInsets } from "../../shared/hooks/useSafeInsets";
 import { type GuideLayout, useGlobalState } from "../../base/globalState";
 import { useTvConfig } from "../../config/tvConfig";
 

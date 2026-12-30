@@ -7,7 +7,7 @@ import objectHash from "object-hash";
 import { getLogger } from "@logtape/logtape";
 import { Arrow90degRight, ArrowLeft, Folder } from "react-bootstrap-icons";
 import { useTvConfig } from "../../../config/tvConfig";
-import { AddConfigItemButton, ConfigList, ConfigListItem } from "../../../components/settings/ConfigList";
+import { AddConfigItemButton, ConfigList, ConfigListItem } from "../../../shared/components/ConfigList";
 import { generateConfigId } from "../../../base/config-ids";
 import { ActionButtonSettingsModal } from "../ActionButtonSettingsModal";
 import { ActionButtonIcon, ActionButtonTitle } from "../ActionButtonBase";
@@ -19,7 +19,7 @@ import {
 } from "../buttons";
 import { buttonsInStack, createNewActionButtonConfig } from "../action-button-config";
 import type { ActionButtonStackConfig } from "../ActionButtonStack";
-import { InfoButton } from "../../../components/settings/InfoButton";
+import { InfoButton } from "../../../shared/components/InfoButton";
 import { useShallow } from "zustand/react/shallow";
 
 /**

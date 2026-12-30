@@ -6,7 +6,7 @@ import { onGamepadUse } from "../input/shortcut-actions/input";
 import type { Point } from "../../base/viewport-rotation";
 import type { Demonstration, Stage } from "./demonstrations";
 import type { GuideNote } from "./guide-screens";
-import { prefersReducedMotion } from "../../helpers/reduced-motion";
+import { prefersReducedMotion } from "../../shared/helpers/reduced-motion";
 
 /** Before the first one, for the note to be read, and between them */
 const START_DELAY = 900;

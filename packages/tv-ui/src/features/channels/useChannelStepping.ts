@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef } from "react";
 import { useAllChannels } from "./channel-lists";
 import { setActiveChannel, useActiveChannel } from "./shown-filter";
 import { useChannelLabel } from "./useSavedFilters";
-import { useFeedback } from "../../components/FeedbackOverlay";
-import { getNextOption } from "../../helpers";
+import { useFeedback } from "../../shared/components/FeedbackOverlay";
+import { getNextOption } from "../../shared/helpers";
 import { onShortcut } from "../input/shortcut-actions/input";
 
 /**

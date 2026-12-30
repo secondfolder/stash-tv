@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { columnCount } from "../../../src/features/settings/SideDrawer/drawer-columns";
+import { columnCount } from "../../../src/shared/helpers/drawer-columns";
 
 /**
  * How many columns the channel filter editor's fields are in.

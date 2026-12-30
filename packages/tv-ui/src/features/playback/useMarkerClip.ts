@@ -2,8 +2,8 @@ import { useState } from "react";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { setPlayedClip } from "./ScenePlayer/video.js/played-clip";
 import { useTvConfig } from "../../config/tvConfig";
-import { markerEndTime, type MediaItem } from "../../helpers/mediaItem";
-import { useDefaultMarkerLength } from "../../hooks/useDefaultMarkerLength";
+import { markerEndTime, type MediaItem } from "../../shared/helpers/mediaItem";
+import { useDefaultMarkerLength } from "../../shared/hooks/useDefaultMarkerLength";
 import { useGetPlayer } from "../../shared/hooks/usePlayer";
 
 /**

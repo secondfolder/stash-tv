@@ -4,9 +4,9 @@ import { Card, Form, Nav, Tab } from "react-bootstrap";
 import { useTvConfig } from "../../../config/tvConfig";
 import { useCurrentChannelEntityType } from "../../channels/shown-filter";
 import { usePlaybackPositionOptions } from "../usePlaybackPositionOptions";
-import Slider from "../../../components/controls/slider";
-import Select from "../../../components/settings/Select";
-import Switch from "../../../components/settings/Switch";
+import Slider from "../../../shared/components/controls/slider";
+import Select from "../../../shared/components/Select";
+import Switch from "../../../shared/components/Switch";
 import "./MediaPlayerSettings.scss";
 import type { ChannelSourceEntityType } from "../../channels/channel-config";
 

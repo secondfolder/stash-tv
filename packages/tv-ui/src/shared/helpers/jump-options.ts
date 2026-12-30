@@ -1,4 +1,4 @@
-import { sortMarkersByStartTime } from "../../helpers/markers";
+import { sortMarkersByStartTime } from "./markers";
 
 /**
  * What the hold list and the jump and skim lists offer for a video: how far to jump, and how fast to skim.

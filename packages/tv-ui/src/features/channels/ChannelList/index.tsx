@@ -8,7 +8,7 @@ import { useTvConfig } from "../../../config/tvConfig";
 import { setActiveChannel, useActiveChannel } from "../shown-filter";
 import { useSavedFilters } from "../useSavedFilters";
 import { useChannelListEditing } from "../useChannelListEditing";
-import { ConfigList, ConfigListItem } from "../../../components/settings/ConfigList";
+import { ConfigList, ConfigListItem } from "../../../shared/components/ConfigList";
 import { AddChannelDialog } from "../AddChannelDialog";
 import { AddAsChannelButton } from "../AddAsChannelButton";
 import { draftKey, getEffectiveSource, useChannelDrafts } from "../channel-drafts";

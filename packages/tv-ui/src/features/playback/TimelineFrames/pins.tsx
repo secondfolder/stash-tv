@@ -1,6 +1,6 @@
 import React from "react";
 import { ArrowCounterclockwise, Film } from "react-bootstrap-icons";
-import Pin, { type PinProps } from "../../../components/Pin";
+import Pin, { type PinProps } from "../../../shared/components/Pin";
 import "./pins.scss";
 
 type TimelinePinProps = Omit<PinProps, "pointing" | "children" | "className">;

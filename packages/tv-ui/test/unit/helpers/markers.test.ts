@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { sceneMediaItem } from "../support/mediaItems";
-import { markerLabel, markersPlayingAt, sortMarkersByStartTime } from "../../../src/helpers/markers";
+import { markerLabel, markersPlayingAt, sortMarkersByStartTime } from "../../../src/shared/helpers/markers";
 
 function marker(id: string, seconds: number) {
   return { id, seconds };

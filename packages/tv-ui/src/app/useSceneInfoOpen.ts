@@ -1,5 +1,5 @@
 import { useGlobalState } from "../base/globalState";
-import { useCurrentOpenPopover } from "../components/PopoverPanel";
+import { useCurrentOpenPopover } from "../shared/components/PopoverPanel";
 
 function setSceneInfoOpen(open: boolean) {
   // Opening the panel closes any side panel (each slide's open folder closes itself, see ActionButtonStack)

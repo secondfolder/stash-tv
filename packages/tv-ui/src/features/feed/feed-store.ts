@@ -3,10 +3,10 @@ import { type ApolloClient, InMemoryCache } from "@apollo/client";
 import { create } from "zustand";
 import hashObject from "object-hash";
 import { getLogger } from "@logtape/logtape";
-import { type MediaItem, type MediaItemRef, markerMediaItem, sceneMediaItem } from "../../helpers/mediaItem";
+import { type MediaItem, type MediaItemRef, markerMediaItem, sceneMediaItem } from "../../shared/helpers/mediaItem";
 import { type FeedEntry, type PageItem, isLoadedItem, missingPages, placePage } from "./feed-positions";
 import type { MediaFilter } from "./media-filter";
-import { fetchByIdsSkippingMissing } from "../../helpers/fetch-by-ids";
+import { fetchByIdsSkippingMissing } from "../../shared/helpers/fetch-by-ids";
 
 const logger = getLogger(["stash-tv", "feed"]);
 

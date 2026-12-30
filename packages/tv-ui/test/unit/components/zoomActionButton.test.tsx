@@ -10,7 +10,7 @@ import { getVideoZoomOptions, resolveVideoZoomLevel } from "../../../src/feature
 import type { VideoZoomLevel } from "../../../src/config/video-zoom-levels";
 import type { VideoZoom } from "../../../src/shared/state/mediaItemState";
 import { resetStores } from "../support/stores";
-import { useFeedback } from "../../../src/components/FeedbackOverlay";
+import { useFeedback } from "../../../src/shared/components/FeedbackOverlay";
 import { isSidePanelOpen } from "../../helpers/actionButtons";
 import { actionButtonRoot, displayedIconState, holdActionButton, sidePanel } from "../../helpers/actionButtons";
 

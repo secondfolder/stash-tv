@@ -12,8 +12,8 @@ import { sharedActionButtonSchema } from "../action-button-config";
 import PortraitOutlineIcon from "../../../assets/portrait-rotation-outline.svg?react";
 import LandscapeIcon from "../../../assets/landscape-rotation.svg?react";
 import type { ActionButtonDefinitionInput } from "./";
-import { useWindowSize } from "../../../hooks/useWindowSize";
-import { ChoiceButtons } from "../../../components/settings/ChoiceButtons";
+import { useWindowSize } from "../../../shared/hooks/useWindowSize";
+import { ChoiceButtons } from "../../../shared/components/ChoiceButtons";
 import {
   rotateBy,
   rotatedOrientation,

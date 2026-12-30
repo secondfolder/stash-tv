@@ -1,6 +1,6 @@
 import React from "react";
 import { defineField, Field, joinAsSentence, type SceneInfoFieldProps } from "./shared";
-import { getStashUrl } from "../../../../helpers/getStashOrigin";
+import { getStashUrl } from "../../../../shared/helpers/getStashOrigin";
 
 function GroupsField({ scene }: SceneInfoFieldProps) {
   if (!scene.groups.length) return null;

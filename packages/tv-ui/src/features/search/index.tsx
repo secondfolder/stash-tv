@@ -4,13 +4,13 @@ import { Building, Film, Funnel, GeoAltFill, HeartFill, PersonFill, Search, TagF
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import TextUtils from "stash-ui/dist/src/utils/text";
 import TvChannelOutlineIcon from "../../assets/tv-channel-outline.svg?react";
-import { CommandPalette, type CommandPaletteItem } from "../../components/CommandPalette";
+import { CommandPalette, type CommandPaletteItem } from "../../shared/components/CommandPalette";
 import { useGlobalState } from "../../base/globalState";
 import { useTvConfig } from "../../config/tvConfig";
 import { setActiveChannel, showTemporarySource, useActiveChannel } from "../channels/shown-filter";
 import { useChannelLabel, useSavedFilters } from "../channels/useSavedFilters";
 import { onShortcut } from "../input/shortcut-actions/input";
-import { useFeedback } from "../../components/FeedbackOverlay";
+import { useFeedback } from "../../shared/components/FeedbackOverlay";
 import {
   channelForTarget,
   getChannelName,

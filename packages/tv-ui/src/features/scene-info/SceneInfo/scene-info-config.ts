@@ -1,5 +1,5 @@
 import { generateConfigId } from "../../../base/config-ids";
-import { type Layout, type Line, lineItems } from "../../../components/LineLayoutEditor/line-layout";
+import { type Layout, type Line, lineItems } from "../../../shared/components/LineLayoutEditor/line-layout";
 import { defaultOptions, type OptionsOf, type OptionsSchema, resolveOptions } from "./field-options";
 import {
   fieldDefinition,

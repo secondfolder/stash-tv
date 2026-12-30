@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { VideoJsPlayer } from "video.js";
 import { useLatest } from "react-use";
 import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
-import { clamp } from "../../helpers";
+import { clamp } from "../../shared/helpers";
 import type { VideoDemo } from "../../base/gestureDemos";
 import { useGetPlayer } from "../../shared/hooks/usePlayer";
 

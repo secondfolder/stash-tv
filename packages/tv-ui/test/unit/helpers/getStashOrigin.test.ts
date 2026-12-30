@@ -1,5 +1,5 @@
 import { describe, expect, it, afterEach, vi } from "vitest";
-import { getStashOrigin } from "../../../src/helpers/getStashOrigin";
+import { getStashOrigin } from "../../../src/shared/helpers/getStashOrigin";
 
 /**
  * Unit tests for getStashOrigin — a single expression returning

@@ -4,10 +4,10 @@ import type { LogLevel } from "@logtape/logtape";
 import type { DebuggingInfo } from "../../../../config/settings";
 import { useTvConfig } from "../../../../config/tvConfig";
 import { getLoggers } from "../../../../base/logging";
-import { getFunctionFromString } from "../../../../helpers/getFunctionFromString";
+import { getFunctionFromString } from "../../../../shared/helpers/getFunctionFromString";
 import { resetPluginConfig } from "../../../../config/plugin-config";
-import Select from "../../../../components/settings/Select";
-import Switch from "../../../../components/settings/Switch";
+import Select from "../../../../shared/components/Select";
+import Switch from "../../../../shared/components/Switch";
 import { videoJsEvents } from "./video-js-events";
 import { useShallow } from "zustand/react/shallow";
 

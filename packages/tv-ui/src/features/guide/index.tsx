@@ -8,11 +8,11 @@ import cx from "classnames";
 import "./GuideOverlay.css";
 import { type GuideLayout, type GuideScreenId, useGlobalState } from "../../base/globalState";
 import { useTvConfig } from "../../config/tvConfig";
-import { clamp } from "../../helpers";
+import { clamp } from "../../shared/helpers";
 import { hasTouchScreen } from "./touch-screen";
-import { useSafeInsets } from "../../hooks/useSafeInsets";
-import { KeyboardShortcutsList } from "../../features/input/KeyboardShortcutsList";
-import { PAGE_FRAME_TRANSITION_MS } from "../../hooks/useViewportRotate";
+import { useSafeInsets } from "../../shared/hooks/useSafeInsets";
+import { KeyboardShortcutsList } from "../input/KeyboardShortcutsList";
+import { PAGE_FRAME_TRANSITION_MS } from "../../shared/hooks/useViewportRotate";
 import {
   guideTextSize,
   isNoteAtSide,
@@ -32,7 +32,7 @@ import { useDemonstrations } from "./useDemonstrations";
 import { useFollowApp } from "./useFollowApp";
 import { usePlacedNotes } from "./usePlacedNotes";
 import { useWatched } from "./useWatched";
-import { prefersReducedMotion } from "../../helpers/reduced-motion";
+import { prefersReducedMotion } from "../../shared/helpers/reduced-motion";
 
 /** Closes the guide on Escape, unless it's for something opened over it */
 function useCloseOnEscape(onClose: () => void) {

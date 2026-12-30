@@ -1,7 +1,7 @@
 import React, { memo } from "react";
 import cx from "classnames";
 import "./JumpList.scss";
-import { useWindowSize } from "../../../hooks/useWindowSize";
+import { useWindowSize } from "../../../shared/hooks/useWindowSize";
 import { useGlobalState } from "../../../base/globalState";
 import type { Jumps } from "../useJumps";
 import type { JumpDirection } from "../../../shared/helpers/jump-options";

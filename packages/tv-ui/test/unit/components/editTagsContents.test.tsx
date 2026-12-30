@@ -3,8 +3,8 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 // RTL cleanup runs centrally in test/setup.ts
-import { EditTagsContents } from "../../../src/components/EditTagsContents";
-import type { SlimTag } from "../../../src/components/EditTagSelectionForm";
+import { EditTagsContents } from "../../../src/shared/components/EditTagsContents";
+import type { SlimTag } from "../../../src/shared/components/EditTagSelectionForm";
 
 /**
  * EditTagsContents is a thin composition around EditTagSelectionForm (mocked
@@ -13,7 +13,7 @@ import type { SlimTag } from "../../../src/components/EditTagSelectionForm";
  */
 
 // The mock echoes its props so tests can assert what was actually forwarded.
-vi.mock("../../../src/components/EditTagSelectionForm", () => ({
+vi.mock("../../../src/shared/components/EditTagSelectionForm", () => ({
   EditTagSelectionForm: ({
     initialTags,
     pinnedTagIds,

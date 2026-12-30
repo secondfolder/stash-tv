@@ -3,8 +3,8 @@ import ActionButtonBase from "../ActionButtonBase";
 import type { ActionButtonIconSource } from "../icons";
 import cx from "classnames";
 import { Button } from "react-bootstrap";
-import { useFeedback } from "../../../components/FeedbackOverlay";
-import { getNextOption } from "../../../helpers";
+import { useFeedback } from "../../../shared/components/FeedbackOverlay";
+import { getNextOption } from "../../../shared/helpers";
 
 type Option<Value extends string> = { readonly value: Value; readonly label: string; readonly shortLabel: string };
 

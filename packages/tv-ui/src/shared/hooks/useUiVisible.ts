@@ -1,5 +1,5 @@
-import { useGlobalState } from "../base/globalState";
-import { useTvConfig } from "../config/tvConfig";
+import { useGlobalState } from "../../base/globalState";
+import { useTvConfig } from "../../config/tvConfig";
 
 /**
  * Whether a slide's UI is shown: that of the slide showing `mediaItemId`, or of the current slide if it's left out.

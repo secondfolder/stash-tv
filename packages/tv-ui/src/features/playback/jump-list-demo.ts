@@ -1,4 +1,4 @@
-import { clamp } from "../../helpers";
+import { clamp } from "../../shared/helpers";
 import type { JumpDirection } from "../../shared/helpers/jump-options";
 import { jumpList, signedRate, skimList } from "./shortcut-seeking";
 import type { JumpListDemo } from "../../base/gestureDemos";

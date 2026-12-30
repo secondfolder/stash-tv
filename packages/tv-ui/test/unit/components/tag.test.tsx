@@ -2,11 +2,11 @@ import { describe, it, expect, vi } from "vitest";
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Tag } from "../../../src/components/tags/tag";
+import { Tag } from "../../../src/shared/components/tags/tag";
 // RTL cleanup runs centrally in test/setup.ts
 
 // Import the type used by Tag
-import type { SlimTag } from "../../../src/components/EditTagSelectionForm";
+import type { SlimTag } from "../../../src/shared/components/EditTagSelectionForm";
 
 const mockTag: SlimTag = {
   id: "tag1",

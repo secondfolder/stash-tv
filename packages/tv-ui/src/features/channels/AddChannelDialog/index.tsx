@@ -11,9 +11,9 @@ import { useChannelListEditing } from "../useChannelListEditing";
 import { type ChannelSourceEntityType, getChannelTargetOptions, getSourceTargetKey } from "../channel-config";
 import { FIND_SAVED_FILTER_FROM, startNewChannel } from "../ChannelFilterEditor";
 import { startNewItemList } from "../item-lists";
-import { ChoiceButtons } from "../../../components/settings/ChoiceButtons";
-import { SearchInput } from "../../../components/SearchInput";
-import { useFeedback } from "../../../components/FeedbackOverlay";
+import { ChoiceButtons } from "../../../shared/components/ChoiceButtons";
+import { SearchInput } from "../../../shared/components/SearchInput";
+import { useFeedback } from "../../../shared/components/FeedbackOverlay";
 import "./AddChannelDialog.scss";
 import { useChannelsState } from "../channelsState";
 

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useFeedback } from "../../components/FeedbackOverlay";
+import { useFeedback } from "../../shared/components/FeedbackOverlay";
 import { getChannelName } from "./channel-config";
 import { useGlobalState } from "../../base/globalState";
 import { useShownChannel } from "./shown-filter";

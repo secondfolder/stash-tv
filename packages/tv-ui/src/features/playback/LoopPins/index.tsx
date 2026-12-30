@@ -3,11 +3,11 @@ import cx from "classnames";
 import { useLatest } from "react-use";
 import TextUtils from "stash-ui/dist/src/utils/text";
 import type { LoopRange } from "../../../shared/state/mediaItemState";
-import { clamp } from "../../../helpers";
+import { clamp } from "../../../shared/helpers";
 import { rotateMovement } from "../../../base/viewport-rotation";
-import { useResizeObserver } from "../../../hooks/useResizeObserver";
+import { useResizeObserver } from "../../../shared/hooks/useResizeObserver";
 import { useTvConfig } from "../../../config/tvConfig";
-import Pin from "../../../components/Pin";
+import Pin from "../../../shared/components/Pin";
 import "./LoopPins.scss";
 
 /** How close the pins can get, in seconds */

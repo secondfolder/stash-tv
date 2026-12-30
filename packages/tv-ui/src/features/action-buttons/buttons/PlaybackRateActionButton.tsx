@@ -9,7 +9,7 @@ import { FastForward, FastForwardFill } from "react-bootstrap-icons";
 import type { ActionButtonDefinitionInput } from "./";
 import cx from "classnames";
 import { Button } from "react-bootstrap";
-import { useFeedback } from "../../../components/FeedbackOverlay";
+import { useFeedback } from "../../../shared/components/FeedbackOverlay";
 
 /** The speeds the button steps through and lists */
 export const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2, 4, 8];

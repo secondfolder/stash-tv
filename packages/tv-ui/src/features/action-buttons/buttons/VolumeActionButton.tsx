@@ -9,7 +9,7 @@ import VolumeMuteOutlineIcon from "../../../assets/volume-mute-outline.svg?react
 import type { ActionButtonDefinitionInput } from "./";
 import cx from "classnames";
 import { UAParser } from "ua-parser-js";
-import Slider from "../../../components/controls/slider";
+import Slider from "../../../shared/components/controls/slider";
 import { toggleMute } from "../../playback/volume";
 import { useShallow } from "zustand/react/shallow";
 

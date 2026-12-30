@@ -1,8 +1,8 @@
 import React from "react";
 import cx from "classnames";
-import { useOCounter } from "../../../../hooks/useOCounter";
-import { PopoverPanel } from "../../../../components/PopoverPanel";
-import { OCounterControls, oCounterIcons } from "../../../../components/OCounterControls";
+import { useOCounter } from "../../../../shared/hooks/useOCounter";
+import { PopoverPanel } from "../../../../shared/components/PopoverPanel";
+import { OCounterControls, oCounterIcons } from "../../../../shared/components/OCounterControls";
 import { choice, labelOption, type OptionsOf } from "../field-options";
 import { defineField, Field, labelProps, type SceneInfoFieldProps } from "./shared";
 

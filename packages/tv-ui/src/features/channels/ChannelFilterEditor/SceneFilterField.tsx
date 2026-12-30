@@ -10,8 +10,8 @@ import { getEditableSource, type SceneFilterSource, withSceneFilter } from "../c
 import { updateChannel, useChannel } from "../channel-lists";
 import { discardChannelDraft, draftKey, makeFilterModel, useChannelDraft } from "../channel-drafts";
 import { type ExtraField, PlainField } from "../FilterEditor";
-import { PopoverPanel } from "../../../components/PopoverPanel";
-import { SearchInput } from "../../../components/SearchInput";
+import { PopoverPanel } from "../../../shared/components/PopoverPanel";
+import { SearchInput } from "../../../shared/components/SearchInput";
 import { useEditedChannelFilter } from "./useEditedChannelFilter";
 import { FIND_SAVED_FILTER_FROM, makeNewFilter, openChannelFilterPart } from "./channel-filter-editing";
 

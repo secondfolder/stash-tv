@@ -3,7 +3,7 @@ import { Button } from "react-bootstrap";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { SceneMarkerForm } from "stash-ui/wrappers/components/SceneMarkerForm";
 import { markerLabel, sortMarkersByStartTime } from "../../helpers/markers";
-import Select from "../settings/Select";
+import Select from "../Select";
 import "./MarkerPanels.css";
 
 type SceneMarker = GQL.SceneDataFragment["scene_markers"][number];

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { RatingSlider } from "../../../src/components/RatingControl/RatingSlider";
+import { RatingSlider } from "../../../src/shared/components/RatingControl/RatingSlider";
 
 /** Typing a rating out of 10 beside the slider used with Stash's decimal rating system */
 describe("RatingSlider", () => {

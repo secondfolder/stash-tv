@@ -5,7 +5,7 @@ import { CriterionModifier, useFindTagsForSelectQuery } from "stash-ui/dist/src/
 import type { TagsCriterion } from "stash-ui/dist/src/models/list-filter/criteria/tags";
 import type { IHierarchicalLabelValue, ILabeledId } from "stash-ui/dist/src/models/list-filter/types";
 import { sortByRelevance } from "stash-ui/dist/src/utils/query";
-import { SearchInput } from "../../../components/SearchInput";
+import { SearchInput } from "../../../shared/components/SearchInput";
 
 type Props = {
   criterion: TagsCriterion;

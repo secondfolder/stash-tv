@@ -6,7 +6,7 @@ import {
   placePage,
   positionAfterDeletes,
 } from "../../../src/features/feed/feed-positions";
-import type { MediaItemRef } from "../../../src/helpers/mediaItem";
+import type { MediaItemRef } from "../../../src/shared/helpers/mediaItem";
 
 const ref = (id: string): MediaItemRef => ({ id: `scene:${id}`, entityType: "scene", cacheId: `Scene:${id}` });
 const ids = (positions: readonly (FeedEntry | undefined)[]) =>

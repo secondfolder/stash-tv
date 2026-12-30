@@ -1,5 +1,5 @@
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import type { MediaItem } from "../../helpers/mediaItem";
+import type { MediaItem } from "../../shared/helpers/mediaItem";
 import type { TvConfig } from "../../config/settings";
 
 type RangeSettings = Pick<

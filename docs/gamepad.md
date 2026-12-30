@@ -77,7 +77,7 @@ Changing a preset changes what someone's gamepad does under their thumbs, so it'
 
 ## Reading the gamepad
 
-Browsers don't send events for gamepad input, so gamepads are polled. `useGamepad()` (`src/hooks/`, called once by `App`):
+Browsers don't send events for gamepad input, so gamepads are polled. `useGamepad()` (`src/shared/hooks/`, called once by `App`):
 
 - reads every gamepad once a frame (`requestAnimationFrame`), but only while one's connected
 - keeps `gamepadState` (`src/store/`) up to date: whether one's connected, its layout, and the controls held down (which the settings light up)
@@ -160,7 +160,7 @@ The labels:
 
 ## Trying it without a gamepad
 
-Browsers only report a real gamepad once it's been used, so **Settings → Developer Options → Fake gamepad** connects a pretend one (Xbox or PlayStation), so the Game Controller settings show and can be tried. `useFakeGamepad()` (`src/hooks/`, called by `App`) puts it in the first slot of `navigator.getGamepads()` and sends `gamepadconnected`, and choosing None takes it away again. The choice is tvConfig's `fakeGamepad`, kept on the device (localStorage) rather than in Stash, so it lasts through reloads without reaching other devices.
+Browsers only report a real gamepad once it's been used, so **Settings → Developer Options → Fake gamepad** connects a pretend one (Xbox or PlayStation), so the Game Controller settings show and can be tried. `useFakeGamepad()` (`src/shared/hooks/`, called by `App`) puts it in the first slot of `navigator.getGamepads()` and sends `gamepadconnected`, and choosing None takes it away again. The choice is tvConfig's `fakeGamepad`, kept on the device (localStorage) rather than in Stash, so it lasts through reloads without reaching other devices.
 
 While it's connected, its controls can be worked from the browser's console:
 

@@ -13,7 +13,7 @@ import { GeoAltFill, PinAngleFill } from "react-bootstrap-icons";
 import { useOptionalMediaItemState } from "../../../shared/state/mediaItemState";
 import { toggleLooping } from "../../playback/useCustomLoop";
 import type { CustomLoop } from "../../../shared/state/mediaItemState";
-import { markerLabel, sortMarkersByStartTime } from "../../../helpers/markers";
+import { markerLabel, sortMarkersByStartTime } from "../../../shared/helpers/markers";
 
 const id = "loop";
 

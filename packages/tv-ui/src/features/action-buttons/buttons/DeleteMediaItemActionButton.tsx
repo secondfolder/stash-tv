@@ -4,8 +4,8 @@ import ActionButtonBase from "../ActionButtonBase";
 import { sharedActionButtonSchema } from "../action-button-config";
 import { actionButtonIcons } from "../icons";
 import type { ActionButtonDefinitionInput } from "./";
-import { useDeleteMediaItemDialog } from "../../../hooks/useDeleteMediaItemDialog";
-import type { MediaItem } from "../../../helpers/mediaItem";
+import { useDeleteMediaItemDialog } from "../../../shared/hooks/useDeleteMediaItemDialog";
+import type { MediaItem } from "../../../shared/helpers/mediaItem";
 import cx from "classnames";
 
 const id = "delete-media-item";

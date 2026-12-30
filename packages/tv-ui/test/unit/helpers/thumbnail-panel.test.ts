@@ -18,7 +18,7 @@ import {
   rowsLayout,
   stopIndexOf,
   tilePosition,
-} from "../../../src/helpers/thumbnail-panel";
+} from "../../../src/shared/helpers/thumbnail-panel";
 
 /** @see docs/thumbnail-panels.md § "Layout" */
 describe("columnsFor", () => {

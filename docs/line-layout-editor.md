@@ -1,6 +1,6 @@
 # Line Layout Editor
 
-**Read this when:** touching `src/components/LineLayoutEditor/` (dragging items onto lines, ghosts, insertion lines, right-aligning), or using it for something new.
+**Read this when:** touching `src/shared/components/LineLayoutEditor` (dragging items onto lines, ghosts, insertion lines, right-aligning), or using it for something new.
 
 ---
 

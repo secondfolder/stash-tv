@@ -2,7 +2,7 @@ import React from "react";
 import { getLogger } from "@logtape/logtape";
 import { type ActionButtonConfig, getActionButtonDefinition } from "../buttons";
 import { ActionButtonIcon, ActionButtonTitle } from "../ActionButtonBase";
-import { ConfigItemModal } from "../../../components/settings/ConfigItemModal";
+import { ConfigItemModal } from "../../../shared/components/ConfigItemModal";
 
 const logger = getLogger(["stash-tv", "ActionButtonSettingsModal"]);
 

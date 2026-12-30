@@ -73,9 +73,9 @@ yarn test:e2e feed-overview timeline-frames                                # E2E
 
 ## Where tests and helpers go
 
-- **tv-ui unit tests** go in `test/unit/<area>/`, mirroring `src/` (e.g. tests of `src/helpers/` in `test/unit/helpers/`), and **integration tests** in `test/integration/`. Tests never live in `src/`. Import app code by relative path into `src/` (e.g. `../../../src/components/...`): there's no `src/` alias.
+- **tv-ui unit tests** go in `test/unit/<area>/`, mirroring `src/` (e.g. tests of `src/shared/helpers/` in `test/unit/helpers/`), and **integration tests** in `test/integration/`. Tests never live in `src/`. Import app code by relative path into `src/` (e.g. `../../../src/components/...`): there's no `src/` alias.
 - **Helpers go with the tier that uses them:**
-  - `test/unit/support/`: unit tests only (e.g. `renderOnSlide`, `resetStores`). Not `test/unit/helpers/`, which holds the tests of `src/helpers/`.
+  - `test/unit/support/`: unit tests only (e.g. `renderOnSlide`, `resetStores`). Not `test/unit/helpers/`, which holds the tests of `src/shared/helpers/`.
   - `test/integration/helpers/`: integration tests only (the harness, feed helpers, one file per feature's helpers).
   - `test/e2e/helpers/`: E2E tests only.
   - `test/helpers/`: used by both the unit and integration tests (e.g. `sceneInfo.ts`, `actionButtons.tsx`).

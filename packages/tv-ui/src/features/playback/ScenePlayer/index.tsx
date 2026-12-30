@@ -16,10 +16,10 @@ import "./video.js/seek-bar-redraw-plugin";
 import "./video.js/frame-accurate-loop-plugin";
 import "./video.js/markers-plugin";
 import { usePlayerManager } from "./video.js/usePlayerManager";
-import type { MediaItem } from "../../../helpers/mediaItem";
-import { useDefaultMarkerLength } from "../../../hooks/useDefaultMarkerLength";
-import { markerEndTime } from "../../../helpers/mediaItem";
-import { useMountLogging } from "../../../hooks/useMountLogging";
+import type { MediaItem } from "../../../shared/helpers/mediaItem";
+import { useDefaultMarkerLength } from "../../../shared/hooks/useDefaultMarkerLength";
+import { markerEndTime } from "../../../shared/helpers/mediaItem";
+import { useMountLogging } from "../../../shared/hooks/useMountLogging";
 
 declare module "video.js" {
   interface VideoJsPlayer {

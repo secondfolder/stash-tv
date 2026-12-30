@@ -2,7 +2,7 @@ import React from "react";
 import { GeoAltFill, PlayFill } from "react-bootstrap-icons";
 import { objectTitle } from "stash-ui/dist/src/core/files";
 import type { SceneDataFragment } from "stash-ui/dist/src/core/generated-graphql";
-import { useHoverTooltip } from "../../../hooks/useHoverTooltip";
+import { useHoverTooltip } from "../../../shared/hooks/useHoverTooltip";
 import "./MarkerScene.scss";
 
 /**

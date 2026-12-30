@@ -11,9 +11,9 @@ import { createPortal } from "react-dom";
 import { useTvConfig } from "../../config/tvConfig";
 import { useGlobalState } from "../../base/globalState";
 import CrtEffect from "../../features/playback/CrtEffect";
-import { sceneOf, type MediaItem, type MediaItemRef } from "../../helpers/mediaItem";
+import { sceneOf, type MediaItem, type MediaItemRef } from "../../shared/helpers/mediaItem";
 import { getSceneStreamsKey } from "../../features/playback/getSceneStreamsKey";
-import { roundTo } from "../../helpers";
+import { roundTo } from "../../shared/helpers";
 import { isSideways, type Rotation } from "../../base/viewport-rotation";
 import {
   MediaItemStateContextProvider,
@@ -29,9 +29,9 @@ import { useFollowPictureInPicture } from "../../features/playback/usePictureInP
 import { useGestureControls } from "../../features/playback/useGestureControls";
 import { useHoldList } from "../../features/playback/useHoldList";
 import { useJumps } from "../../features/playback/useJumps";
-import { useLiveMediaItem } from "../../hooks/useLiveMediaItem";
+import { useLiveMediaItem } from "../../shared/hooks/useLiveMediaItem";
 import { useMarkerClip } from "../../features/playback/useMarkerClip";
-import { useMountLogging } from "../../hooks/useMountLogging";
+import { useMountLogging } from "../../shared/hooks/useMountLogging";
 import { usePlaybackEnd } from "../../features/playback/usePlaybackEnd";
 import { usePlaybackRange } from "../../features/playback/usePlaybackRange";
 import { useGetPlayer, usePlayer, useProvidePlayer, useRenderOnTimeUpdate } from "../../shared/hooks/usePlayer";
@@ -43,7 +43,7 @@ import { useShortcutSeeking } from "../../features/playback/useShortcutSeeking";
 import { useStickSkimming } from "../../features/playback/useStickSkimming";
 import { useSyncPlayerWithPreferredStream } from "../../features/playback/useSyncPlayerWithPreferredStream";
 import { useTimelineUse } from "../../features/playback/useTimelineUse";
-import { useUiVisible } from "../../hooks/useUiVisible";
+import { useUiVisible } from "../../shared/hooks/useUiVisible";
 import { useVideoDemo } from "../../features/playback/useVideoDemo";
 import { useAnimateVideoZoom, useVideoZoom } from "../../features/playback/useVideoZoom";
 import type { ScrollToIndexOptions } from "../VideoScroller";

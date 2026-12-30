@@ -3,8 +3,8 @@ import React from "react";
 import cx from "classnames";
 import { faPlus, faMinus } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import SplashIcon from "../../assets/splash.svg?react";
-import SplashOutlineIcon from "../../assets/splash-outline.svg?react";
+import SplashIcon from "../../../assets/splash.svg?react";
+import SplashOutlineIcon from "../../../assets/splash-outline.svg?react";
 import type { useOCounter } from "../../hooks/useOCounter";
 
 /** The o-counter's icon: solid once the scene's been marked since the slide was shown, an outline until then */

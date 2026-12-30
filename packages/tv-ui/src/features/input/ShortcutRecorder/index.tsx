@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import type { RatingSystemType } from "stash-ui/dist/src/utils/rating";
-import { CommandPalette, CommandPaletteToken } from "../../../components/CommandPalette";
+import { CommandPalette, CommandPaletteToken } from "../../../shared/components/CommandPalette";
 import { PLUS, THEN } from "../ShortcutKeys";
 import { useGlobalState } from "../../../base/globalState";
 import { useTvConfig } from "../../../config/tvConfig";

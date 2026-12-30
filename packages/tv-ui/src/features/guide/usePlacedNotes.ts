@@ -1,8 +1,8 @@
 import { useRef } from "react";
-import type { PageFrame } from "../../hooks/useViewportRotate";
+import type { PageFrame } from "../../shared/hooks/useViewportRotate";
 import type { Point } from "../../base/viewport-rotation";
 import type { GuideLayout } from "../../base/globalState";
-import { clamp } from "../../helpers";
+import { clamp } from "../../shared/helpers";
 import { COLUMN_GAP, currentFrame, NAVIGATION_HEIGHT, NOTES_GAP, pageToGuide } from "./guide-frame";
 import type { GuideNote } from "./guide-screens";
 import { type Box, findShown } from "./guide-targets";

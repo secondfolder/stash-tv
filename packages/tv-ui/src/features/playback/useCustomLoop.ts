@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { useLatest } from "react-use";
 import type { SceneDataFragment } from "stash-ui/dist/src/core/generated-graphql";
-import { markersPlayingAt } from "../../helpers/markers";
-import { markerEndTime } from "../../helpers/mediaItem";
+import { markersPlayingAt } from "../../shared/helpers/markers";
+import { markerEndTime } from "../../shared/helpers/mediaItem";
 import { useGetPlayer } from "../../shared/hooks/usePlayer";
-import { useDefaultMarkerLength } from "../../hooks/useDefaultMarkerLength";
+import { useDefaultMarkerLength } from "../../shared/hooks/useDefaultMarkerLength";
 import { useTvConfig } from "../../config/tvConfig";
 import type { CustomLoop, LoopRange } from "../../shared/state/mediaItemState";
 

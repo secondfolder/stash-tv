@@ -3,7 +3,7 @@ import escapeStringRegexp from "escape-string-regexp";
 import { objectTitle } from "stash-ui/dist/src/core/files";
 import { proxyPrefix } from "../../../../base/constants";
 import { defineField, Field, type SceneInfoFieldProps } from "./shared";
-import { getStashUrl } from "../../../../helpers/getStashOrigin";
+import { getStashUrl } from "../../../../shared/helpers/getStashOrigin";
 
 /** The title, linking to the scene in Stash */
 function TitleField({ scene, onExternalLinkClick }: SceneInfoFieldProps) {

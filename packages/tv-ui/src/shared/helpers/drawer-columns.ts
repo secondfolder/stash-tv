@@ -1,5 +1,5 @@
 import { type DependencyList, type RefObject, useEffect, useRef } from "react";
-import { useResizeObserver } from "../../../hooks/useResizeObserver";
+import { useResizeObserver } from "../hooks/useResizeObserver";
 
 /**
  * Widening the settings drawer into columns for an editor taking the place of its sections (a channel's filter, or a

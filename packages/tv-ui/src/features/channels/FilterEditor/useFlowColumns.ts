@@ -1,5 +1,5 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
-import { prefersReducedMotion } from "../../../helpers/reduced-motion";
+import { prefersReducedMotion } from "../../../shared/helpers/reduced-motion";
 
 /** The rows laid out in columns: the fields, and their groups' headings */
 export const FLOW_ROWS = ".field-group-title, .filter-field";

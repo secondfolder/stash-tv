@@ -19,7 +19,7 @@ import {
   hasValue,
   isEntityCriterion,
 } from "./CriterionValueEditor";
-import { PopoverPanel } from "../../../components/PopoverPanel";
+import { PopoverPanel } from "../../../shared/components/PopoverPanel";
 
 type Props = {
   label: string;

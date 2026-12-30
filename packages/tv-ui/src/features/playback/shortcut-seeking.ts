@@ -2,7 +2,7 @@ import type { Direction } from "../input/gamepad/controls";
 import { stickPressThreshold, stickReleaseThreshold } from "../input/gamepad/reader";
 import { shortestFixedJump, type JumpDirection, type JumpOption } from "../../shared/helpers/jump-options";
 import { analogRateIndex, holdDelay } from "./seek-speed";
-import { clamp } from "../../helpers";
+import { clamp } from "../../shared/helpers";
 import { isCloseSelected, optionCount, type JumpList } from "../../shared/state/jumpListState";
 
 /**

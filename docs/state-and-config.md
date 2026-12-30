@@ -82,7 +82,7 @@ The settings kept on the device (below) are the exception: if they can't be read
 
 Temporary channels and unsaved edits to channels' filters aren't in tvConfig at all: they're channelsState's `temporaryChannels` and `modifiedChannels`, which are never persisted (see [channels](channels.md) § "Temporary channels").
 
-⚠️ **Every `set` that changes a setting kept in Stash asks Stash for the config and saves it**, and every `set` re-renders everything whose selector reads that setting, which for many settings is every slide. For a setting changed continuously (a slider dragged, a pinch), keep a local draft and save it once it's still with `useDraftValue()` (`src/hooks/`), as the thumbnail panels' sizes do: setting it on every step made the panel jerk.
+⚠️ **Every `set` that changes a setting kept in Stash asks Stash for the config and saves it**, and every `set` re-renders everything whose selector reads that setting, which for many settings is every slide. For a setting changed continuously (a slider dragged, a pinch), keep a local draft and save it once it's still with `useDraftValue()` (`src/shared/hooks/`), as the thumbnail panels' sizes do: setting it on every step made the panel jerk.
 
 ⚠️ **Not all config keys persist to the same backend.** Check `deviceSettings` before assuming where a key lives. Changing which backend an existing key uses can affect users' saved settings — ask first.
 

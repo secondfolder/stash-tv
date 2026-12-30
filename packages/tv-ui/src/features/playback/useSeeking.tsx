@@ -4,7 +4,7 @@ import { useLatest } from "react-use";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBackward, faForward, faPause, faPlay, type IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import { useGetPlayer, useGetVideoElement } from "../../shared/hooks/usePlayer";
-import { useFeedback } from "../../components/FeedbackOverlay";
+import { useFeedback } from "../../shared/components/FeedbackOverlay";
 import { SKIP_BACK_GRACE_SECONDS } from "../../base/constants";
 import { isPlayedSpeed, seekFeedback, showsThumbnail, type SeekIcon } from "./seek-speed";
 

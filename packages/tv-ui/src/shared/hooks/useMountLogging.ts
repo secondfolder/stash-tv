@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useLatest } from "react-use";
-import { useTvConfig } from "../config/tvConfig";
+import { useTvConfig } from "../../config/tvConfig";
 
 const mountCounts = new Map<string, number>();
 

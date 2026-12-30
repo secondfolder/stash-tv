@@ -4,7 +4,7 @@ import cx from "classnames";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faGamepad } from "@fortawesome/free-solid-svg-icons";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import type { MediaItem } from "../../../helpers/mediaItem";
+import type { MediaItem } from "../../../shared/helpers/mediaItem";
 import { useGamepadStatus } from "../../input/useGamepadStatus";
 import { usePlayer } from "../../../shared/hooks/usePlayer";
 import { useSceneStreamSelection } from "../useSceneStreamSelection";

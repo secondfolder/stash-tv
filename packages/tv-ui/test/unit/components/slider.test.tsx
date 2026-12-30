@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import React from "react";
 // RTL cleanup runs centrally in test/setup.ts
 import { render, screen, fireEvent } from "@testing-library/react";
-import Slider from "../../../src/components/controls/slider";
+import Slider from "../../../src/shared/components/controls/slider";
 
 /**
  * Tests the Slider wrapper's own behaviour: the volume thumb's accessible

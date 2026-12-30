@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { ActionButtonIcon } from "../icons";
 import type { ActionButtonOptions } from "../action-button-config";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import type { MediaItem } from "../../../helpers/mediaItem";
+import type { MediaItem } from "../../../shared/helpers/mediaItem";
 import type * as yup from "yup";
 import type { useFormik } from "formik";
 import { buttonDefinition as castButtonDefinition } from "./CastActionButton";

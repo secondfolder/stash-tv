@@ -1,9 +1,9 @@
 import React from "react";
 import { type GuideLayout, type GuideScreenId, useGlobalState } from "../../base/globalState";
-import type { ActionButtonStackConfig } from "../../features/action-buttons/ActionButtonStack";
+import type { ActionButtonStackConfig } from "../action-buttons/ActionButtonStack";
 import { useTvConfig } from "../../config/tvConfig";
 import { useGestureDemos } from "../../base/gestureDemos";
-import { HoveredFramePin, ReturnPin } from "../../features/playback/TimelineFrames/pins";
+import { HoveredFramePin, ReturnPin } from "../playback/TimelineFrames/pins";
 import {
   type Demonstration,
   dragToScrub,
@@ -19,7 +19,7 @@ import {
 } from "./demonstrations";
 import { currentSlide } from "./guide-targets";
 import { type ShortcutHint, ShortcutKey, WithKeys } from "./ShortcutHints";
-import { useChannelsState } from "../../features/channels/channelsState";
+import { useChannelsState } from "../channels/channelsState";
 
 /** One thing the guide says about a screen, and what on the screen it's about */
 export type GuideNote = {

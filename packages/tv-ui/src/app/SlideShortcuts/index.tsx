@@ -3,22 +3,22 @@ import { useLatest } from "react-use";
 import { objectKeys } from "ts-extras";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useTvConfig } from "../../config/tvConfig";
-import { toggleFullscreen } from "../../helpers/fullscreen";
-import type { MediaItem } from "../../helpers/mediaItem";
+import { toggleFullscreen } from "../../shared/helpers/fullscreen";
+import type { MediaItem } from "../../shared/helpers/mediaItem";
 import { isPictureInPictureSupported, togglePictureInPicture } from "../../features/playback/picture-in-picture";
 import type { ShortcutActionId } from "../../features/input/shortcut-actions/actions";
 import { onShortcut } from "../../features/input/shortcut-actions/input";
 import { toggleMute } from "../../features/playback/volume";
 import { useRatingShortcuts } from "../useRatingShortcuts";
 import { toggleLooping } from "../../features/playback/useCustomLoop";
-import { useDeleteMediaItemDialog } from "../../hooks/useDeleteMediaItemDialog";
-import { useMediaItemTags } from "../../hooks/useMediaItemTags";
+import { useDeleteMediaItemDialog } from "../../shared/hooks/useDeleteMediaItemDialog";
+import { useMediaItemTags } from "../../shared/hooks/useMediaItemTags";
 import { useGetPlayer } from "../../shared/hooks/usePlayer";
 import { useSceneInfoOpen } from "../useSceneInfoOpen";
 import { useCycleVideoZoom } from "../../features/playback/useVideoZoom";
 import { useMediaItemState } from "../../shared/state/mediaItemState";
-import { Modal } from "../../components/containers/Modal";
-import { EditTagsContents } from "../../components/EditTagsContents";
+import { Modal } from "../../shared/components/containers/Modal";
+import { EditTagsContents } from "../../shared/components/EditTagsContents";
 
 /**
  * The shortcuts that act on a slide, while it's the current one, and the dialogs they open. (Those for seeking are

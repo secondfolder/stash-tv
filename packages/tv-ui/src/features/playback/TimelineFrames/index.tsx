@@ -7,12 +7,12 @@ import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useTvConfig } from "../../../config/tvConfig";
 import { useGlobalState } from "../../../base/globalState";
 import { useMediaItemState } from "../../../shared/state/mediaItemState";
-import { useResizeObserver } from "../../../hooks/useResizeObserver";
-import { useSafeInsets } from "../../../hooks/useSafeInsets";
-import { useDraftValue } from "../../../hooks/useDraftValue";
-import { usePanelDrag } from "../../../hooks/usePanelDrag";
-import { usePanelPull } from "../../../hooks/usePanelPull";
-import { clamp } from "../../../helpers";
+import { useResizeObserver } from "../../../shared/hooks/useResizeObserver";
+import { useSafeInsets } from "../../../shared/hooks/useSafeInsets";
+import { useDraftValue } from "../../../shared/hooks/useDraftValue";
+import { usePanelDrag } from "../../../shared/hooks/usePanelDrag";
+import { usePanelPull } from "../../../shared/hooks/usePanelPull";
+import { clamp } from "../../../shared/helpers";
 import {
   type PanelLines,
   type PanelStop,
@@ -21,12 +21,12 @@ import {
   rowsLayout,
   spreadAcross,
   centredAlong,
-} from "../../../helpers/thumbnail-panel";
+} from "../../../shared/helpers/thumbnail-panel";
 import { HoveredFramePin, ReturnPin } from "./pins";
-import ThumbnailPanel, { type ThumbnailPanelHandle } from "../../../components/ThumbnailPanel";
-import ThumbnailPanelHeader, { ThumbnailPanelHeaderSlider } from "../../../components/ThumbnailPanelHeader";
-import { INSIDE_TAB_LENGTH, TAB_WIDTH } from "../../../components/ThumbnailPanelTab";
-import { useFeedback } from "../../../components/FeedbackOverlay";
+import ThumbnailPanel, { type ThumbnailPanelHandle } from "../../../shared/components/ThumbnailPanel";
+import ThumbnailPanelHeader, { ThumbnailPanelHeaderSlider } from "../../../shared/components/ThumbnailPanelHeader";
+import { INSIDE_TAB_LENGTH, TAB_WIDTH } from "../../../shared/components/ThumbnailPanelTab";
+import { useFeedback } from "../../../shared/components/FeedbackOverlay";
 import { useTimelineDemo } from "./useTimelineDemo";
 import { type TimelineFrame, useTimelineFrames } from "./useTimelineFrames";
 import { usePullFromProgressBar } from "./usePullFromProgressBar";

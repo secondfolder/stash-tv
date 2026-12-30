@@ -1,7 +1,7 @@
 import React from "react";
 import { ChevronLeft, ChevronRight, GripHorizontal } from "react-bootstrap-icons";
-import EdgeTab from "../../../components/EdgeTab";
-import { useEasedValue } from "../../../hooks/useEasedValue";
+import EdgeTab from "../../../shared/components/EdgeTab";
+import { useEasedValue } from "../../../shared/hooks/useEasedValue";
 
 /** How wide the bar is, and how far its middle swells out to with the pointer over it */
 const BAR_WIDTH = 8;

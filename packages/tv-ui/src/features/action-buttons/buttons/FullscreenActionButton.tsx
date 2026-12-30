@@ -6,8 +6,8 @@ import { faExpand } from "@fortawesome/free-solid-svg-icons";
 import ExpandOutlineIcon from "../../../assets/expand-outline.svg?react";
 import type { ActionButtonDefinitionInput } from "./";
 import cx from "classnames";
-import { isFullscreenSupported, toggleFullscreen } from "../../../helpers/fullscreen";
-import { useFullscreenActive } from "../../../hooks/useFullscreenActive";
+import { isFullscreenSupported, toggleFullscreen } from "../../../shared/helpers/fullscreen";
+import { useFullscreenActive } from "../../../shared/hooks/useFullscreenActive";
 
 const id = "fullscreen";
 

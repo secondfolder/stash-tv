@@ -4,8 +4,8 @@ import { type Size, useMediaItemState, type VideoZoom } from "../../shared/state
 import { usePlayer } from "../../shared/hooks/usePlayer";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useTvConfig } from "../../config/tvConfig";
-import { useResizeObserver } from "../../hooks/useResizeObserver";
-import { useFeedback } from "../../components/FeedbackOverlay";
+import { useResizeObserver } from "../../shared/hooks/useResizeObserver";
+import { useFeedback } from "../../shared/components/FeedbackOverlay";
 import {
   getVideoZoomOptions,
   nextVideoZoomLevel,

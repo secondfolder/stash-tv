@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useLatest } from "react-use";
 import { useShallow } from "zustand/react/shallow";
 import { useTvConfig } from "../../config/tvConfig";
-import type { MediaItem } from "../../helpers/mediaItem";
+import type { MediaItem } from "../../shared/helpers/mediaItem";
 import { choosePlaybackEnd, choosePlaybackStart } from "./playback-range";
 
 /**
