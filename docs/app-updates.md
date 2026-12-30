@@ -10,7 +10,7 @@ The JS and CSS that Vite builds have content-hashed filenames, so only `index.ht
 
 ## New version check
 
-`useNewVersionCheck()` (`src/hooks/useNewVersionCheck.ts`) compares two versions:
+`useNewVersionCheck()` (`src/app/useNewVersionCheck.ts`) compares two versions:
 
 - **Running:** `import.meta.env.VITE_STASH_TV_VERSION`, set from `package.json` when the app is built.
 - **Installed:** the `version` Stash reports for the `stash-tv` plugin in its GraphQL `plugins` query. It comes from the installed `stash-tv.yml`, which is built from `packages/tv-plugin/source.yml`. A release sets both files to the same version (see [release process](release-process.md)). Stash sends GraphQL responses with `Cache-Control: no-store`, and the query uses `fetchPolicy: "network-only"`, so this version is never stale.
@@ -26,4 +26,4 @@ If they differ, `NewVersionNotice` shows a notice with a **Reload** button and a
 
 ## Reloading
 
-A plain `location.reload()` can be answered from the browser's cache with the old `index.html`. `reloadFromServer()` (`src/helpers/reloadFromServer.ts`) first fetches the page with `cache: "reload"`, which goes to the network and replaces the cached copy, and then reloads. It does this for both the current URL and the manifest's `start_url` (`.`, the app's folder), so the next launch from the home screen gets the new version too. If that fetch fails it reloads anyway.
+A plain `location.reload()` can be answered from the browser's cache with the old `index.html`. `reloadFromServer()` (`src/app/reloadFromServer.ts`) first fetches the page with `cache: "reload"`, which goes to the network and replaces the cached copy, and then reloads. It does this for both the current URL and the manifest's `start_url` (`.`, the app's folder), so the next launch from the home screen gets the new version too. If that fetch fails it reloads anyway.

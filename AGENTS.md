@@ -156,7 +156,7 @@ The project uses a monorepo structure with Yarn workspaces. The three packages b
   - `src/base/` - What everything else builds on: constants, logging, `globalState`, the Apollo client. Imports nothing from the rest
   - `src/config/` - The user's settings: their types and defaults, migrations, and the only code that saves to Stash's config ([state & config](docs/state-and-config.md))
   - `src/store/` - Zustand stores
-  - `src/pages/Feed/` - Main feed page implementation
+  - `src/app/FeedPage/` - Main feed page implementation
   - `src/helpers/` - Utility functions and helpers
   - `src/styles/` - Global CSS styles
   - `test/` - Test fixtures (e.g., video-cache)

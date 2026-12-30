@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { Button, Toast } from "react-bootstrap";
 import { ArrowClockwise } from "react-bootstrap-icons";
-import { useNewVersionCheck } from "../../hooks/useNewVersionCheck";
-import { reloadFromServer } from "../../helpers/reloadFromServer";
+import { useNewVersionCheck } from "../useNewVersionCheck";
+import { reloadFromServer } from "../reloadFromServer";
 import "./NewVersionNotice.css";
 
 /**

@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ApolloClient, ApolloLink, ApolloProvider, InMemoryCache, Observable } from "@apollo/client";
-import NewVersionNotice from "../../../src/components/NewVersionNotice";
-import { newVersionCheckInterval, unreleasedVersion } from "../../../src/hooks/useNewVersionCheck";
-import { reloadFromServer } from "../../../src/helpers/reloadFromServer";
+import NewVersionNotice from "../../../src/app/NewVersionNotice";
+import { newVersionCheckInterval, unreleasedVersion } from "../../../src/app/useNewVersionCheck";
+import { reloadFromServer } from "../../../src/app/reloadFromServer";
 
-vi.mock("../../../src/helpers/reloadFromServer", () => ({ reloadFromServer: vi.fn() }));
+vi.mock("../../../src/app/reloadFromServer", () => ({ reloadFromServer: vi.fn() }));
 
 const runningVersion = "1.2.0";
 

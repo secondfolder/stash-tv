@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { getMostVisibleIndex } from "../../../src/helpers/mostVisibleIndex";
+import { getMostVisibleIndex } from "../../../src/app/mostVisibleIndex";
 
 const slides = [document.createElement("div"), document.createElement("div"), document.createElement("div")];
 const slideIndexes = new Map<Element, number>(slides.map((slide, index) => [slide, index]));

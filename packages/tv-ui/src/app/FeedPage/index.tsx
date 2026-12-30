@@ -1,6 +1,6 @@
 import React, { memo, useEffect } from "react";
 import "./Feed.scss";
-import VideoScroller from "../../components/VideoScroller";
+import VideoScroller from "../VideoScroller";
 import FeedOverview from "../../features/feed/FeedOverview";
 import { useTvConfig } from "../../config/tvConfig";
 import SettingsPanel from "../../features/settings/SettingsPanel";
@@ -20,7 +20,7 @@ import { useGlobalState } from "../../base/globalState";
 import { useGuideKey } from "../../features/guide/useGuideKey";
 import { useChannelShortcuts } from "../../features/channels/useChannelStepping";
 import { useHeldKeyTracking, useSyncRatingSystem } from "../../features/input/useKeyboardShortcuts";
-import { useUiAutoHide } from "../../hooks/useUiAutoHide";
+import { useUiAutoHide } from "../useUiAutoHide";
 import { useOrientationLimitFeedback } from "../../features/channels/useOrientationLimitFeedback";
 import { useChannelPreviewFeedback } from "../../features/channels/useChannelPreviewFeedback";
 import { useShallow } from "zustand/react/shallow";

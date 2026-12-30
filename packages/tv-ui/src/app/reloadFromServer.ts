@@ -9,7 +9,7 @@ const logger = getLogger(["stash-tv", "reloadFromServer"]);
  * @see docs/app-updates.md
  */
 export async function reloadFromServer() {
-  const startUrl = new URL(".", window.location.href).href;
+  const startUrl = new URL("../helpers", window.location.href).href;
   const pageUrls = new Set([window.location.href.split("#")[0], startUrl]);
   try {
     await Promise.all([...pageUrls].map((url) => fetch(url, { cache: "reload", credentials: "include" })));

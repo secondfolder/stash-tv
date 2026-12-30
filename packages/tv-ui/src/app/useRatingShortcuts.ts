@@ -2,9 +2,9 @@ import { useEffect } from "react";
 import { useLatest } from "react-use";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
-import { useGlobalState } from "../../base/globalState";
-import { onShortcut } from "../../features/input/shortcut-actions/input";
-import { useSetRating } from "./useSetRating";
+import { useGlobalState } from "../base/globalState";
+import { onShortcut } from "../features/input/shortcut-actions/input";
+import { useSetRating } from "../hooks/rating/useSetRating";
 
 /** The rating each digit sets with star ratings */
 const starRatings: Record<string, number> = { "1": 20, "2": 40, "3": 60, "4": 80, "5": 100 };

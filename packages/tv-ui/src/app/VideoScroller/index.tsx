@@ -1,12 +1,12 @@
 import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import "./VideoScroller.scss";
-import MediaSlide from "../slide/MediaSlide";
+import MediaSlide from "../MediaSlide";
 import cx from "classnames";
 import { useTvConfig } from "../../config/tvConfig";
 import { useVirtualizer, useWindowVirtualizer, windowScroll, elementScroll } from "@tanstack/react-virtual";
 import throttle from "throttleit";
 import { clamp } from "../../helpers";
-import { getMostVisibleIndex } from "../../helpers/mostVisibleIndex";
+import { getMostVisibleIndex } from "../mostVisibleIndex";
 import { feedNavigation } from "../../features/feed/feed-store";
 import { useMediaItems } from "../../features/feed/useMediaItems";
 import { isCollapsed, isLoadedItem, nearestShownPosition } from "../../features/feed/feed-positions";
