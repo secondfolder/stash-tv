@@ -31,7 +31,6 @@
     "website:deploy": "yarn --cwd packages/website deploy",
     "website:test": "yarn --cwd packages/website test",
     "website:test:e2e": "yarn --cwd packages/website test:e2e",
-    "storybook": "storybook dev -p 6006",
     "release": "node node_modules/.bin/light-release && yq -i '.version = \"'$(jq -r '.version' package.json)'\"' packages/tv-plugin/source.yml",
     "prepare": "husky"
   },

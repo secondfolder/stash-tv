@@ -42,7 +42,7 @@ Root `yarn dev` runs `ensure-ready.sh`, which reruns `setup.sh` and/or `build.sh
 - ⚠️ `setup.sh` does `git reset --hard` inside `stash/`, so `ensure-ready.sh` won't run it automatically when `stash/` has changes setup didn't make (checked against the tree hash in `.local/setup-stamp`). It warns and only rebuilds; save your edits with `update:patch` and run `setup` yourself. With no stamp yet, changes are tolerated only in files the patch touches, and are backed up to `.local/stash-backup-<timestamp>/` before the reset.
 - `update-patch.sh` refreshes `.local/setup-stamp`, since after it the checkout matches the new patch. Without that, the next `yarn dev` would see a changed patch plus a "locally edited" checkout and refuse to set up.
 - When adding a file that `setup.sh` or `build.sh` reads, add it to the matching fingerprint in `fingerprint.sh`, or changes to it won't trigger a rerun.
-- `yarn build`, `yarn test`, `yarn storybook` and `yarn typecheck` don't run `ensure-ready.sh`. `yarn build` always rebuilds `dist/` but never runs setup.
+- `yarn build`, `yarn test` and `yarn typecheck` don't run `ensure-ready.sh`. `yarn build` always rebuilds `dist/` but never runs setup.
 
 ⚠️ Modifying `patches/` or re-running the extraction/build scripts is an **ask first** area.
 

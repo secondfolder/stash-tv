@@ -43,7 +43,7 @@ export const buttonDefinition = {
  */
 export function LoopActionButton() {
   const looping = useTvConfig(state => state.looping);
-  // Outside a slide (e.g. in a story) there's no video to loop part of
+  // Outside a slide there's no video to loop part of
   const customLoop = useOptionalMediaItemState(state => state.customLoop);
 
   return <ActionButtonBase

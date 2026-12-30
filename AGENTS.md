@@ -119,9 +119,6 @@ yarn typecheck
 yarn stash:dev    # [latest-release|previous-release|develop] [--port N] [--reset|--fresh|--stop] [--with-plugin]
 yarn dev:seeded   # Both at once: starts that seeded Stash (same arguments, bar --stop), then `yarn dev` pointed at it
 
-# Storybook
-yarn storybook    # Starts on port 6006
-
 # The website and its demo (docs/website.md)
 yarn website:media   # Download the films and build the demo's clips (ffmpeg; slow the first time)
 yarn website:dev     # http://localhost:5180/demo/
@@ -398,8 +395,7 @@ The plugin version is injected at build time via `VITE_STASH_TV_VERSION` environ
 
 1. Create in appropriate subdirectory under `src/components/` (one component per folder, styles colocated)
 2. Export from the component file
-3. Add to Storybook if reusable
-4. Update `AGENTS.md` and the relevant topic doc if the change affects anything documented — see [Maintaining This File](#maintaining-this-file)
+3. Update `AGENTS.md` and the relevant topic doc if the change affects anything documented — see [Maintaining This File](#maintaining-this-file)
 
 ---
 

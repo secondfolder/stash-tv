@@ -67,8 +67,6 @@ export default defineConfig({
       // Only tv-ui's own source counts — dependencies (stash-ui, react, etc.)
       // are exercised by these tests but are not ours to measure.
       include: ["src/**"],
-      // Storybook files are not shipped app code.
-      exclude: ["src/**/*.stories.tsx"],
     },
     // Unit and integration run as separate projects so the Apollo client mock
     // can be applied to unit tests only (integration needs the real client

@@ -4,7 +4,6 @@ node_modules
 .env.*.local
 .local
 
-*storybook.log
 
 .DS_Store
 dist-release

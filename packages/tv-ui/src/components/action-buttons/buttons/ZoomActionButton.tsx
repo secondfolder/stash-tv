@@ -52,7 +52,7 @@ export function ZoomActionButton() {
     videoZoomLevel: state.videoZoomLevel,
     set: state.set,
   })));
-  // Outside a slide (e.g. in a story) there's no video, so every level is offered
+  // Outside a slide there's no video, so every level is offered
   const videoZoom = useOptionalMediaItemState(state => state.videoZoom);
   const currentLevel = videoZoom?.level ?? videoZoomLevel;
   const cycleVideoZoom = useCycleVideoZoom(videoZoom);

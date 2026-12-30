@@ -124,7 +124,7 @@ export function RotateActionButton({
     viewportRotation: state.viewportRotation,
     set: state.set,
   })));
-  // Outside a slide (e.g. in a story) there's no video to turn
+  // Outside a slide there's no video to turn
   const videoRotation = useOptionalMediaItemState(state => state.videoRotation);
   // The window's size is the turned page's, so turned sideways the screen's own orientation is the other one
   const { orientation } = useWindowSize();
