@@ -3,7 +3,7 @@ import { useLatest } from "react-use";
 import { onStick } from "../helpers/shortcut-actions/input";
 import { stickSkim, type StickSkim } from "../helpers/stick-skim";
 import { useGlobalState } from "../store/globalState";
-import { useJumpMenuState } from "../store/jumpMenuState";
+import { useJumpListState } from "../store/jumpListState";
 import { isWholeStickPushed } from "./whole-stick";
 import { type Jumps } from "./useJumps";
 import { type Seeking } from "./useSeeking";
@@ -38,14 +38,14 @@ export function useStickSkimming({ enabled, jumps, seeking }: {
       }
       if (!skim) {
         // Something else is seeking, or being chosen from
-        const { list, holdList } = useJumpMenuState.getState();
+        const { list, holdList } = useJumpListState.getState();
         const listInUse = list && !((list.leftOpen || list.keptOpen) && !list.heldDirection);
         if (seeking.isSeeking() || listInUse || holdList?.kind === "speeds" || useGlobalState.getState().thumbnailPanel) return;
       }
       const rates = jumps.rates();
       const next = stickSkim(skim, { x, y }, rates.length);
       // It takes over from the jump list left open by another stick
-      if (next && !skim && !useJumpMenuState.getState().list?.keptOpen) useJumpMenuState.setState({ list: null });
+      if (next && !skim && !useJumpListState.getState().list?.keptOpen) useJumpListState.setState({ list: null });
       if (next) seeking.seek(next.direction === "forwards" ? rates[next.index] : -rates[next.index]);
       else if (skim) seeking.end();
       skim = next;

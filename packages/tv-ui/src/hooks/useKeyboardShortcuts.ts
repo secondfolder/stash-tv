@@ -3,7 +3,7 @@ import { useConfigurationContext } from "stash-ui/dist/src/hooks/Config";
 import { defaultRatingSystemOptions } from "stash-ui/dist/src/utils/rating";
 import { useTvConfig } from "../store/tvConfig";
 import { useGlobalState } from "../store/globalState";
-import { useJumpMenuState } from "../store/jumpMenuState";
+import { useJumpListState } from "../store/jumpListState";
 import {
   comboMatchesStep,
   LIST_ACTION_IDS,
@@ -161,7 +161,7 @@ function complete(combo: KeyCombo, actionIds: readonly ShortcutActionId[]): Reso
  * matched without it. A key given to choosing from the lists does only that, whatever else it does to them.
  */
 function resolveListKey(chord: KeyCombo): Resolution | null {
-  const list = useJumpMenuState.getState().list;
+  const list = useJumpListState.getState().list;
   if (list?.kind !== "jump" && list?.kind !== "skim") return null;
   const bindings = getShortcutBindings();
   const key = withoutHeldKeys(withoutModifiers(chord, listModifiers(bindings)));
@@ -174,7 +174,7 @@ function resolveListKey(chord: KeyCombo): Resolution | null {
  * key is pressed on its own, and whatever else is held doesn't matter.
  */
 function resolveKeptOpenListKey(event: KeyboardEvent, chord: KeyCombo | null): Resolution | null {
-  if (!useJumpMenuState.getState().list?.keptOpen) return null;
+  if (!useJumpListState.getState().list?.keptOpen) return null;
   const bindings = getShortcutBindings();
   const key = modifierFromEvent(event) ?? (chord && withoutHeldKeys(withoutModifiers(chord, listModifiers(bindings))));
   if (!key) return null;

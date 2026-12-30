@@ -1,10 +1,11 @@
 import { setTvConfig } from './helpers/stash';
 import {
-  bootFeedWithPie as bootFeed,
+  bootFeed,
   expectFeedback,
   expectFeedbackGone,
-  jumpMenuOptions,
+  holdList,
   mousePointer,
+  openJumps,
   skim,
   videoState,
   type Pointer,
@@ -68,10 +69,10 @@ test.describe('Gestures on a marker', () => {
 
   // It's a marker already: only a scene has others to go to
   test('offers no marker to jump to', async ({ page }) => {
-    await skim(page, pointer, 'middle', '1.5x');
+    await openJumps(page, pointer);
 
-    expect((await jumpMenuOptions(page)).map(({ label }) => label)).not.toContain('Marker');
-    await pointer.up();
+    await expect(holdList(page).locator('.option')).not.toHaveCount(0);
+    await expect(holdList(page).locator('.marker-target')).toHaveCount(0);
   });
 });
 

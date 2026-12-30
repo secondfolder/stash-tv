@@ -2,10 +2,10 @@ import { type Page } from '@playwright/test';
 import { setTvConfig } from './helpers/stash';
 import {
   areaPoint,
-  bootFeedWithPie as bootFeed,
+  bootFeed,
   expectFeedbackGone,
   feedbackShownDuring,
-  jumpMenu,
+  holdList,
   mousePointer,
   seekCurrentVideo,
   skim,
@@ -76,7 +76,7 @@ test.describe('Gestures with other mouse buttons', () => {
       await page.waitForTimeout(600);
     });
     expect(shown).toEqual([]);
-    await expect(jumpMenu(page)).toHaveCount(0);
+    await expect(holdList(page)).toHaveCount(0);
     const held = await videoState(currentSlide(page));
     expect(held.playbackRate).toBe(1);
     expect(held.paused).toBe(false);
@@ -95,7 +95,7 @@ test.describe('A press whose release may never come', () => {
     });
 
     expect(shown).toEqual([]);
-    await expect(jumpMenu(page)).toHaveCount(0);
+    await expect(holdList(page)).toHaveCount(0);
     const after = await videoState(currentSlide(page));
     expect(after.playbackRate).toBe(1);
     // A tap would have skipped forwards
@@ -107,7 +107,7 @@ test.describe('A press whose release may never come', () => {
 
     await openContextMenu(page);
     await expectFeedbackGone(page);
-    await expect(jumpMenu(page)).toHaveCount(0);
+    await expect(holdList(page)).toHaveCount(0);
     expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
     await pointer.up();
   });
@@ -117,7 +117,7 @@ test.describe('A press whose release may never come', () => {
 
     await blurWindow(page);
     await expectFeedbackGone(page);
-    await expect(jumpMenu(page)).toHaveCount(0);
+    await expect(holdList(page)).toHaveCount(0);
     expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
     await pointer.up();
   });
@@ -136,7 +136,7 @@ test.describe('A press whose release may never come', () => {
     });
 
     expect(shown).toEqual([]);
-    await expect(jumpMenu(page)).toHaveCount(0);
+    await expect(holdList(page)).toHaveCount(0);
     const after = await videoState(currentSlide(page));
     expect(after.playbackRate).toBe(1);
     // A tap would have skipped forwards

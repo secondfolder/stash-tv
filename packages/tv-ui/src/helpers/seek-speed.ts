@@ -1,5 +1,5 @@
 /**
- * Seeking through a video at a speed, for the jump menu, the arrow keys and gamepads. A speed is how many seconds of
+ * Seeking through a video at a speed, for the hold list, the arrow keys and gamepads. A speed is how many seconds of
  * the video pass per second: 1 is normal, negative is backwards. @see docs/video-player.md § "Gestures"
  */
 
@@ -12,7 +12,7 @@ export type SeekIcon = "play" | "forward" | "backward" | "pause";
 /** The fastest speed a video is played at: faster, its time is skipped instead */
 const maxPlayedSpeed = 5;
 
-/** How long a press has to last to be a hold, which opens the jump menu, rather than a tap */
+/** How long a press has to last to be a hold, which opens the hold list, rather than a tap */
 export const holdDelay = 250;
 
 /** The third of an element of the given width that a point `x` across it is in */

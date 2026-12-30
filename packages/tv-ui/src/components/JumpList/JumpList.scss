@@ -16,7 +16,7 @@
   scale: max(1, min(1 / var(--page-scale, 1), var(--most-scale)));
   /* Never fully opaque, so it never hides what's playing */
   opacity: 0.9;
-  /* As the jump menu's */
+  /* As the hold list's */
   --shadow-offset: 1.5px;
   --shadow-blur: 2.5px;
   --shadow-layer-opacity: 0.4;

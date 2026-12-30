@@ -190,7 +190,7 @@ describe("a stick or the d-pad used as a whole", () => {
     ]);
   });
 
-  it("has B close a jump menu that's open instead of what it does", () => {
+  it("has B close a list that's been left open instead of what it does", () => {
     const { state, events } = readGamepad(snapshot({ pressed: [1] }), initialGamepadReadState, whole, { menuOpen: true });
     expect(events).toEqual([{ kind: "close-menu" }]);
     expect(readGamepad(snapshot(), state, whole).events).toEqual([]);

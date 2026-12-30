@@ -8,7 +8,7 @@ import type { Jumps } from "../../hooks/useJumps";
 import type { JumpDirection } from "../../helpers/jump-options";
 import { JumpOptionLabel, MarkerTarget } from "./JumpOptionLabel";
 import { CloseIcon } from "./CloseIcon";
-import { isCloseSelected, useJumpMenuState } from "../../store/jumpMenuState";
+import { isCloseSelected, useJumpListState } from "../../store/jumpListState";
 
 /** Its rows' height, as in the styles, and what a close button below them takes, with as much above as it's centred */
 const rowHeight = 36;
@@ -28,9 +28,9 @@ const JumpList = memo(({ mediaItemId, jumps, playerRef }: {
   jumps: Jumps,
   playerRef: React.RefObject<VideoJsPlayer | null>,
 }) => {
-  const list = useJumpMenuState((state) => state.list?.mediaItemId === mediaItemId ? state.list : null);
+  const list = useJumpListState((state) => state.list?.mediaItemId === mediaItemId ? state.list : null);
   // One that's kept open makes way for whatever's opened over the video, and comes back after it
-  const isCovered = useJumpMenuState((state) => state.pie !== null || state.holdList !== null);
+  const isCovered = useJumpListState((state) => state.holdList !== null);
   const thumbnailsOpen = useGlobalState((state) => state.thumbnailPanel !== null);
   const { height } = useWindowSize();
   if (!list || (list.keptOpen && (isCovered || thumbnailsOpen))) return null;
@@ -66,7 +66,7 @@ const JumpList = memo(({ mediaItemId, jumps, playerRef }: {
       })}
       {list.keptOpen && (
         <li className={cx("close-row", { selected: isCloseSelected(list) })} aria-current={isCloseSelected(list) || undefined}>
-          <button type="button" onClick={() => useJumpMenuState.setState({ list: null })}>
+          <button type="button" onClick={() => useJumpListState.setState({ list: null })}>
             <CloseIcon />
           </button>
         </li>

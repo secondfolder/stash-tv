@@ -1,7 +1,7 @@
 import { sortMarkersByStartTime } from "./markers";
 
 /**
- * What the jump menu and the jump and skim lists offer for a video: how far to jump, and how fast to skim.
+ * What the hold list and the jump and skim lists offer for a video: how far to jump, and how fast to skim.
  *
  * @see docs/video-player.md § "Jumps and skim rates"
  */
@@ -14,8 +14,6 @@ export type JumpOption = {
   id: string;
   /** What it's called in the lists */
   label: string;
-  /** What it's called in the pie, where there's less room */
-  shortLabel: string;
 } & ({ kind: "time", seconds: number } | { kind: "frame", frameRate: number } | { kind: "marker" });
 
 /** The frame rate assumed for a scene Stash doesn't know the frame rate of */
@@ -34,7 +32,7 @@ const fastestSkimTime = 5;
 const smallestRateStep = 1.5;
 
 const timeOption = (seconds: number, label: string): JumpOption =>
-  ({ id: label, kind: "time", seconds, label, shortLabel: label });
+  ({ id: label, kind: "time", seconds, label });
 const fixedOption = (seconds: number) => timeOption(seconds, seconds >= 60 ? `${seconds / 60}m` : `${seconds}s`);
 
 /**
@@ -53,8 +51,8 @@ export function jumpOptions(
       .filter((percent) => (percent / 100) * duration > 1.5 * longestFixed)
       .map((percent) => timeOption((percent / 100) * duration, `${percent}%`)),
     ...fixed.reverse().map(fixedOption),
-    { id: "frame", kind: "frame", frameRate: frameRate || defaultFrameRate, label: "1 frame", shortLabel: "1f" },
-    ...(hasMarkers ? [{ id: "marker", kind: "marker", label: "Marker", shortLabel: "Marker" } as const] : []),
+    { id: "frame", kind: "frame", frameRate: frameRate || defaultFrameRate, label: "1 frame" },
+    ...(hasMarkers ? [{ id: "marker", kind: "marker", label: "Marker" } as const] : []),
   ];
 }
 

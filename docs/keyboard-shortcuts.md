@@ -118,7 +118,7 @@ So every shortcut works from a gamepad with no code of its own. The listeners:
 - **Per-slide shortcuts** (delete, tag edit, info, mute, looping, subtitles, fullscreen, picture-in-picture, viewport rotation): `MediaSlide`, registered only while `isCurrentVideo` is true. An action → handler map.
 - **Seeking and play/pause** (seek backwards/forwards, speed up/slow down while seeking, play/pause): `useShortcutSeeking()` (`src/hooks/`), called by `MediaSlide`, likewise only while `isCurrentVideo`.
   - Its listeners use the capture phase, so Video.js never sees the arrow keys.
-  - It works the jump and skim lists, and the list of speeds (see [video player](video-player.md) § "The jump and skim lists"). The one that's open is in `useJumpMenuState`.
+  - It works the jump and skim lists, and the list of speeds (see [video player](video-player.md) § "The jump and skim lists"). The one that's open is in `useJumpListState`.
   - Holding is about the last key of the sequence.
   - It also handles a gamepad stick direction or trigger bound to seeking (see [gamepad](gamepad.md) § "Analog seeking").
   - It shares its seeking with gestures (see [video player](video-player.md) § "Gestures").

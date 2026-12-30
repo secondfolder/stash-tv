@@ -8,7 +8,7 @@ import { onAnalogSeek, onCloseMenu, onJumpDirection, onShortcut } from "../helpe
 import { stickPressThreshold, stickReleaseThreshold } from "../helpers/gamepad/reader";
 import type { JumpListDemo } from "../store/gestureDemos";
 import { useGlobalState } from "../store/globalState";
-import { isCloseSelected, optionCount, useJumpMenuState, type JumpList } from "../store/jumpMenuState";
+import { isCloseSelected, optionCount, useJumpListState, type JumpList } from "../store/jumpListState";
 import { jumpWithFeedback, type Jumps } from "./useJumps";
 import { type Seeking } from "./useSeeking";
 
@@ -34,8 +34,8 @@ const leftOpenTime = 2000;
 const directionOf = (action: "seek-backwards" | "seek-forwards"): JumpDirection =>
   action === "seek-forwards" ? "forwards" : "backwards";
 
-const getList = () => useJumpMenuState.getState().list;
-const setList = (list: JumpList | null) => useJumpMenuState.setState({ list });
+const getList = () => useJumpListState.getState().list;
+const setList = (list: JumpList | null) => useJumpListState.setState({ list });
 
 type ListOptions = Pick<JumpList, "mediaItemId" | "heldDirection" | "leftOpen" | "keptOpen">;
 

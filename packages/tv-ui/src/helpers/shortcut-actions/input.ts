@@ -1,5 +1,5 @@
 import { useGlobalState } from "../../store/globalState";
-import { isMenuOpen } from "../../store/jumpMenuState";
+import { isListOpen } from "../../store/jumpListState";
 import { matchShortcut, matchShortcutKey, shortcutDigits } from "../../hooks/useKeyboardShortcuts";
 import { isTypingTarget } from "../keyboard-shortcuts/key-combos";
 import type { Direction } from "../gamepad/controls";
@@ -45,7 +45,7 @@ export type GamepadActionDetail =
   | { kind: "stick", x: number, y: number }
   /** A stick or d-pad used as a whole for jumping pushed or pressed one way, or let go of */
   | { kind: "jump-direction", direction: Direction, pressed: boolean }
-  /** The button that closes a menu or list left open pressed, instead of what else it does */
+  /** The button that closes a list left open pressed, instead of what else it does */
   | { kind: "close-menu" };
 
 export function dispatchGamepadAction(detail: GamepadActionDetail) {
@@ -151,7 +151,7 @@ export function onJumpDirection(handler: (press: { direction: Direction, pressed
  */
 export function onCloseMenu(handler: () => void): () => void {
   const handleKey = (event: KeyboardEvent) => {
-    if (event.key !== "Escape" || isTypingTarget(event) || isInDialog(event) || !isMenuOpen()) return;
+    if (event.key !== "Escape" || isTypingTarget(event) || isInDialog(event) || !isListOpen()) return;
     event.preventDefault();
     event.stopPropagation();
     handler();

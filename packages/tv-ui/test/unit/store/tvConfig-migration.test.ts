@@ -374,6 +374,17 @@ describe("tvConfig migration", () => {
     });
   });
 
+  describe("v10 → v11 migration", () => {
+    it("drops which menu holding the video opens, as the pie went", async () => {
+      seedPersistedState(10, { holdMenu: "pie", volume: 0.5 });
+
+      const config = await reimportStore();
+
+      expect(config).not.toHaveProperty("holdMenu");
+      expect(config.volume).toBe(0.5);
+    });
+  });
+
   describe("v9 → v10 migration", () => {
     // @see docs/gamepad.md § "Changing a preset"
     it("keeps the old standard gamepad preset for someone who's used it, adding playback rates to its right stick", async () => {

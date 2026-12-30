@@ -8,16 +8,20 @@ import {
   expectFeedbackGone,
   expectSkimming,
   feedbackShownDuring,
-  jumpMenu,
+  holdList,
+  holdListPoint as optionPoint,
   mousePointer,
-  openJumpMenu,
+  openHoldList as openList,
+  openJumps,
   seekCurrentVideo,
   shownFeedback,
+  skipButton,
+  skipPoint,
   tap,
   timeMovedOver,
+  toSide,
   touchPointer,
   videoState,
-  type Point,
   type Pointer,
 } from './helpers/gestures';
 import { setTvConfig } from './helpers/stash';
@@ -28,45 +32,7 @@ import { setTvConfig } from './helpers/stash';
  * @see docs/video-player.md § "The hold list"
  */
 
-const holdList = (page: Page) => currentSlide(page).locator('.HoldList');
 const rows = (page: Page) => holdList(page).locator('.option');
-
-/** Where one of the list's options is, by its label */
-async function optionPoint(page: Page, label: string): Promise<Point> {
-  const option = holdList(page).locator('li', { hasText: new RegExp(`^${label}$`) });
-  const box = await option.boundingBox();
-  if (!box) throw new Error(`The list has no ${label}`);
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-}
-
-const toSide = ({ x, y }: Point, across: number): Point => ({ x: x + across, y });
-
-async function openList(page: Page, pointer: Pointer, point?: Point): Promise<Point> {
-  const at = point ?? await areaPoint(page, 'middle');
-  await pointer.down(at);
-  await expect(holdList(page)).toBeVisible();
-  return at;
-}
-
-type Direction = 'forwards' | 'backwards';
-
-const skipButton = (page: Page, direction: Direction) => holdList(page).locator(`.skip.${direction}`);
-
-async function skipPoint(page: Page, direction: Direction): Promise<Point> {
-  const box = await skipButton(page, direction).boundingBox();
-  if (!box) throw new Error(`The list has no button to skip ${direction}`);
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-}
-
-/** Hold the video, change the list to jumps that way, and let go */
-async function openJumps(page: Page, pointer: Pointer, direction: Direction = 'forwards'): Promise<Point> {
-  const at = await openList(page, pointer);
-  await pointer.moveTo(await skipPoint(page, direction));
-  await expect(skipButton(page, direction)).toHaveClass(/active/);
-  await pointer.up();
-  await expect(holdList(page)).toHaveClass(/jumps/);
-  return at;
-}
 
 /** Pause the video at a time, so where it is doesn't depend on how long the test takes */
 async function pauseAt(page: Page, time: number) {
@@ -97,7 +63,6 @@ for (const kind of ['mouse', 'touch'] as const) {
       expect(Math.abs((await optionPoint(page, '1x')).y - at.y)).toBeLessThan(2);
       expect((await optionPoint(page, '4x')).y).toBeLessThan((await optionPoint(page, '1.5x')).y);
       expect((await skipPoint(page, 'forwards')).y).toBeGreaterThan(at.y);
-      await expect(jumpMenu(page)).toHaveCount(0);
 
       await pointer.up();
       await expect(holdList(page)).toHaveCount(0);
@@ -320,35 +285,14 @@ test('The jumps left open close when the slide changes', async ({ page, request 
   await expect(page.locator('.HoldList')).toHaveCount(0);
 });
 
-for (const holdMenu of ['list', 'pie'] as const) {
-  test(`The ${holdMenu} left open closes when the keyboard's list opens`, async ({ page, request }) => {
-    await bootFeed(page, request, { holdMenu });
-    const pointer = mousePointer(page);
-    const menu = currentSlide(page).locator('.HoldList, .JumpMenu');
-    if (holdMenu === 'list') {
-      await openJumps(page, pointer);
-    } else {
-      const dragTo = await openJumpMenu(page, pointer, await areaPoint(page, 'middle'));
-      await dragTo('5s');
-      await pointer.up();
-    }
-    await expect(menu).toBeVisible();
+test("The jumps left open close when the keyboard's list opens", async ({ page, request }) => {
+  await bootFeed(page, request);
+  await openJumps(page, mousePointer(page));
 
-    await page.keyboard.down('Shift');
-    await expect(currentSlide(page).locator('.JumpList')).toBeVisible();
-    await expect(menu).toHaveCount(0);
-    await page.keyboard.up('Shift');
-  });
-}
-
-test('Holding the video opens the pie menu instead when set to', async ({ page, request }) => {
-  await bootFeed(page, request, { holdMenu: 'pie' });
-  const pointer = mousePointer(page);
-  await pointer.down(await areaPoint(page, 'middle'));
-
-  await expect(jumpMenu(page)).toBeVisible();
+  await page.keyboard.down('Shift');
+  await expect(currentSlide(page).locator('.JumpList')).toBeVisible();
   await expect(holdList(page)).toHaveCount(0);
-  await pointer.up();
+  await page.keyboard.up('Shift');
 });
 
 // Scene 1's markers are at 1s and 8s
@@ -423,10 +367,15 @@ test.describe('With the page rotated', () => {
     await openList(page, pointer, held);
     const oneX = await optionPoint(page, '1x');
     expect(Math.hypot(oneX.x - held.x, oneX.y - held.y)).toBeLessThan(2);
-    expect((await optionPoint(page, '4x')).x).toBeLessThan(held.x);
+    const fast = await optionPoint(page, '4x');
+    expect(fast.x).toBeLessThan(held.x);
+    await pointer.moveTo({ x: fast.x, y: fast.y - 50 });
+    await expectSkimming(page, '4x');
     await pointer.moveTo(await skipPoint(page, 'forwards'));
     await pointer.up();
     await expect(holdList(page)).toHaveClass(/jumps/);
+    // (Skimming played it)
+    await pauseAt(page, 6);
 
     const jump = await optionPoint(page, '1 frame');
     await pointer.down(jump);

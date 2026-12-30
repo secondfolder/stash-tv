@@ -1,14 +1,14 @@
 import { setTvConfig } from './helpers/stash';
 import {
   areaPoint,
-  bootFeedWithPie as bootFeed,
+  bootFeed,
   expectCurrentSlide,
   expectFeedbackGone,
   expectSkimming,
   feedbackShownDuring,
-  jumpLabelPoint,
-  jumpMenu,
-  openJumpMenu,
+  holdList,
+  holdListPoint,
+  openJumps,
   seekCurrentVideo,
   skim,
   tap,
@@ -84,22 +84,20 @@ for (const device of devices) {
       expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
     });
 
-    test('letting go on a jump jumps, leaving the menu open to jump again with a tap', async ({ page }) => {
-      const dragTo = await openJumpMenu(page, pointer, await areaPoint(page, 'middle'));
-      await dragTo('1f');
-      await pointer.up();
-      await expect(jumpMenu(page)).toHaveClass(/resting/);
+    test('changing the hold list to jumps leaves it open to tap, and a press elsewhere only closes it', async ({ page }) => {
+      await openJumps(page, pointer);
+      await tap(pointer, await holdListPoint(page, '1 frame'));
       await expect.poll(async () => (await videoState(currentSlide(page))).paused).toBe(true);
       const before = (await videoState(currentSlide(page))).currentTime;
 
-      await tap(pointer, await jumpLabelPoint(page, '1f', 'forwards'));
+      await tap(pointer, await holdListPoint(page, '1 frame'));
 
       await expect.poll(async () => (await videoState(currentSlide(page))).currentTime).toBeGreaterThan(before);
-      expect((await videoState(currentSlide(page))).currentTime - before).toBeLessThan(0.1);
-      await tap(pointer, await areaPoint(page, 'middle'));
-      await expect(jumpMenu(page)).toHaveCount(0);
-      // The tap only closed it
-      expect((await videoState(currentSlide(page))).paused).toBe(true);
+      const after = (await videoState(currentSlide(page))).currentTime;
+      expect(after - before).toBeLessThan(0.1);
+      await tap(pointer, await areaPoint(page, 'left'));
+      await expect(holdList(page)).toHaveCount(0);
+      expect(await videoState(currentSlide(page))).toMatchObject({ paused: true, currentTime: after });
     });
 
     test('a touch the browser takes over before the hold registers ends without a tap or a hold', async ({ page }) => {
@@ -114,7 +112,7 @@ for (const device of devices) {
       });
 
       expect(shown).toEqual([]);
-      await expect(jumpMenu(page)).toHaveCount(0);
+      await expect(holdList(page)).toHaveCount(0);
       const after = await videoState(currentSlide(page));
       expect(after).toMatchObject({ paused: false, playbackRate: 1 });
       // A tap would have skipped forwards

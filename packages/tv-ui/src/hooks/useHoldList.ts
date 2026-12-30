@@ -5,13 +5,40 @@ import { holdListLayout, holdListScale, optionsThatFit, pressHit, slideHit, tapH
 import type { JumpDirection } from "../helpers/jump-options";
 import { onCloseMenu } from "../helpers/shortcut-actions/input";
 import type { Point } from "../helpers/viewport-rotation";
-import { useJumpMenuState, type HoldList } from "../store/jumpMenuState";
 import { useGlobalState } from "../store/globalState";
-import { useMenuClosing, type HoldMenu } from "./hold-menu";
+import { useJumpListState, type HoldList } from "../store/jumpListState";
 import { getPageScale } from "./useViewportRotate";
 import { jumpWithFeedback, type Jumps } from "./useJumps";
 import type { Seeking } from "./useSeeking";
 import type { HoldListDemo } from "../store/gestureDemos";
+
+/**
+ * How the hold list is worked, by `useGestureControls()`. It can be left open when it's let go of ("resting"), to be
+ * tapped. Points are on the page.
+ *
+ * @see docs/video-player.md § "Gestures"
+ */
+export type HoldListControls = {
+  /** Whether it's been left open */
+  isResting(): boolean;
+  open(point: Point): void;
+  /** Point at whatever's at a point, while it's held */
+  pointAt(point: Point): void;
+  /**
+   * What's at a point on the list left open: an option to tap, somewhere a drag does `more` than a tap, as a hold would,
+   * without waiting for one, or null for anywhere else, where a press only closes it
+   */
+  whatsAt(point: Point): "option" | "more" | null;
+  /** Press on an option of the list left open, highlighting it */
+  press(point: Point): void;
+  /** Highlight an option of the list left open, or its close button if pressing there would close it */
+  highlight(point: Point, options: { canClose: boolean }): void;
+  /** Let go of it, doing whatever's pointed at */
+  release(): void;
+  /** Leave it open, with nothing pointed at */
+  rest(): void;
+  close(options?: { endSeek?: boolean }): void;
+};
 
 /**
  * What the list opened by holding the video does. While it's held it's a list of speeds, from 1x where it was held:
@@ -27,11 +54,11 @@ export function useHoldList(options: {
   slideRef: React.RefObject<HTMLElement | null>,
   jumps: Jumps,
   seeking: Seeking,
-}): HoldMenu & { demo: HoldListDemo } {
+}): HoldListControls & { demo: HoldListDemo } {
   const latest = useLatest(options);
   const { isCurrentVideo } = options;
 
-  const menu = useMemo(() => {
+  const holdList = useMemo(() => {
     // Whether it's skimmed since it was opened: the video then plays at 1x while it isn't pointed to a side
     let skimmed = false;
     // Where the list left open's being pressed, on the slide
@@ -42,12 +69,12 @@ export function useHoldList(options: {
     let still = false;
 
     const getList = (): HoldList | null => {
-      const { holdList } = useJumpMenuState.getState();
+      const { holdList } = useJumpListState.getState();
       return holdList?.mediaItemId === latest.current.mediaItemId ? holdList : null;
     };
     const setHit = (hit: HoldListHit | null) => {
       const holdList = getList();
-      if (holdList) useJumpMenuState.setState({ holdList: { ...holdList, hit } });
+      if (holdList) useJumpListState.setState({ holdList: { ...holdList, hit } });
     };
 
     /** A point on the page from the slide's top left */
@@ -85,7 +112,7 @@ export function useHoldList(options: {
     function close({ endSeek = true } = {}) {
       pressedAt = null;
       if (!getList()) return;
-      useJumpMenuState.setState({ holdList: null });
+      useJumpListState.setState({ holdList: null });
       hideTarget();
       if (endSeek) endSkim();
       skimmed = false;
@@ -105,7 +132,7 @@ export function useHoldList(options: {
       endSkim();
       const { mediaItemId, layout } = list;
       const jumps = optionsThatFit(latest.current.jumps.options().reverse(), layout.first, slide, layout);
-      useJumpMenuState.setState({
+      useJumpListState.setState({
         holdList: {
           mediaItemId,
           kind: "jumps",
@@ -117,7 +144,7 @@ export function useHoldList(options: {
       });
     }
 
-    const holdMenu: HoldMenu = {
+    const controls: HoldListControls = {
       isResting: () => getList()?.kind === "jumps",
       open(at) {
         still = false;
@@ -129,7 +156,7 @@ export function useHoldList(options: {
         const rates = optionsThatFit([...jumps.rates(), 1].reverse(), point, slide);
         // In the guide, about its usual size
         const scale = holdListScale(point, slide, rates.length, 1 / getPageScale());
-        useJumpMenuState.setState({
+        useJumpListState.setState({
           holdList: { mediaItemId, kind: "speeds", rates, layout: holdListLayout(point, slide, rates.length, { scale }), hit: null },
         });
       },
@@ -194,7 +221,7 @@ export function useHoldList(options: {
         if (!hit || hit.on === "close") return;
         // A skip button or a swipe turns the jumps round
         const direction = hit.direction ?? list.direction;
-        useJumpMenuState.setState({ holdList: { ...list, direction, hit: null } });
+        useJumpListState.setState({ holdList: { ...list, direction, hit: null } });
         if (hit.on !== "row") return;
         jumpWithFeedback(latest.current.jumps, list.jumps[hit.index], direction);
       },
@@ -203,25 +230,44 @@ export function useHoldList(options: {
     };
     const demo: HoldListDemo = {
       open(at, options) {
-        holdMenu.open(at);
+        controls.open(at);
         still = options.still;
       },
-      pointAt: holdMenu.pointAt,
-      release: holdMenu.release,
-      isResting: holdMenu.isResting,
+      pointAt: controls.pointAt,
+      release: controls.release,
+      isResting: controls.isResting,
       close: () => close(),
     };
-    return { ...holdMenu, demo };
+    return { ...controls, demo };
   }, []);
 
-  useMenuClosing(menu, isCurrentVideo);
+  // It belongs to the slide it was opened on, whose seek ends with it (see useSeeking)
+  useEffect(() => {
+    if (!isCurrentVideo) holdList.close({ endSeek: false });
+  }, [isCurrentVideo]);
+  useEffect(() => () => holdList.close({ endSeek: false }), []);
+
   // One left open in the guide would be too big without it
   const guideClosing = useGlobalState((state) => state.guideClosing);
   useEffect(() => {
-    if (guideClosing) menu.close();
+    if (guideClosing) holdList.close();
   }, [guideClosing]);
-  // Escape, or B on a gamepad, closes it, as it does the jump menu
-  useEffect(() => isCurrentVideo ? onCloseMenu(() => menu.close()) : undefined, [isCurrentVideo]);
 
-  return menu;
+  const thumbnailPanelOpen = useGlobalState((state) => state.thumbnailPanel !== null);
+  useEffect(() => {
+    if (thumbnailPanelOpen) holdList.close();
+  }, [thumbnailPanelOpen]);
+
+  // The keyboard's list takes its place. Subscribed to rather than read, so opening that doesn't re-render the slide.
+  useEffect(() => {
+    if (!isCurrentVideo) return;
+    return useJumpListState.subscribe(({ list }, previous) => {
+      if (list && !previous.list) holdList.close();
+    });
+  }, [isCurrentVideo]);
+
+  // Escape, or B on a gamepad
+  useEffect(() => isCurrentVideo ? onCloseMenu(() => holdList.close()) : undefined, [isCurrentVideo]);
+
+  return holdList;
 }

@@ -2,15 +2,16 @@ import { type Page } from '@playwright/test';
 import { setTvConfig } from './helpers/stash';
 import {
   areaPoint,
-  openJumpMenu,
-  bootFeedWithPie as bootFeed,
+  bootFeed,
   changeSlideWithKeyboard,
   expectCurrentSlide,
   expectFeedbackGone,
   feedbackShownDuring,
-  jumpMenu,
+  holdListPoint,
   mousePointer,
+  openJumps,
   seekCurrentVideo,
+  shownFeedback,
   skim,
   timeMovedOver,
   videoState,
@@ -45,7 +46,7 @@ async function expectGestureEndedBySlideChange(page: Page, { from, to }: { from:
   expect((await videoState(currentSlide(page))).playbackRate).toBe(1);
 
   // The pointer is still down: dragging it about and letting go does nothing more
-  await expect(page.locator('.JumpMenu')).toHaveCount(0);
+  await expect(page.locator('.HoldList')).toHaveCount(0);
   const middle = await areaPoint(page, 'middle');
   const feedback = await feedbackShownDuring(page, async () => {
     await pointer.moveTo({ x: middle.x + 90, y: middle.y });
@@ -114,8 +115,9 @@ test.describe('A gesture held while its slide stops being current', () => {
   });
 
   test('ends while on a jump, without making it', async ({ page }) => {
-    const dragTo = await openJumpMenu(page, pointer, await areaPoint(page, 'middle'));
-    await dragTo('5s');
+    await openJumps(page, pointer);
+    await pointer.down(await holdListPoint(page, '5s'));
+    await expect.poll(() => shownFeedback(page).then((feedback) => feedback?.text)).toMatch(/^Let go to jump 5s/);
 
     await page.keyboard.press('ArrowDown');
 
@@ -133,22 +135,6 @@ test.describe('A gesture held while its slide stops being current', () => {
     await pointer.up();
     await expectFeedbackGone(page);
     expect(await videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
-  });
-});
-
-test.describe('The jump menu left open', () => {
-  test('closes when the slide changes', async ({ page, request }) => {
-    await bootFeed(page, request);
-    pointer = mousePointer(page);
-    const dragTo = await openJumpMenu(page, pointer, await areaPoint(page, 'middle'));
-    await dragTo('5s');
-    await pointer.up();
-    await expect(jumpMenu(page)).toBeVisible();
-
-    await page.keyboard.press('ArrowDown');
-
-    await expectCurrentSlide(page, 1);
-    await expect(page.locator('.JumpMenu')).toHaveCount(0);
   });
 });
 

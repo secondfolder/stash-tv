@@ -1,4 +1,3 @@
-import { optionAtAngle } from "./jump-menu-geometry";
 import type { JumpDirection } from "./jump-options";
 
 /**
@@ -34,7 +33,7 @@ export function stickSkim(previous: StickSkim | null, { x, y }: { x: number, y: 
   const angle = (Math.atan2(y, x * sign) * 180) / Math.PI;
   const direction = previous && Math.abs(angle) <= 90 + directionLeeway ? previous.direction : x >= 0 ? "forwards" : "backwards";
   const fromSide = direction === previous?.direction ? Math.max(-90, Math.min(90, angle)) : (Math.atan2(y, Math.abs(x)) * 180) / Math.PI;
-  const index = optionAtAngle(fromSide, rateCount)?.index ?? 0;
+  const index = Math.min(rateCount - 1, Math.floor((fromSide + 90) / (180 / rateCount)));
   if (previous?.direction === direction && previous.index !== index) {
     const sliceSize = 180 / rateCount;
     const middle = -90 + sliceSize * (previous.index + 0.5);

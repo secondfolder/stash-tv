@@ -1,5 +1,5 @@
 import type { GestureDemos, HoldListDemo, TimelineDemo, VideoDemo } from "../../store/gestureDemos";
-import { useJumpMenuState } from "../../store/jumpMenuState";
+import { useJumpListState } from "../../store/jumpListState";
 import { rowY } from "../../helpers/hold-list-geometry";
 import type { Point } from "../../helpers/viewport-rotation";
 import { currentSlide, findShownElement } from "./guide-targets";
@@ -54,7 +54,7 @@ async function holdVideo(stage: Stage, list: HoldListDemo, still: boolean) {
   await stage.wait(300);
   list.open(held, { still });
   await stage.wait(600);
-  const open = useJumpMenuState.getState().holdList;
+  const open = useJumpListState.getState().holdList;
   if (!open) return null;
   const { layout } = open;
   return {
@@ -90,7 +90,7 @@ const showJumpList = (kind: "jump" | "skim"): Demonstration => async (stage, { j
   await stage.wait(1400);
   for (let i = 0; i < 2; i++) {
     // Up, unless there's nothing above: a short video has little to choose from
-    jumpList.choose((useJumpMenuState.getState().list?.selected ?? 0) > 0 ? -1 : 1);
+    jumpList.choose((useJumpListState.getState().list?.selected ?? 0) > 0 ? -1 : 1);
     await stage.wait(950);
   }
   jumpList.use(direction, { still });

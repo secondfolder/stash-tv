@@ -24,7 +24,7 @@ export type Jumps = ReturnType<typeof useJumps>;
 const markerName = (marker: SceneMarker) => marker.title || marker.primary_tag.name;
 
 /**
- * Jumping through a slide's video, by what a tap skips or by one of the options the jump menu and list offer. However
+ * Jumping through a slide's video, by what a tap skips or by one of the options the hold list and jump list offer. However
  * far, a jump past the end moves on to the next slide and one before the start to the previous, or on a looping video
  * stays in its loop.
  *

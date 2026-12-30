@@ -4,7 +4,7 @@ import { currentIndex, currentSlide, slideAt } from './feed';
 import { setTvConfig } from './stash';
 
 /**
- * Helpers for tests of the gestures on a slide's video (tapping it, and holding it to open the jump menu) and of the seeking they
+ * Helpers for tests of the gestures on a slide's video (tapping it, and holding it to open the hold list) and of the seeking they
  * share with the arrow keys. @see docs/video-player.md § "Gestures"
  */
 
@@ -58,11 +58,6 @@ export async function bootFeed(page: Page, request: Parameters<typeof setTvConfi
   } else {
     await waitForPlayback(page);
   }
-}
-
-/** `bootFeed()`, with holding the video opening the pie menu rather than the list */
-export async function bootFeedWithPie(page: Page, request: Parameters<typeof setTvConfig>[0], config: Record<string, unknown> = {}) {
-  await bootFeed(page, request, { holdMenu: 'pie', ...config });
 }
 
 /* ------------------------------ Slides & video ----------------------------- */
@@ -155,49 +150,56 @@ export async function areaPoint(page: Page, area: Area): Promise<Point> {
   return point;
 }
 
-/** The jump menu, open around where the current slide's video's being held (or left open) */
-export const jumpMenu = (page: Page) => currentSlide(page).locator('.JumpMenu');
+/** The list opened by holding the current slide's video: of speeds, or of the jumps they've been changed for */
+export const holdList = (page: Page) => currentSlide(page).locator('.HoldList');
 
 type Direction = 'forwards' | 'backwards';
 
-/** The jump menu's options showing, and the middle of each one's label on the page */
-export async function jumpMenuOptions(page: Page) {
-  return jumpMenu(page).locator('.option').evaluateAll((options) => options.map((option) => {
-    const { x, y, width, height } = option.getBoundingClientRect();
-    return {
-      label: option.textContent ?? '',
-      direction: option.getAttribute('data-direction'),
-      ring: option.classList.contains('inner') ? 'jump' : 'rate',
-      point: { x: x + width / 2, y: y + height / 2 },
-    };
-  }));
+/** The middle of one of the hold list's options, by its label */
+export async function holdListPoint(page: Page, label: string): Promise<Point> {
+  const box = await holdList(page).locator('li', { hasText: new RegExp(`^${label}$`) }).boundingBox();
+  if (!box) throw new Error(`The hold list has no ${label}`);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-/** The middle of one of the options showing's label */
-export async function jumpLabelPoint(page: Page, label: string, direction: Direction): Promise<Point> {
-  const option = (await jumpMenuOptions(page)).find((option) => option.label === label && option.direction === direction);
-  if (!option) throw new Error(`The jump menu isn't showing ${label} ${direction}`);
-  return option.point;
+/** Far enough across from the middle of the hold list to be to one side of it */
+export const toSide = ({ x, y }: Point, across: number): Point => ({ x: x + across, y });
+
+/** One of the hold list's buttons changing it to jumps that way, or turning them round */
+export const skipButton = (page: Page, direction: Direction) => holdList(page).locator(`.skip.${direction}`);
+
+export async function skipPoint(page: Page, direction: Direction): Promise<Point> {
+  const box = await skipButton(page, direction).boundingBox();
+  if (!box) throw new Error(`The hold list has no button to skip ${direction}`);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** Hold on the video (its middle by default) until the hold list opens, returning where it's held */
+export async function openHoldList(page: Page, pointer: Pointer, point?: Point): Promise<Point> {
+  const at = point ?? await areaPoint(page, 'middle');
+  await pointer.down(at);
+  await expect(holdList(page)).toBeVisible();
+  return at;
+}
+
+/** Hold the video, change the list to jumps that way, and let go, leaving it open. Returns where it was held. */
+export async function openJumps(page: Page, pointer: Pointer, direction: Direction = 'forwards'): Promise<Point> {
+  const at = await openHoldList(page, pointer);
+  await pointer.moveTo(await skipPoint(page, direction));
+  await expect(skipButton(page, direction)).toHaveClass(/active/);
+  await pointer.up();
+  await expect(holdList(page)).toHaveClass(/jumps/);
+  return at;
 }
 
 /**
- * Hold on the video until the jump menu opens, and return a function dragging to one of its options (by its label, e.g.
- * `5s` or `1.5x`). Every option's only showing while nothing's pointed at, so where they are is noted as it opens.
+ * Hold on the video and drag to one side of a speed, and wait for it to skim at it. Returns a function dragging on to
+ * another.
  */
-export async function openJumpMenu(page: Page, pointer: Pointer, point: Point) {
-  await pointer.down(point);
-  await expect(jumpMenu(page)).toBeVisible();
-  const options = await jumpMenuOptions(page);
-  return async function dragTo(label: string, direction: Direction = 'forwards') {
-    const option = options.find((option) => option.label === label && option.direction === direction);
-    if (!option) throw new Error(`The jump menu has no ${label} ${direction}: ${options.map(({ label }) => label).join(', ')}`);
-    await pointer.moveTo(option.point);
-  };
-}
-
-/** Hold on the video and drag to a rate, and wait for it to skim at it. Returns `openJumpMenu()`'s function. */
 export async function skim(page: Page, pointer: Pointer, area: Area, label: string, direction: Direction = 'forwards') {
-  const dragTo = await openJumpMenu(page, pointer, await areaPoint(page, area));
+  const dragTo = async (label: string, direction: Direction = 'forwards') =>
+    pointer.moveTo(toSide(await holdListPoint(page, label), direction === 'forwards' ? 50 : -50));
+  await openHoldList(page, pointer, await areaPoint(page, area));
   await dragTo(label, direction);
   await expectSkimming(page, label, direction);
   return dragTo;

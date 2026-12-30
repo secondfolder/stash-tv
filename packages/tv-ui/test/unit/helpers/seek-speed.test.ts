@@ -8,7 +8,7 @@ import {
 } from "../../../src/helpers/seek-speed";
 
 /**
- * Seek speeds for the jump menu, the arrow keys and gamepads: which rate a stick or trigger's pushed to, and what the
+ * Seek speeds for the hold list, the arrow keys and gamepads: which rate a stick or trigger's pushed to, and what the
  * feedback overlay shows for each.
  *
  * @see docs/video-player.md § "Gestures"

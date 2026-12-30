@@ -19,7 +19,7 @@ import { JumpOptionLabel, MarkerTarget, useRenderOnTimeUpdate } from "../JumpLis
 import type { Jumps } from "../../hooks/useJumps";
 import type { JumpDirection, JumpOption } from "../../helpers/jump-options";
 import { closeButtonDistance, rowY, skipButtonOffset, skipButtonsY } from "../../helpers/hold-list-geometry";
-import { useJumpMenuState } from "../../store/jumpMenuState";
+import { useJumpListState } from "../../store/jumpListState";
 
 const directions = ["backwards", "forwards"] as const;
 /** Each way's icons: an outline, and solid for the way that's active */
@@ -42,7 +42,7 @@ const HoldList = memo(({ mediaItemId, jumps, playerRef }: {
   jumps: Jumps,
   playerRef: React.RefObject<VideoJsPlayer | null>,
 }) => {
-  const list = useJumpMenuState((state) => state.holdList?.mediaItemId === mediaItemId ? state.holdList : null);
+  const list = useJumpListState((state) => state.holdList?.mediaItemId === mediaItemId ? state.holdList : null);
   if (!list) return null;
   const { layout, hit } = list;
   const onRow = hit?.on === "row" ? hit : null;

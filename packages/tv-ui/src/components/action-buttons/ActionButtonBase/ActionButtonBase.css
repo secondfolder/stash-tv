@@ -105,7 +105,7 @@
 }
 
 .ActionButtonIcon {
-  /* Its shadow, which keeps it legible over any video, is in globals.scss, shared with the jump menu */
+  /* Its shadow, which keeps it legible over any video, is in globals.scss, shared with the jump and hold lists */
   .ActionButton & {
     /* Compensate for icons with less mass having visually lighter shadows */
     &.fa-expand {

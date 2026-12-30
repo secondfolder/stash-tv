@@ -9,7 +9,7 @@ import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
 import { matchShortcut, shortcutDigits, trackHeldKeys } from "../../../src/hooks/useKeyboardShortcuts";
 import type { ShortcutActionId } from "../../../src/helpers/shortcut-actions/actions";
 import { useGlobalState } from "../../../src/store/globalState";
-import { useJumpMenuState } from "../../../src/store/jumpMenuState";
+import { useJumpListState } from "../../../src/store/jumpListState";
 import { useTvConfig } from "../../../src/store/tvConfig";
 import { resetStores } from "../support/stores";
 
@@ -158,7 +158,7 @@ describe("matching shortcuts", () => {
 
     it("matches the skim list's key on its own only while a list's kept open, whatever its key is", () => {
       const list = { mediaItemId: "scene:1", kind: "jump", jumps: [], selected: 0, heldDirection: null, leftOpen: false } as const;
-      useJumpMenuState.setState({ list: { ...list, keptOpen: true } });
+      useJumpListState.setState({ list: { ...list, keptOpen: true } });
       expect(press("Control", [...listActions], { ctrlKey: true })).toBe("skim-list");
       expect(press("Shift", [...listActions], { shiftKey: true, ctrlKey: true })).toBe("jump-list");
       useTvConfig.getState().set("keyboardShortcuts", { "jump-list": ["j"], "skim-list": ["k"] });
@@ -167,28 +167,28 @@ describe("matching shortcuts", () => {
       // Nor does it take the browser's shortcuts
       expect(press("k", [...listActions], { metaKey: true })).toBeNull();
 
-      useJumpMenuState.setState({ list: { ...list, keptOpen: false } });
+      useJumpListState.setState({ list: { ...list, keptOpen: false } });
       expect(press("k", [...listActions])).toBeNull();
-      useJumpMenuState.setState({ list: null });
+      useJumpListState.setState({ list: null });
     });
 
     it("matches the keys that work a list without its modifier only while it's open", () => {
       const pressLeft = () => press("ArrowLeft", ["seek-backwards", "jump-list"], { shiftKey: true });
       expect(pressLeft()).toBeNull();
 
-      useJumpMenuState.setState({
+      useJumpListState.setState({
         list: { mediaItemId: "scene:1", kind: "jump", jumps: [], selected: 0, heldDirection: null, leftOpen: false, keptOpen: false },
       });
       expect(pressLeft()).toBe("seek-backwards");
       // Nothing else is
       expect(press("M", ["toggle-mute"], { shiftKey: true })).toBeNull();
-      useJumpMenuState.setState({ list: null });
+      useJumpListState.setState({ list: null });
     });
 
     it("chooses from a list with its own keys, or the previous and next keys that aren't one of those", () => {
       const choices = ["previous", "next", "list-increase", "list-decrease"] as const;
       const list = { mediaItemId: "scene:1", kind: "jump", jumps: [], selected: 0, heldDirection: null, leftOpen: false } as const;
-      useJumpMenuState.setState({ list: { ...list, keptOpen: false } });
+      useJumpListState.setState({ list: { ...list, keptOpen: false } });
       expect(press("ArrowUp", [...choices], { shiftKey: true })).toBe("list-increase");
       expect(press("ArrowDown", [...choices], { shiftKey: true })).toBe("list-decrease");
 
@@ -199,9 +199,9 @@ describe("matching shortcuts", () => {
       expect(press("ArrowUp", [...choices], { shiftKey: true })).toBe("previous");
 
       // With nothing held, while it's kept open
-      useJumpMenuState.setState({ list: { ...list, keptOpen: true } });
+      useJumpListState.setState({ list: { ...list, keptOpen: true } });
       expect(press("x", [...choices])).toBe("list-decrease");
-      useJumpMenuState.setState({ list: null });
+      useJumpListState.setState({ list: null });
     });
   });
 

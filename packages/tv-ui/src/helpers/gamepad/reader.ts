@@ -23,7 +23,7 @@ import {
 export const stickPressThreshold = 0.5;
 /** How far back a pressed stick direction has to come to release it, less than it took to press, so it doesn't flicker */
 export const stickReleaseThreshold = 0.3;
-/** The button that closes a menu or list left open: B, or ○ */
+/** The button that closes a list left open: B, or ○ */
 const closeMenuControl: ControlId = "east";
 /** How much a control bound to seeking, or a stick choosing a playback rate, has to move before its new position is sent */
 export const analogChangeThreshold = 0.02;
@@ -102,7 +102,7 @@ const jumpDirection = (controlId: ControlId, pressed: boolean): GamepadActionDet
 
 /**
  * What's happened since the last frame: the actions to send (releases first), and the state to read the next frame
- * with. A gamepad that's gone (null) has everything released. With `menuOpen` (a menu or list left open) the button that
+ * with. A gamepad that's gone (null) has everything released. With `menuOpen` (a list left open) the button that
  * closes it does that.
  */
 export function readGamepad(

@@ -46,12 +46,9 @@ import { useSeeking } from "../../../hooks/useSeeking";
 import { useJumps } from "../../../hooks/useJumps";
 import { useTimelineUse } from "../../../hooks/useTimelineUse";
 import { useProgressBarTouch } from "../../../hooks/useProgressBarTouch";
-import { useJumpMenu } from "../../../hooks/useJumpMenu";
 import { useHoldList } from "../../../hooks/useHoldList";
 import { useOfferGestureDemo } from "../../../store/gestureDemos";
 import { useStickSkimming } from "../../../hooks/useStickSkimming";
-import { useStickJumpMenu } from "../../../hooks/useStickJumpMenu";
-import JumpMenu from "../../JumpMenu";
 import JumpList from "../../JumpList";
 import HoldList from "../../HoldList";
 import { useGestureControls } from "../../../hooks/useGestureControls";
@@ -518,13 +515,6 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     },
     logger,
   })
-  const jumpMenu = useJumpMenu({
-    mediaItemId: props.mediaItem.id,
-    isCurrentVideo,
-    slideRef: mediaSlideElementRef,
-    jumps,
-    seeking,
-  })
   const holdList = useHoldList({
     mediaItemId: props.mediaItem.id,
     isCurrentVideo,
@@ -532,19 +522,16 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
     jumps,
     seeking,
   })
-  const holdMenuType = useTvConfig((state) => state.holdMenu)
-  useOfferGestureDemo("holdList", isCurrentVideo && holdMenuType === "list" ? holdList.demo : null)
+  useOfferGestureDemo("holdList", isCurrentVideo ? holdList.demo : null)
   const { gestureTargetElement } = useGestureControls({
     isCurrentVideo,
     videoRef,
     playerRef: videojsPlayerRef,
     jumps,
-    holdMenu: holdMenuType === "pie" ? jumpMenu : holdList,
-    menus: [jumpMenu, holdList],
+    holdList,
     logger,
   })
-  useStickJumpMenu({ enabled: isCurrentVideo && holdMenuType === "pie", jumpMenu })
-  useStickSkimming({ enabled: isCurrentVideo && holdMenuType === "list", jumps, seeking })
+  useStickSkimming({ enabled: isCurrentVideo, jumps, seeking })
   const jumpListDemo = useShortcutSeeking({
     mediaItemId: props.mediaItem.id,
     isCurrentVideo,
@@ -966,7 +953,6 @@ export const MediaSlideContent: React.FC<MediaSlideContentProps> = (props) => {
             onMediaItemDeleted={handleMediaItemDeleted}
           />
           {isCurrentVideo && <>
-            <JumpMenu mediaItemId={props.mediaItem.id} />
             <JumpList mediaItemId={props.mediaItem.id} jumps={jumps} playerRef={videojsPlayerRef} />
             <HoldList mediaItemId={props.mediaItem.id} jumps={jumps} playerRef={videojsPlayerRef} />
           </>}

@@ -64,19 +64,18 @@ Also note:
 
 ## Gestures
 
-Tapping a slide's video plays, pauses and skips through it, and holding it opens [the hold list](#the-hold-list) (or the pie, [the jump menu](#the-jump-menu)), to jump or to skim (play or rewind it at a speed until let go of). The hooks `MediaSlide` calls (in `src/hooks/`), over pure helpers in `src/helpers/` (`seek-speed.ts`, `jump-options.ts`, `hold-list-geometry.ts`, `jump-menu-geometry.ts`):
+Tapping a slide's video plays, pauses and skips through it, and holding it opens [the hold list](#the-hold-list), to jump or to skim (play or rewind it at a speed until let go of). The hooks `MediaSlide` calls (in `src/hooks/`), over pure helpers in `src/helpers/` (`seek-speed.ts`, `jump-options.ts`, `hold-list-geometry.ts`):
 
 - `useSeeking()`: the seek engine. `seek(speed)` seeks at a speed until `seek(null)`, showing it in the feedback overlay; `isSeeking()`. Used by all the inputs below.
 - `useJumps()`: how far a tap skips, the jumps and rates the video offers, and jumping, all through the same code for what happens at the video's ends (see [Jumps and skim rates](#jumps-and-skim-rates)).
 - `useHoldList()`: what the hold list does, worked by `useGestureControls()`.
-- `useJumpMenu()`: what the jump menu does, whatever it's worked with. `useGestureControls()` works it with a pointer, if that's what holding opens, and `useStickJumpMenu()` with a gamepad's stick (see [gamepad](gamepad.md) § "The jump menu on a stick").
 - `useGestureControls()`: pointer input, with `@use-gesture/react`, on the video element, or on iOS on a `div` over it (iOS ignores `user-select: none` on a Video.js video, so a long press there selects text). Elsewhere a `div` under the video (`.gesture-backdrop`) takes gestures too, for the part of the player a video zoomed smaller than it leaves bare. The video stays the target, rather than an overlay as on iOS, so right-clicking it still gives the browser's video menu.
   - **Not while a thumbnail panel's open** (`globalState.thumbnailPanel`): a press on the video then is the panel's (its backdrop closes it). In Firefox, with a mouse or a pen, a click on the timeline frames' backdrop also played or paused the video, though the backdrop's over it and stops its presses (not reproduced in Playwright's Firefox), so the gesture ignores presses then too, however they arrive. See [thumbnail panels](thumbnail-panels.md).
   - ⚠️ **Which third a press is in goes by the player, not the picture.** The video's scaled by its [zoom](#zoom) about its middle, and a press's `offsetX` on it is in its unscaled coordinates, so it's mapped back through `--video-zoom`. Without that, a press on the right of a covering video landed in the picture's middle third and paused it.
 - `useShortcutSeeking()`: the arrow keys and Space, or a gamepad's controls for them (see [keyboard shortcuts](keyboard-shortcuts.md)), [the jump and skim lists](#the-jump-and-skim-lists), and a gamepad stick direction or trigger bound to seeking, which seeks at a speed set by how far it's pushed or pressed (`analogSeekSpeed()`, see [gamepad](gamepad.md) § "Analog seeking").
 
-- **Tap** (released within 250ms): the left third skips back, the middle plays/pauses, the right third skips forwards (`useJumps()`'s `skip()`: about a third of a short video, less for long ones, snapping to a nearby marker). Taps come from `pointerup`, as Video.js stops click events on touch devices. No feedback is shown. While a video is paused its big play button covers the middle third, but lets presses through to the video (`pointer-events: none`), where a tap plays it just the same and a hold opens its menu. It's hidden while the jump menu or a list is open, and while a dialog is (`styled-big-play-button.css`): the guide (`GuideOverlay`, which pauses the video), an action button's side panel, an entity's popover. ⚠️ The rule hiding it is nested in the one showing it on a paused video: on its own it was outweighed by it, so it never hid.
-- **Hold** (250ms or more, `holdDelay`), anywhere on the video: opens the hold list (or the jump menu) where it's held. The video plays on until it's dragged to something. A drag made before the hold registers counts.
+- **Tap** (released within 250ms): the left third skips back, the middle plays/pauses, the right third skips forwards (`useJumps()`'s `skip()`: about a third of a short video, less for long ones, snapping to a nearby marker). Taps come from `pointerup`, as Video.js stops click events on touch devices. No feedback is shown. While a video is paused its big play button covers the middle third, but lets presses through to the video (`pointer-events: none`), where a tap plays it just the same and a hold opens the hold list. It's hidden while the hold list or jump list is open, and while a dialog is (`styled-big-play-button.css`): the guide (`GuideOverlay`, which pauses the video), an action button's side panel, an entity's popover. ⚠️ The rule hiding it is nested in the one showing it on a paused video: on its own it was outweighed by it, so it never hid.
+- **Hold** (250ms or more, `holdDelay`), anywhere on the video: opens the hold list where it's held. The video plays on until it's dragged to something. A drag made before the hold registers counts.
 - **Speeds**: from 0.1x up to 5x the video plays at that rate ("1.5x", play icon). Otherwise it's paused and its time is moved every 100ms ("10x", or "−4x" for rewinding, with a forward or backward icon, or a pause icon at 0), with the progress bar's thumbnail preview showing above 5 forwards or 2 backwards. Markers and previews have no thumbnails: their players get the `vttThumbnails` stub from `allow-plugin-removal.ts`, whose no-op methods the seeking calls. (It used to have only `src()`, so seeking fast threw on every time update, and letting go threw before the overlay was removed, leaving it stuck.)
 - **Feedback**: the overlay shows the speed for as long as it's seeking and is removed straight away (not faded) when it ends.
 - **Ending**: letting go restores the video's paused state and playback rate. ⚠️ While seeking, the video is played and paused directly on the `<video>` element and its `pause` events are kept from Video.js (then `handleTechPlay_`/`handleTechPause_` tell Video.js how it was left). Through the Video.js player instead, its big play button shows for as long as a seek pauses the video. It also means seeking bypasses the pause-loading middleware (see [Unloading videos that aren't current](#unloading-videos-that-arent-current)), which is fine as the current slide's video is always loaded. A seek's speed is never the user's playback rate: `MediaSlide` doesn't save rate changes while `isSeeking()`, so other slides keep the user's rate. Seeking never mutes, so mute isn't touched (muting during a hold used to be undone on release).
@@ -85,14 +84,14 @@ Tapping a slide's video plays, pauses and skips through it, and holding it opens
 - **Scrolling**: a scroll in the first 250ms (a touch swipe through the feed) cancels the tap.
 - **Mouse buttons and lost presses**: only the primary button makes gestures. A context menu opened during a mouse press (e.g. Ctrl+click on macOS) ends the press without a tap, and so does the window losing focus during any press. ⚠️ Otherwise a right-click counted as a tap, and since the context menu takes the release, the press became a hold that seeked until something else ended it. Touch presses ignore `contextmenu`, as a long press can fire one.
 - **Cancelled presses**: a `pointercancel`, or the press losing its pointer capture (`lostpointercapture`), ends it without a tap. ⚠️ iOS cancels a touch that moves a little, taking it over to scroll, so its `pointerup` never comes. use-gesture doesn't tell the hook either: before the hold its drag hasn't started (`preventScroll` waits, and a slight vertical movement abandons it). The press used to be left waiting, its hold timer made it a hold, and the video kept seeking after the finger had lifted. In tests, a capture released straight after the press never took effect: capturing and releasing both wait for the pointer's next event.
-- **Swiping sideways on a menu left open**: ⚠️ the browser takes a quick touch over to scroll, cancelling the press, whichever way it goes. A `touchmove` listener stops it for one going sideways from an option; up or down still scrolls the feed.
-- **Dragging off the video** (e.g. over the action buttons) doesn't end a hold: the pointer's captured once the menu opens. use-gesture's drag is only there to stop the feed scrolling; where the pointer is comes from `pointermove` and letting go from `pointerup`.
+- **Swiping sideways on the list left open**: ⚠️ the browser takes a quick touch over to scroll, cancelling the press, whichever way it goes. A `touchmove` listener stops it for one going sideways from an option; up or down still scrolls the feed.
+- **Dragging off the video** (e.g. over the action buttons) doesn't end a hold: the pointer's captured once the list opens. use-gesture's drag is only there to stop the feed scrolling; where the pointer is comes from `pointermove` and letting go from `pointerup`.
 
 ### Jumps and skim rates
 
-The hold list, the jump menu and the keyboard's lists offer the same jumps and rates, worked out from the length of what's playing (`src/helpers/jump-options.ts`), so a short video isn't offered a jump longer than it.
+The hold list and the keyboard's lists offer the same jumps and rates, worked out from the length of what's playing (`src/helpers/jump-options.ts`), so a short video isn't offered a jump longer than it.
 
-⚠️ **Up is always more and down less**, in both of the menu's rings and in every list, like turning something up or down: jumps go from the biggest at the top to the smallest, and rates from the fastest to the slowest.
+⚠️ **Up is always more and down less**, in every list, like turning something up or down: jumps go from the biggest at the top to the smallest, and rates from the fastest to the slowest.
 
 **Jumps** (`jumpOptions()`):
 - **Percentages:** those of 20%, 10%, 5% and 1% of the video that come to more than 1.5 times the longest fixed jump.
@@ -109,7 +108,7 @@ The hold list, the jump menu and the keyboard's lists offer the same jumps and r
 
 ### The hold list
 
-What holding the video opens, unless **Settings → Developer Options → Menu When Holding the Video** (tvConfig's `holdMenu`) says to open the pie (§ "The jump menu"). A list needs each option only once, as which side the pointer's on, or the skip button chosen, says which way to go; the pie has every option twice. `useHoldList()` works it, `HoldList` (`src/components/HoldList/`) draws it from `useJumpMenuState`'s `holdList`, letting presses through to the video, and `hold-list-geometry.ts` has its shape, used for both.
+What holding the video opens. Each option's listed only once, as which side the pointer's on, or the skip button chosen, says which way to go. `useHoldList()` works it, `HoldList` (`src/components/HoldList/`) draws it from `useJumpListState`'s `holdList` (`src/store/jumpListState.ts`: a store of its own, as it changes with every move of the pointer, which mustn't re-render the slide), letting presses through to the video, and `hold-list-geometry.ts` has its shape, used for both.
 
 **While it's held it's a list of speeds**, starting at 1x where the video was held:
 - Sliding along it chooses a speed. To the right of the middle plays at it and to the left rewinds, until let go of, which leaves the video as it was before the hold. The middle is only 12px either way, and a bit less to come back into, so a finger resting on the edge doesn't flicker.
@@ -118,30 +117,11 @@ What holding the video opens, unless **Settings → Developer Options → Menu W
 - Beside the speed it's on are a rewind and a fast forward icon (at 1x, a play icon each way), outlined, and solid for the way it's going. They're the same distance apart whatever the speed's width, as the middle is the same size for all of them.
 - The other way from the speeds are **two skip buttons**, back and forward, as far from 1x as the next speed is, and only shown on 1x (or on one of them), as that's where they're reached from. Letting go on one changes the list to jumps that way.
 
-**The jumps are left open to tap**, the smallest where the video was held (some are left out where there isn't room for all, like the speeds). Each jumps the way of the skip button that's solid, as many times as wanted. The buttons stay exactly where they were: tapping the other turns the jumps round. So does swiping a jump the other way (20px or more, straight away or after holding it), which jumps that way as well. A marker's row names the marker it goes to that way, as part of its label. With none that way it's a gap, so the rest don't move, and pressing it does nothing (not even close the list, as the last tap may have been what got rid of it). While a jump's held the feedback overlay says where it'd go, and sliding off it makes no jump. Past the skip buttons is an X: a press on it or anywhere else only closes the list, as does Escape and everything that closes the pie left open.
+**The jumps are left open to tap**, the smallest where the video was held (some are left out where there isn't room for all, like the speeds). Each jumps the way of the skip button that's solid, as many times as wanted. The buttons stay exactly where they were: tapping the other turns the jumps round. So does swiping a jump the other way (20px or more, straight away or after holding it), which jumps that way as well. A marker's row names the marker it goes to that way, as part of its label. With none that way it's a gap, so the rest don't move, and pressing it does nothing (not even close the list, as the last tap may have been what got rid of it). While a jump's held the feedback overlay says where it'd go, and sliding off it makes no jump. Past the skip buttons is an X: a press on it or anywhere else only closes the list, as does Escape. It also closes when the slide stops being current, the feed scrolls, a thumbnail panel opens or the keyboard's list does.
 
 In [the guide](guide.md) § "Scaling the app" it's drawn bigger, to make up for the app being scaled down. The geometry takes that `scale` (`holdListScale()`: less where there isn't room), so what's pointed at still matches what's drawn.
 
 ⚠️ Don't give its rows Bootstrap's class names: `.row` has a negative margin, which put them 15px to the left of where they're pointed at.
-
-`useGestureControls()` works either menu through the same `HoldMenu` type (`src/hooks/hold-menu.ts`). A gamepad's stick for playback rates works the pie if that's what's chosen, and otherwise just plays and rewinds, with nothing drawn (see [gamepad](gamepad.md) § "Playback rates with a stick").
-
-### The jump menu
-
-What holding the video opens, or a gamepad's stick for playback rates, when the developer options say so. A pie around where the video's held: jumps in the inner ring and skim rates in the outer one, forwards on the right and backwards on the left. `JumpMenu` (`src/components/JumpMenu/`) only draws it, from `useJumpMenuState` (`src/store/jumpMenuState.ts`: a store of its own, as it changes with every move of the pointer, which mustn't re-render the slide), and lets presses through to the video. `jump-menu-geometry.ts` has its shape, used both to draw it and to tell what's pointed at.
-
-- **On a jump**, the feedback overlay says what letting go would do ("Let go to jump 5s → 6:12", or "Next: Kitchen" for a marker), and letting go does it, saying so.
-- **On a rate**, the video skims at it straight away. Back in the middle or over the jumps it plays at 1x, and out past the rates it pauses. Letting go then leaves it as it was before the hold.
-- **Letting go anywhere else** closes the menu.
-- **It isn't moved to fit on the screen.** Held near an edge, part of it is off the screen: moved, it would show options a finger couldn't reach from there.
-- **It's only as big as its labels need** (`pieGeometry()`), so it grows with how many jumps there are. Each half is split into equal slices from top to bottom.
-- **An icon in the middle** says what the option pointed at does: skip forward or back, or for a rate fast forward or rewind. It doesn't fade with distance from the pointer. There's none while the close button's there.
-- **It hides as little as it can:** no backgrounds, never fully opaque, fading with distance from the pointer (relative to the menu's size, so the outer ring's as faint when it opens whether the menu's big or small), and legible over any video by the same soft shadow as the action buttons' icons (`.video-overlay-shadow`, in `globals.scss`). Only the option pointed at has a bright outline, with faint ones around it in its ring. Once it's pointed to one side the other hides.
-
-**After a jump it's left open** ("resting"), for another: just the jumps, half see-through, and an X in the middle. A mouse over a jump or the X brings it to full strength.
-- A tap on a jump jumps again, without the rest of the menu coming back. Held for 250ms, or dragged out to the rates, the whole menu comes back.
-- A press on the X or anywhere else only closes it: it isn't a tap on the video as well.
-- It also closes with Escape, or when the slide stops being current, the feed scrolls, a thumbnail panel opens or the keyboard's list does.
 
 ### The jump and skim lists
 
@@ -164,9 +144,9 @@ The same jumps and rates for a keyboard, or a gamepad's buttons, as a list in th
 - **Tapping Ctrl** (⌥ on a Mac) switches between the jump and skim lists. **Holding it** (for 300ms, or while using the list) shows the skim list only until it's let go of. Each list keeps what was selected in it.
 - **Other shortcuts do what they always do** and leave it open. The window losing focus does too.
 - **It moves to the next slide** with the feed, with what that video offers, as a jump past the end goes there. It's updated on `durationchange`, as a slide can become current before its video's length is known. The slide left keeps the list in the store for the next to take on (`updateKeptList()`).
-- It's hidden while the hold list, the pie or a thumbnail panel is open, and comes back after.
+- It's hidden while the hold list or a thumbnail panel is open, and comes back after.
 
-Tests: `test/e2e/gesture-controls*.test.ts` and `test/e2e/keyboard-seeking.test.ts` (see [E2E tests](testing-e2e.md) § "Running E2E tests"), and `test/unit/helpers/{seek-speed,jump-options,jump-menu-geometry}.test.ts`.
+Tests: `test/e2e/gesture-controls*.test.ts` and `test/e2e/keyboard-seeking.test.ts` (see [E2E tests](testing-e2e.md) § "Running E2E tests"), and `test/unit/helpers/{seek-speed,jump-options,hold-list-geometry}.test.ts`.
 
 ---
 

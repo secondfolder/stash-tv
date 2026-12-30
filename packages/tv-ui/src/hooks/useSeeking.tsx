@@ -37,7 +37,7 @@ type Session = {
 export type Seeking = ReturnType<typeof useSeeking>;
 
 /**
- * Seeking through a slide's video at a speed until told to stop, for the jump menu, the arrow keys and gamepads: played
+ * Seeking through a slide's video at a speed until told to stop, for the hold list, the arrow keys and gamepads: played
  * faster or slower, or paused with its time skipped, with the speed shown in the feedback overlay. Ends when its slide
  * stops being the current one. @see docs/video-player.md § "Gestures"
  */

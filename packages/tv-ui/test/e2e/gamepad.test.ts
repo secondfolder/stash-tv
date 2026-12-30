@@ -1,6 +1,6 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { setTvConfig } from './helpers/stash';
-import { bootFeed, bootFeedWithPie, expectCurrentSlide, expectFeedback, feedbackShownDuring, jumpMenu, pauseCurrentVideo, seekCurrentVideo, shownFeedback, videoState, waitForPlayback } from './helpers/gestures';
+import { bootFeed, expectCurrentSlide, expectFeedback, feedbackShownDuring, holdList, mousePointer, openJumps, pauseCurrentVideo, seekCurrentVideo, shownFeedback, videoState, waitForPlayback } from './helpers/gestures';
 import { expect, test } from './helpers/test';
 import { currentIndex, currentSlide } from './helpers/feed';
 import { addFakeGamepad, buttons, pressButton, setAxes, setAxis, setButton } from './helpers/gamepad';
@@ -131,7 +131,7 @@ test.describe('With the standard preset', () => {
     await expectFeedback(page, '−1.5x', 'backward');
     await setAxes(page, { 2: -0.4, 3: -0.9 });
     await expectFeedback(page, '−4x', 'backward');
-    await expect(currentSlide(page).locator('.JumpMenu, .HoldList, .JumpList')).toHaveCount(0);
+    await expect(currentSlide(page).locator('.HoldList, .JumpList')).toHaveCount(0);
 
     await setAxes(page, { 2: 0, 3: 0 });
     await expect.poll(() => videoState(currentSlide(page))).toMatchObject({ paused: false, playbackRate: 1 });
@@ -271,51 +271,16 @@ test.describe('With the standard preset', () => {
   });
 });
 
-test.describe('With the pie as the hold menu', () => {
-  test.beforeEach(async ({ page, request }) => {
-    await addFakeGamepad(page);
-    await bootFeedWithPie(page, request);
-  });
+test("B closes the hold list left open, without its own action", async ({ page, request }) => {
+  await addFakeGamepad(page);
+  await bootFeed(page, request);
+  await openJumps(page, mousePointer(page));
 
-  // @see docs/gamepad.md § "The jump menu on a stick"
-  test('the right stick opens the jump menu, jumping when let go of part way', async ({ page }) => {
-    await seekCurrentVideo(page, 2);
-    const before = (await videoState(currentSlide(page))).currentTime;
+  await pressButton(page, buttons.east);
 
-    // Up and to the right: the first jump forwards
-    await setAxes(page, { 2: 0.4, 3: -0.4 });
-    await expect(jumpMenu(page)).toBeVisible();
-    await expect.poll(() => shownFeedback(page).then((feedback) => feedback?.text)).toMatch(/^Let go to jump 5s/);
-    await setAxes(page, { 2: 0, 3: 0 });
-
-    await expect.poll(async () => (await videoState(currentSlide(page))).currentTime - before).toBeGreaterThan(4.5);
-    await expect(jumpMenu(page)).toHaveClass(/resting/);
-    // It closes by itself after a while
-    await expect(jumpMenu(page)).toHaveCount(0);
-  });
-
-  test('the right stick pushed all the way skims until it\'s let go of', async ({ page }) => {
-    await setAxis(page, 2, 1);
-    await expectFeedback(page, '2x', 'play');
-    expect((await videoState(currentSlide(page))).playbackRate).toBe(2);
-
-    await setAxis(page, 2, 0);
-    await expect(jumpMenu(page)).toHaveCount(0);
-    expect((await videoState(currentSlide(page))).playbackRate).toBe(1);
-  });
-
-  test('B closes the jump menu left open, without its own action', async ({ page }) => {
-    await setAxes(page, { 2: 0.4, 3: -0.4 });
-    await setAxes(page, { 2: 0, 3: 0 });
-    await expect(jumpMenu(page)).toHaveClass(/resting/);
-
-    await pressButton(page, buttons.east);
-
-    // (Before it would by itself)
-    await expect(jumpMenu(page)).toHaveCount(0, { timeout: 1000 });
-    await page.waitForTimeout(300);
-    await expect(currentSlide(page).locator('.SceneInfo.active')).toHaveCount(0);
-  });
+  await expect(holdList(page)).toHaveCount(0);
+  await page.waitForTimeout(300);
+  await expect(currentSlide(page).locator('.SceneInfo.active')).toHaveCount(0);
 });
 
 // @see docs/gamepad.md § "Sticks and the d-pad as a whole"

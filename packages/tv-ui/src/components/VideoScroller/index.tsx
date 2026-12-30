@@ -16,7 +16,7 @@ import hashObject from 'object-hash';
 import { getLogger } from "@logtape/logtape";
 import { useCurrentOpenPopover } from "../PopoverPanel";
 import { useGlobalState } from "../../store/globalState";
-import { useJumpMenuState } from "../../store/jumpMenuState";
+import { useJumpListState } from "../../store/jumpListState";
 import { onShortcut } from "../../helpers/shortcut-actions/input";
 import { useShallow } from "zustand/react/shallow";
 
@@ -378,7 +378,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
       return;
     }
     // ...and the jump, skim and speed lists take next and previous (see useShortcutSeeking)
-    if (useJumpMenuState.getState().list) return;
+    if (useJumpListState.getState().list) return;
     changeItemHandlerRef.current(prevIndex => prevIndex + (action === "next" ? 1 : -1), { behavior: "instant" });
     trigger.preventDefault();
   }, { capture: true }), []);

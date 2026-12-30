@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type GestureDemos, useGestureDemos } from "../../store/gestureDemos";
 import { useGlobalState } from "../../store/globalState";
-import { useJumpMenuState } from "../../store/jumpMenuState";
+import { useJumpListState } from "../../store/jumpListState";
 import { onGamepadUse } from "../../helpers/shortcut-actions/input";
 import type { Point } from "../../helpers/viewport-rotation";
 import type { Demonstration, Stage } from "./demonstrations";
@@ -78,7 +78,7 @@ function createStage({ finger, page, isStopped, reducedMotion, staysAtRest }: St
 
 /** Whether the user has something of what's demonstrated open themselves */
 const isInUse = () => {
-  const { holdList, list } = useJumpMenuState.getState();
+  const { holdList, list } = useJumpListState.getState();
   return useGlobalState.getState().thumbnailPanel !== null || holdList !== null || list !== null;
 };
 
@@ -120,7 +120,7 @@ export function useDemonstrations({ notes, autoplay, fingerRef, page, onDone }: 
       useGestureDemos.getState().holdList?.close();
       useGestureDemos.getState().timeline?.hide();
       // One the user's kept open
-      useJumpMenuState.setState({ list: null });
+      useJumpListState.setState({ list: null });
     } else if (!autoplayRef.current || isInUse()) {
       setStopped(true);
       return;

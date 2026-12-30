@@ -30,10 +30,10 @@ video-js.video-js {
     /* The default video.js styles only show the button when paused and never played but we want to show it whenever it's paused */
     display: block;
 
-    /* But not over a dialog, the guide (which pauses the video, as it covers it) or under the jump menu or list (jumping
+    /* But not over a dialog, the guide (which pauses the video, as it covers it) or under the jump or hold list (jumping
     a frame pauses it). Here, nested, to outweigh the rule above: on its own it lost to it, so a paused video's button
     showed anyway */
-    :root:has(dialog[open], .GuideOverlay, .JumpMenu, .JumpList, .HoldList) & {
+    :root:has(dialog[open], .GuideOverlay, .JumpList, .HoldList) & {
       display: none;
     }
   }

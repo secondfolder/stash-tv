@@ -81,7 +81,7 @@ What changed since the last frame is worked out by `readGamepad()` (`src/helpers
 - **Stick directions** are pressed once pushed past 0.5 and released once back within 0.3, so one held near the threshold doesn't flicker. A direction is only pressed if it's the way the stick is mostly pushed, so a diagonal can't press two. It isn't pressed while another direction of the same stick is seeking either.
 - **Controls bound to seeking** (stick directions, and triggers by their `value`) are read for how far they're pushed or pressed, 0 within the deadzone (0.2, `analogDeadzone` in `seek-speed.ts`). The one pushed furthest seeks: its amount (negative to seek backwards) is sent whenever it changes by more than 0.02, and 0 once none is. A stick direction isn't read while another direction of the same stick is held as a button, so pushing up for the previous media doesn't seek a little too.
 - **Sticks for playback rates** are sent as where they're pushed to (`onStick()`) as they move by more than 0.02, and as 0, 0 once back in the deadzone. A stick or d-pad for jumping is sent as the way it's pressed (`onJumpDirection()`).
-- **While the hold list's or jump menu's open, or the jump or skim list's been left or kept open**, B (○) closes it (`onCloseMenu()`) instead of doing its own action.
+- **While the hold list's open, or the jump or skim list's been left or kept open**, B (○) closes it (`onCloseMenu()`) instead of doing its own action.
 - **A gamepad that's gone** has everything it held released, so a seek can't carry on forever.
 - Each gamepad's state is kept apart, so two gamepads don't interfere.
 
@@ -104,8 +104,6 @@ A stick for playback rates plays when it's pushed to the right and rewinds to th
 - **It carries on until it's back within 0.3**, keeping its speed on the way, as the angle of a stick springing back means little. Letting go leaves the video as it was.
 - A stick still pushed when the slide changes does nothing until it's let go of. Nor does it do anything while something else is seeking, a list's being used or a thumbnail panel's open. A jump list only left open closes for it, but one [kept open](video-player.md#keeping-a-list-open) stays.
 
-With the pie chosen in the developer options (tvConfig's `holdMenu`) it works [that](#the-jump-menu-on-a-stick) instead.
-
 ## Jumping with a stick or the d-pad
 
 A stick or d-pad for jumping works the same jump list as holding Shift on a keyboard (see [video player](video-player.md) § "The jump and skim lists"), without another button held. `useShortcutSeeking()` handles it, with `onJumpDirection()`.
@@ -114,15 +112,6 @@ A stick or d-pad for jumping works the same jump list as holding Shift on a keyb
 - With a list open already (LB held, say) it uses that one.
 
 Double tapping the jump list's button keeps the list open, as on a keyboard (see [video player](video-player.md) § "Keeping a list open"). The play/pause button presses its close button, as there's no Enter. The skim list's button only works with the jump list's held, as otherwise it's for something else (RB mutes).
-
-## The jump menu on a stick
-
-With the pie as the hold menu, a stick for playback rates works it instead (see [video player](video-player.md) § "The jump menu") opens it in the middle of the video. `useStickJumpMenu()` works it, with `stickPie()` (`src/helpers/jump-menu-geometry.ts`), a pure function, working out what the stick's pointing at.
-- **Its angle picks the slice, and how far it's pushed the ring:** the jumps from 0.3 of the way, the rates from 0.9 (staying on them until it's back to 0.8).
-- **Letting go on a jump jumps.** ⚠️ A stick snaps back over whatever's on its way to the middle, so the jump chosen is the last it stayed on for 60ms, or if it was only flicked, the one it was pushed furthest at.
-- **Letting go after skimming just ends it.** So unlike a finger, a stick can't go back to a jump after skimming: easing it back plays at 1x. Nor is there anywhere past the rates to pause.
-- **After a jump the menu's left open** for 2 seconds. Pushing the stick again picks another jump, and B closes it.
-- A stick still pushed when the slide changes, or the menu's closed, does nothing until it's let go of.
 
 ## Rating
 

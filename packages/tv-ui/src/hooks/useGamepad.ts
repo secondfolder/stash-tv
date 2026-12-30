@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { isMenuOpen } from "../store/jumpMenuState";
+import { isListOpen } from "../store/jumpListState";
 import { useGamepadState } from "../store/gamepadState";
 import { useTvConfig } from "../store/tvConfig";
 import { useGlobalState } from "../store/globalState";
@@ -54,7 +54,7 @@ export function useGamepad() {
       for (const index of indexes) {
         const gamepad = gamepads.find((gamepad) => gamepad.index === index) ?? null;
         const { state, events } = readGamepad(gamepad, readStates.get(index) ?? initialGamepadReadState, bindings, {
-          menuOpen: isMenuOpen(),
+          menuOpen: isListOpen(),
         });
         events.forEach(dispatchGamepadAction);
         if (gamepad) readStates.set(index, state);
