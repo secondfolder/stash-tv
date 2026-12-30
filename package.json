@@ -19,6 +19,8 @@
     "test": "yarn --cwd packages/repo test && yarn --cwd packages/mock-stash test && yarn --cwd packages/tv-ui test && yarn --cwd packages/tv-plugin test && yarn --cwd packages/website test",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p packages/repo/tsconfig.json",
     "lint": "biome lint --error-on-warnings",
+    "format": "biome format --write",
+    "format:check": "biome format",
     "test:watch": "yarn --cwd packages/tv-ui test:watch",
     "test:conformance": "yarn --cwd packages/mock-stash test:conformance",
     "test:real-stash": "yarn --cwd packages/tv-plugin test:real-stash",

@@ -21,7 +21,8 @@
     "jsxRuntime": "reactClassic"
   },
   "formatter": {
-    "enabled": false
+    "useEditorconfig": true,
+    "lineWidth": 120
   },
   "assist": {
     "enabled": false

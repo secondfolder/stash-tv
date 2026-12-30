@@ -34,7 +34,7 @@ Feature-specific documentation lives under `docs/`. Read the one that covers wha
 | [Search](docs/search.md)                 | Touching the search palette (`src/components/SearchPalette/`), the `search` button or shortcut, its suggestions, or what a search shows |
 | [Action buttons](docs/action-buttons.md) | Adding an action button or touching `src/components/action-buttons/` (schemas, config, folders)           |
 | [Release process](docs/release-process.md) | Writing commits, preparing releases, or understanding versioning/deployment flow                          |
-| [Linting](docs/linting.md) | `yarn lint` reports something you don't think should change, or adding or changing a lint rule |
+| [Linting & formatting](docs/linting.md) | `yarn lint` reports something you don't think should change, adding or changing a lint rule, or bringing across a branch from before the code was formatted |
 | [Testing](docs/testing.md)              | Writing or modifying any test, or running the suites: the tiers, where tests and helpers go, the standards every test follows |
 | [Unit & integration tests](docs/testing-unit-integration.md) | Writing tv-ui's unit or integration tests, or touching their set-up (`test/setup.ts`, `vitest.config.ts`, the integration harness, jsdom polyfills) |
 | [E2E tests](docs/testing-e2e.md)        | Writing tv-ui's Playwright E2E tests or changing how they're run                                       |
@@ -118,6 +118,9 @@ yarn typecheck
 
 # Lint every package with Biome (docs/linting.md)
 yarn lint
+
+# Format every package with Biome
+yarn format
 
 # A real Stash to develop against, seeded with the tests' data (Docker; then STASH_ADDRESS=http://127.0.0.1:9899)
 yarn stash:dev    # [latest-release|previous-release|develop] [--port N] [--reset|--fresh|--stop] [--with-plugin]
@@ -330,7 +333,7 @@ Full testing reference — tiers, commands, standards, and gotchas: [testing](do
 
 ### Current Status
 
-- **Linting:** `yarn lint` (Biome), which CI runs too. See [linting](docs/linting.md)
+- **Linting & formatting:** `yarn lint` and `yarn format` (Biome). CI checks both. See [linting](docs/linting.md)
 - **Testing:** Vitest suites in `packages/tv-ui` (unit + integration, jsdom), `packages/mock-stash` (meta + Docker conformance), `packages/tv-plugin` (unit), `packages/website` (unit) and `packages/repo` (docs and CI validation), plus Playwright suites for tv-ui (E2E), the website's built demo (`yarn website:test:e2e`) and the built plugin in a real Stash (`yarn test:real-stash`). Run the Vitest suites with `yarn test` at the root; the integration, conformance, plugin and E2E tests run once per Stash version.
 - **Type Checking:** `yarn typecheck` from the repo root checks every package (a bare `tsc` covers only one tsconfig). Running tests doesn't typecheck them (the only git hook checks commit messages; vitest strips types). See [testing](docs/testing.md) § "Gotchas".
 

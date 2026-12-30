@@ -1,12 +1,14 @@
-# Linting
+# Linting & Formatting
 
 [Biome](https://biomejs.dev) lints every package: `yarn lint`, which CI runs too. Its rules are in `biome.json`, with our own in `biome-plugins/` (written in [GritQL](https://biomejs.dev/linter/plugins/)).
+
+It formats them as well: `yarn format`, which CI checks with `yarn format:check`. See [Formatting](#formatting).
 
 **Read this when:** `yarn lint` reports something you don't think should change, or you're adding or changing a rule.
 
 ## The rules
 
-Biome's presets are off. Each rule is there because it catches something that has gone wrong here:
+Biome's lint presets are off. Each rule is there because it catches something that has gone wrong here:
 
 - **Reading a store without a selector** (`biome-plugins/store-selector.grit`): see [state & config](state-and-config.md) § "Reading a store: always with a selector". Add a new store's hook to its list.
 - **`useImportType`** and **`noUnusedImports`**: a type's import says so, which leaves only real ones for `noImportCycles`.
@@ -24,3 +26,13 @@ The files listed in `biome.json`'s last override had dependency reports when the
 ## Ignoring a report
 
 `// biome-ignore lint/<group>/<rule>: <why>` on the line before. The reason's required, and a comment that no longer ignores anything is reported.
+
+## Formatting
+
+`yarn format` formats TypeScript, JavaScript, JSON, CSS and SCSS. Markdown and YAML aren't covered. Run it before committing, or have your editor format on save with Biome's extension.
+
+- Indentation and line endings come from `.editorconfig`, so other tools and editors follow the same rules.
+- ⚠️ The line width (120) is in `biome.json`, as Biome ignores `max_line_length` in `.editorconfig`.
+- Stash's own code (`packages/stash-ui/stash`, and our `patches`) is left as it is.
+- The commit that formatted everything is in `.git-blame-ignore-revs`, which GitHub's blame skips. For yours to: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+- **Bringing a branch from before it across:** merge the commit before it, run `yarn format` and commit, then merge that commit with `git merge -X ours`, and the rest as usual.
