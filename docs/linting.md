@@ -24,7 +24,7 @@ Biome's lint presets are off. Each rule is there because it catches something th
 
 ## Formatting
 
-`yarn format` formats TypeScript, JavaScript, JSON, CSS and SCSS. Markdown and YAML aren't covered. Run it before committing, or have your editor format on save with Biome's extension.
+`yarn format` formats TypeScript, JavaScript, JSON, CSS, SCSS, Markdown and YAML. Run it before committing, or have your editor format on save with Biome's extension.
 
 - Indentation and line endings come from `.editorconfig`, so other tools and editors follow the same rules.
 - ⚠️ The line width (120) is in `biome.json`, as Biome ignores `max_line_length` in `.editorconfig`.
