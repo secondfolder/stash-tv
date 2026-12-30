@@ -30,6 +30,14 @@ async function dragHandle(page: Page, dx: number, dy: number) {
   await page.mouse.move(start.x + dx, start.y + dy, { steps: 12 });
 }
 
+// Only what Safari goes by can be checked here: the colour itself only shows on an iPhone
+// @see docs/thumbnail-panels.md § "Feed overview"
+test('has no visible box over the whole screen, which Safari would keep its bars coloured for', async ({ page }) => {
+  await page.goto('/');
+  await expect(handle(page)).toBeVisible();
+  await expect(page.getByTestId('FeedOverview')).toHaveCSS('visibility', 'hidden');
+});
+
 /** Pull the panel out from the handle to `width`, and let go */
 async function pullTo(page: Page, width: number) {
   const viewport = page.viewportSize();

@@ -77,6 +77,8 @@ Dragging something between set places, the feed overview's columns and its handl
 
 `FeedOverview` (`src/components/FeedOverview/`), rendered once by `FeedPage`, fixed over the feed. It replaces the browser's scroll bar, which is hidden.
 
+⚠️ **Its box, over the whole screen, is `visibility: hidden`** (what's in it isn't). On iOS 26 and later, Safari colours the strips behind the status bar and its address bar from a visible fixed element along that edge of the page, and keeps the last colour for as long as there's any such element, however see-through. With this always there, the strips turned the settings drawer's colour when it opened and stayed it after it closed. Anything else always fixed along the page's top or bottom needs the same.
+
 ### The handle
 
 - A handle on the right edge (the left with `leftHandedUi`). Its height on the screen is the current position in the channel.

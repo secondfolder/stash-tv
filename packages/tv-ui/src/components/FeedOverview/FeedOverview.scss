@@ -15,6 +15,18 @@
   user-select: none;
   -webkit-user-select: none;
 
+  // The box itself is only for placing what's in it. Safari colours the status bar's strip, and the one behind its
+  // address bar, from whatever visible fixed element is along that edge, and keeps the last colour while there's any:
+  // with this over the whole screen they stayed the settings drawer's colour once it had closed. (Not while the guide
+  // hides the app, which this would show through.) @see docs/thumbnail-panels.md § "Feed overview"
+  html:not(.viewport-app-hidden) & {
+    visibility: hidden;
+
+    > * {
+      visibility: visible;
+    }
+  }
+
   .feed-track {
     position: absolute;
     top: calc(var(--safe-inset-top) + 12px);
