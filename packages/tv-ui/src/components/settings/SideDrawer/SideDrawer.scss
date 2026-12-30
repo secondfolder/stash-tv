@@ -21,9 +21,11 @@
 }
 
 .SideDrawer {
-  height: calc(var(--y-unit-dynamic) * 100);
   position: fixed;
-  top: var(--safe-inset-top);
+  // From the status bar, whose room its padding adds enough to, to the bottom of the screen. Not by a height, which
+  // would have to leave out the inset, and mobile browsers don't agree on what theirs include
+  top: var(--safe-inset-top-min);
+  bottom: 0;
   // Against the screen's edge, slid off it by a transform as it closes
   right: 0;
   // Changes of width (see `width`) animate, with the filter editor's fields sliding to their new columns at the same pace
@@ -71,7 +73,7 @@
 
   .content {
     background: inherit;
-    height: 100%; /* this is too small in iOS safari but too big when viewed as a web app on iOS */
+    height: 100%;
     width: 100%;
     position: relative;
 
@@ -105,6 +107,8 @@
       // buttons, wrapped)
       align-items: flex-end;
       grid-row: footer-top / footer-bottom;
+      // Clear of the home indicator
+      padding-bottom: calc(var(--content-padding) + var(--safe-inset-bottom-min));
 
       h2 {
         margin-right: auto;

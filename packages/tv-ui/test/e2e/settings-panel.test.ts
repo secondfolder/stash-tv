@@ -93,3 +93,17 @@ test('a section opened from the keyboard: Enter expands the list, arrows move th
   await openSettingsSection(page, 'Developer Options');
   await expect(page.getByText('Log Level to Show')).toBeVisible();
 });
+
+// @see docs/settings-panel.md § "Layout"
+test('fits between the status bar and the bottom of the screen, clear of the home indicator', async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 874 });
+  // As in an app on an iPhone's home screen
+  await page.addStyleTag({ content: 'html { --safe-inset-top: 82px !important; --safe-inset-top-min: 62px !important; --safe-inset-bottom-min: 14px !important; }' });
+  const drawer = page.locator('.SideDrawer');
+  await stoppedMoving(drawer);
+  const { y, height } = await box(drawer);
+  expect(y).toBe(62);
+  expect(y + height).toBe(874);
+  const close = await box(drawer.locator('.footer .close-button'));
+  expect(874 - close.y - close.height).toBeGreaterThan(30);
+});
