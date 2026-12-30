@@ -376,22 +376,52 @@ test.describe('notes that go with what’s showing', () => {
     await expect(shownNotes(page)).toHaveText(['More sections', 'See this again']);
     await expect(buttons).toHaveCount(0);
   });
+});
 
-  test('a note’s text can be selected without the rest of the page', async ({ page, request }) => {
-    await bootGuide(page, request);
-    const note = guide(page).locator('.note').first();
-    const text = note.locator('p').first();
-    await expect(text).toBeVisible();
-    await settledAppBox(page);
-    const { x, y, width, height } = await box(text);
-    await page.mouse.move(x + 2, y + 4);
+// @see docs/guide.md § "Selecting text"
+test.describe('selecting text', () => {
+  test.use({ viewport: WIDE });
+
+  /** The two sources of text differ in the spaces they have between elements */
+  const withoutSpaces = (text: string) => text.replace(/\s+/g, '');
+
+  /** What's selected by dragging from one place to another */
+  async function selectedByDragging(page: Page, from: [number, number], to: [number, number]) {
+    // Pressing what's already selected would drag it instead
+    await page.evaluate(() => getSelection()?.removeAllRanges());
+    await page.mouse.move(...from);
     await page.mouse.down();
-    // Past the end of the note, over the app
-    await page.mouse.move(x + width + 60, y + height - 4, { steps: 6 });
+    await page.mouse.move(...to, { steps: 6 });
     await page.mouse.up();
-    const selected = await page.evaluate(() => getSelection()?.toString().trim() ?? '');
-    expect(selected).not.toBe('');
-    expect((await note.innerText()).replace(/\s+/g, ' ')).toContain(selected.replace(/\s+/g, ' '));
+    return withoutSpaces(await page.evaluate(() => getSelection()?.toString() ?? ''));
+  }
+
+  for (const [name, selector, screen] of [['a note', '.note', 'Watching'], ['the caption', '.caption', 'Watching'], ['the shortcuts', '.shortcuts-list', 'Shortcuts']]) {
+    test(`selects only ${name} when dragging out of it, over the app`, async ({ page, request }) => {
+      await bootGuide(page, request);
+      await goToGuidePage(page, screen);
+      const block = guide(page).locator(selector).first();
+      await expect(block).toBeVisible();
+      await settledAppBox(page);
+      const text = withoutSpaces(await block.innerText());
+      const { x, y, width, height } = await box(block);
+      const app = centre(await appBox(page));
+      const selections: string[] = [];
+      // From several places, as in the scaled layer the browser drops a drag from the odd pixel
+      for (const across of [0.2, 0.3, 0.45]) {
+        for (const to of [[x + width + 60, y + height - 4], [app[0], app[1]]] as [number, number][]) {
+          selections.push(await selectedByDragging(page, [x + width * across, y + height / 2], to));
+        }
+      }
+      expect(selections.join('')).not.toBe('');
+      for (const selected of selections) expect(text).toContain(selected);
+    });
+  }
+
+  test('selects nothing when dragging from outside the text', async ({ page, request }) => {
+    await bootGuide(page, request);
+    const app = await settledAppBox(page);
+    expect(await selectedByDragging(page, [app.x - 20, app.y + app.height + 30], [app.x + app.width + 40, app.y + 20])).toBe('');
   });
 });
 

@@ -132,18 +132,20 @@ function TapAreas({ page, withShortcuts }: { page: { width: number, height: numb
 }
 
 /**
- * The title of the note last pressed, until something else is: only its text can be selected, or dragging out of it
- * would select everything between it and wherever the pointer is
+ * Keeps selecting text in the block (`guide-text`) it's started in, by marking the one last pressed, until something
+ * else is: dragging out of it would otherwise select everything between it and wherever the pointer is.
+ *
+ * @see docs/guide.md § "Selecting text"
  */
-function usePressedNote(): string | null {
-  const [pressed, setPressed] = useState<string | null>(null);
+function useSelectingInOneBlock() {
   useEffect(() => {
-    const onDown = ({ target }: PointerEvent) =>
-      setPressed(target instanceof Element ? target.closest(".GuideOverlay .note")?.querySelector("h2")?.textContent ?? null : null);
+    const onDown = ({ target }: PointerEvent) => {
+      document.querySelector(".guide-text[data-selecting]")?.removeAttribute("data-selecting");
+      if (target instanceof Element) target.closest(".guide-text")?.setAttribute("data-selecting", "");
+    };
     window.addEventListener("pointerdown", onDown, { capture: true });
     return () => window.removeEventListener("pointerdown", onDown, { capture: true });
   }, []);
-  return pressed;
 }
 
 /** How long what a page or note opens takes to be there, to scroll in */
@@ -269,7 +271,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     },
   });
   const leftHanded = useTvConfig(state => !!state.leftHandedUi);
-  const pressedNote = usePressedNote();
+  useSelectingInOneBlock();
   const placed = usePlacedNotes({ layerRef, notes, frame, page, layout: oneNote ? null : layout, leftHanded });
 
   const isMissing = oneNote && !!currentNote?.target && !currentNote.mayBeAbsent && !placed[0]?.ring && !placed[0]?.dot && !isCovered();
@@ -304,7 +306,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     ))}
     {!oneNote && showAgain}
   </div>;
-  const caption = !oneNote && step.layout.row === "caption" && <div className="caption">
+  const caption = !oneNote && step.layout.row === "caption" && <div className="caption guide-text">
     {touch ? "Tap" : "Click"} in one of these regions to control playback
   </div>;
   const style = {
@@ -355,14 +357,14 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         {(stepTabs || caption) && <div className="row">{stepTabs || caption}</div>}
       </div>
 
-      {screen.id === "shortcuts" && frame && <div className="shortcuts-list" style={listBox(page, frame, insets, leftHanded)}>
+      {screen.id === "shortcuts" && frame && <div className="shortcuts-list guide-text" style={listBox(page, frame, insets, leftHanded)}>
         <KeyboardShortcutsList onEdit={editShortcuts} />
       </div>}
 
       {oneNote
         ? currentNote && <div className="one-note">
           <Button variant="link" aria-label="Previous note" disabled={noteNumber === 0} onClick={() => moveNote(-1)}><ChevronLeft /></Button>
-          <div className={cx("note", { pressed: currentNote.title === pressedNote })} aria-live="polite">
+          <div className="note guide-text" aria-live="polite">
             {noteContents(currentNote)}
             {showsMissing
               ? <p className="missing">Not on screen right now. <button type="button" className="show" onClick={showMissing}>Show me</button></p>
@@ -376,11 +378,10 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         : notes.map((note, i) => (
           <div
             key={note.title}
-            className={cx("note", {
+            className={cx("note guide-text", {
               shown: placed[i]?.shown,
               "on-left": placed[i]?.onRight === false,
               demonstrated: note === demonstrations.current,
-              pressed: note.title === pressedNote,
             })}
             aria-hidden={!placed[i]?.shown || undefined}
             style={{ left: placed[i]?.left, top: placed[i]?.top }}

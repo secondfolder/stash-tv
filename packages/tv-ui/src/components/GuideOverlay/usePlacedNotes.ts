@@ -10,7 +10,7 @@ import { useWatched } from "./useWatched";
 
 /** Between one note and the next beside the app, where there's room */
 const GAP = 18;
-/** Around what's outlined */
+/** Around what's outlined, unless its note says otherwise */
 const RING_PAD = 3;
 /** Left at the screen's edges */
 const EDGE = 12;
@@ -115,6 +115,18 @@ const alongSide = (value: number, start: number, length: number) => {
   return clamp(start + corner, value, start + length - corner);
 };
 
+/** The outline close around something */
+const ringOf = ({ x, y, width, height }: Box): Box =>
+  ({ x: x - RING_PAD, y: y - RING_PAD, width: width + RING_PAD * 2, height: height + RING_PAD * 2 });
+
+/** The outline around something, `padding` away from it but not out past the app's edges for that */
+function ringAround({ x, y, width, height }: Box, [padX, padY]: readonly [x: number, y: number], app: App): Box {
+  const left = Math.max(x - padX, Math.min(x, app.left) + RING_PAD);
+  const right = Math.min(x + width + padX, Math.max(x + width, app.right) - RING_PAD);
+  const bottom = Math.min(y + height + padY, Math.max(y + height, app.bottom) - RING_PAD);
+  return { x: left, y: y - padY, width: right - left, height: bottom - y + padY };
+}
+
 /** From a note to what it's about: the near side of its outline, or its dot */
 function lineTo({ ring, point }: { ring: Box | null, point: Point }, place: Place, card: Card, app: App, below: boolean): string {
   if (below) {
@@ -167,13 +179,13 @@ export function usePlacedNotes({ layerRef, notes, frame, page, layout, leftHande
       });
       return { now: inGuide(nowFrame), settled: inGuide(frame) };
     });
-    const marks = notes.map(({ dot }, i) => {
+    const nowApp = appBox(nowFrame);
+    const marks = notes.map(({ dot, outlinePadding }, i) => {
       const target = found[i]?.now;
       if (!target) return { ring: null, dot: null };
-      const { x, y, width, height } = target.box;
       return dot
         ? { ring: null, dot: target.point }
-        : { ring: { x: x - RING_PAD, y: y - RING_PAD, width: width + RING_PAD * 2, height: height + RING_PAD * 2 }, dot: null };
+        : { ring: outlinePadding ? ringAround(target.box, outlinePadding, nowApp) : ringOf(target.box), dot: null };
     });
     if (!layout) return marks.map((mark, i) => ({ ...mark, title: notes[i].title, shown: true, onRight: true, left: 0, top: 0, line: null }));
 
@@ -194,7 +206,6 @@ export function usePlacedNotes({ layerRef, notes, frame, page, layout, leftHande
     const places = below
       ? placeBelow(only(cards), only(anchors), app, page.width)
       : placeBeside(only(cards), only(anchors), app, layout.notes === "both-sides" ? "both" : leftHanded ? "left" : "right", page.height);
-    const nowApp = appBox(nowFrame);
     return notes.map((note, i) => {
       const target = found[i]?.now;
       const own = (isPlaced[i] && places.shift()) || lastPlaces.current.get(note.title) || { onRight: true, left: 0, top: 0 };

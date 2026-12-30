@@ -8,8 +8,6 @@
     min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
-    user-select: text;
-    -webkit-user-select: text;
   }
   .btn { align-self: flex-start; }
 

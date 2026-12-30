@@ -9,13 +9,16 @@ The guide (`src/components/GuideOverlay/`) shows how the app's used around the a
 
 - **Its text** is for a finger (`touch`) and, where it's different, for a mouse (`desktop`). Which is shown goes by whether the device has a touch screen (`hasTouchScreen()`), not by what was used last: a pen on a computer sends touch-like events, and the text changed under it.
 - **Its shortcuts** (`shortcuts`, shown by `ShortcutHints`) come after the text, touch screen or not. They're always the user's own keys, and one whose keys they've taken away is left out.
-- **What it's about** (`target`) is outlined with a line to it, or it has none and points at nothing. Outlines are gold rather than the interface's blue, so they stand out from it (a demonstration's fingertip is still blue, so it isn't taken for one). Lines go over the app's own outline.
+- **What it's about** (`target`) is outlined with a line to it, or it has none and points at nothing. Outlines are gold rather than the interface's blue, so they stand out from it (a demonstration's fingertip is still blue, so it isn't taken for one). Lines go over the app's own outline. `outlinePadding` gives something thin, like the progress bar, more room in its outline.
 - **Shown only while its target is.** Around the app a note isn't shown until what it's about is there, and goes when that's scrolled away, covered or in another settings section. One without a target is always shown. One at a time, a note says its target isn't showing instead, with a button to bring it back, unless it has `mayBeAbsent`.
 - **Notes that take each other's place** share a `slot`: the last one whose target's showing is shown (`pickNotes()`). So holding the video explains the list of speeds, and choosing a jump button swaps those notes for the jumps'. `notWith` hides a note while something else shows, and `onlyWhileShown` leaves one out of the one-at-a-time notes until it applies.
 - **Holdable buttons:** "Hold for more" prefers a button that always has options when held (`ALWAYS_HOLDABLE`) over one that only sometimes does.
 - `available` leaves a note about an action button out for users without that button.
-- **Selecting text** stays in the note it's started in (`usePressedNote()`). The rest of the guide can't be selected, or dragging out of a note would select all between it and the pointer.
 - **Sizes** of the notes' text go by the screen's (`guideTextSize()`), bigger on really large ones. What's in the controls (the pages, the steps, "Show me") and over the app stays one size.
+
+## Selecting text
+
+Presses go through the guide's layer to the app, so one on the guide's own text started a selection in the page behind, which then took in everything. So while the guide's open nothing on the page can be selected, except what has the class `guide-text` (notes, the caption, the list of shortcuts), which takes presses itself. `useSelectingInOneBlock()` keeps a selection in the block it was started in. ⚠️ Give new text in the guide that class, or it can't be selected.
 
 ## Scaling the app
 

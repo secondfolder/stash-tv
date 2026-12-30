@@ -36,6 +36,8 @@ export type GuideNote = {
   at?: [x: number, y: number];
   /** Points with a dot, rather than outlining it */
   dot?: boolean;
+  /** How far the outline is from it, in px on the screen, for something that'd be hard to make out with it close */
+  outlinePadding?: readonly [x: number, y: number];
   /** Shown over the app with it, where notes are shown one at a time */
   overlay?: "swipe" | "tap-areas";
   /** Only where notes are shown one at a time: elsewhere it's shown over the app instead */
@@ -228,6 +230,8 @@ export const GUIDE_SCREENS: GuideScreen[] = [
           {
             slot: "bar",
             target: [".vjs-progress-holder"], notWith: FULL_FRAMES_TAB,
+            // Round the times under it, but not the button beside it
+            outlinePadding: [12, 25],
             demonstration: pullUpFrames, expectedAt: [0.3, 0.9],
             title: "Drag up for frames",
             touch: <>Drag up from the bar to see frames from the video.</>,
