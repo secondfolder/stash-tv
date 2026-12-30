@@ -18,6 +18,7 @@ export function useOrientationLimitFeedback() {
   // Only scenes have an orientation: a channel of markers isn't limited
   const showingScenes = useCurrentChannelEntityType() === "scene";
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: said only as the limit itself changes
   useEffect(() => {
     // Turning the setting on or off isn't a resize, and the change is shown where it was made
     if (!onlyShowMatchingOrientation || !previousOnlyShowMatchingOrientation) return;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import "./useOverflowIndicators.css";
 
 type ScrollClasses = "top-overflowing" | "bottom-overflowing" | "indicators-on-overflow" | "overflowing";
@@ -14,19 +14,27 @@ export default function useOverflowIndicators(stackElmRef: React.MutableRefObjec
     return classes;
   }, [isOverflowingTop, isOverflowingBottom]);
 
-  function handleStackScroll(event: Event) {
-    const target = event.currentTarget;
-    if (!target || !(target instanceof HTMLElement)) return;
-    updateStackScrollClasses(target);
-  }
+  const updateStackScrollClasses = useCallback((element: HTMLElement) => {
+    const style = getComputedStyle(element);
+    const overflow = element.scrollHeight - element.clientHeight;
+    const scrolled = Math.abs(element.scrollTop);
+    const scrolledFromTop = style.flexDirection?.includes("reverse") ? overflow - scrolled : scrolled;
+    // Only its padding being scrolled out of view hides nothing. When buttons shrink to fit a short stack (e.g. in forced
+    // landscape) they can overflow it by a few pixels of its padding, which would otherwise show the fades.
+    const hiddenTop = scrolledFromTop - parseFloat(style.paddingTop);
+    const hiddenBottom = overflow - scrolledFromTop - parseFloat(style.paddingBottom);
+    // Allow a pixel for rounding
+    setIsOverflowingTop(hiddenTop > 1);
+    setIsOverflowingBottom(hiddenBottom > 1);
+  }, []);
 
   useEffect(() => {
-    if (!stackElmRef.current) return;
-    stackElmRef.current.addEventListener("scroll", handleStackScroll);
-    return () => {
-      stackElmRef.current?.removeEventListener("scroll", handleStackScroll);
-    };
-  }, [stackElmRef.current]);
+    const element = stackElmRef.current;
+    if (!element) return;
+    const onScroll = () => updateStackScrollClasses(element);
+    element.addEventListener("scroll", onScroll);
+    return () => element.removeEventListener("scroll", onScroll);
+  }, [stackElmRef.current, updateStackScrollClasses]);
 
   // As it changes size, and as what's in it does: content growing (e.g. a field opened) can make it overflow without the
   // element itself changing size. What's in it is observed afresh as it's replaced.
@@ -50,21 +58,7 @@ export default function useOverflowIndicators(stackElmRef: React.MutableRefObjec
       resizeObserver.disconnect();
       mutationObserver.disconnect();
     };
-  }, [stackElmRef.current]);
-
-  function updateStackScrollClasses(element: HTMLElement) {
-    const style = getComputedStyle(element);
-    const overflow = element.scrollHeight - element.clientHeight;
-    const scrolled = Math.abs(element.scrollTop);
-    const scrolledFromTop = style.flexDirection?.includes("reverse") ? overflow - scrolled : scrolled;
-    // Only its padding being scrolled out of view hides nothing. When buttons shrink to fit a short stack (e.g. in forced
-    // landscape) they can overflow it by a few pixels of its padding, which would otherwise show the fades.
-    const hiddenTop = scrolledFromTop - parseFloat(style.paddingTop);
-    const hiddenBottom = overflow - scrolledFromTop - parseFloat(style.paddingBottom);
-    // Allow a pixel for rounding
-    setIsOverflowingTop(hiddenTop > 1);
-    setIsOverflowingBottom(hiddenBottom > 1);
-  }
+  }, [stackElmRef.current, updateStackScrollClasses]);
 
   return stackScrollClasses;
 }

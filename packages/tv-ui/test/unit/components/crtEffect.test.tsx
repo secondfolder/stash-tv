@@ -8,7 +8,7 @@ import CrtEffect from "../../../src/features/playback/CrtEffect";
  * Every rendered slide has its own CRT effect, so its per-frame animations must only run while the effect can be
  * seen. They're observed through the DOM changes they make (the glitch filter's bands moving).
  *
- * @see AGENTS.md § "Performance"
+ * @see docs/architecture.md § "Performance"
  */
 
 /** How many DOM changes the effect makes over the given time */

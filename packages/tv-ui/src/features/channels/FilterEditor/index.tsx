@@ -16,6 +16,7 @@ import { ChangedDot, FilterField } from "./FilterField";
 import { ClearButton } from "./ClearButton";
 import { SearchInput } from "../../../shared/components/SearchInput";
 import "./FilterEditor.scss";
+import { useStableCallback } from "../../../shared/hooks/useStableCallback";
 
 /**
  * How many columns a group can carry on into, each starting by saying it's the group continued: as many as there can be
@@ -148,12 +149,12 @@ export function FilterEditor({
     setEdited(filter);
     setIncomplete({});
   }, [filter]);
-  function passOn() {
+  const passOn = useStableCallback(() => {
     clearTimeout(pendingChange.current);
     pendingChange.current = undefined;
     passedOn.current = latest.current;
     onChangeRef.current(latest.current);
-  }
+  });
   // A change still waiting when closed is passed on rather than lost
   useEffect(
     () => () => {
@@ -162,11 +163,9 @@ export function FilterEditor({
     [],
   );
   // And when what's edited is saved (see `passOnWaitingChanges()`)
-  const passOnRef = useRef(passOn);
-  passOnRef.current = passOn;
   useEffect(() => {
     const flush = () => {
-      if (pendingChange.current !== undefined) passOnRef.current();
+      if (pendingChange.current !== undefined) passOn();
     };
     waitingChangeFlushers.add(flush);
     return () => {
@@ -188,9 +187,9 @@ export function FilterEditor({
   const labelOf = (option: CriterionOption) =>
     intl.formatMessage({ id: sfwContentMode ? (option.sfwMessageID ?? option.messageID) : option.messageID });
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new filter's criteria are new objects, so unset ones are made afresh only when the mode changes
   const unsetCriteria = useMemo(
     () => new Map<string, Criterion>(options.map((option) => [option.type, model.makeCriterion(option.type)])),
-    // A new filter's criteria are new objects, so unset ones are made afresh only when the mode changes
     [model.mode, options],
   );
   const setCriteria = new Map(model.criteria.map((criterion) => [criterion.criterionOption.type as string, criterion]));

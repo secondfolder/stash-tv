@@ -74,7 +74,7 @@ const FeedPage: React.FC<FeedPageProps> = memo(({ className }) => {
   useEffect(() => {
     if (!showGuideOverlay) return;
     setGlobalState("showSettings", false);
-  }, [showGuideOverlay]);
+  }, [showGuideOverlay, setGlobalState]);
 
   /* --------------------------- Keyboard shortcuts --------------------------- */
   useGuideKey();

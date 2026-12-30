@@ -278,13 +278,16 @@ export function useMorphTransition(rootRef: RefObject<HTMLElement>, { duration =
     stopRef.current = play(root, pending.before, duration, pending.scope);
   });
   useEffect(() => () => stopRef.current?.(), []);
-  return useCallback((scope = "") => {
-    const root = rootRef.current;
-    if (!root || !canAnimate()) return;
-    // A morph still running ends where it was heading, which is then what's morphed from
-    stopRef.current?.();
-    stopRef.current = null;
-    pendingRef.current = { before: snapshot(root, scope), scope };
-    rerender();
-  }, []);
+  return useCallback(
+    (scope = "") => {
+      const root = rootRef.current;
+      if (!root || !canAnimate()) return;
+      // A morph still running ends where it was heading, which is then what's morphed from
+      stopRef.current?.();
+      stopRef.current = null;
+      pendingRef.current = { before: snapshot(root, scope), scope };
+      rerender();
+    },
+    [rootRef],
+  );
 }

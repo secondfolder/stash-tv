@@ -65,6 +65,7 @@ export default function DraggableGrid<Item>({
   const reduceMotion = useReducedMotion();
 
   // The ghost goes where the dragged item's laid out (it's seen under the pointer)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the items being reordered moves where that is
   useLayoutEffect(() => {
     if (dragged === undefined) {
       setGhostBox(undefined);

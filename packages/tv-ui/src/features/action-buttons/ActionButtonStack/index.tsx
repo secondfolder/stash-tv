@@ -20,6 +20,7 @@ import { useUiVisible } from "../../../shared/hooks/useUiVisible";
 import { useHoverTooltip } from "../../../shared/hooks/useHoverTooltip";
 import { useGlobalState } from "../../../base/globalState";
 import { useShallow } from "zustand/react/shallow";
+import { useStableCallback } from "../../../shared/hooks/useStableCallback";
 
 const logger = getLogger(["stash-tv", "ActionButtonStack"]);
 
@@ -221,8 +222,11 @@ const Folder = ({
   // synchronously, but state set in a passive effect isn't, so it'd be rendered first, with the folder neither open nor
   // closing. That unmounts it, cancelling the animation that would end the closing, and it'd stay on screen.
   const sceneInfoOpen = useGlobalState((state) => state.sceneInfoOpen);
+  const closeIfOpen = useStableCallback(() => {
+    if (isOpen) close();
+  });
   useLayoutEffect(() => {
-    if (sceneInfoOpen && isOpen) close();
+    if (sceneInfoOpen) closeIfOpen();
   }, [sceneInfoOpen]);
 
   function open() {

@@ -87,7 +87,9 @@ function QuickTagButton({
   const { tags, primaryTag, addTag, removeTag } = useMediaItemTags(mediaItem);
 
   useEffect(() => {
-    queryFindTagsByIDForSelect([tagId]).then((result) => setTagName(result.data.findTags.tags[0]?.name || tagName));
+    queryFindTagsByIDForSelect([tagId]).then((result) =>
+      setTagName((shown) => result.data.findTags.tags[0]?.name || shown),
+    );
   }, [tagId]);
 
   const isPrimaryTag = primaryTag?.id === tagId;

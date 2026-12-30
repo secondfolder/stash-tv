@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { objectEntries } from "ts-extras";
 import type { Options as PopperOptions } from "@popperjs/core";
 
@@ -84,7 +84,7 @@ export function usePreventOverflowModifier({
   }, [boundaryPadding, rootBoundaryPadding, accountForKeyboard, boundary]);
   // To make sure popper.js has access to the most up-to-date padding values we pass it an object and then update the values
   // for that reference directly rather than creating a new object and have react tear down and re-create the popper.js instance
-  const padding = useMemo(() => getPadding(), []);
+  const [padding] = useState(getPadding);
   const updatePadding = useCallback(() => {
     const updatedPadding = getPadding();
     for (const [key, value] of objectEntries(updatedPadding)) {

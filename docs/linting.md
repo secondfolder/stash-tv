@@ -15,13 +15,8 @@ Biome's lint presets are off. Each rule is there because it catches something th
 - **`noImportCycles`**: modules that import each other can load in an order where one isn't ready.
 - **`useHookAtTopLevel`**: no hooks after an early return. Split the component in two instead. It goes by the name, so only call something `use…` if it's a hook. It's off for mock-stash, which has no React.
 - **`noUndeclaredDependencies`**: a package's `package.json` has everything it imports. ⚠️ For one stash-ui has too, use the same version range there, so there's only one copy.
-- **`useExhaustiveDependencies`**: `useLatest()`, `useGetPlayer()` and `useGetVideoElement()` results are known to be stable, so they needn't be listed.
-
-⚠️ **Don't fix dependency reports automatically.** Some lists leave things out on purpose, and adding them can restart an effect, such as one that sets up the player. Decide each one, and if the list is right say why in an ignore comment.
-
-## Files not checked for dependencies yet
-
-The files listed in `biome.json`'s last override had dependency reports when the rule was added. When you're restructuring one, take it off the list and fix its reports. Don't add to the list.
+- **`useExhaustiveDependencies`**: see [state & config](state-and-config.md) § "Effects and their dependencies". ⚠️ Don't fix its reports automatically: some lists leave things out on purpose, and adding them can restart an effect, such as one that sets up the player.
+- **`noRestrictedImports`**: which of tv-ui's folders may import from which. See [architecture](architecture.md) § "What may import what".
 
 ## Ignoring a report
 

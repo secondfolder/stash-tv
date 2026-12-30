@@ -166,12 +166,12 @@ export function ItemListEditorBody({
 
   // Fetch what isn't known yet of what's listed
   const entityType = list?.entityType;
-  const unknown = ids.filter((id) => !info.has(id) && !missing.has(id));
-  const unknownKey = unknown.join(",");
+  // (As a string, so they're only fetched again when they change)
+  const unknownIds = ids.filter((id) => !info.has(id) && !missing.has(id)).join(",");
   useEffect(() => {
-    if (!entityType || unknown.length === 0) return;
+    if (!entityType || !unknownIds) return;
     let cancelled = false;
-    fetchListItems(client, entityType, unknown)
+    fetchListItems(client, entityType, unknownIds.split(","))
       .then(({ found, missing: notFound }) => {
         if (cancelled) return;
         setInfo((known) => new Map([...known, ...found]));
@@ -183,7 +183,7 @@ export function ItemListEditorBody({
     return () => {
       cancelled = true;
     };
-  }, [entityType, unknownKey]);
+  }, [client, entityType, unknownIds]);
 
   if (!list) return null;
   const names = typeNames[list.entityType];
@@ -455,16 +455,19 @@ function AddItems({
           if (cancelled) return;
           useFeedback
             .getState()
-            .setFeedback(`Couldn't find ${names.many}: ${error instanceof Error ? error.message : String(error)}`, {
-              displayDuration: 5000,
-            });
+            .setFeedback(
+              `Couldn't find ${typeNames[entityType].many}: ${error instanceof Error ? error.message : String(error)}`,
+              {
+                displayDuration: 5000,
+              },
+            );
         });
     }, SEARCH_DELAY);
     return () => {
       cancelled = true;
       clearTimeout(timeout);
     };
-  }, [query, entityType]);
+  }, [client, query, entityType]);
 
   return (
     <div className="add-items">

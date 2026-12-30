@@ -30,6 +30,8 @@ export function EditTagSelectionForm({
     [pinnedTags, selectedTags],
   );
 
+  const pinnedTagsKey = objectHash(pinnedTagIds?.toSorted() || []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fetched again only as which tags are pinned changes, not with each new array of them
   useEffect(() => {
     if (!pinnedTagIds || !pinnedTagIds.length) return;
     queryFindTagsByIDForSelect(pinnedTagIds)
@@ -37,7 +39,7 @@ export function EditTagSelectionForm({
       .catch((error) => {
         logger.error(`Error when fetching tags ${pinnedTagIds.join(", ")} for edit tags form: {error}`, { error });
       });
-  }, [objectHash(pinnedTagIds?.toSorted() || [])]);
+  }, [pinnedTagsKey]);
 
   const tagsChanged = useMemo(
     () =>

@@ -1,6 +1,6 @@
 import ScenePlayerOriginal from "stash-ui/wrappers/components/ScenePlayer";
 import "./ScenePlayer.scss";
-import React, { type ForwardedRef, forwardRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { type ForwardedRef, forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import { default as cx } from "classnames";
 import type { VideoJsPlayerOptions, VideoJsPlayer } from "video.js";
 import { allowPluginRemoval } from "./video.js/allow-plugin-removal";
@@ -20,6 +20,7 @@ import type { MediaItem } from "../../../shared/helpers/mediaItem";
 import { useDefaultMarkerLength } from "../../../shared/hooks/useDefaultMarkerLength";
 import { markerEndTime } from "../../../shared/helpers/mediaItem";
 import { useMountLogging } from "../../../shared/hooks/useMountLogging";
+import { useStableCallback } from "../../../shared/hooks/useStableCallback";
 
 declare module "video.js" {
   interface VideoJsPlayer {
@@ -165,6 +166,7 @@ const ScenePlayer = forwardRef<HTMLDivElement, ScenePlayerProps>(
     // file and if we use `ref` it might be a function which once set we don't have access to it's contents. Therefore
     // we use containerRef as an intermediary.
     const containerRef = useRef<HTMLDivElement | null>(null);
+    // biome-ignore lint/correctness/useExhaustiveDependencies: given once: a `ref` function made afresh by each render would be called after each
     useEffect(() => {
       const rootElm = containerRef.current;
       if (!rootElm) {
@@ -183,14 +185,14 @@ const ScenePlayer = forwardRef<HTMLDivElement, ScenePlayerProps>(
     }, []);
 
     const videoJsEventsToLogAttached = useRef<Record<string, boolean>>({});
-    const logVideoJsEvent = useCallback((event: Event) => {
+    const logVideoJsEvent = useStableCallback((event: Event) => {
       console.groupCollapsed(`ScenePlayer [id=${id}] event: ${event.type}`);
       console.info(event);
       if (event.type === "timeupdate") {
         console.info("currentTime:", playerRef.current?.currentTime());
       }
       console.groupEnd();
-    }, []);
+    });
     useEffect(() => {
       // Attach lot to events that should be attached but aren't yet
       for (const eventName of videoJsEventsToLog) {
@@ -213,7 +215,7 @@ const ScenePlayer = forwardRef<HTMLDivElement, ScenePlayerProps>(
           videoJsEventsToLogAttached.current[eventName] = false;
         }
       }
-    }, [videoJsEventsToLog, videoJsEventsToLogAttached]);
+    }, [videoJsEventsToLog]);
 
     const [videoElm, setVideoElm] = useState<HTMLElement | null>(null);
     const [videojsPlayer, setVideojsPlayer] = useState<VideoJsPlayer | null>(null);
@@ -510,8 +512,9 @@ const ScenePlayer = forwardRef<HTMLDivElement, ScenePlayerProps>(
     // https://github.com/videojs/video.js/issues/8950#issuecomment-2578709881
     // So we map tap events to click events ourselves
     const lastTouchEndEventRef = useRef<Event | null>(null);
+    const usesClicks = !!onClick;
     useEffect(() => {
-      if (!videojsPlayer || !onClick) return;
+      if (!videojsPlayer || !usesClicks) return;
       videojsPlayer.emitTapEvents();
 
       videojsPlayer.el().addEventListener(
@@ -542,7 +545,7 @@ const ScenePlayer = forwardRef<HTMLDivElement, ScenePlayerProps>(
       return () => {
         videojsPlayer.off("tap", onTapHandler);
       };
-    }, [videojsPlayer]);
+    }, [videojsPlayer, usesClicks]);
 
     useEffect(() => {
       if (!videojsPlayer || !onClick) return;
@@ -571,10 +574,11 @@ const ScenePlayer = forwardRef<HTMLDivElement, ScenePlayerProps>(
         if (!src) return "";
       }) as { (src: string): void; (): string };
     }
+    // (After every render, as it's replaced in every render)
     useEffect(() => {
       if (!playerRef.current || !originalPosterFunction) return;
       playerRef.current.poster = originalPosterFunction;
-    }, [Date.now()]);
+    });
     useEffect(() => {
       if (!playerRef.current) return;
       const newPoster = showPoster ? (scene.paths.screenshot ?? "") : "";

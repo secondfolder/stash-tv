@@ -36,6 +36,6 @@ export function useOCounter(scene: GQL.SceneDataFragment) {
     if (typeof oCount === "number" && oCount < preIncrementOCounterValue) {
       setMediaItemState("preIncrementOCounterValue", oCount);
     }
-  }, [oCount, preIncrementOCounterValue]);
+  }, [oCount, preIncrementOCounterValue, setMediaItemState]);
   return { count, incremented, increment: () => increment(), decrement };
 }

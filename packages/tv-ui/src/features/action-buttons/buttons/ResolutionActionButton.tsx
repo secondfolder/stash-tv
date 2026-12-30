@@ -57,6 +57,7 @@ export function ResolutionActionButton() {
 
   const { selectedStream, availableStreams, preferredStream } = useSceneStreamSelection();
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new stream being selected is what ends the change
   useEffect(() => {
     setCurrentlyChanging(false);
   }, [selectedStream]);

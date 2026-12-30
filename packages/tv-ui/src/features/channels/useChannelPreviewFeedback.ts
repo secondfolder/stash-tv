@@ -35,6 +35,7 @@ export function useChannelPreviewFeedback() {
   const message = name === undefined ? undefined : `Previewing “${name}”`;
   const feedbackCleared = useFeedback((state) => !state.contents);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: other feedback clearing is what puts it back
   useEffect(() => {
     if (!message) return;
     const { contents, setFeedback } = useFeedback.getState();

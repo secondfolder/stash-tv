@@ -30,7 +30,7 @@ export function useDraftValue<Value>(
     if (draft && !timeoutRef.current && Object.is(draft.value, saved)) setDraft(undefined);
   }, [saved, draft]);
   // Not lost when whatever's showing it goes
-  useEffect(() => flush, []);
+  useEffect(() => flush, [flush]);
   const update = useCallback(
     (next: Value | ((value: Value) => Value)) => {
       const current = draftRef.current ? draftRef.current.value : saved;

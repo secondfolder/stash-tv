@@ -12,6 +12,7 @@ import { clamp } from "../../shared/helpers";
 import { hasTouchScreen } from "./touch-screen";
 import { useSafeInsets } from "../../shared/hooks/useSafeInsets";
 import { KeyboardShortcutsList } from "../input/KeyboardShortcutsList";
+import { useStableCallback } from "../../shared/hooks/useStableCallback";
 import { PAGE_FRAME_TRANSITION_MS } from "../../shared/hooks/useViewportRotate";
 import {
   guideTextSize,
@@ -70,6 +71,16 @@ function useClosing(onClosed: () => void) {
 }
 
 const NO_NOTES: readonly GuideNote[] = [];
+
+function notesOfStep(
+  notes: readonly { screenIndex: number; stepIndex: number; note: GuideNote }[],
+  screenIndex: number,
+  stepIndex: number,
+): GuideNote[] {
+  return notes
+    .filter((item) => item.screenIndex === screenIndex && item.stepIndex === stepIndex)
+    .map(({ note }) => note);
+}
 
 /** The guide's screen for what the app's showing, if it's one with a screen of its own */
 function useAppScreen(): GuideScreenId | null {
@@ -245,10 +256,13 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   }));
   const screen = GUIDE_SCREENS[screenIndex];
   const step = screen.steps[stepIndex];
-  const goTo = (screenIndex: number, stepIndex = 0, note?: GuideNote) => {
-    (note?.open ?? GUIDE_SCREENS[screenIndex].open)();
-    setPosition({ screenIndex, stepIndex, note });
-  };
+  const goTo = useStableCallback<[screenIndex: number, stepIndex?: number, note?: GuideNote], void>(
+    (screenIndex, stepIndex = 0, note) => {
+      (note?.open ?? GUIDE_SCREENS[screenIndex].open)();
+      setPosition({ screenIndex, stepIndex, note });
+    },
+  );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only the page it opens on: goTo() opens the others'
   useEffect(() => screen.open(), []);
   // Asked for a page, as it's opened or once it's open already
   const pageToOpen = useGlobalState((state) => state.guidePageToOpen);
@@ -256,7 +270,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     if (!pageToOpen) return;
     if (pageToOpen !== screen.id) goTo(indexOfScreen(pageToOpen));
     useGlobalState.getState().set("guidePageToOpen", null);
-  }, [pageToOpen]);
+  }, [pageToOpen, screen.id]);
   const layout = useLayoutOfStep(step.layout);
   const frame = useGuideFrame(viewportRotation, true);
   const appHidden = !!frame?.hidden && !closing;
@@ -270,6 +284,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   // Opening something in the app moves the guide to its screen
   const appScreen = useAppScreen();
   const lastAppScreenRef = useRef(appScreen);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only what the app shows changing moves the guide, not the guide itself being moved
   useEffect(() => {
     // Only a change: the settings the guide was opened from are still open at first
     if (lastAppScreenRef.current === appScreen) return;
@@ -307,9 +322,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     () => availableNotes.filter(({ note }) => pickedTitles.includes(note.title)),
     [availableNotes, pickedTitles],
   );
-  const inStep = <Item extends { screenIndex: number; stepIndex: number; note: GuideNote }>(items: Item[]) =>
-    items.filter((item) => item.screenIndex === screenIndex && item.stepIndex === stepIndex).map(({ note }) => note);
-  const stepNotes = useMemo(() => inStep(allNotes), [allNotes, screenIndex, stepIndex]);
+  const stepNotes = useMemo(() => notesOfStep(allNotes, screenIndex, stepIndex), [allNotes, screenIndex, stepIndex]);
   // What it was about may have gone, or something else taken its place
   const currentNote: GuideNote | undefined =
     stepNotes.find((note) => note === chosenNote) ??
@@ -326,7 +339,10 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   };
 
   // Whichever of the step's notes are picked, or using the app would start its demonstrations over
-  const besideNotes = useMemo(() => inStep(availableNotes), [availableNotes, screenIndex, stepIndex]);
+  const besideNotes = useMemo(
+    () => notesOfStep(availableNotes, screenIndex, stepIndex),
+    [availableNotes, screenIndex, stepIndex],
+  );
   const demonstrations = useDemonstrations({
     notes: closing ? NO_NOTES : oneNote ? notes : besideNotes,
     autoplay: !followed,

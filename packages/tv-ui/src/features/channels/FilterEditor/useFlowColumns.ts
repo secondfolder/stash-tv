@@ -259,6 +259,7 @@ export function useFlowColumns(containerRef: RefObject<HTMLElement>, { columns, 
 
   // A change in the number of columns flows the rows from the old columns into the new, as many columns at each moment
   // as are in sight from the edge of the width source that moves
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only their number changing flows them, from the measurements this render makes
   useLayoutEffect(() => {
     const from = previousColumns.current;
     previousColumns.current = columns;

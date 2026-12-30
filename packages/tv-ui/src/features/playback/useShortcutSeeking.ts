@@ -169,7 +169,7 @@ export function useShortcutSeeking(options: {
       // One that's kept open is taken on by the next slide
       if (list?.mediaItemId === mediaItemId && !list.keptOpen) setList(null);
     };
-  }, [isCurrentVideo]);
+  }, [isCurrentVideo, demo]);
 
   // What a list kept open offers depends on the video: the slide's, and what's playing in it (a marker's whole scene)
   useEffect(() => {

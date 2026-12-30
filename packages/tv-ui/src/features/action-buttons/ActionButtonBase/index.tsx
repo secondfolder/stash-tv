@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef } from "react";
+import React, { useCallback, useContext, useEffect, useRef } from "react";
 import cx from "classnames";
 import "./ActionButtonBase.css";
 import { useTvConfig } from "../../../config/tvConfig";
@@ -85,8 +85,8 @@ const ActionButtonBase = <State extends string>(props: ActionButtonBaseProps<Sta
   // A hold opens the side panel; the click that ends it then does nothing
   const holdTimer = useRef<ReturnType<typeof setTimeout>>();
   const heldRef = useRef(false);
-  const cancelHold = () => clearTimeout(holdTimer.current);
-  useEffect(() => cancelHold, []);
+  const cancelHold = useCallback(() => clearTimeout(holdTimer.current), []);
+  useEffect(() => cancelHold, [cancelHold]);
 
   if (folderContext?.iconOnly) {
     return <div className={cx("ActionButton", "icon-only", className, `state-${state}`)}>{iconElement}</div>;

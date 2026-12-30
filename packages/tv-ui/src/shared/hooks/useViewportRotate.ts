@@ -17,13 +17,14 @@ import {
 function useEffectKeen(effect: () => void | (() => void), deps: React.DependencyList) {
   const isFirstMount = useFirstMountState();
   const firstRunResult = isFirstMount ? effect() : undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: they're the caller's
   useEffect(() => {
     if (isFirstMount) {
       return firstRunResult;
     } else {
       return effect();
     }
-  }, deps);
+  }, [...deps]);
 }
 
 /**
@@ -78,6 +79,7 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
   style.setProperty("--page-radius", frame && frame.scale < 1 ? "20px" : "0px");
   style.setProperty("--page-transition-duration", `${PAGE_FRAME_TRANSITION_MS}ms`);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: for every turn or change of scale, not only the first
   useEffect(() => {
     /*
      * Chrome seems to scroll the window element down a bit when applying the rotation transform,
@@ -296,6 +298,7 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
 
   // Trigger a resize event when the rotation changes to force re-layout. Deliberately run after all the other
   // effects above have run.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a turn or change of scale is what the resize event is for
   useEffect(() => {
     if (isFirstMount) return;
     window.dispatchEvent(new Event("resize"));

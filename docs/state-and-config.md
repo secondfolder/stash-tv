@@ -1,6 +1,6 @@
 # State Management & Configuration
 
-**Read this when:** touching any Zustand store (`src/config/`, `src/base/globalState.ts`, `src/store/`), adding a config option, or changing how settings persist.
+**Read this when:** touching any Zustand store (`src/config/`, `src/base/globalState.ts`, `src/shared/state/`, a feature's own), adding a config option, or changing how settings persist.
 
 ---
 
@@ -49,6 +49,13 @@ The slide's own state (`useMediaItemState`) takes one too, and won't work withou
 Values a slide puts in its state must stay the same object until something in them changes, as `useCustomLoop()`'s does, since a new one redraws everything reading it. For the same reason what's biggest in a slide (`ActionButtonStack`, `SceneInfo` and the CRT effect's filter) is memoised, so give it stable props. Together these took a swipe from about 8,600 component renders to 900. An E2E test (`feed-renders.test.ts`) fails if it climbs back.
 
 ⚠️ A memoised component doesn't render again when a ref's contents change. Something a slide's parts need as it changes, like its player, belongs in the slide's state rather than a ref.
+
+### Effects and their dependencies
+
+Biome checks every hook's dependency list (`useExhaustiveDependencies`), as a value left out is read as it was when the effect last ran. ⚠️ Don't apply its fix without thinking: adding what it asks for makes the effect run again whenever that changes, which can restart playback, a scroll or an animation. When an effect mustn't run again for something it reads:
+
+- For what it **calls**, wrap that in `useStableCallback()` (`src/shared/hooks/`): always the same function, running the latest render's code. For a value, `useLatest()` from `react-use`. Biome's told both are stable in `biome.json`, as it is of `useGetPlayer()`, `useGetVideoElement()` and `usePlayerManager()`'s `playerRef`: add any other hook whose result never changes there.
+- When a dependency is only there to **run it again** (a panel's title changing means measuring it again), or only that may, put `// biome-ignore lint/correctness/useExhaustiveDependencies: ` and the reason above the hook.
 
 ### The `tvConfigLoaded` Guard
 

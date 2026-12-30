@@ -157,6 +157,7 @@ function SlideContents({ player, isCurrent, autoplay = true, defaultStart = 0 }:
     autoplay: autoplay && isCurrent,
     defaultStart,
   });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only as it becomes, or stops being, the current slide
   React.useEffect(() => {
     if (!isCurrent) player.pause();
     else if (autoplay) void player.play();

@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown } from "react-bootstrap-icons";
 import cx from "classnames";
 import "./TitlePicker.scss";
+import { useStableCallback } from "../../hooks/useStableCallback";
 
 export type TitlePickerItem<Id extends string> = { id: Id; title: React.ReactNode };
 
@@ -45,17 +46,18 @@ export function TitlePicker<Id extends string>({
   const listId = useId();
   const shownTitle = title ?? items.find((item) => item.id === activeId)?.title;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `collapseKey` changing is what collapses it
   useEffect(() => setExpanded(false), [collapseKey]);
 
   // Focusing the chosen item, once the list's expanded from the keyboard
   const focusItemFrameRef = useRef<number>();
 
-  const collapse = ({ refocus = false } = {}) => {
+  const collapse = useStableCallback(({ refocus = false } = {}) => {
     setExpanded(false);
     if (focusItemFrameRef.current !== undefined) cancelAnimationFrame(focusItemFrameRef.current);
     // Focus on an item would be lost as the list's hidden
     if (refocus || listRef.current?.contains(document.activeElement)) toggleRef.current?.focus();
-  };
+  });
 
   // While expanded, collapsed by Escape (or its backdrop being pressed, below)
   useEffect(() => {

@@ -222,14 +222,16 @@ export function CommandPalette({
   const highlightedItem = selectable.find((item) => item.id === highlightedId) ?? selectable[0];
 
   // What's typed changing starts again from the first result
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what's typed changing is what starts it again
   useEffect(() => setHighlightedId(undefined), [query]);
 
   const optionId = (item: CommandPaletteItem) => `${id}-option-${item.id}`;
 
   // Keeps the highlighted result in view when the arrow keys move past the end of what the list shows
+  const highlightedOptionId = highlightedItem && optionId(highlightedItem);
   useEffect(() => {
-    if (highlightedItem) document.getElementById(optionId(highlightedItem))?.scrollIntoView?.({ block: "nearest" });
-  }, [highlightedItem?.id]);
+    if (highlightedOptionId) document.getElementById(highlightedOptionId)?.scrollIntoView?.({ block: "nearest" });
+  }, [highlightedOptionId]);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     onInputKeyDown?.(event);

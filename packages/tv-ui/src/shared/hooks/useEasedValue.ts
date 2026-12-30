@@ -28,6 +28,6 @@ export function useEasedValue(on: boolean, duration: number) {
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [on]);
+  }, [on, duration]);
   return amount;
 }

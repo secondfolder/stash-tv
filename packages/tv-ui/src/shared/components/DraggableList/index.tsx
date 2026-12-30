@@ -48,7 +48,7 @@ function DraggableListItem<Item>({
         onPointerDown: (e: React.PointerEvent) => controls.start(e),
       };
     },
-    [controls, dragHandleInUse, setDragHandleInUse],
+    [controls, dragHandleInUse],
   );
 
   return (

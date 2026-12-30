@@ -19,6 +19,10 @@ import { useGlobalState } from "../../base/globalState";
 import { useJumpListState } from "../../shared/state/jumpListState";
 import { onShortcut } from "../../features/input/shortcut-actions/input";
 import { useShallow } from "zustand/react/shallow";
+import { useStableCallback } from "../../shared/hooks/useStableCallback";
+import { useMountLogging } from "../../shared/hooks/useMountLogging";
+
+const logger = getLogger(["stash-tv", "VideoScroller"]);
 
 interface VideoScrollerProps {}
 
@@ -57,15 +61,8 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   const isViewportRotated = viewportRotation !== 0 || showGuideOverlay;
   const { orientation } = useWindowSize();
   const rootElmRef = useRef<HTMLDivElement | null>(null);
-  const logger = getLogger(["stash-tv", "VideoScroller"]);
 
-  useMemo(() => showDebuggingInfo.includes("render-debugging") && console.log("🔜 VideoScroller mounting"), []);
-  useEffect(
-    () => () => {
-      showDebuggingInfo.includes("render-debugging") && console.log("🔚 VideoScroller unmounting");
-    },
-    [],
-  );
+  useMountLogging("VideoScroller");
 
   /* ------------------------ Handle loading new videos ----------------------- */
 
@@ -98,7 +95,10 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   }, [positions, feedWindowRange]);
   const layoutSlotsRef = useRef({ slots: layoutSlots, start: feedWindowRange.start });
   layoutSlotsRef.current = { slots: layoutSlots, start: feedWindowRange.start };
-  const layoutSlotOf = (position: number) => layoutSlotsRef.current.slots[position - layoutSlotsRef.current.start];
+  const layoutSlotOf = useCallback(
+    (position: number) => layoutSlotsRef.current.slots[position - layoutSlotsRef.current.start],
+    [],
+  );
 
   const estimateSizeTesterElement = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -112,7 +112,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
 
   const previousEstimatedSizeRef = useRef<number | null>(null);
 
-  const slideHeight = () => {
+  const slideHeight = useCallback(() => {
     if (!estimateSizeTesterElement.current) {
       const el = document.createElement("div");
       el.style.height = mediaSlideHeight;
@@ -130,7 +130,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
     }
 
     return itemHeight;
-  };
+  }, []);
 
   const sharedOptions = {
     count: feedWindowRange.end - feedWindowRange.start,
@@ -166,6 +166,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
 
   // The virtualizer keeps the sizes it measured, so it's told when positions collapse
   const collapsedKey = layoutSlots.map((slot) => (slot === undefined ? "c" : "")).join("");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: positions collapsing is what changes their sizes
   useEffect(() => {
     rowVirtualizer.measure();
   }, [collapsedKey]);
@@ -192,11 +193,12 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   // (positionsRef rather than a dependency, so the throttle instance below stays stable as the feed changes --
   // recreating throttleit's returned closure resets its internal cooldown/pending timer state, which once orphaned
   // in-flight throttled index updates after a delete, so rapid scrolling seemed to stop responding)
-  const resolvePosition = (index: React.SetStateAction<number>) => {
+  const resolvePosition = useCallback((index: React.SetStateAction<number>) => {
     const target = typeof index === "function" ? index(currentIndexRef.current) : index;
     return nearestShownPosition(positionsRef.current, currentIndexRef.current, target);
-  };
+  }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: made again as the page turns, for what observes the slides below to start again with the other virtualizer
   const setCurrentIndex = useMemo(() => {
     const throttledSetCurrentIndex = throttle((newIndex: number) => {
       logger.debug(`setCurrentIndex received: ${newIndex}`);
@@ -206,46 +208,35 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
       currentIndexRef.current = resolvePosition(newIndex);
       return throttledSetCurrentIndex(currentIndexRef.current);
     };
-  }, [rowVirtualizer]);
+  }, [rowVirtualizer, resolvePosition]);
 
   const scrollSnappingReenableTimeoutRef = useRef<NodeJS.Timeout | undefined>();
-  const scrollSnappingEnabled = () => !scrollSnappingReenableTimeoutRef.current;
   const scrollSnappingReenableTimeoutMs = 100;
-  const getScrollSnappingReenableHandler = () => () => {
+  const reenableScrollSnappingSoon = useCallback(() => {
     clearTimeout(scrollSnappingReenableTimeoutRef.current);
-    scrollSnappingReenableTimeoutRef.current = undefined;
-    rootElmRef.current?.classList.add("scrollSnappingEnabled");
-  };
+    scrollSnappingReenableTimeoutRef.current = setTimeout(() => {
+      scrollSnappingReenableTimeoutRef.current = undefined;
+      rootElmRef.current?.classList.add("scrollSnappingEnabled");
+    }, scrollSnappingReenableTimeoutMs);
+  }, []);
 
   // Temporarily disable scroll snapping to help with bugs that occur when trying to programmatically scroll
   // when scroll snapping is on. Also if scroll snapping is enabled when page is loaded then iOS restores the scroll
   // position so we disable it for a short while at load to avoid this.
-  function temporarilyDisableScrollSnapping() {
-    if (scrollSnappingReenableTimeoutRef.current) {
-      clearTimeout(scrollSnappingReenableTimeoutRef.current);
-    }
-    scrollSnappingReenableTimeoutRef.current = setTimeout(
-      getScrollSnappingReenableHandler(),
-      scrollSnappingReenableTimeoutMs,
-    );
+  const temporarilyDisableScrollSnapping = useCallback(() => {
+    reenableScrollSnappingSoon();
     logger.debug("Temporarily disabling scroll snapping");
     rootElmRef.current?.classList.remove("scrollSnappingEnabled");
-  }
+  }, [reenableScrollSnappingSoon]);
 
   // Delay reenabling scroll snapping if a scroll occurs within the timeout period
   useEffect(() => {
     const scrollHandler = () => {
-      if (!scrollSnappingEnabled()) {
-        clearTimeout(scrollSnappingReenableTimeoutRef.current);
-        scrollSnappingReenableTimeoutRef.current = setTimeout(
-          getScrollSnappingReenableHandler(),
-          scrollSnappingReenableTimeoutMs,
-        );
-      }
+      if (scrollSnappingReenableTimeoutRef.current) reenableScrollSnappingSoon();
     };
     window.addEventListener("scroll", scrollHandler);
     return () => window.removeEventListener("scroll", scrollHandler);
-  }, []);
+  }, [reenableScrollSnappingSoon]);
   // The slide last scrolled to instantly, so it can skip the transitions it has when it's scrolled to (see MediaSlide.scss)
   const [jumpedToIndex, setJumpedToIndex] = useState<number>();
 
@@ -268,7 +259,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
       setJumpedToIndex(behavior === "instant" ? index : undefined);
       rowVirtualizer.scrollElement?.scrollTo({ top: newScrollTop, behavior });
     },
-    [rowVirtualizer],
+    [rowVirtualizer, resolvePosition, layoutSlotOf, slideHeight, temporarilyDisableScrollSnapping],
   );
 
   // A position to scroll to once the window has moved to it (see the layout effects below)
@@ -277,6 +268,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   // Keep the current slide where it is on screen when the layout before it changes (a position collapsing as its page
   // arrives). Runs before the window's own scroll below, which it leaves alone.
   const anchorRef = useRef<{ position: number; layoutSlot: number } | undefined>(undefined);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the layout changing is what moves it
   useLayoutEffect(() => {
     const position = currentIndexRef.current;
     const layoutSlot = layoutSlotOf(position);
@@ -293,6 +285,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   }, [layoutSlots]);
 
   // Once the window has moved, scroll to the position it moved for
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the window having moved is what it waits for
   useLayoutEffect(() => {
     const position = pendingScrollRef.current;
     if (position === undefined) return;
@@ -317,22 +310,20 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   );
 
   /** Move to a position straight away, wherever it is, loaded or not */
-  const goToPosition = useCallback(
-    (position: number) => {
-      const target = resolvePosition(position);
-      requestMediaItems(target - 2, target + 5);
-      if (target < feedWindowRange.start || target >= feedWindowRange.end) {
-        moveWindowTo(target);
-      } else {
-        scrollToIndex(target, { behavior: "instant" });
-        setCurrentIndex(target);
-      }
-    },
-    [feedWindowRange, moveWindowTo, scrollToIndex, setCurrentIndex, requestMediaItems],
-  );
+  const goToPosition = useStableCallback((position: number) => {
+    const target = resolvePosition(position);
+    requestMediaItems(target - 2, target + 5);
+    if (target < feedWindowRange.start || target >= feedWindowRange.end) {
+      moveWindowTo(target);
+    } else {
+      scrollToIndex(target, { behavior: "instant" });
+      setCurrentIndex(target);
+    }
+  });
 
   // The page starts scrolled to its top, which is above where the first slide goes if it's behind the status bar
   const hasSlides = total > 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only once there are slides, not whenever the layout changes
   useLayoutEffect(() => {
     if (hasSlides && statusBarRoom()) scrollToIndex((currentIndex) => currentIndex, { behavior: "instant" });
   }, [hasSlides]);
@@ -342,7 +333,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
     if (startIndex === undefined) return;
     goToPosition(startIndex);
     clearFeedStart();
-  }, [startIndex]);
+  }, [startIndex, clearFeedStart]);
 
   // Jumps asked for from outside the scroller (the feed overview)
   const jumpRequest = feedNavigation.useJumpRequest();
@@ -352,6 +343,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
     goToPosition(jumpRequest.position);
   }, [jumpRequest]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the feed changing length can need more of it loaded, with the slide the same
   useEffect(() => {
     logger.debug(`currentIndex changed to ${currentIndex}`);
     feedNavigation.setCurrentPosition(currentIndex);
@@ -361,6 +353,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   // Move the window along once scrolling has brought the current slide near its edge (only in a channel bigger
   // than the window, after scrolling a long way). The latest position, as currentIndex is throttled: after a jump
   // moves the window, currentIndex can still be the position jumped from, outside it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: looked at again as the current slide changes, though its latest position is what counts
   useEffect(() => {
     const position = currentIndexRef.current;
     if (rowVirtualizer.isScrolling || pendingScrollRef.current !== undefined) return;
@@ -413,7 +406,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
       onShortcut("press", (trigger) => {
         if (trigger.match(["toggle-crt"])) setTvConfig("crtEffect", (prev) => !prev);
       }),
-    [],
+    [setTvConfig],
   );
 
   // Keep the current slide on screen when the window's resized: the scroll position is in pixels, so a change in the
@@ -440,8 +433,9 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
     return () => {
       window.removeEventListener("resize", restoreScrollPosition);
     };
-  }, [scrollToIndex, rowVirtualizer]);
+  }, [scrollToIndex, rowVirtualizer, slideHeight]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the page turning is what it follows
   useEffect(() => {
     // Restore scroll position after items have been resized for the page's new rotation
     scrollToIndex((currentIndex) => currentIndex, { behavior: "instant" });
@@ -547,6 +541,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
     }
   }
   const previousItemIndexesToRenderRef = useRef<number[]>([]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new list only when the slides in it change, not whenever the virtualizer makes one
   const itemIndexesToRender = useMemo(() => {
     logger.trace(
       `Calculating items to render. Frozen: ${itemsToRenderFrozen}, Virtual items: ${rowVirtualizer
@@ -579,7 +574,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
       scrollToIndex(position, scrollOptions);
       setCurrentIndex(position);
     },
-    [scrollToIndex, setCurrentIndex, feedWindowRange, moveWindowTo],
+    [resolvePosition, scrollToIndex, setCurrentIndex, feedWindowRange, moveWindowTo],
   );
 
   const changeItemHandlerRef = useRef(changeItemHandler);
@@ -616,7 +611,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   // ? Added tabIndex to container to satisfy accessible scroll region.
   return (
     <div
-      className={cx("VideoScroller", { scrollSnappingEnabled: scrollSnappingEnabled() })}
+      className={cx("VideoScroller", { scrollSnappingEnabled: !scrollSnappingReenableTimeoutRef.current })}
       data-testid="VideoScroller--container"
       tabIndex={0}
       ref={rootElmRef}

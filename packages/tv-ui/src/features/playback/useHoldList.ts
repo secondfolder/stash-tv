@@ -264,19 +264,19 @@ export function useHoldList(options: {
   // It belongs to the slide it was opened on, whose seek ends with it (see useSeeking)
   useEffect(() => {
     if (!isCurrentVideo) holdList.close({ endSeek: false });
-  }, [isCurrentVideo]);
-  useEffect(() => () => holdList.close({ endSeek: false }), []);
+  }, [isCurrentVideo, holdList]);
+  useEffect(() => () => holdList.close({ endSeek: false }), [holdList]);
 
   // One left open in the guide would be too big without it
   const guideClosing = useGlobalState((state) => state.guideClosing);
   useEffect(() => {
     if (guideClosing) holdList.close();
-  }, [guideClosing]);
+  }, [guideClosing, holdList]);
 
   const thumbnailPanelOpen = useGlobalState((state) => state.thumbnailPanel !== null);
   useEffect(() => {
     if (thumbnailPanelOpen) holdList.close();
-  }, [thumbnailPanelOpen]);
+  }, [thumbnailPanelOpen, holdList]);
 
   // The keyboard's list takes its place. Subscribed to rather than read, so opening that doesn't re-render the slide.
   useEffect(() => {
@@ -284,10 +284,10 @@ export function useHoldList(options: {
     return useJumpListState.subscribe(({ list }, previous) => {
       if (list && !previous.list) holdList.close();
     });
-  }, [isCurrentVideo]);
+  }, [isCurrentVideo, holdList]);
 
   // Escape, or B on a gamepad
-  useEffect(() => (isCurrentVideo ? onCloseMenu(() => holdList.close()) : undefined), [isCurrentVideo]);
+  useEffect(() => (isCurrentVideo ? onCloseMenu(() => holdList.close()) : undefined), [isCurrentVideo, holdList]);
 
   return holdList;
 }

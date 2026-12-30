@@ -16,6 +16,7 @@ export function useResizeObserver(
 ) {
   const onResizeRef = useRef(onResize);
   onResizeRef.current = onResize;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the elements are got again only as `deps`, which are the caller's, change
   useLayoutEffect(() => {
     if (!enabled) return;
     const found = getTargets();

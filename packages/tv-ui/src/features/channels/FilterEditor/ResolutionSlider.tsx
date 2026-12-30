@@ -24,6 +24,7 @@ export function ResolutionSlider({ criterion, onValueChanged }: Props) {
   // Where it's being dragged to, until it's let go
   const [draggedIndex, setDraggedIndex] = useState<number>();
   // Once the filter's changed (by letting go, or otherwise, e.g. reverted), it shows the filter's resolution again
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the filter's resolution changing is what resets it
   useEffect(() => setDraggedIndex(undefined), [criterion.value]);
   const shownIndex = draggedIndex ?? savedIndex;
   const commit = (index: number) => {

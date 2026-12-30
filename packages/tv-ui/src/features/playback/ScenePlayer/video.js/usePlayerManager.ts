@@ -16,6 +16,7 @@ declare module "video.js" {
 }
 
 export function usePlayerManager({ mediaItem }: { mediaItem: MediaItem }) {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: counted once, for the one player it's for
   const mediaItemPlayerCount = useMemo(() => {
     const count = mediaItemPlayerCounter[mediaItem.id] ?? 0;
     mediaItemPlayerCounter[mediaItem.id] = count + 1;
@@ -63,14 +64,14 @@ export function usePlayerManager({ mediaItem }: { mediaItem: MediaItem }) {
     });
   });
 
-  const updateMediaItemInfo = (player: VideoJsPlayer) => {
+  playerSetupHook((player) => {
     player.mediaItem = mediaItem;
     player.scene = scene;
-  };
-  playerSetupHook(updateMediaItemInfo);
+  });
   useEffect(() => {
     if (!playerRef.current) return;
-    updateMediaItemInfo(playerRef.current);
+    playerRef.current.mediaItem = mediaItem;
+    playerRef.current.scene = scene;
   }, [mediaItem, scene]);
 
   const playerParentProps = {

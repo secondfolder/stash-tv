@@ -214,7 +214,7 @@ export function LineLayoutEditor<T>({
     if (previousAvailableBeside.current === availableBeside) return;
     previousAvailableBeside.current = availableBeside;
     instantLayoutTransition();
-  }, [availableBeside]);
+  }, [availableBeside, instantLayoutTransition]);
 
   // Kept in a ref as well as state: pointer events can arrive faster than the component re-renders
   const [drag, setDragState] = useState<Drag<T> | null>(null);

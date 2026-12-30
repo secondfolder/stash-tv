@@ -4,6 +4,7 @@ import "./CrtEffect.scss";
 import React, { useEffect, useRef, useState } from "react";
 import cx from "classnames";
 import { animate, useMotionValue, motion, type MotionValue, useSpring, useTransform } from "framer-motion";
+import { useStableCallback } from "../../../shared/hooks/useStableCallback";
 
 type Props = {
   enabled?: boolean;
@@ -16,7 +17,7 @@ export default function CrtEffect({ strength = 1, infoText = "AV-1", ...props }:
   const strengthDiscreet = Math.round(strength * 5);
   const enabled = props.enabled ?? true;
   const [tvState, setTvState] = useState<"off" | "on" | "turning-off" | "turning-on">("off");
-  useEffect(() => {
+  const switchTv = useStableCallback((enabled: boolean) => {
     if (enabled) {
       if (tvState !== "on") {
         const transitionTime = 1000 * strength;
@@ -40,7 +41,8 @@ export default function CrtEffect({ strength = 1, infoText = "AV-1", ...props }:
         }
       }
     }
-  }, [props.enabled]);
+  });
+  useEffect(() => switchTv(enabled), [enabled]);
 
   // The animations below run every frame, so only run them while the effect can be seen: a disabled effect would
   // otherwise keep repainting the noise and rewriting the glitch filter on every slide for nothing
@@ -98,7 +100,7 @@ export default function CrtEffect({ strength = 1, infoText = "AV-1", ...props }:
 
     rootElm.style.setProperty("--strength", strength.toString());
     rootElm.style.setProperty("--strength-discreet", strengthDiscreet.toString());
-  }, [strength]);
+  }, [strength, strengthDiscreet]);
 
   const smoothInsetX = useSpring(0);
   const smoothInsetY = useSpring(0);
@@ -178,7 +180,7 @@ export default function CrtEffect({ strength = 1, infoText = "AV-1", ...props }:
     });
 
     return () => animation.stop();
-  }, [contentHeight, animating]);
+  }, [contentHeight, animating, glitchedBandsYOffset]);
 
   return (
     <div

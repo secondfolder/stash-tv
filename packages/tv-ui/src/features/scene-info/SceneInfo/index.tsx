@@ -34,6 +34,9 @@ export type Props = {
   onExternalLinkClick?: () => void;
 };
 
+const setDraft = (draft: ReturnType<typeof useSceneInfoEditorState.getState>["draft"]) =>
+  useSceneInfoEditorState.getState().set("draft", draft);
+
 const SceneInfo = forwardRef(
   ({ scene, open, className, style, onExternalLinkClick }: Props, ref: React.ForwardedRef<HTMLDivElement>) => {
     const {
@@ -53,10 +56,13 @@ const SceneInfo = forwardRef(
     // editing carries on if the feed moves to another slide (e.g. when a video ends). Every rendered slide's panel shows
     // it, so the next slide's is already the editor as it scrolls into view.
     const draft = useSceneInfoEditorState((state) => state.draft);
-    const setDraft = (newDraft: typeof draft) => useSceneInfoEditorState.getState().set("draft", newDraft);
     const editing = draft !== null;
     const fieldOptions = useMemo(() => resolveFieldOptions(sceneInfoFieldOptions), [sceneInfoFieldOptions]);
-    const draftFieldOptions = useMemo(() => draft && resolveFieldOptions(draft.fieldOptions), [draft?.fieldOptions]);
+    const optionsBeingEdited = draft && draft.fieldOptions;
+    const draftFieldOptions = useMemo(
+      () => optionsBeingEdited && resolveFieldOptions(optionsBeingEdited),
+      [optionsBeingEdited],
+    );
 
     const panelRef = useRef<HTMLDivElement | null>(null);
     const setRefs = (element: HTMLDivElement | null) => {

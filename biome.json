@@ -44,6 +44,14 @@
               {
                 "name": "useGetVideoElement",
                 "stableResult": true
+              },
+              {
+                "name": "useStableCallback",
+                "stableResult": true
+              },
+              {
+                "name": "usePlayerManager",
+                "stableResult": ["playerRef"]
               }
             ]
           }
@@ -66,54 +74,90 @@
       }
     },
     {
-      "includes": [
-        "packages/tv-ui/src/shared/components/CommandPalette/index.tsx",
-        "packages/tv-ui/src/features/playback/CrtEffect/index.tsx",
-        "packages/tv-ui/src/shared/components/DraggableGrid/index.tsx",
-        "packages/tv-ui/src/shared/components/DraggableList/index.tsx",
-        "packages/tv-ui/src/shared/components/EditTagSelectionForm/index.tsx",
-        "packages/tv-ui/src/features/channels/FilterEditor/ResolutionSlider.tsx",
-        "packages/tv-ui/src/features/channels/FilterEditor/index.tsx",
-        "packages/tv-ui/src/features/channels/FilterEditor/useFlowColumns.ts",
-        "packages/tv-ui/src/features/guide/index.tsx",
-        "packages/tv-ui/src/features/guide/useDemonstrations.ts",
-        "packages/tv-ui/src/features/playback/JumpList/JumpOptionLabel.tsx",
-        "packages/tv-ui/src/shared/components/LineLayoutEditor/index.tsx",
-        "packages/tv-ui/src/features/playback/ScenePlayer/index.tsx",
-        "packages/tv-ui/src/features/playback/ScenePlayer/video.js/usePlayerManager.ts",
-        "packages/tv-ui/src/shared/components/ThumbnailPanel/index.tsx",
-        "packages/tv-ui/src/shared/components/ThumbnailPanelHeader/index.tsx",
-        "packages/tv-ui/src/shared/components/TitlePicker/index.tsx",
-        "packages/tv-ui/src/app/VideoScroller/index.tsx",
-        "packages/tv-ui/src/features/action-buttons/ActionButtonBase/index.tsx",
-        "packages/tv-ui/src/features/action-buttons/ActionButtonStack/index.tsx",
-        "packages/tv-ui/src/features/action-buttons/buttons/CreateMarkerActionButton.tsx",
-        "packages/tv-ui/src/features/action-buttons/buttons/QuickTagActionButton.tsx",
-        "packages/tv-ui/src/features/action-buttons/buttons/ResolutionActionButton.tsx",
-        "packages/tv-ui/src/features/action-buttons/ActionButtonSettingsModal/index.tsx",
-        "packages/tv-ui/src/features/channels/ItemListEditor/index.tsx",
-        "packages/tv-ui/src/features/scene-info/SceneInfo/index.tsx",
-        "packages/tv-ui/src/features/channels/useChannelPreviewFeedback.ts",
-        "packages/tv-ui/src/shared/hooks/useDraftValue.ts",
-        "packages/tv-ui/src/shared/hooks/useEasedValue.ts",
-        "packages/tv-ui/src/features/playback/useGestureControls.tsx",
-        "packages/tv-ui/src/features/playback/useHoldList.ts",
-        "packages/tv-ui/src/hooks/useMemoConditional.ts",
-        "packages/tv-ui/src/shared/hooks/useMorphTransition.ts",
-        "packages/tv-ui/src/shared/hooks/useOCounter.ts",
-        "packages/tv-ui/src/features/channels/useOrientationLimitFeedback.ts",
-        "packages/tv-ui/src/shared/hooks/useOverflowIndicators.tsx",
-        "packages/tv-ui/src/shared/hooks/usePreventOverflowModifier.ts",
-        "packages/tv-ui/src/shared/hooks/useResizeObserver.ts",
-        "packages/tv-ui/src/features/playback/useShortcutSeeking.ts",
-        "packages/tv-ui/src/shared/hooks/useViewportRotate.ts",
-        "packages/tv-ui/src/app/FeedPage/index.tsx",
-        "packages/tv-ui/test/unit/components/followChromecast.test.tsx"
-      ],
+      "includes": ["packages/tv-ui/src/base/**"],
       "linter": {
         "rules": {
-          "correctness": {
-            "useExhaustiveDependencies": "off"
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "../**/config/**",
+                      "../config/**",
+                      "../**/shared/**",
+                      "../shared/**",
+                      "../**/features/**",
+                      "../features/**",
+                      "../**/app/**",
+                      "../app/**"
+                    ],
+                    "message": "base/ can't import from config/ or shared/ or features/ or app/: see docs/architecture.md"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/tv-ui/src/config/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../**/shared/**", "../shared/**", "../**/app/**", "../app/**"],
+                    "message": "config/ can't import from shared/ or app/: see docs/architecture.md"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/tv-ui/src/shared/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../**/features/**", "../features/**", "../**/app/**", "../app/**"],
+                    "message": "shared/ can't import from features/ or app/: see docs/architecture.md"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/tv-ui/src/features/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["../**/app/**", "../app/**"],
+                    "message": "features/ can't import from app/: see docs/architecture.md"
+                  }
+                ]
+              }
+            }
           }
         }
       }

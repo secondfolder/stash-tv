@@ -9,6 +9,7 @@ import { useGetPlayer, useGetVideoElement, useVideoElement } from "../../shared/
 import type { Jumps } from "./useJumps";
 import type { HoldListControls } from "./useHoldList";
 import { useGlobalState } from "../../base/globalState";
+import { useStableCallback } from "../../shared/hooks/useStableCallback";
 
 type Press = {
   /** The third of the video it's in, for a tap */
@@ -58,7 +59,7 @@ export function useGestureControls(options: {
    * Forget the press, without letting go: closes the list it opened (unless its slide's no longer current, which
    * closes it itself), or if it was only pressing a list left open, leaves that open
    */
-  function endPress({ closeList = true } = {}) {
+  const endPress = useStableCallback(({ closeList = true } = {}) => {
     const press = pressRef.current;
     if (!press) return;
     pressRef.current = null;
@@ -66,7 +67,7 @@ export function useGestureControls(options: {
     if (!closeList) return;
     if (press.held) latest.current.holdList.close();
     else if (press.onList) latest.current.holdList.rest();
-  }
+  });
 
   function hold(press: Press) {
     latest.current.logger.getChild("useGestureControls").debug("Holding");
@@ -77,10 +78,10 @@ export function useGestureControls(options: {
     latest.current.holdList.pointAt(press.point);
   }
 
-  function closeRestingList() {
+  const closeRestingList = useStableCallback(() => {
     const { holdList } = latest.current;
     if (holdList.isResting()) holdList.close();
-  }
+  });
 
   function tap(area: GestureArea) {
     const { jumps } = latest.current;

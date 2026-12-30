@@ -1,12 +1,4 @@
-import React, {
-  forwardRef,
-  useCallback,
-  useEffect,
-  useImperativeHandle,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import React, { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import cx from "classnames";
 import { observeElementRect, useVirtualizer } from "@tanstack/react-virtual";
 import {
@@ -22,6 +14,7 @@ import ThumbnailPanelTab, { TAB_WIDTH, type ThumbnailPanelTabProps } from "../Th
 import { useResizeObserver } from "../../hooks/useResizeObserver";
 import "./ThumbnailPanel.scss";
 import { prefersReducedMotion } from "../../helpers/reduced-motion";
+import { useStableCallback } from "../../hooks/useStableCallback";
 
 /** How long tiles take to move to their places in a new layout */
 const MORPH_DURATION = 240;
@@ -150,9 +143,10 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
     // page zooming
     const onPinchRef = useRef(onPinch);
     onPinchRef.current = onPinch;
+    const canPinch = !!onPinch;
     useEffect(() => {
       const root = rootRef.current;
-      if (!root || !onPinch) return;
+      if (!root || !canPinch) return;
       const onWheel = (event: WheelEvent) => {
         if (!event.ctrlKey) return;
         event.preventDefault();
@@ -188,7 +182,7 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
         root.removeEventListener("pointerup", onPointerEnd, { capture: true });
         root.removeEventListener("pointercancel", onPointerEnd, { capture: true });
       };
-    }, [!!onPinch]);
+    }, [canPinch]);
 
     // Dragging it with a mouse or a pen scrolls it, as a finger does (which the browser handles), carrying on a little
     // when it's let go moving. The click that comes with letting go isn't a tap on the tile it lands on.
@@ -335,6 +329,7 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
       observeElementRect: (instance, callback) =>
         observeElementRect(instance, (rect) => callback(rect.width && rect.height ? rect : sizeFromPropsRef.current)),
     });
+    // biome-ignore lint/correctness/useExhaustiveDependencies: the lines' size is what these change
     useEffect(() => {
       virtualizer.measure();
     }, [layout.axis, layout.perLine, layout.tileWidth, layout.leadingSpace]);
@@ -359,6 +354,7 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
     const morphIdRef = useRef(0);
 
     // Keep the focused tile where it was on screen, along the scroll axis, whenever the panel or its layout changes
+    // biome-ignore lint/correctness/useExhaustiveDependencies: only these changing moves the tiles; the rest is read as they do
     useLayoutEffect(() => {
       const element = scrollRef.current;
       if (!element) return;
@@ -488,29 +484,21 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
       scrollAnimationRef.current = requestAnimationFrame(step);
     };
 
-    useImperativeHandle(
-      ref,
-      () => ({
-        scrollToIndex: (index, behavior = "smooth") => {
-          const element = scrollRef.current;
-          if (!element) return;
-          const length = viewportLength();
-          const offset = scrollOffsetFor(layout, index, length / 2, length);
-          if (behavior === "smooth") animateScrollTo(offset);
-          else setScroll(element, offset);
-        },
-        middleIndex: () => middleOf(previousRef.current ?? { layout, extent, scroll: 0 }),
-        scrollToFraction: (fraction) => {
-          const element = scrollRef.current;
-          if (!element) return;
-          setScroll(
-            element,
-            Math.max(0, Math.min(1, fraction)) * Math.max(0, contentLength(layout) - viewportLength()),
-          );
-        },
-      }),
-      [layout, extent],
-    );
+    const scrollToIndex = useStableCallback((index: number, behavior: ScrollBehavior = "smooth") => {
+      const element = scrollRef.current;
+      if (!element) return;
+      const length = viewportLength();
+      const offset = scrollOffsetFor(layout, index, length / 2, length);
+      if (behavior === "smooth") animateScrollTo(offset);
+      else setScroll(element, offset);
+    });
+    const middleIndex = useStableCallback(() => middleOf(previousRef.current ?? { layout, extent, scroll: 0 }));
+    const scrollToFraction = useStableCallback((fraction: number) => {
+      const element = scrollRef.current;
+      if (!element) return;
+      setScroll(element, Math.max(0, Math.min(1, fraction)) * Math.max(0, contentLength(layout) - viewportLength()));
+    });
+    useImperativeHandle(ref, () => ({ scrollToIndex, middleIndex, scrollToFraction }), []);
 
     const virtualLines = virtualizer.getVirtualItems();
     const tilesPerLine = layout.perLine;
@@ -520,7 +508,7 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
       : -1;
 
     // The tiles actually in view (the virtualizer's range includes some either side)
-    const reportVisibleRange = useCallback(() => {
+    const reportVisibleRange = useStableCallback(() => {
       const element = scrollRef.current;
       if (!element || !onVisibleRangeChange) return;
       const step = lineStep(layout);
@@ -531,8 +519,9 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
         Math.min(layout.count - 1, firstLine * tilesPerLine),
         Math.min(layout.count - 1, (lastLine + 1) * tilesPerLine - 1),
       );
-    }, [layout, onVisibleRangeChange, tilesPerLine]);
-    useEffect(reportVisibleRange, [reportVisibleRange, firstIndex, lastIndex, extent]);
+    });
+    // biome-ignore lint/correctness/useExhaustiveDependencies: any of these changes what's in view, or who's told
+    useEffect(reportVisibleRange, [layout, onVisibleRangeChange, firstIndex, lastIndex, extent]);
 
     const tiles: React.ReactNode[] = [];
     for (let index = firstIndex; index <= lastIndex; index++) {
@@ -577,7 +566,7 @@ export const ThumbnailPanel = forwardRef<ThumbnailPanelHandle, ThumbnailPanelPro
         ],
         { duration: MORPH_DURATION, easing: "cubic-bezier(0.3, 0.7, 0.3, 1)" },
       );
-    }, [thumbAt, thumbLength, scroll?.content]);
+    }, [thumbAt, thumbLength, scrollable, scroll?.content]);
     const thumbDragRef = useRef<{ pointerId: number; at: number; fraction: number }>();
     const thumbHandlers = {
       onPointerDown: (event: React.PointerEvent<HTMLElement>) => {

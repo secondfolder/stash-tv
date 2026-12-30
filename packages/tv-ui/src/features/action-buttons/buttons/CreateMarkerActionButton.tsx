@@ -113,14 +113,14 @@ export function CreateMarkerActionButton({
   const scene = mediaItem.entityType === "scene" ? mediaItem.entity : undefined;
   // Stash stores a marker without a title as "", so match an unset default title against that
   const defaultTitle = markerDefaults?.title ?? "";
+  const defaultPrimaryTagId = markerDefaults?.primaryTagId;
+  const sceneMarkers = scene?.scene_markers;
   const existingMarkers = useMemo(
     () =>
-      (markerDefaults &&
-        scene?.scene_markers.filter(
-          (m) => m.primary_tag.id === markerDefaults.primaryTagId && m.title === defaultTitle,
-        )) ??
-      [],
-    [scene?.scene_markers, markerDefaults?.primaryTagId, defaultTitle],
+      sceneMarkers?.filter(
+        (marker) => marker.primary_tag.id === defaultPrimaryTagId && marker.title === defaultTitle,
+      ) ?? [],
+    [sceneMarkers, defaultPrimaryTagId, defaultTitle],
   );
 
   const [sceneMarkerCreate] = useSceneMarkerCreate();

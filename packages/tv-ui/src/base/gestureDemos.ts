@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { create } from "zustand";
-import type { JumpDirection } from "../shared/helpers/jump-options";
 import type { Point } from "./viewport-rotation";
 
 /** The slide's video, for the lists' demonstrations to play and jump through */
@@ -30,7 +29,7 @@ export type JumpListDemo = {
   /** Moves up (-1) or down the list */
   choose(step: 1 | -1): void;
   /** Holds a seek key, jumping or skimming with what's chosen (unless `still`), or with null lets go of it */
-  use(direction: JumpDirection | null, options?: { still: boolean }): void;
+  use(direction: "forwards" | "backwards" | null, options?: { still: boolean }): void;
   /** Closes it, unless the user has one of their own open by now */
   close(): void;
 };

@@ -119,6 +119,7 @@ export function useDemonstrations({
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: being asked for again starts them again
   useEffect(() => {
     setStopped(false);
     // Each only once, if several notes are about the same one

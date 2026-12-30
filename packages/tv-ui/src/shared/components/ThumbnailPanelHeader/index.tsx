@@ -120,6 +120,7 @@ const ThumbnailPanelHeader: React.FC<ThumbnailPanelHeaderProps> = ({
     setGapFits(fits);
     onCentreGapFitsChange?.(fits);
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measured again as what's on either side of the gap changes
   useLayoutEffect(measureGap, [centreGap, title, info]);
   useResizeObserver(
     () => ref.current,
