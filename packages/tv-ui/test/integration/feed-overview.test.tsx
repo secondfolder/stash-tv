@@ -55,7 +55,7 @@ describe("Feed overview", () => {
     const globalState = await openGrid();
     await app.rendered.findByTestId("ThumbnailPanel");
 
-    const { showTemporarySource } = await import("../../src/hooks/useMediaItemFilters");
+    const { showTemporarySource } = await import("../../src/features/channels/useMediaItemFilters");
     act(() => {
       showTemporarySource({ type: "item-list", entityType: "scene", name: "Queue", ids: ["scene-5"] });
     });

@@ -1,5 +1,5 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
-import type { ChannelConfig } from "../../src/components/channels/channel-config";
+import type { ChannelConfig } from "../../src/features/channels/channel-config";
 
 /**
  * Using the Settings tab's channel settings, for their unit and integration tests alike.

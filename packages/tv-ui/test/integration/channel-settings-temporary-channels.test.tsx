@@ -27,7 +27,7 @@ const BETA_MARKERS = { type: "stash-saved-filter", savedFilterId: "4" } as const
 
 /** Shows the target in a temporary channel, as watching it for now from the "Add channel" dialog does */
 async function watchForNow(target: typeof BETA_MARKERS) {
-  const { showTemporarySource } = await import("../../src/hooks/useMediaItemFilters");
+  const { showTemporarySource } = await import("../../src/features/channels/useMediaItemFilters");
   await act(async () => showTemporarySource(target));
 }
 
@@ -150,7 +150,7 @@ describe("Temporary channels", () => {
     // Edited as any channel is, its edits a draft against the Stash filter
     const editor = await editChannel("Beta Markers");
     fireEvent.input(within(editor).getByLabelText("Search term"), { target: { value: "peak" } });
-    const { getChannelDraft } = await import("../../src/components/channels/channel-drafts");
+    const { getChannelDraft } = await import("../../src/features/channels/channel-drafts");
     await waitFor(() => expect(getChannelDraft(id)?.filter.find_filter?.q).toBe("peak"));
     click(screen.getByRole("button", { name: /Channels/ }));
     click(await waitFor(() => saveChannelButton("Beta Markers")));
@@ -217,7 +217,7 @@ describe("Temporary channels", () => {
   it("saves a list of hand-picked scenes with the channel, not as a Stash filter", async () => {
     const app = await bootWithTvConfig((config) => config.set("channels", [alphaChannel]), ALPHA_SCENE);
     await openChannelSettings();
-    const { showTemporarySource } = await import("../../src/hooks/useMediaItemFilters");
+    const { showTemporarySource } = await import("../../src/features/channels/useMediaItemFilters");
     const list = {
       type: "item-list" as const,
       entityType: "scene" as const,
@@ -247,7 +247,7 @@ describe("Temporary channels", () => {
     const id = await waitFor(() => channelId("Beta Markers"));
     const editor = await editChannel("Beta Markers");
     fireEvent.input(within(editor).getByLabelText("Search term"), { target: { value: "peak" } });
-    const { getChannelDraft } = await import("../../src/components/channels/channel-drafts");
+    const { getChannelDraft } = await import("../../src/features/channels/channel-drafts");
     await waitFor(() => expect(getChannelDraft(id)).toBeDefined());
     click(screen.getByRole("button", { name: /Channels/ }));
 

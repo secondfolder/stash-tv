@@ -4,7 +4,7 @@ import {
   getChannelSourceInfo,
   makeAllMediaFilter,
   type AllMediaSource,
-} from "../../../src/components/channels/channel-config";
+} from "../../../src/features/channels/channel-config";
 
 /**
  * The filter an "all" source loads: everything of its type, in random order unless it has an order of its own.

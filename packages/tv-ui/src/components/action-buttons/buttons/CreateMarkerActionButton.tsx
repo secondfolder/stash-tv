@@ -9,7 +9,7 @@ import cx from "classnames";
 import { queryFindTagsByIDForSelect, useSceneMarkerCreate } from "stash-ui/dist/src/core/StashService";
 import type { VideoJsPlayer } from "video.js";
 import { getLogger } from "@logtape/logtape";
-import type { MediaItem } from "../../../hooks/useMediaItems";
+import type { MediaItem } from "../../../features/feed/useMediaItems";
 import type { Tag } from "stash-ui/wrappers/components/TagSelect";
 import type { useFormik } from "formik";
 import { Form } from "react-bootstrap";

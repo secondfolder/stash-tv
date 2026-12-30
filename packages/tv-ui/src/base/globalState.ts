@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { type TypedActions, typedActions } from "./typed-actions";
 import { RatingSystemType } from "stash-ui/dist/src/utils/rating";
-import type { ChannelConfig, ChannelDraft } from "../components/channels/channel-config";
+import type { ChannelConfig, ChannelDraft } from "../features/channels/channel-config";
 import type {
   SceneInfoEditorPillContent,
   SceneInfoFieldOptionsConfig,
@@ -37,14 +37,14 @@ type GlobalState = {
   /**
    * Channels that aren't saved, in the order they're listed (after the saved ones, tvConfig's `channels`): everything
    * the feed's shown that isn't a saved channel. Never persisted, so they're gone once Stash TV closes, unless they're
-   * saved. Read and change them through `src/components/channels/channel-lists.ts`
+   * saved. Read and change them through `src/features/channels/channel-lists.ts`
    *
    * @see docs/channels.md § "Temporary channels"
    */
   temporaryChannels: ChannelConfig[];
   /**
    * Unsaved edits to channels' filters, by channel id (saved channels' and temporary ones'). Never persisted, so
-   * they're gone once Stash TV closes. Read and change them through `src/components/channels/channel-drafts.ts`
+   * they're gone once Stash TV closes. Read and change them through `src/features/channels/channel-drafts.ts`
    *
    * @see docs/channels.md § "Editing a channel's filter"
    */

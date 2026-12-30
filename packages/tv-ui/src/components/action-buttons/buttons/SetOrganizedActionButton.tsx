@@ -6,7 +6,7 @@ import { sharedActionButtonSchema } from "../action-button-config";
 import { actionButtonIcons } from "../icons";
 import type { ActionButtonDefinitionInput } from "./index";
 import { useSceneUpdate } from "../../../hooks/useSceneUpdate";
-import type { MediaItem } from "../../../hooks/useMediaItems";
+import type { MediaItem } from "../../../features/feed/useMediaItems";
 import type { SceneDataFragment } from "stash-ui/dist/src/core/generated-graphql";
 
 const id = "set-organized";

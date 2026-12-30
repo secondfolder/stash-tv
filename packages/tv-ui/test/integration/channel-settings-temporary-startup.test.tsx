@@ -1,7 +1,7 @@
 /**
  * A temporary channel's media in the feed, and which channel the feed shows on startup. The rest of the channel
  * settings (where they don't need Stash's saved filters or the feed) is unit tested, in
- * test/unit/components/channelSettings.test.tsx.
+ * test/unit/channels/channelSettings.test.tsx.
  *
  * @see docs/channels.md
  */
@@ -11,7 +11,7 @@ import { act, waitFor, within } from "@testing-library/react";
 import { savedTvConfig } from "./helpers/harness";
 import { bootWithTvConfig, feedShows, click, tvConfig, feedDoesNotShow, temporaryChannels } from "./helpers/feed";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import type { ChannelConfig } from "../../src/components/channels/channel-config";
+import type { ChannelConfig } from "../../src/features/channels/channel-config";
 import { setupChannelSettingsTest, ALPHA_SCENE, MARKER, alphaChannel } from "./helpers/channel-settings";
 import { allMarkersChannel, openChannelSettings, channelItem } from "../helpers/channelSettings";
 

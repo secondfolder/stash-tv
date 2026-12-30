@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import type { ChannelConfig, ChannelSourceTarget } from "../../../src/components/channels/channel-config";
+import type { ChannelConfig, ChannelSourceTarget } from "../../../src/features/channels/channel-config";
 import {
   findChannel,
   getAllChannels,
@@ -9,8 +9,8 @@ import {
   keepTemporaryChannel,
   removeChannelsFromLists,
   updateChannel,
-} from "../../../src/components/channels/channel-lists";
-import { getChannelDraft, setChannelDraft } from "../../../src/components/channels/channel-drafts";
+} from "../../../src/features/channels/channel-lists";
+import { getChannelDraft, setChannelDraft } from "../../../src/features/channels/channel-drafts";
 import { useGlobalState } from "../../../src/base/globalState";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { resetStores } from "../support/stores";

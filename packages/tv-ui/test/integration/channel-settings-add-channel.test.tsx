@@ -11,7 +11,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { waitFor, within } from "@testing-library/react";
 import { savedTvConfig } from "./helpers/harness";
-import type { ChannelConfig } from "../../src/components/channels/channel-config";
+import type { ChannelConfig } from "../../src/features/channels/channel-config";
 import { bootWithTvConfig, click, feedShows, temporaryChannels, tvConfig } from "./helpers/feed";
 import { setupChannelSettingsTest, ALPHA_SCENE, alphaChannel } from "./helpers/channel-settings";
 import {

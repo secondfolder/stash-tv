@@ -2,15 +2,23 @@ import React, { memo, useId, useRef } from "react";
 import "./SettingsPanel.scss";
 import { useTvConfig } from "../../../config/tvConfig";
 import { useGlobalState } from "../../../base/globalState";
-import { useMediaItems } from "../../../hooks/useMediaItems";
-import { useMediaItemFilters } from "../../../hooks/useMediaItemFilters";
+import { useMediaItems } from "../../../features/feed/useMediaItems";
+import { useMediaItemFilters } from "../../../features/channels/useMediaItemFilters";
 import SideDrawer from "../SideDrawer";
 import { SettingsSectionPicker } from "../SettingsSectionPicker";
 import { useSettingsSections } from "../sections";
-import { ChannelFilterEditorBody, ChannelFilterEditorFooter, ChannelFilterEditorHeader } from "../ChannelFilterEditor";
+import {
+  ChannelFilterEditorBody,
+  ChannelFilterEditorFooter,
+  ChannelFilterEditorHeader,
+} from "../../../features/channels/ChannelFilterEditor";
 import { type DrawerLayout, drawerWidth } from "../SideDrawer/drawer-columns";
-import { ItemListEditorBody, ItemListEditorFooter, ItemListEditorHeader } from "../ItemListEditor";
-import { useChannel } from "../../channels/channel-lists";
+import {
+  ItemListEditorBody,
+  ItemListEditorFooter,
+  ItemListEditorHeader,
+} from "../../../features/channels/ItemListEditor";
+import { useChannel } from "../../../features/channels/channel-lists";
 import { useShallow } from "zustand/react/shallow";
 
 /** The panel's title. Tapping it five times, each within a second of the last, shows the developer options */

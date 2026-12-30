@@ -8,9 +8,9 @@ import { sharedActionButtonSchema } from "../action-button-config";
 import type { ActionButtonDefinitionInput } from "./index";
 import { useTvConfig } from "../../../config/tvConfig";
 import { useGlobalState } from "../../../base/globalState";
-import { useMediaItemFilters } from "../../../hooks/useMediaItemFilters";
-import { useChannelStepping } from "../../../hooks/useChannelStepping";
-import { type ChannelConfig, getChannelName } from "../../channels/channel-config";
+import { useMediaItemFilters } from "../../../features/channels/useMediaItemFilters";
+import { useChannelStepping } from "../../../features/channels/useChannelStepping";
+import { type ChannelConfig, getChannelName } from "../../../features/channels/channel-config";
 
 const id = "change-channel";
 

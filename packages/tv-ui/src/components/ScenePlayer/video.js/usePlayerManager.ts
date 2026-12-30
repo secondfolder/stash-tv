@@ -1,5 +1,5 @@
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import type { MediaItem } from "../../../hooks/useMediaItems";
+import type { MediaItem } from "../../../features/feed/useMediaItems";
 import { useEffect, useMemo, useRef } from "react";
 import videojs, { type VideoJsPlayerOptions, type VideoJsPlayer } from "video.js";
 import { addVideoJsHook } from "./global-additions";

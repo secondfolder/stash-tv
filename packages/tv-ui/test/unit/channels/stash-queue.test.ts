@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { ListFilterModel } from "stash-ui/dist/src/models/list-filter/filter";
 import { SceneQueue } from "stash-ui/dist/src/models/sceneQueue";
-import { getStashQueue } from "../../../src/components/channels/stash-queue";
-import type { TemporaryFilter } from "../../../src/components/channels/channel-config";
+import { getStashQueue } from "../../../src/features/channels/stash-queue";
+import type { TemporaryFilter } from "../../../src/features/channels/channel-config";
 
 /**
  * Reading the queue Stash's scene page was playing from the URL params it describes it with.

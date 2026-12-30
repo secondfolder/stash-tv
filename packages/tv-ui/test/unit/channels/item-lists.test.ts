@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { addIds } from "../../../src/components/channels/item-lists";
-import { getSourceTargetKey, type ItemListSource } from "../../../src/components/channels/channel-config";
+import { addIds } from "../../../src/features/channels/item-lists";
+import { getSourceTargetKey, type ItemListSource } from "../../../src/features/channels/channel-config";
 import { fetchByIdsSkippingMissing, missingIdIn } from "../../../src/helpers/fetch-by-ids";
 
 /**

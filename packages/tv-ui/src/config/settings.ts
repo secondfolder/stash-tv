@@ -2,7 +2,7 @@ import type { LogLevel } from "@logtape/logtape";
 import { defaultLogLevel } from "../base/logging";
 import type { END_POSITION_OPTIONS, START_POSITION_OPTIONS } from "../base/constants";
 import type { ActionButtonStackConfig } from "../components/action-buttons/ActionButtonStack";
-import type { ChannelConfig, StartupChannel } from "../components/channels/channel-config";
+import type { ChannelConfig, StartupChannel } from "../features/channels/channel-config";
 import type { RecentSearch } from "../components/SearchPalette/search-history";
 import { defaultSceneInfoLayout } from "../components/slide/SceneInfo/default-layout";
 import type { SceneInfoFieldOptionsConfig, SceneInfoLayout } from "../components/slide/SceneInfo/scene-info-config";

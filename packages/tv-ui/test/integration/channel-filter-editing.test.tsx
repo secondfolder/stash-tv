@@ -28,7 +28,7 @@ import {
   startNewFilter,
 } from "../helpers/channelSettings";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import type { ChannelConfig } from "../../src/components/channels/channel-config";
+import type { ChannelConfig } from "../../src/features/channels/channel-config";
 import { getFilterOptions } from "stash-ui/dist/src/models/list-filter/factory";
 
 const integration = setupChannelSettingsTest();

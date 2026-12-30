@@ -10,7 +10,7 @@ How Stash TV loads and paginates scenes/markers from the Stash API, and how each
 
 The feed is split into two halves:
 
-- **The list** (`useMediaItems()`, `src/hooks/useMediaItems.ts`): the feed's positions, mirroring the server's list. Each holds a `MediaItemRef` saying which entity is there (`{ id, entityType, cacheId }`, never its data), or is collapsed, or isn't loaded yet (see [A feed with gaps](#a-feed-with-gaps)).
+- **The list** (`useMediaItems()`, `src/features/feed/useMediaItems.ts`): the feed's positions, mirroring the server's list. Each holds a `MediaItemRef` saying which entity is there (`{ id, entityType, cacheId }`, never its data), or is collapsed, or isn't loaded yet (see [A feed with gaps](#a-feed-with-gaps)).
 - **The data** (`useLiveMediaItem(ref)`, `src/hooks/useLiveMediaItem.ts`): each `MediaSlide` reads its entity from the Apollo cache with `useFragment`.
 
 The Apollo cache is the only copy of any scene/marker data, so every update to it (a rating, tags, o-count, the play position being saved) shows up without extra syncing code. This is Apollo's recommended "parent holds references, children read fragments" pattern.
@@ -57,7 +57,7 @@ The feed is keyed by a hash of the filter's contents plus the page size, not by 
 
 ### A feed with gaps
 
-The feed's positions mirror the server's list, so any part of it can be loaded without loading what's before it. Jumping a long way into a channel fetches only the page there. The positions skipped over stay unloaded until they're needed. The logic is in `src/helpers/feed-positions.ts`.
+The feed's positions mirror the server's list, so any part of it can be loaded without loading what's before it. Jumping a long way into a channel fetches only the page there. The positions skipped over stay unloaded until they're needed. The logic is in `src/features/feed/feed-positions.ts`.
 
 - **Positions:** `positions` is as long as the server's `count` once the first page arrives. An unloaded position is `undefined`, and `VideoScroller` shows a placeholder slide (`FeedPlaceholder`) for it until its page arrives, or "Couldn't load" with a button to try again if fetching it failed.
 - **Pages** are always the user's page size, so they line up, and a page in flight isn't fetched again. A page's items are placed by their absolute position (`placePage()`):
@@ -78,7 +78,7 @@ A collapsed position has no slide and takes no room in `VideoScroller`'s layout.
 
 ### The feed's window
 
-⚠️ **The feed lays out at most `FEED_WINDOW_SIZE` (200) positions at once** (`src/helpers/feed-window.ts`). A big channel's positions laid out one after another would be taller than browsers allow an element to be: about 17.9 million px in Firefox, and 33.5 million in Chrome and Safari. At about 1000px a slide, that's under 18,000 slides in Firefox.
+⚠️ **The feed lays out at most `FEED_WINDOW_SIZE` (200) positions at once** (`src/features/feed/feed-window.ts`). A big channel's positions laid out one after another would be taller than browsers allow an element to be: about 17.9 million px in Firefox, and 33.5 million in Chrome and Safari. At about 1000px a slide, that's under 18,000 slides in Firefox.
 
 - `VideoScroller` lays out the window's positions, centred on the current one (`feedWindow()`), and its scroll position counts from the window's start. A position's `data-index` and `MediaSlide`'s `index` are still absolute positions.
 - **Why 200, when browsers allow far more:** the browser lays out every position in the window each time the feed moves. With 2000, that took about 500ms a swipe on a big channel, and with 200 about 110ms.
@@ -162,7 +162,7 @@ Users can define custom JavaScript functions to filter/transform media items (po
 
 - [media-loading.test.tsx](packages/tv-ui/test/integration/media-loading.test.tsx) — first page loads and renders
 - [stash-queue.test.tsx](packages/tv-ui/test/integration/stash-queue.test.tsx) — a feed started at an item past the first page moves to it, keeping the items before it
-- [feed-gaps.test.tsx](packages/tv-ui/test/integration/feed-gaps.test.tsx) — jumping to an unloaded position, going back to the gap, and the window moving along. The placement logic is unit tested in [feed-positions.test.ts](packages/tv-ui/test/unit/helpers/feed-positions.test.ts), and the window in [feed-window.test.ts](packages/tv-ui/test/unit/helpers/feed-window.test.ts)
+- [feed-gaps.test.tsx](packages/tv-ui/test/integration/feed-gaps.test.tsx) — jumping to an unloaded position, going back to the gap, and the window moving along. The placement logic is unit tested in [feed-positions.test.ts](packages/tv-ui/test/unit/feed/feed-positions.test.ts), and the window in [feed-window.test.ts](packages/tv-ui/test/unit/feed/feed-window.test.ts)
 - [background-updates.test.tsx](packages/tv-ui/test/integration/background-updates.test.tsx) — live data on later-page slides after Stash's evictions, no refetch on eviction, unsaved tag edits and the player surviving background updates
 - [create-marker-button.test.tsx](packages/tv-ui/test/integration/create-marker-button.test.tsx) and [create-marker-button-defaults.test.tsx](packages/tv-ui/test/integration/create-marker-button-defaults.test.tsx) — a marker created, edited or deleted from a slide shows on it straight away (Stash evicts the scene's markers)
 - [delete-media-item.test.tsx](packages/tv-ui/test/integration/delete-media-item.test.tsx) — deleting moves on to the next item and keeps every remaining item reachable across a shifted page boundary, and doesn't refetch the deleted scene

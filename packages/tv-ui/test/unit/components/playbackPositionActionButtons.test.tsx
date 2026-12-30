@@ -19,7 +19,9 @@ import { holdActionButton, isSidePanelOpen, sidePanel } from "../../helpers/acti
 
 // What the channel plays, without loading its filter
 const channel = vi.hoisted(() => ({ entityType: "scene" as "scene" | "marker" | undefined }));
-vi.mock("../../../src/hooks/useMediaItemFilters", () => ({ useCurrentChannelEntityType: () => channel.entityType }));
+vi.mock("../../../src/features/channels/useMediaItemFilters", () => ({
+  useCurrentChannelEntityType: () => channel.entityType,
+}));
 
 /**
  * The start/end point buttons step through the options of the Start Point / End

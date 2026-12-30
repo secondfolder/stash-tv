@@ -4,7 +4,7 @@ import cx from "classnames";
 import "./ActionButtonStack.css";
 import useOverflowIndicators from "../../../hooks/useOverflowIndicators";
 import { getLogger } from "@logtape/logtape";
-import type { MediaItem } from "../../../hooks/useMediaItems";
+import type { MediaItem } from "../../../features/feed/useMediaItems";
 import type { VideoJsPlayer } from "video.js";
 import type { ActionButtonConfig } from "../buttons/index";
 import { getActionButtonDefinition } from "../buttons";

@@ -8,8 +8,8 @@ import {
   makeEntityFilter,
   makeSearchFilter,
   removeEntityFromFilter,
-} from "../../../src/components/channels/temporary-filter";
-import type { TemporaryFilter } from "../../../src/components/channels/channel-config";
+} from "../../../src/features/channels/temporary-filter";
+import type { TemporaryFilter } from "../../../src/features/channels/channel-config";
 
 /**
  * The filters temporary channels show when filtering by an entity, e.g. "Show scenes with this tag" in a tag's popover.

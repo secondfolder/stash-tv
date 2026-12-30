@@ -2,7 +2,7 @@
 
 Two panels pull out of the screen to show thumbnails: the **feed overview** from the screen's edge, showing the channel's videos, and the **timeline frames** from the progress bar, showing frames from the current video. They share a panel component, its layout, its header, its tab and its backdrop, and how they're pulled about, so they work the same way: pulled a little they show a line of thumbnails, pulled further more lines of them, up to a grid filling the screen, each held by a rubber band, and let go they settle on the nearest.
 
-**Read this when:** touching `src/components/FeedOverview/`, `src/components/ThumbnailPanel/` (or its header, `ThumbnailPanelHeader`, and tab, `ThumbnailPanelTab`), `src/components/EdgeTab/`, `src/components/Pin/`, `src/hooks/usePanelPull.ts`, `src/helpers/thumbnail-panel.ts`, the timeline frames, or the browser's scroll bar (which the overview replaces).
+**Read this when:** touching `src/features/feed/FeedOverview/`, `src/components/ThumbnailPanel/` (or its header, `ThumbnailPanelHeader`, and tab, `ThumbnailPanelTab`), `src/components/EdgeTab/`, `src/components/Pin/`, `src/hooks/usePanelPull.ts`, `src/helpers/thumbnail-panel.ts`, the timeline frames, or the browser's scroll bar (which the overview replaces).
 
 ---
 
@@ -75,7 +75,7 @@ Dragging something between set places, the feed overview's columns and its handl
 
 ## Feed overview
 
-`FeedOverview` (`src/components/FeedOverview/`), rendered once by `FeedPage`, fixed over the feed. It replaces the browser's scroll bar, which is hidden.
+`FeedOverview` (`src/features/feed/FeedOverview/`), rendered once by `FeedPage`, fixed over the feed. It replaces the browser's scroll bar, which is hidden.
 
 ⚠️ **Its box, over the whole screen, is `visibility: hidden`** (what's in it isn't). On iOS 26 and later, Safari colours the strips behind the status bar and its address bar from a visible fixed element along that edge of the page, and keeps the last colour for as long as there's any such element, however see-through. With this always there, the strips turned the settings drawer's colour when it opened and stayed it after it closed. Anything else always fixed along the page's top or bottom needs the same.
 

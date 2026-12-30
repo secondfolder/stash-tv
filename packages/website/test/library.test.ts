@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { print } from "graphql";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { startBrowserMockStash } from "mock-stash/src/browser";
-import { channelConfigSchema } from "tv-ui/src/components/channels/channel-config";
+import { channelConfigSchema } from "tv-ui/src/features/channels/channel-config";
 import { PLUGIN_NAMESPACE, TV_CONFIG_STORAGE_KEY } from "tv-ui/src/base/constants";
 import { DEMO_SCENE_IDS, clipCredit, demoFixtures } from "../media-library/fixtures";
 import { MEDIA_FACTS_FILE, MEDIA_PUBLIC_DIR } from "../media-library/paths";

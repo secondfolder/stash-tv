@@ -12,8 +12,8 @@ import { bootWithTvConfig, currentSlide, goToNextSlide, sceneIdOf } from "./help
 import userEvent from "@testing-library/user-event";
 
 // A window of 4 positions, so the default fixtures' 8 scenes don't fit in one
-vi.mock("../../src/helpers/feed-window", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../src/helpers/feed-window")>()),
+vi.mock("../../src/features/feed/feed-window", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/features/feed/feed-window")>()),
   FEED_WINDOW_SIZE: 4,
   FEED_WINDOW_MARGIN: 1,
 }));
@@ -29,7 +29,7 @@ function serverFeedOrder() {
 
 async function bootWithPagesOf(pageSize: number) {
   const app = await bootWithTvConfig((config) => config.set("pageSize", pageSize));
-  const { jumpToPosition } = await import("../../src/hooks/useMediaItems");
+  const { jumpToPosition } = await import("../../src/features/feed/useMediaItems");
   return { app, jumpToPosition };
 }
 

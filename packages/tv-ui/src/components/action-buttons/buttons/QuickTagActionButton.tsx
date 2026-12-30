@@ -7,7 +7,7 @@ import type { ActionButtonDefinitionInput } from "./index";
 import cx from "classnames";
 import { queryFindTagsByIDForSelect } from "stash-ui/dist/src/core/StashService";
 import { useMediaItemTags } from "../../../hooks/useMediaItemTags";
-import type { MediaItem } from "../../../hooks/useMediaItems";
+import type { MediaItem } from "../../../features/feed/useMediaItems";
 import { getLogger } from "@logtape/logtape";
 import type { Tag } from "stash-ui/wrappers/components/TagSelect";
 import type { useFormik } from "formik";

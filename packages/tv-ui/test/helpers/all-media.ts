@@ -1,4 +1,4 @@
-import type { AllMediaSource, ChannelConfig } from "../../src/components/channels/channel-config";
+import type { AllMediaSource, ChannelConfig } from "../../src/features/channels/channel-config";
 
 /**
  * "All" sources and channels in a fixed order, for every tier of tests (it imports nothing but types, so E2E tests can

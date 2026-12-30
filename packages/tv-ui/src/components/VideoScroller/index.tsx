@@ -7,10 +7,10 @@ import { useVirtualizer, useWindowVirtualizer, windowScroll, elementScroll } fro
 import throttle from "throttleit";
 import { clamp } from "../../helpers";
 import { getMostVisibleIndex } from "../../helpers/mostVisibleIndex";
-import { feedNavigation, useMediaItems } from "../../hooks/useMediaItems";
-import { isCollapsed, isLoadedItem, nearestShownPosition } from "../../helpers/feed-positions";
-import { FEED_WINDOW_MARGIN, FEED_WINDOW_SIZE, feedWindow, nearWindowEdge } from "../../helpers/feed-window";
-import FeedPlaceholder from "../slide/FeedPlaceholder";
+import { feedNavigation, useMediaItems } from "../../features/feed/useMediaItems";
+import { isCollapsed, isLoadedItem, nearestShownPosition } from "../../features/feed/feed-positions";
+import { FEED_WINDOW_MARGIN, FEED_WINDOW_SIZE, feedWindow, nearWindowEdge } from "../../features/feed/feed-window";
+import FeedPlaceholder from "../../features/feed/FeedPlaceholder";
 import { useWindowSize } from "../../hooks/useWindowSize";
 import hashObject from "object-hash";
 import { getLogger } from "@logtape/logtape";

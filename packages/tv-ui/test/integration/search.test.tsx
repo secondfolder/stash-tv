@@ -23,7 +23,7 @@ import {
   tagMarkersSuggestion,
   typeSearch,
 } from "./helpers/search";
-import type { ChannelConfig } from "../../src/components/channels/channel-config";
+import type { ChannelConfig } from "../../src/features/channels/channel-config";
 import { allScenesChannel } from "../helpers/all-media";
 import { SEARCH_DEBOUNCE_MS } from "../../src/components/SearchPalette/useSearchResults";
 

@@ -130,7 +130,7 @@ The codebase is split into 3 packages.
 We use the same Apollo client as the stash frontend with a small wrapper around it to make a few tweaks and some additions to the GraphQL
 schema so that we can optimise what data we fetch from the API. At first we load 20 scenes/makers but as the user approaches the
 bottom of the list of loaded media we load some more. The code for loading media is abstracted out into a hook
-(`useMediaItems()` in `packages/tv-ui/src/hooks/useMediaItems.ts`).
+(`useMediaItems()` in `packages/tv-ui/src/features/feed/useMediaItems.ts`).
 
 Config for Stash TV is mostly stored in Stash's database via a Zustand store in `packages/tv-ui/src/config/tvConfig.ts`.
 

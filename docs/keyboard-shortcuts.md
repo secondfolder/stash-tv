@@ -131,7 +131,7 @@ So every shortcut works from a gamepad with no code of its own. The listeners:
   - Holding is about the last key of the sequence.
   - It also handles a gamepad stick direction or trigger bound to seeking (see [gamepad](gamepad.md) § "Analog seeking").
   - It shares its seeking with gestures (see [video player](video-player.md) § "Gestures").
-- **Next/previous channel**: `useChannelShortcuts()` (`src/hooks/useChannelStepping.ts`), called by `FeedPage`. It captures the keys and calls `handled()`, so ⌘↓ doesn't scroll the page and Video.js never sees the arrow. It ignores key repeats: each switch reloads the feed, so holding the keys mustn't race through the channels. See [channels](channels.md) § "Active channel".
+- **Next/previous channel**: `useChannelShortcuts()` (`src/features/channels/useChannelStepping.ts`), called by `FeedPage`. It captures the keys and calls `handled()`, so ⌘↓ doesn't scroll the page and Video.js never sees the arrow. It ignores key repeats: each switch reloads the feed, so holding the keys mustn't race through the channels. See [channels](channels.md) § "Active channel".
 - **Search**: `SearchPalette`, rendered by `FeedPage`, `/` by default. It sets `globalState.searchOpen`, as the search action button does (see [search](search.md)).
 - **Help**: `useGuideKey()` (`src/hooks/`), called by `FeedPage`, `?` by default, mirroring Stash's `?` (which opens Stash's manual).
   - It opens the [guide](guide.md) at its start (`openGuide()`), as the Settings → "Show Guide" button does.

@@ -86,7 +86,7 @@ describe("Opening Stash's queue", () => {
   /** @see docs/channels.md § "Lists of scenes or markers" */
   it("shows only the scenes a list has", async () => {
     const app = await bootWithTvConfig(startWithAlphaChannel, ALPHA_SCENE);
-    const { showTemporarySource } = await import("../../src/hooks/useMediaItemFilters");
+    const { showTemporarySource } = await import("../../src/features/channels/useMediaItemFilters");
 
     act(() => {
       showTemporarySource({ type: "item-list", entityType: "scene", name: "Queue", ids: ["scene-5", "scene-8"] });

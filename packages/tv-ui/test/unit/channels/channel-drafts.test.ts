@@ -9,8 +9,8 @@ import {
   makeFilterModel,
   normalizeFilter,
   setChannelDraft,
-} from "../../../src/components/channels/channel-drafts";
-import type { ChannelConfig, TemporaryFilter } from "../../../src/components/channels/channel-config";
+} from "../../../src/features/channels/channel-drafts";
+import type { ChannelConfig, TemporaryFilter } from "../../../src/features/channels/channel-config";
 import { useGlobalState } from "../../../src/base/globalState";
 import type { CriterionValue, ModifierCriterion } from "stash-ui/dist/src/models/list-filter/criteria/criterion";
 

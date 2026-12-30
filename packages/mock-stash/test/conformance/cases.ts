@@ -16,7 +16,7 @@ import {
   FindMarkersForItemListDocument,
   FindScenesForItemListDocument,
   listSearchVariables,
-} from "../../../tv-ui/src/components/settings/ItemListEditor/item-list-queries";
+} from "../../../tv-ui/src/features/channels/ItemListEditor/item-list-queries";
 
 /**
  * Every conformance case, in the order the session runs them. Each group leaves both servers as it found them, so a

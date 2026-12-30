@@ -6,7 +6,7 @@ import type { VideoJsPlayer } from "video.js";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useTvConfig } from "../../../config/tvConfig";
 import CrtEffect from "../../CrtEffect";
-import type { MediaItem, MediaItemRef } from "../../../hooks/useMediaItems";
+import type { MediaItem, MediaItemRef } from "../../../features/feed/useMediaItems";
 import { markerEndTime } from "../../../helpers/mediaItem";
 import { markersPlayingAt } from "../../../helpers/markers";
 import { toggleLooping, useCustomLoop } from "../../../hooks/useCustomLoop";

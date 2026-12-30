@@ -5,7 +5,7 @@ import { bootApp, type BootedApp } from "./harness";
 import type { useTvConfig } from "../../../src/config/tvConfig";
 import type { ActionButtonConfig } from "../../../src/components/action-buttons/buttons";
 import type { ActionButtonStackConfig } from "../../../src/components/action-buttons/ActionButtonStack";
-import type { ChannelSource } from "../../../src/components/channels/channel-config";
+import type { ChannelSource } from "../../../src/features/channels/channel-config";
 
 /**
  * Click an element. fireEvent rather than userEvent: see docs/testing-unit-integration.md § "Gotchas" (userEvent.click breaks with a

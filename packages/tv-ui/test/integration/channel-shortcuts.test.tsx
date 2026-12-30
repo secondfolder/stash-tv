@@ -13,7 +13,7 @@ import { setupIntegrationTest, savedTvConfig } from "./helpers/harness";
 import { bootWithTvConfig, feedShows, pinActionButtons } from "./helpers/feed";
 import { openChannelSettings } from "../helpers/channelSettings";
 import { openSettingsSection } from "../helpers/settingsPanel";
-import type { ChannelConfig } from "../../src/components/channels/channel-config";
+import type { ChannelConfig } from "../../src/features/channels/channel-config";
 import { allMarkersChannel, allScenesChannel } from "../helpers/all-media";
 
 const integration = setupIntegrationTest();

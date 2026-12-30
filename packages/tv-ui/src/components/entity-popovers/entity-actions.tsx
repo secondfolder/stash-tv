@@ -4,7 +4,7 @@ import {
   changeActiveChannelOwnFilter,
   showTemporaryFilter,
   useActiveChannelOwnFilter,
-} from "../../hooks/useMediaItemFilters";
+} from "../../features/channels/useMediaItemFilters";
 import {
   addEntityToFilter,
   canAddEntityToFilter,
@@ -14,7 +14,7 @@ import {
   inRandomOrder,
   makeEntityFilter,
   removeEntityFromFilter,
-} from "../channels/temporary-filter";
+} from "../../features/channels/temporary-filter";
 import { EntityPopoverAction } from "./EntityPopover";
 
 /**

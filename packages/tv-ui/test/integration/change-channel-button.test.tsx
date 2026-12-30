@@ -11,7 +11,7 @@ import { act, waitFor, within } from "@testing-library/react";
 import { setupIntegrationTest, bootApp, savedTvConfig, type BootedApp } from "./helpers/harness";
 import { bootWithTvConfig, currentSlide, pinActionButtons, click } from "./helpers/feed";
 import { holdActionButton, isSidePanelOpen, sidePanel } from "../helpers/actionButtons";
-import type { ChannelConfig } from "../../src/components/channels/channel-config";
+import type { ChannelConfig } from "../../src/features/channels/channel-config";
 import { allMarkersChannel, allScenesChannel } from "../helpers/all-media";
 
 const integration = setupIntegrationTest();

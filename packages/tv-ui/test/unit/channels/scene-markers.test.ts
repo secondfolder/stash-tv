@@ -7,8 +7,8 @@ import {
   withEditableSource,
   withSceneFilter,
   type SceneMarkersSource,
-} from "../../../src/components/channels/channel-config";
-import { getEffectiveSource } from "../../../src/components/channels/channel-drafts";
+} from "../../../src/features/channels/channel-config";
+import { getEffectiveSource } from "../../../src/features/channels/channel-drafts";
 
 /**
  * A marker channel's scene filter: the parts of its source that are edited, its drafts, what it's keyed by and named.

@@ -11,7 +11,7 @@ import {
   MAX_RECENT_SEARCHES,
   type RecentSearch,
 } from "../../../src/components/SearchPalette/search-history";
-import { inRandomOrder, makeEntityFilter, makeSearchFilter } from "../../../src/components/channels/temporary-filter";
+import { inRandomOrder, makeEntityFilter, makeSearchFilter } from "../../../src/features/channels/temporary-filter";
 
 const textSearch = (
   text: string,

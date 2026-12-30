@@ -1,12 +1,12 @@
 import React, { memo, useEffect } from "react";
 import "./Feed.scss";
 import VideoScroller from "../../components/VideoScroller";
-import FeedOverview from "../../components/FeedOverview";
+import FeedOverview from "../../features/feed/FeedOverview";
 import { useTvConfig } from "../../config/tvConfig";
 import SettingsPanel from "../../components/settings/SettingsPanel";
-import { useMediaItems } from "../../hooks/useMediaItems";
+import { useMediaItems } from "../../features/feed/useMediaItems";
 import { LoadingIndicator } from "stash-ui/wrappers/components/shared/LoadingIndicator";
-import { useMediaItemFilterLoading, useMediaItemFilters } from "../../hooks/useMediaItemFilters";
+import { useMediaItemFilterLoading, useMediaItemFilters } from "../../features/channels/useMediaItemFilters";
 import GuideOverlay from "../../components/GuideOverlay";
 import { SearchPalette } from "../../components/SearchPalette";
 import { ErrorMessage } from "stash-ui/dist/src/components/Shared/ErrorMessage";
@@ -14,11 +14,11 @@ import cx from "classnames";
 import { SettingsActionButton } from "../../components/action-buttons/buttons/SettingsActionButton";
 import { useGlobalState } from "../../base/globalState";
 import { useGuideKey } from "../../hooks/useGuideKey";
-import { useChannelShortcuts } from "../../hooks/useChannelStepping";
+import { useChannelShortcuts } from "../../features/channels/useChannelStepping";
 import { useHeldKeyTracking, useSyncRatingSystem } from "../../hooks/useKeyboardShortcuts";
 import { useUiAutoHide } from "../../hooks/useUiAutoHide";
-import { useOrientationLimitFeedback } from "../../hooks/useOrientationLimitFeedback";
-import { useChannelPreviewFeedback } from "../../hooks/useChannelPreviewFeedback";
+import { useOrientationLimitFeedback } from "../../features/channels/useOrientationLimitFeedback";
+import { useChannelPreviewFeedback } from "../../features/channels/useChannelPreviewFeedback";
 import { useShallow } from "zustand/react/shallow";
 
 interface FeedPageProps {

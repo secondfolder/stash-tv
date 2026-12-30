@@ -5,7 +5,7 @@ import { sharedActionButtonSchema } from "../action-button-config";
 import LocationStopIcon from "../../../assets/location-stop-outline.svg?react";
 import type { ActionButtonDefinitionInput } from "./index";
 import { usePlaybackPositionOptions } from "../../../hooks/usePlaybackPositionOptions";
-import { useCurrentChannelEntityType } from "../../../hooks/useMediaItemFilters";
+import { useCurrentChannelEntityType } from "../../../features/channels/useMediaItemFilters";
 import { CycleOptionActionButton, cycleOptionTitle } from "./CycleOptionActionButton";
 import { useShallow } from "zustand/react/shallow";
 

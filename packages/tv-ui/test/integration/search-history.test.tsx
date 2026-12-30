@@ -12,8 +12,8 @@ import { setupIntegrationTest, bootApp } from "./helpers/harness";
 import { bootWithTvConfig, click, feedShows, temporaryChannels, tvConfig } from "./helpers/feed";
 import { openSearch, rows, searchField, suggestion, typeSearch } from "./helpers/search";
 import { allScenesChannel } from "../helpers/all-media";
-import type { ChannelSource } from "../../src/components/channels/channel-config";
-import { makeSearchFilter } from "../../src/components/channels/temporary-filter";
+import type { ChannelSource } from "../../src/features/channels/channel-config";
+import { makeSearchFilter } from "../../src/features/channels/temporary-filter";
 
 setupIntegrationTest();
 

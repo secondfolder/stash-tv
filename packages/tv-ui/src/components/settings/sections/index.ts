@@ -2,7 +2,7 @@ import type React from "react";
 import { useTvConfig } from "../../../config/tvConfig";
 import type { SettingsSection } from "../../../base/globalState";
 import { useGamepadStatus } from "../../../hooks/useGamepadStatus";
-import { ChannelSettings } from "./ChannelSettings";
+import { ChannelSettings } from "../../../features/channels/ChannelSettings";
 import { MediaPlayerSettings } from "./MediaPlayerSettings";
 import { UiSettings } from "./UiSettings";
 import { KeyboardShortcutSettings } from "./KeyboardShortcutSettings";

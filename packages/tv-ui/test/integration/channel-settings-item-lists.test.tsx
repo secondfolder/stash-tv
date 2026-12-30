@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import type { ChannelConfig, ItemListSource } from "../../src/components/channels/channel-config";
+import type { ChannelConfig, ItemListSource } from "../../src/features/channels/channel-config";
 import { bootWithTvConfig, click, currentSlide, feedShows, sceneIdOf, slides, tvConfig } from "./helpers/feed";
 import { setupChannelSettingsTest, ALPHA_SCENE, alphaChannel } from "./helpers/channel-settings";
 import {

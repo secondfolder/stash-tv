@@ -25,7 +25,7 @@ The card and actions are rendered only while the popover is open, so they can fe
 ### Adding a popover for another entity
 
 1. Wrap the entity's Stash card in `packages/stash-ui/wrappers/components/` (in `WithBrowserRouter`, as its links need a router: see [stash-ui package](stash-ui-package.md) § "Wrapper Customisations").
-2. Add the entity to `entityCriteria` in `src/components/channels/temporary-filter.ts` (the criterion its scenes are filtered by, its modifier, its depth if it's hierarchical, and whether a filter can require more than one of it).
+2. Add the entity to `entityCriteria` in `src/features/channels/temporary-filter.ts` (the criterion its scenes are filtered by, its modifier, its depth if it's hierarchical, and whether a filter can require more than one of it).
 3. Add `<Entity>Popover/` here, like `PerformerPopover/`: its card (fetched, in `EntityPopoverCard`), and `EntityPopover` with `EntityActions` for it.
 4. Use it in the info panel's field, giving it the field's `onExternalLinkClick` as `onOpenInStash`, but not in the editor's pills (`preview`).
 

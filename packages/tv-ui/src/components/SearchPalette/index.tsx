@@ -7,7 +7,11 @@ import TvChannelOutlineIcon from "../../assets/tv-channel-outline.svg?react";
 import { CommandPalette, type CommandPaletteItem } from "../CommandPalette";
 import { useGlobalState } from "../../base/globalState";
 import { useTvConfig } from "../../config/tvConfig";
-import { setActiveChannel, showTemporarySource, useMediaItemFilters } from "../../hooks/useMediaItemFilters";
+import {
+  setActiveChannel,
+  showTemporarySource,
+  useMediaItemFilters,
+} from "../../features/channels/useMediaItemFilters";
 import { onShortcut } from "../../helpers/shortcut-actions/input";
 import { useFeedback } from "../FeedbackOverlay";
 import {
@@ -19,9 +23,14 @@ import {
   type ChannelConfig,
   type ChannelSource,
   type TemporaryFilter,
-} from "../channels/channel-config";
-import { findChannel } from "../channels/channel-lists";
-import { getFilterEntityType, inRandomOrder, makeEntityFilter, makeSearchFilter } from "../channels/temporary-filter";
+} from "../../features/channels/channel-config";
+import { findChannel } from "../../features/channels/channel-lists";
+import {
+  getFilterEntityType,
+  inRandomOrder,
+  makeEntityFilter,
+  makeSearchFilter,
+} from "../../features/channels/temporary-filter";
 import { useSearchResults } from "./useSearchResults";
 import { findTypedWords, rankMatches, type RankedFields } from "./rank-matches";
 import { addRecentSearch, getRecentSearchKey, type RecentSearch } from "./search-history";

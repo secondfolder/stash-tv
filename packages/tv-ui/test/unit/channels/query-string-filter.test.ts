@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { ListFilterModel } from "stash-ui/dist/src/models/list-filter/filter";
-import { getQueryStringFilter } from "../../../src/components/channels/query-string-filter";
-import type { TemporaryFilter } from "../../../src/components/channels/channel-config";
+import { getQueryStringFilter } from "../../../src/features/channels/query-string-filter";
+import type { TemporaryFilter } from "../../../src/features/channels/channel-config";
 
 /**
  * Letting another plugin link into the feed with a filter from Stash TV's own page query string.

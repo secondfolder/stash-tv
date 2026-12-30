@@ -2,13 +2,13 @@ import ISO6391 from "iso-639-1";
 import React, { useMemo, useState } from "react";
 import { Card, Form, Nav, Tab } from "react-bootstrap";
 import { useTvConfig } from "../../../../config/tvConfig";
-import { useCurrentChannelEntityType } from "../../../../hooks/useMediaItemFilters";
+import { useCurrentChannelEntityType } from "../../../../features/channels/useMediaItemFilters";
 import { usePlaybackPositionOptions } from "../../../../hooks/usePlaybackPositionOptions";
 import Slider from "../../../controls/slider";
 import Select from "../../Select";
 import Switch from "../../Switch";
 import "./MediaPlayerSettings.scss";
-import type { ChannelSourceEntityType } from "../../../channels/channel-config";
+import type { ChannelSourceEntityType } from "../../../../features/channels/channel-config";
 
 const entityTypeLabels = { scene: "Scenes", marker: "Markers" } as const satisfies Record<
   ChannelSourceEntityType,

@@ -4,7 +4,7 @@
  *
  * Naming channels showing Stash's saved filters. Adding them, editing, switching and deleting them, the
  * temporary channel and the channel on startup are tested in files of their own, so they run in parallel, and what
- * doesn't need Stash's saved filters or the feed is unit tested (test/unit/components/channelSettings.test.tsx).
+ * doesn't need Stash's saved filters or the feed is unit tested (test/unit/channels/channelSettings.test.tsx).
  *
  * @see docs/channels.md
  */

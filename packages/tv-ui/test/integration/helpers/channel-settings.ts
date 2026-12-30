@@ -1,5 +1,5 @@
 import { setupIntegrationTest } from "./harness";
-import type { ChannelConfig } from "../../../src/components/channels/channel-config";
+import type { ChannelConfig } from "../../../src/features/channels/channel-config";
 
 /**
  * Helpers for the channel settings tests, which are split across files so they run in parallel.

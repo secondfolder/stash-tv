@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import type { ChannelConfig, SceneMarkersSource } from "../../src/components/channels/channel-config";
+import type { ChannelConfig, SceneMarkersSource } from "../../src/features/channels/channel-config";
 import { bootWithTvConfig, click, feedDoesNotShow, feedShows, setChannel, slides, tvConfig } from "./helpers/feed";
 import { setupChannelSettingsTest, alphaChannel } from "./helpers/channel-settings";
 import { channelItem, filterNameField, listedChannels, openChannelSettings } from "../helpers/channelSettings";

@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import type { BootedApp } from "./harness";
 import { bootWithTvConfig, currentSlide, click } from "./feed";
-import type { FilterEntity, FilterEntityType } from "../../../src/components/channels/temporary-filter";
+import type { FilterEntity, FilterEntityType } from "../../../src/features/channels/temporary-filter";
 
 /**
  * Helpers for tests of entities' popovers in the scene info panel (see docs/entity-popovers.md). App code is imported
@@ -33,7 +33,7 @@ export async function openEntityPopover(app: BootedApp, name: string) {
 
 /** The filter of its own of the temporary channel the feed's showing, if it's showing one with a filter of its own */
 export async function temporaryChannelFilter() {
-  const { getActiveChannelOwnFilter } = await import("../../../src/hooks/useMediaItemFilters");
+  const { getActiveChannelOwnFilter } = await import("../../../src/features/channels/useMediaItemFilters");
   return getActiveChannelOwnFilter();
 }
 
@@ -46,8 +46,8 @@ export async function showTemporaryEntityFilter(
   entity: FilterEntity,
   ...others: FilterEntity[]
 ) {
-  const { showTemporaryFilter } = await import("../../../src/hooks/useMediaItemFilters");
-  const { addEntityToFilter, makeEntityFilter } = await import("../../../src/components/channels/temporary-filter");
+  const { showTemporaryFilter } = await import("../../../src/features/channels/useMediaItemFilters");
+  const { addEntityToFilter, makeEntityFilter } = await import("../../../src/features/channels/temporary-filter");
   const filter = others.reduce(
     (filter, other) => addEntityToFilter(filter, entityType, other),
     makeEntityFilter(entityType, entity),
