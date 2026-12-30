@@ -14,6 +14,17 @@ const graphqlClient = PluginApi.utils.StashService.getClient()
 const appLink = "/plugin/" + PLUGIN_NAMESPACE + "/assets/app/";
 
 /**
+ * Stash runs every plugin's script again in the page it's already running in, e.g. when the page re-fetches its plugins
+ * after a scan finishes (it resets its Apollo store, stashapp/stash#7346). A patch registered again is applied on top of the first, so each
+ * of our components was rendered twice, and any hook adding to Stash's page (see `useContainerIn`) was then run twice
+ * too. So patches are only registered the first time the script runs in a page.
+ */
+const SCRIPT_RUN_FLAG = "__stashTvPluginScriptRun";
+const isFirstScriptRun = !(window as unknown as Record<string, unknown>)[SCRIPT_RUN_FLAG];
+(window as unknown as Record<string, unknown>)[SCRIPT_RUN_FLAG] = true;
+const patch = isFirstScriptRun ? PluginApi.patch : { instead: () => {}, before: () => {} };
+
+/**
  * The next in an "instead" patch's chain (`Original`) from the arguments after its props. It's always the last of them,
  * but not always the second: another plugin's "before" patch can change how many arguments there are, and taking it by
  * position got `undefined` with AI Overhaul's, which blanked all of Stash's UI (see `InsteadArgs`).
@@ -35,7 +46,7 @@ updateTvConfig(
 )
 
 // Show Stash TV in the menu bar if it's been enabled in the plugin config
-PluginApi.patch.instead(
+patch.instead(
   "PluginSettings",
   function (props, ...args) {
     const Original = originalFrom(args);
@@ -120,7 +131,7 @@ PluginApi.patch.instead(
 );
 
 // Show Stash TV in the menu bar if it's been enabled in the plugin config
-PluginApi.patch.instead(
+patch.instead(
   "MainNavBar.MenuItems",
   function ({ children, ...props }, ...args) {
     const Original = originalFrom(args);
@@ -140,7 +151,7 @@ PluginApi.patch.instead(
 type CheckboxGroupProps = React.ComponentProps<typeof CheckboxGroup>
 
 // Include Stash TV in the settings under the list of possible menu bar items to show
-PluginApi.patch.before(
+patch.before(
   "CheckboxGroup",
   function (...args: [CheckboxGroupProps]) {
     const [props, ...otherArgs] = args;
@@ -181,7 +192,7 @@ const StashTVButtonInner = () => {
 
 // Add a button opening the scene page's queue in Stash TV to the queue's controls. The queue viewer isn't patchable
 // itself, so the button is put in its controls once they're rendered.
-PluginApi.patch.instead(
+patch.instead(
   "ScenePage",
   function (props, ...args) {
     const Original = originalFrom(args);
@@ -234,7 +245,7 @@ type SceneListProps = { filter: ListFilterModel, selectedIds: Set<string> }
 
 // Add an item opening the scene list in Stash TV to the list's operations menu (the "…" button). The menu isn't
 // patchable itself, so the scene list is patched to put the item in the menu once it's rendered.
-PluginApi.patch.instead(
+patch.instead(
   "SceneList",
   function (props, ...args) {
     const Original = originalFrom(args);
@@ -307,6 +318,9 @@ function useContainerIn(selector: string, position: "first" | "last", tagName: s
     const placeContainer = () => {
       const parent = document.querySelector(selector);
       if (!parent) return;
+      // Another copy of this component's container (see `isFirstScriptRun`) is already there: leave it, as moving ours
+      // in front of it would have it move itself back in front of ours, and so on, forever
+      if (Array.from(parent.children).some((child) => child !== ourContainer && child.classList.contains(className))) return;
       if (position === "first" && parent.firstChild !== ourContainer) parent.prepend(ourContainer);
       if (position === "last" && parent.lastChild !== ourContainer) parent.append(ourContainer);
     };
