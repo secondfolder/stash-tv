@@ -28,9 +28,9 @@ Feed-level helpers live in `test/integration/helpers/feed.ts`:
 
 Entity popover helpers (`test/integration/helpers/entity-popovers.ts`): `bootWithPanelOpenShowing([...])` boots with the info panel open showing the title, date and those fields; `openEntityPopover(app, name)` clicks an entity's name in it and returns its popover; `showTemporaryEntityFilter` and `temporaryChannelFilter`.
 
-Dropdowns (`test/integration/helpers/selects.ts`), for the react-select selects in Stash's forms and ours: `chooseSelectOption(combobox, text)` types an option's name and picks it, `openSelectMenu(combobox)` opens the menu and returns its listbox, and `typeIntoSelect(combobox, keys)` types anything and returns the listbox once shown.
+Dropdowns (`test/helpers/selects.ts`), for the react-select selects in Stash's forms and ours: `chooseSelectOption(combobox, text)` types an option's name and picks it, `openSelectMenu(combobox)` opens the menu and returns its listbox, and `typeIntoSelect(combobox, keys)` types anything and returns the listbox once shown.
 
-Helpers used by one feature's tests live in `test/integration/helpers/<feature>.ts`, with a `setup…Test()` (see the gotcha on keeping files short). Before adding one, check `feed.ts`, `harness.tsx` and `selects.ts`, and the shared `test/helpers/actionButtons.tsx`, for one that already does it.
+Helpers used by one feature's tests live in `test/integration/helpers/<feature>.ts`, with a `setup…Test()` (see the gotcha on keeping files short). Before adding one, check `feed.ts` and `harness.tsx`, and the shared `selects.ts` and `actionButtons.tsx` in `test/helpers/`, for one that already does it.
 
 Harness helpers for tests that change state outliving a test:
 
