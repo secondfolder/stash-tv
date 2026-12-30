@@ -261,6 +261,26 @@ export function touchPointer(page: Page): Pointer & { cancel(): Promise<void> } 
   };
 }
 
+/**
+ * Swipe a finger up (or down, with a negative distance) the page, scrolling it as the browser does. The page's context
+ * must have `hasTouch`.
+ */
+export async function swipeUp(page: Page, from: Point, distance: number) {
+  const session = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: Point[]) =>
+    session.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const steps = 10;
+  // Sent without waiting for each: on a slow machine the first move could come late enough for the press to be a hold
+  await Promise.all([
+    touch('touchStart', [from]),
+    ...Array.from({ length: steps }, (_, step) => touch('touchMove', [{ x: from.x, y: from.y - (distance * (step + 1)) / steps }])),
+  ]);
+  // Still before it's lifted, so the page doesn't go on scrolling with its momentum
+  await page.waitForTimeout(100);
+  await touch('touchEnd', []);
+  await session.detach();
+}
+
 /** A press and release quick enough to count as a tap. */
 export async function tap(pointer: Pointer, point: Point) {
   await pointer.down(point);

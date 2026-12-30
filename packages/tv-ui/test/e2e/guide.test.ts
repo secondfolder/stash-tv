@@ -1,7 +1,7 @@
 import { type Locator, type Page } from '@playwright/test';
 import { openSettingsSection } from './helpers/settings';
 import { test, expect } from './helpers/test';
-import { bootFeed, expectCurrentSlide, pauseCurrentVideo, skimKey, videoState } from './helpers/gestures';
+import { bootFeed, expectCurrentSlide, pauseCurrentVideo, skimKey, swipeUp, videoState } from './helpers/gestures';
 import { box, currentIndex, currentSlide } from './helpers/feed';
 import { bootGuide, expectOutlined, goToGuidePage, goToGuideStep, goToNote, guide, guideButton, holdList, jumpList, layoutBox, shownNote, shownNotes, timelinePanel } from './helpers/guide';
 import { setTvConfig } from './helpers/stash';
@@ -156,10 +156,7 @@ test.describe('one note at a time, on an upright phone', () => {
     test('the feed can be swiped', async ({ page, request }) => {
       await bootGuide(page, request);
       const app = await settledAppBox(page);
-      const client = await page.context().newCDPSession(page);
-      await client.send('Input.synthesizeScrollGesture', {
-        x: app.x + app.width / 3, y: app.y + app.height * 0.85, yDistance: -app.height * 0.75, speed: 1500, gestureSourceType: 'touch',
-      });
+      await swipeUp(page, { x: app.x + app.width / 3, y: app.y + app.height * 0.85 }, app.height * 0.75);
       await expect.poll(() => currentIndex(page)).toBe(1);
     });
   });

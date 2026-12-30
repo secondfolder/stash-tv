@@ -1,6 +1,6 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { setTvConfig } from './helpers/stash';
-import { bootFeed, bootFeedWithPie, expectCurrentSlide, expectFeedback, jumpMenu, pauseCurrentVideo, seekCurrentVideo, shownFeedback, videoState, waitForPlayback } from './helpers/gestures';
+import { bootFeed, bootFeedWithPie, expectCurrentSlide, expectFeedback, feedbackShownDuring, jumpMenu, pauseCurrentVideo, seekCurrentVideo, shownFeedback, videoState, waitForPlayback } from './helpers/gestures';
 import { expect, test } from './helpers/test';
 import { currentIndex, currentSlide } from './helpers/feed';
 import { addFakeGamepad, buttons, pressButton, setAxes, setAxis, setButton } from './helpers/gamepad';
@@ -67,8 +67,9 @@ test.describe('With the standard preset', () => {
 
     await setButton(page, buttons.lb, true);
     await expect(selected).toHaveText('←5s→');
-    await pressButton(page, buttons.dpadRight);
-    await expectFeedback(page, '+5s', null);
+    // (On a slow machine it's gone again by the time the button's been let go of)
+    const feedback = await feedbackShownDuring(page, () => pressButton(page, buttons.dpadRight));
+    expect(feedback).toEqual([{ text: '+5s', icon: null }]);
     await pressButton(page, buttons.dpadDown);
     await expect(selected).toHaveText('←1 frame→');
 
