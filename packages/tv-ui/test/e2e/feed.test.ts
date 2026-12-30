@@ -7,7 +7,7 @@ import {
 } from './helpers/gestures';
 import { setTvConfig } from './helpers/stash';
 import { openSettingsSection } from './helpers/settings';
-import { currentSlide, slideAt } from './helpers/feed';
+import { box, currentSlide, slideAt } from './helpers/feed';
 
 /**
  * E2E tests: the feed boots in a real browser against the mock Stash API.
@@ -100,5 +100,38 @@ test.describe('Feed', () => {
     expect(await currentSlide(page).evaluate((slide) =>
       slide.querySelector('video') === (window as unknown as { video: Element | null }).video)).toBe(true);
     expect(await videoState(currentSlide(page))).toMatchObject({ paused: false });
+  });
+
+  // The browser here never draws behind a status bar, so it's given the room as Safari on an iPhone is
+  // @see docs/state-and-config.md § "Behind the status bar"
+  test('puts the top of the current slide behind the status bar, from the first on', async ({ page, request }) => {
+    const room = 62;
+    await page.setViewportSize({ width: 402, height: 714 });
+    await page.addInitScript((room) => {
+      // From before the app starts: there's no <html> to set it on yet
+      new MutationObserver((_, observer) => {
+        if (!document.documentElement) return;
+        document.documentElement.style.setProperty('--status-bar-room', `${room}px`);
+        observer.disconnect();
+      }).observe(document, { childList: true });
+    }, room);
+    const place = async (index: number) => {
+      const { y, height } = await box(slideAt(page, index));
+      return [Math.round(y), Math.round(height)];
+    };
+    await bootFeed(page, request);
+    await expect.poll(() => place(0)).toEqual([-room, 714 + room]);
+
+    await changeSlideWithKeyboard(page, 'next');
+    await expect.poll(() => place(1)).toEqual([-room, 714 + room]);
+
+    // Scrolled by hand it snaps there too
+    await page.mouse.move(200, 300);
+    await page.mouse.wheel(0, 600);
+    await expect(slideAt(page, 2)).toHaveAttribute('data-current-video', 'true');
+    await expect.poll(() => place(2)).toEqual([-room, 714 + room]);
+
+    await page.setViewportSize({ width: 402, height: 600 });
+    await expect.poll(() => place(2)).toEqual([-room, 600 + room]);
   });
 });

@@ -29,8 +29,8 @@ html {
     scrollbar-width: none;
     /* Overrides value set in Stash's CSS */
     overflow-x: initial;
-    /* iOS 26.1 seems to remove the ability to push content the status bar and instead shows a solid strip of colour there
-    that is the background colour of the body. Annoying but until there's another option black looks less conspicuous. */
+    /* Where Safari on iOS doesn't show the page behind the status bar, it's a solid strip of this colour (see
+    docs/state-and-config.md § "Behind the status bar"). Black's the least conspicuous. */
     background-color: black;
   }
 }

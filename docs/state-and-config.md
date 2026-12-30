@@ -116,6 +116,15 @@ Tests: `test/unit/hooks/useUiAutoHide.test.tsx`, and `test/e2e/ui-auto-hide.test
 - **Arrow keys turn with it** (see [keyboard shortcuts](keyboard-shortcuts.md) § "Matching"); a gamepad's don't (see [gamepad](gamepad.md)).
 - A slide's video can be turned on its own instead (see [video player](video-player.md) § "Rotation").
 
+## Behind the status bar
+
+An app on an iPhone's home screen starts at the top of the screen, with the status bar over it. In Safari the viewport starts below the status bar, but from iOS 26 what's scrolled off the page's top still shows behind it. So there the slides start higher up, and the current video carries on behind the status bar, rather than the end of the previous one showing there.
+
+- **How:** `markBehindStatusBar()` (`src/helpers/status-bar.ts`, called as the app starts) sets `data-behind-status-bar` on `<html>` for Safari 26 or later on an iPhone, and `useViewportRotate.css` then gives `--status-bar-room` a height. A slide is that much taller than the viewport, and the feed rests that far down it: `VideoScroller` adds it to where it scrolls to, and each slide's `scroll-margin-top` takes it off where it snaps. It's 0 everywhere else, in landscape (an iPhone has no status bar then), and with the page turned or in the guide.
+- ⚠️ **Safari doesn't say how tall the status bar is** (`env(safe-area-inset-top)` is 0, and no measurement of the window tells it apart from the toolbars'), so it's the tallest iPhone's, or 20px on those with a home button. Too much only goes off the top of the screen, putting the video a few pixels high. Too little would show the previous slide.
+- ⚠️ A slide's own top isn't on the screen then: place something at the top of a slide `var(--status-bar-room)` down. Things placed from its bottom are unaffected.
+- What colours those strips when the page doesn't is in [thumbnail panels](thumbnail-panels.md) § "Feed overview".
+
 ## Migrations
 
 The persist `version` (`TV_CONFIG_VERSION`, in `src/constants`, which the website's demo library saves its starting config with) and `migrate` in `tvConfig.ts` upgrade users' saved config. Bump the version and add a step whenever a key is renamed or reshaped. Each step is covered in `test/unit/store/tvConfig-migration.test.ts`.

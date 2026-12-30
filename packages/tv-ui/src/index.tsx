@@ -8,7 +8,9 @@ import App from "./app/App";
 
 import { ApolloProvider } from "@apollo/client";
 import { getApolloClient } from "./hooks/getApolloClient";
+import { markBehindStatusBar } from "./helpers/status-bar";
 
+markBehindStatusBar();
 
 createRoot(document.getElementById("app")!).render(
     <ApolloProvider client={getApolloClient()}>

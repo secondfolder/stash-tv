@@ -22,7 +22,11 @@ import { useShallow } from "zustand/react/shallow";
 
 interface VideoScrollerProps {}
 
-const mediaSlideHeight = "calc(var(--y-unit-large) * 100)"
+// Its top is behind the status bar where the page is drawn there. @see docs/state-and-config.md § "Behind the status bar"
+const mediaSlideHeight = "calc(var(--y-unit-large) * 100 + var(--status-bar-room))"
+
+/** How far down a slide the feed's scrolled to when it's the current one: what's above is behind the status bar */
+const statusBarRoom = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--status-bar-room")) || 0;
 
 export type ScrollToIndexOptions = { behavior?: ScrollBehavior }
 
@@ -251,7 +255,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
       if (!container) return;
       const layoutSlot = layoutSlotOf(index);
       if (layoutSlot === undefined) return; // Outside the window: moveWindowTo() it first
-      const newScrollTop = layoutSlot * slideHeight()
+      const newScrollTop = layoutSlot * slideHeight() + statusBarRoom()
       temporarilyDisableScrollSnapping();
       logger.debug(`Scrolling to index ${index} at height ${newScrollTop}`);
       // A smooth scroll may never finish while the page is hidden (e.g. watching in picture-in-picture from another
@@ -313,6 +317,12 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
       setCurrentIndex(target);
     }
   }, [feedWindowRange, moveWindowTo, scrollToIndex, setCurrentIndex, requestMediaItems]);
+
+  // The page starts scrolled to its top, which is above where the first slide goes if it's behind the status bar
+  const hasSlides = total > 0;
+  useLayoutEffect(() => {
+    if (hasSlides && statusBarRoom()) scrollToIndex(currentIndex => currentIndex, { behavior: "instant" });
+  }, [hasSlides]);
 
   // Move to the item the feed starts at (e.g. the scene Stash was playing from a queue), once it's loaded
   useEffect(() => {

@@ -57,7 +57,7 @@
 
   .debugStats {
     position: absolute;
-    top: 0;
+    top: var(--status-bar-room);
     left: 0;
     color: white;
     background-color: rgba(0,0,0,0.5);

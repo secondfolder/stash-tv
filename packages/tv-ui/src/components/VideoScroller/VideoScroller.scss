@@ -19,6 +19,8 @@
   &.scrollSnappingEnabled {
     .MediaSlide, .FeedPlaceholder, .dummy-video-item {
       scroll-snap-align: start;
+      // Its top goes behind the status bar, above the viewport
+      scroll-margin-top: calc(-1 * var(--status-bar-room));
       scroll-snap-stop: normal;
     }
   }

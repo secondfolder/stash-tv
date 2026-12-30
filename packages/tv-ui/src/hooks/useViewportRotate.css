@@ -46,8 +46,25 @@ html {
   --safe-inset-bottom-min: var(--physical-safe-inset-bottom-min);
   --safe-inset-left: env(safe-area-inset-left, 0);
   --safe-inset-left-min: var(--safe-inset-left);
+  /* How far the slides go up behind the status bar where the page is drawn there though its viewport starts below it
+  (see docs/state-and-config.md § "Behind the status bar") */
+  --status-bar-room: 0px;
   scroll-snap-type: y mandatory;
   scroll-behavior: auto;
+
+  /* Not turned, or scaled down in the guide, when the feed scrolls in the body, which is clipped. In landscape an iPhone
+  has no status bar */
+  &[data-behind-status-bar]:not(.viewport-rotated) {
+    @media (orientation: portrait) {
+      /* The tallest iPhone's: Safari doesn't say how tall it is. Any more than there is only goes off the screen, but any
+      less would show the end of the previous slide */
+      --status-bar-room: 62px;
+    }
+    /* Those with a home button */
+    @media (orientation: portrait) and (max-device-height: 736px) {
+      --status-bar-room: 20px;
+    }
+  }
 
   body {
     min-height: calc(100 * var(--y-unit-large));
