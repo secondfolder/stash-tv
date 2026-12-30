@@ -19,17 +19,43 @@ import type { Client } from "graphql-ws";
 // teardown. Disposing closes open sockets and stops the retry loop, so teardown
 // is deterministic and tests can run in parallel workers.
 //
+// A client's `dispose()` waits for the connection it's making, including the wait
+// before a retry. graphql-ws's own wait is a `setTimeout` that grows with every
+// retry, and that never fires if it was set while a test had fake timers on,
+// which hung this hook. So ours always uses the real clock, and ends on disposal.
+//
 // @see docs/historical-plans/2026-08-30-websocket-cleanup-problem-handoff.md
 const wsClients = vi.hoisted(() => new Set<import("graphql-ws").Client>());
+const realTimers = vi.hoisted(() => ({ setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout }));
 vi.mock("graphql-ws", async (importOriginal) => {
   const actual = await importOriginal<typeof import("graphql-ws")>();
   return {
     ...actual,
-    createClient: (...args: Parameters<typeof actual.createClient>) => {
-      if (process.env.DEBUG_WS_MOCK) console.log("[ws-mock] createClient wrapped:", args[0]?.url);
-      const client = actual.createClient(...args);
-      wsClients.add(client);
-      return client;
+    createClient: (options: Parameters<typeof actual.createClient>[0]) => {
+      if (process.env.DEBUG_WS_MOCK) console.log("[ws-mock] createClient wrapped:", options.url);
+      let endRetryWait = () => {};
+      const client = actual.createClient({
+        ...options,
+        // As long as graphql-ws's own: doubling from 1s, plus 0.3s to 3s
+        retryWait: (retries) => new Promise<void>((resolve) => {
+          const timer = realTimers.setTimeout(resolve, 1000 * 2 ** retries + 300 + Math.random() * 2700);
+          endRetryWait = () => {
+            realTimers.clearTimeout(timer);
+            resolve();
+          };
+        }),
+      });
+      const disposableClient: Client = {
+        ...client,
+        dispose: () => {
+          // Marks the client as disposed first, so that once the wait ends it makes that one last attempt and gives up
+          const disposed = client.dispose();
+          endRetryWait();
+          return disposed;
+        },
+      };
+      wsClients.add(disposableClient);
+      return disposableClient;
     },
   };
 });
