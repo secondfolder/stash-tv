@@ -1,6 +1,6 @@
 import React, { useEffect, useReducer } from "react";
 import { createPortal } from "react-dom";
-import type { CustomLoop } from "../../../hooks/useCustomLoop";
+import type { CustomLoop } from "../../../store/mediaItemState";
 import { usePlayer } from "../../../hooks/usePlayer";
 import ClipTimestamp from "../ClipTimestamp";
 import { LoopPins } from "../LoopPins";

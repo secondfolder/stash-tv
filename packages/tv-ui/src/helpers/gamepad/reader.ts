@@ -1,4 +1,3 @@
-import { analogDeadzone } from "../seek-speed";
 import type { ShortcutActionId } from "../shortcut-actions/actions";
 import type { GamepadActionDetail } from "../shortcut-actions/input";
 import { resolveControlPress, wholeGroupAction, type GamepadBindings } from "./bindings";
@@ -18,6 +17,12 @@ import {
  *
  * @see docs/gamepad.md § "Reading the gamepad"
  */
+
+/**
+ * How far a gamepad's stick has to be pushed (or trigger pressed), of the way from 0 to 1, before it counts: a stick at
+ * rest rarely reads exactly 0
+ */
+export const analogDeadzone = 0.2;
 
 /** How far a stick direction has to be pushed to press it */
 export const stickPressThreshold = 0.5;

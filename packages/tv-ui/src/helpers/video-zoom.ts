@@ -1,14 +1,12 @@
+import { VIDEO_ZOOM_LEVELS, type VideoZoomLevel } from "../config/video-zoom-levels";
+import type { Size, VideoZoomOption } from "../store/mediaItemState";
+
 /**
  * How large a slide shows its video: five zoom levels from the video's actual size up to covering the whole player,
  * which of them suit a given video and player, and which one a video uses when the saved level doesn't suit it.
  *
  * @see docs/video-player.md § "Zoom"
  */
-
-export const VIDEO_ZOOM_LEVELS = [1, 2, 3, 4, 5] as const;
-export type VideoZoomLevel = (typeof VIDEO_ZOOM_LEVELS)[number];
-
-export const DEFAULT_VIDEO_ZOOM_LEVEL: VideoZoomLevel = 5;
 
 export const VIDEO_ZOOM_LEVEL_DESCRIPTIONS: Record<VideoZoomLevel, string> = {
   1: "Actual size if smaller than fit",
@@ -24,19 +22,6 @@ const ACTUAL_SIZE_MAX_FRACTION_OF_FIT = 0.85;
 const MIN_FIT_TO_COVER_RATIO = 1.05;
 /** An in-between level is offered only if the levels either side differ by at least this much */
 const MIN_RATIO_FOR_IN_BETWEEN = 1.6;
-
-export type Size = { width: number; height: number };
-
-export type VideoZoomOption = {
-  level: VideoZoomLevel;
-  /**
-   * How much bigger the video is shown than when it fits the player (level 3), which is how the slide scales it: the
-   * video element always fits its video in itself and is then scaled by this
-   */
-  scale: number;
-  /** Whether this level suits this video in this player (see the table in the docs) */
-  available: boolean;
-};
 
 /**
  * The five zoom levels for a video of `video`'s size (in video pixels) shown in `frame` (the player, in CSS pixels).

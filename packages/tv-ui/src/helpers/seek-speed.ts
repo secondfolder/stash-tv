@@ -1,3 +1,5 @@
+import { analogDeadzone } from "./gamepad/reader";
+
 /**
  * Seeking through a video at a speed, for the hold list, the arrow keys and gamepads. A speed is how many seconds of
  * the video pass per second: 1 is normal, negative is backwards. @see docs/video-player.md § "Gestures"
@@ -21,12 +23,6 @@ export function gestureArea(x: number, width: number): GestureArea {
   if (x / width > 2 / 3) return "right";
   return "middle";
 }
-
-/**
- * How far a gamepad's stick has to be pushed (or trigger pressed), of the way from 0 to 1, before it counts: a stick at
- * rest rarely reads exactly 0
- */
-export const analogDeadzone = 0.2;
 
 /** How far past the edge of a rate's share of the way a control has to move for the next, so it doesn't flicker */
 const analogRateLeeway = 0.02;

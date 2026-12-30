@@ -9,7 +9,7 @@ import type { SceneInfoFieldOptionsConfig, SceneInfoLayout } from "../components
 import type { ShortcutBindingOverrides } from "../helpers/keyboard-shortcuts/definitions";
 import type { GamepadMapping } from "../helpers/gamepad/bindings";
 import type { ControllerLayout } from "../helpers/gamepad/controls";
-import { DEFAULT_VIDEO_ZOOM_LEVEL, type VideoZoomLevel } from "../helpers/video-zoom";
+import { DEFAULT_VIDEO_ZOOM_LEVEL, type VideoZoomLevel } from "./video-zoom-levels";
 import type { Rotation } from "../helpers/viewport-rotation";
 
 export type DebuggingInfo = "render-debugging" | "onscreen-info" | "virtualizer-debugging";

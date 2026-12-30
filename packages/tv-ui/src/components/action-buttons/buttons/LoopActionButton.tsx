@@ -11,7 +11,8 @@ import cx from "classnames";
 import { Button } from "react-bootstrap";
 import { GeoAltFill, PinAngleFill } from "react-bootstrap-icons";
 import { useOptionalMediaItemState } from "../../../store/mediaItemState";
-import { type CustomLoop, toggleLooping } from "../../../hooks/useCustomLoop";
+import { toggleLooping } from "../../../hooks/useCustomLoop";
+import type { CustomLoop } from "../../../store/mediaItemState";
 import { markerLabel, sortMarkersByStartTime } from "../../../helpers/markers";
 
 const id = "loop";

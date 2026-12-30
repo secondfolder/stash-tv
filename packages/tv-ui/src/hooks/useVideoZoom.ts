@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
-import { useMediaItemState } from "../store/mediaItemState";
+import { type Size, useMediaItemState, type VideoZoom } from "../store/mediaItemState";
 import { usePlayer } from "./usePlayer";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useTvConfig } from "../config/tvConfig";
@@ -10,24 +10,10 @@ import {
   getVideoZoomOptions,
   nextVideoZoomLevel,
   resolveVideoZoomLevel,
-  type Size,
-  type VideoZoomLevel,
-  type VideoZoomOption,
-  VIDEO_ZOOM_LEVELS,
   VIDEO_ZOOM_LEVEL_DESCRIPTIONS,
 } from "../helpers/video-zoom";
+import { type VideoZoomLevel, VIDEO_ZOOM_LEVELS } from "../config/video-zoom-levels";
 import { isSideways, type Rotation } from "../helpers/viewport-rotation";
-
-export type VideoZoom = {
-  /** The five levels, and which suit this video in this slide */
-  options: VideoZoomOption[];
-  /** The level the slide is showing its video at */
-  level: VideoZoomLevel;
-  /** How much the slide scales its video, relative to fitting it */
-  scale: number;
-  /** The player's size the video's fitted in, once it's been measured */
-  frame: Size | null;
-};
 
 /**
  * The zoom a slide shows its video at (see `helpers/video-zoom`). The video's size is the scene file's until the

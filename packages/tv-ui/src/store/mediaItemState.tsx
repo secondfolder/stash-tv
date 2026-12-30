@@ -4,9 +4,56 @@ import { createStore, useStore } from "zustand";
 import type { VideoJsPlayer } from "video.js";
 import { useShallow } from "zustand/react/shallow";
 import { type TypedActions, typedActions } from "../base/typed-actions";
-import type { VideoZoom } from "../hooks/useVideoZoom";
-import type { CustomLoop } from "../hooks/useCustomLoop";
+import type { SceneDataFragment } from "stash-ui/dist/src/core/generated-graphql";
+import type { VideoZoomLevel } from "../config/video-zoom-levels";
 import type { Rotation } from "../helpers/viewport-rotation";
+
+export type Size = { width: number; height: number };
+
+export type VideoZoomOption = {
+  level: VideoZoomLevel;
+  /**
+   * How much bigger the video is shown than when it fits the player (level 3), which is how the slide scales it: the
+   * video element always fits its video in itself and is then scaled by this
+   */
+  scale: number;
+  /** Whether this level suits this video in this player (see the table in the docs) */
+  available: boolean;
+};
+
+/** The zoom a slide shows its video at (see `useVideoZoom()`) */
+export type VideoZoom = {
+  /** The five levels, and which suit this video in this slide */
+  options: VideoZoomOption[];
+  /** The level the slide is showing its video at */
+  level: VideoZoomLevel;
+  /** How much the slide scales its video, relative to fitting it */
+  scale: number;
+  /** The player's size the video's fitted in, once it's been measured */
+  frame: Size | null;
+};
+
+/** A stretch of a video, in seconds */
+export type LoopRange = { start: number; end: number };
+
+type SceneMarker = SceneDataFragment["scene_markers"][number];
+
+/** Looping only part of a slide's video (see `useCustomLoop()`) */
+export type CustomLoop = {
+  /** The stretch looped, in the player's time */
+  range: LoopRange | null;
+  type: "marker" | "manual" | null;
+  /** The marker looped, if it's one that is */
+  markerId: string | null;
+  /** The markers covering where the video is now */
+  getMarkersHere: () => SceneMarker[];
+  loopMarker: (marker: SceneMarker) => void;
+  /** Loop a stretch around where the video is now */
+  loopManually: () => void;
+  /** Change the stretch looped by hand, given in the player's time */
+  setManualRange: (range: LoopRange) => void;
+  clear: () => void;
+};
 
 type MediaItemState = {
   /**

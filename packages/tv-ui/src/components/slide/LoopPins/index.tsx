@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import cx from "classnames";
 import { useLatest } from "react-use";
 import TextUtils from "stash-ui/dist/src/utils/text";
-import type { LoopRange } from "../../../hooks/useCustomLoop";
+import type { LoopRange } from "../../../store/mediaItemState";
 import { clamp } from "../../../helpers";
 import { rotateMovement } from "../../../helpers/viewport-rotation";
 import { useResizeObserver } from "../../../hooks/useResizeObserver";

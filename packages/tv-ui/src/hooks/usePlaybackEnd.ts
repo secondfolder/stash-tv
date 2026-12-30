@@ -2,7 +2,7 @@ import type { Logger } from "@logtape/logtape";
 import { useCallback, useEffect } from "react";
 import { useLatest } from "react-use";
 import type { Options as AbLoopPluginOptions } from "videojs-abloop";
-import type { LoopRange } from "./useCustomLoop";
+import type { LoopRange } from "../store/mediaItemState";
 import { useGetPlayer, usePlayer } from "./usePlayer";
 import type { Seeking } from "./useSeeking";
 import type { useVideoDemo } from "./useVideoDemo";

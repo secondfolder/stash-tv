@@ -1,10 +1,6 @@
 import { describe, it, expect } from "vitest";
-import {
-  getVideoZoomOptions,
-  nextVideoZoomLevel,
-  resolveVideoZoomLevel,
-  type VideoZoomLevel,
-} from "../../../src/helpers/video-zoom";
+import { getVideoZoomOptions, nextVideoZoomLevel, resolveVideoZoomLevel } from "../../../src/helpers/video-zoom";
+import type { VideoZoomLevel } from "../../../src/config/video-zoom-levels";
 
 /**
  * Which zoom levels a video offers in a slide, and which it uses when the saved one isn't offered.

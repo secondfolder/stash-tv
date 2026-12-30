@@ -6,9 +6,9 @@ import { markerEndTime } from "../helpers/mediaItem";
 import { useGetPlayer } from "./usePlayer";
 import { useDefaultMarkerLength } from "./useDefaultMarkerLength";
 import { useTvConfig } from "../config/tvConfig";
+import type { CustomLoop, LoopRange } from "../store/mediaItemState";
 
 type SceneMarker = SceneDataFragment["scene_markers"][number];
-export type LoopRange = { start: number; end: number };
 
 /** How far either side of where the video is a manual loop starts out reaching, in seconds */
 export const MANUAL_LOOP_REACH_SECONDS = 30;
@@ -35,7 +35,7 @@ export function useCustomLoop({
   previewOnly: boolean;
   /** Has a marker's slide play the whole scene rather than its clip, for a loop that reaches outside the clip */
   playWholeScene: () => void;
-}) {
+}): CustomLoop {
   const getPlayer = useGetPlayer();
   const defaultMarkerLength = useDefaultMarkerLength();
   const [selection, setSelection] = useState<LoopSelection | null>(null);
@@ -103,12 +103,9 @@ export function useCustomLoop({
   // Each always the same function, doing what the latest render's would
   const actions = useMemo(
     () => ({
-      /** The markers covering where the video is now */
       getMarkersHere: () => latestActions.current.getMarkersHere(),
       loopMarker: (marker: SceneMarker) => latestActions.current.loopMarker(marker),
-      /** Loop a stretch around where the video is now */
       loopManually: () => latestActions.current.loopManually(),
-      /** Change the stretch looped by hand, given in the player's time */
       setManualRange: (range: LoopRange) => latestActions.current.setManualRange(range),
       clear: () => setSelection(null),
     }),
@@ -118,8 +115,6 @@ export function useCustomLoop({
   // The same object until the loop changes, as the slide's state holds it: a new one redraws what reads it
   return useMemo(() => ({ range, type, markerId, ...actions }), [range, type, markerId, actions]);
 }
-
-export type CustomLoop = ReturnType<typeof useCustomLoop>;
 
 /**
  * Turn looping on for whole videos, or off altogether: with part of a video looping, off is both that and the setting,

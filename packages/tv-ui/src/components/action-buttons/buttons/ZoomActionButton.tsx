@@ -12,11 +12,8 @@ import { useCycleVideoZoom } from "../../../hooks/useVideoZoom";
 import { Button } from "react-bootstrap";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faThumbtack } from "@fortawesome/free-solid-svg-icons";
-import {
-  DEFAULT_VIDEO_ZOOM_LEVEL,
-  VIDEO_ZOOM_LEVEL_DESCRIPTIONS,
-  VIDEO_ZOOM_LEVELS,
-} from "../../../helpers/video-zoom";
+import { VIDEO_ZOOM_LEVEL_DESCRIPTIONS } from "../../../helpers/video-zoom";
+import { DEFAULT_VIDEO_ZOOM_LEVEL, VIDEO_ZOOM_LEVELS } from "../../../config/video-zoom-levels";
 import { useShallow } from "zustand/react/shallow";
 
 const id = "zoom";
