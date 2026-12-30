@@ -89,6 +89,29 @@ afterAll(async () => {
 });
 // -----------------------------------------------------------------------------
 
+// --- The feed's wait for scrolling to stop --------------------------------------
+//
+// The feed's virtualizer (@tanstack/virtual-core) calls scrolling over 150ms after
+// the last scroll event, with a timer it doesn't cancel when the feed's unmounted.
+// It then measures the feed, touching `document`, so a test file ending sooner than
+// that after a scroll left it to fire after jsdom teardown: "document is not
+// defined", failing the run though every test passed. So wait for it to fire.
+const SCROLL_END_WAIT_MS = 200;
+const realNow = performance.now.bind(performance);
+let lastScrollAt = -Infinity;
+window.addEventListener(
+  "scroll",
+  () => {
+    lastScrollAt = realNow();
+  },
+  { capture: true },
+);
+afterAll(async () => {
+  const wait = lastScrollAt + SCROLL_END_WAIT_MS - realNow();
+  if (wait > 0) await new Promise((resolve) => realTimers.setTimeout(resolve, wait));
+});
+// -----------------------------------------------------------------------------
+
 // --- Apollo's devtools suggestion ----------------------------------------------
 //
 // The first ApolloClient made in development sets a 10s timer to suggest
