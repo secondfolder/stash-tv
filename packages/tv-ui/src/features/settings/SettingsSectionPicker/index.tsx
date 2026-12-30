@@ -1,6 +1,6 @@
 import React from "react";
 import { useGlobalState } from "../../../base/globalState";
-import TitlePicker from "../../TitlePicker";
+import TitlePicker from "../../../components/TitlePicker";
 import type { SettingsSection } from "../sections";
 import "./SettingsSectionPicker.scss";
 

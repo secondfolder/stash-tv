@@ -1,12 +1,12 @@
 import type React from "react";
 import { useTvConfig } from "../../../config/tvConfig";
 import type { SettingsSection } from "../../../base/globalState";
-import { useGamepadStatus } from "../../../features/input/useGamepadStatus";
-import { ChannelSettings } from "../../../features/channels/ChannelSettings";
-import { MediaPlayerSettings } from "../../../features/playback/MediaPlayerSettings";
+import { useGamepadStatus } from "../../input/useGamepadStatus";
+import { ChannelSettings } from "../../channels/ChannelSettings";
+import { MediaPlayerSettings } from "../../playback/MediaPlayerSettings";
 import { UiSettings } from "./UiSettings";
-import { KeyboardShortcutSettings } from "../../../features/input/KeyboardShortcutSettings";
-import { GamepadSettings } from "../../../features/input/GamepadSettings";
+import { KeyboardShortcutSettings } from "../../input/KeyboardShortcutSettings";
+import { GamepadSettings } from "../../input/GamepadSettings";
 import { HelpSettings } from "./HelpSettings";
 import { DeveloperSettings } from "./DeveloperSettings";
 

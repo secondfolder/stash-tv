@@ -16,11 +16,7 @@ import { useChannel } from "../channel-lists";
 import { addIds, updateItemList } from "../item-lists";
 import { ConfigListItem } from "../../../components/settings/ConfigList";
 import DraggableGrid from "../../../components/DraggableGrid";
-import {
-  DRAWER_COLUMN_WIDTH,
-  type DrawerLayout,
-  useDrawerColumns,
-} from "../../../components/settings/SideDrawer/drawer-columns";
+import { DRAWER_COLUMN_WIDTH, type DrawerLayout, useDrawerColumns } from "../../settings/SideDrawer/drawer-columns";
 import { SearchInput } from "../../../components/SearchInput";
 import { useFeedback } from "../../../components/FeedbackOverlay";
 import { fetchListItems, type ListItemInfo, searchListItems } from "./item-list-queries";

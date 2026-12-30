@@ -10,7 +10,7 @@ import React from "react";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as GQL from "stash-ui/dist/src/core/generated-graphql";
-import SettingsPanel from "../../../src/components/settings/SettingsPanel";
+import SettingsPanel from "../../../src/features/settings/SettingsPanel";
 import type { ChannelConfig } from "../../../src/features/channels/channel-config";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import { useShownFilterLoading } from "../../../src/features/channels/useShownFilterLoading";

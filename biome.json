@@ -92,7 +92,7 @@
         "packages/tv-ui/src/features/action-buttons/buttons/ResolutionActionButton.tsx",
         "packages/tv-ui/src/features/action-buttons/ActionButtonSettingsModal/index.tsx",
         "packages/tv-ui/src/features/channels/ItemListEditor/index.tsx",
-        "packages/tv-ui/src/components/settings/SideDrawer/index.tsx",
+        "packages/tv-ui/src/features/settings/SideDrawer/index.tsx",
         "packages/tv-ui/src/features/scene-info/SceneInfo/index.tsx",
         "packages/tv-ui/src/features/channels/useChannelPreviewFeedback.ts",
         "packages/tv-ui/src/hooks/useDraftValue.ts",

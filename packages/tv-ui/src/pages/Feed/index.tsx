@@ -3,7 +3,7 @@ import "./Feed.scss";
 import VideoScroller from "../../components/VideoScroller";
 import FeedOverview from "../../features/feed/FeedOverview";
 import { useTvConfig } from "../../config/tvConfig";
-import SettingsPanel from "../../components/settings/SettingsPanel";
+import SettingsPanel from "../../features/settings/SettingsPanel";
 import { useFeedLoading, useMediaItems } from "../../features/feed/useMediaItems";
 import { LoadingIndicator } from "stash-ui/wrappers/components/shared/LoadingIndicator";
 import { useAllChannels } from "../../features/channels/channel-lists";

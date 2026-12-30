@@ -18,11 +18,7 @@ import { useSceneFilterField } from "./SceneFilterField";
 import { FIND_SAVED_FILTER_FROM, makeNewFilter, openChannelFilterPart } from "./channel-filter-editing";
 
 export { FIND_SAVED_FILTER_FROM, makeNewFilter, openChannelFilterPart };
-import {
-  DRAWER_COLUMN_WIDTH,
-  type DrawerLayout,
-  useDrawerColumns,
-} from "../../../components/settings/SideDrawer/drawer-columns";
+import { DRAWER_COLUMN_WIDTH, type DrawerLayout, useDrawerColumns } from "../../settings/SideDrawer/drawer-columns";
 import "./ChannelFilterEditor.scss";
 import { useChannelsState } from "../channelsState";
 

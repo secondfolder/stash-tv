@@ -6,8 +6,8 @@ import { useTvConfig } from "../../../../config/tvConfig";
 import { getLoggers } from "../../../../base/logging";
 import { getFunctionFromString } from "../../../../helpers/getFunctionFromString";
 import { resetPluginConfig } from "../../../../config/plugin-config";
-import Select from "../../Select";
-import Switch from "../../Switch";
+import Select from "../../../../components/settings/Select";
+import Switch from "../../../../components/settings/Switch";
 import { videoJsEvents } from "./video-js-events";
 import { useShallow } from "zustand/react/shallow";
 

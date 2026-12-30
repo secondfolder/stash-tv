@@ -110,7 +110,7 @@ The plugin (`tv-plugin/main.tsx`) saves the config too, from Stash's own pages, 
 1. Add to the `TvConfig` type in `src/config/settings.ts`
 2. Add a default value in the `defaults` object
 3. Decide where it's kept — add it to `deviceSettings` only if device-specific
-4. Create a UI control in the settings panel, in its section's component (`src/components/settings/sections/`, see [settings panel](settings-panel.md))
+4. Create a UI control in the settings panel, in its section's component (`src/features/settings/sections/`, see [settings panel](settings-panel.md))
 5. Read it in components with a selector, `useTvConfig(state => state.newOption)` (see § "Reading a store: always with a selector")
 6. Add tests for the new config option (see [Testing](docs/testing.md))
 

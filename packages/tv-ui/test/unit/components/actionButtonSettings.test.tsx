@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import React from "react";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import SettingsPanel from "../../../src/components/settings/SettingsPanel";
+import SettingsPanel from "../../../src/features/settings/SettingsPanel";
 import { useTvConfig } from "../../../src/config/tvConfig";
 import {
   addButton,
