@@ -67,8 +67,6 @@ export type GuideNote = {
   shortcuts?: readonly ShortcutHint[];
   /** Left out where notes are shown one at a time, to keep to the essentials */
   besideOnly?: boolean;
-  /** Left out around the app on a screen too short for it as well as the others, like a phone on its side */
-  needsHeight?: boolean;
 };
 
 const RETURN_PIN = '[data-testid="TimelineFrames--return-pin"].shown';
@@ -395,7 +393,7 @@ export const GUIDE_SCREENS: GuideScreen[] = [
       notes: [
         {
           // About the whole page rather than anything on it, so above the others
-          expectedAt: [1, 0], needsHeight: true,
+          expectedAt: [1, 0],
           title: "What’s a channel?",
           touch: <>
             A channel controls which videos are shown in the feed, and in what order. Generally it’s based on a scene or

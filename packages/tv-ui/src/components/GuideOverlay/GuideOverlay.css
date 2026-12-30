@@ -125,7 +125,8 @@ scale and offset but not the turn: it's the way up the app is.
     stroke-linecap: round;
     stroke-linejoin: round;
     filter: drop-shadow(0 0 5px #000);
-    circle { fill: rgb(255 201 64 / 0.75); }
+    /* The same blue as the fingertip */
+    circle { fill: rgb(72 175 240 / 0.75); }
   }
 
   /* Placed at its middle, by useDemonstrations() */
@@ -296,7 +297,6 @@ scale and offset but not the turn: it's the way up the app is.
 
     .one-note {
       position: absolute;
-      inset: var(--one-note-top) 4px calc(var(--safe-inset-bottom) + 8px);
       max-width: 520px;
       margin: 0 auto;
       display: grid;
@@ -308,6 +308,21 @@ scale and offset but not the turn: it's the way up the app is.
       align-items: center;
       > * { grid-row: 2; }
       .btn-link { height: 88px; font-size: 24px; }
+
+      /* To the right of the app: the steps' buttons, the note, then the arrows with the dots between them */
+      &.at-side {
+        grid-template: auto minmax(0, 1fr) 44px / 36px minmax(0, 1fr) 36px;
+        column-gap: 0;
+        /* Room for the button to show a gesture again, for the note not to move as that comes and goes */
+        .steps-row { grid-area: 1 / 1 / auto / -1; min-height: 76px; }
+        .steps { max-width: 100%; }
+        .step-tab { padding: 0 5px; }
+        .note { grid-area: 2 / 1 / auto / -1; }
+        .btn-link, .dots { grid-row: 3; }
+        .btn-link { width: 36px; height: 44px; }
+        /* The most there are still fit on a small phone */
+        .dots { grid-column: 2; gap: 4px; }
+      }
     }
     .note { text-align: center; text-wrap: balance; &.with-picture { text-align: left; } }
     h2 { font-size: 17px; }

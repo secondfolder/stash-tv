@@ -401,11 +401,52 @@ test.describe('on a small phone', () => {
 test.describe('on a phone held sideways', () => {
   test.use({ viewport: { width: 844, height: 390 } });
 
-  test('leaves out what a channel is, to fit the notes about the list', async ({ page, request }) => {
+  for (const [width, height] of [[844, 390], [568, 320]]) test(`shows one note at a time, to the right of the app, with room for them all (${width}px wide)`, async ({ page, request }) => {
+    await page.setViewportSize({ width, height });
     await bootGuide(page, request);
-    await goToGuidePage(page, 'Channels');
-    await expect(shownNotes(page)).toHaveText(['What you’re watching', 'Change what’s in it', 'Add your own']);
+    await expect(shownNote(page)).toHaveText('Next video');
+    const app = await settledAppBox(page);
+    // Every note's in the same place, clear of the app and of what's above and below it
+    for (;;) {
+      const title = await shownNote(page).textContent() ?? '';
+      const note = await box(guide(page).locator('.one-note .note'));
+      const arrow = await box(guideButton(page, 'Next note'));
+      expect(note.x, title).toBeGreaterThan(app.x + app.width);
+      expect(note.x + note.width, title).toBeLessThanOrEqual(width);
+      expect(note.y + note.height, title).toBeLessThanOrEqual(arrow.y + 1);
+      expect(arrow.y + arrow.height, title).toBeLessThanOrEqual(height);
+      expect(arrow.x + arrow.width, title).toBeLessThanOrEqual(width);
+      const steps = guide(page).locator('.steps');
+      const above = await steps.count() ? await box(steps) : null;
+      expect(note.y, title).toBeGreaterThanOrEqual(above ? above.y + above.height : 56);
+      if (above) expect(above.x + above.width, title).toBeLessThanOrEqual(width);
+      if (await guideButton(page, 'Next note').isDisabled()) break;
+      await guideButton(page, 'Next note').click();
+      expect(await settledAppBox(page), title).toEqual(app);
+    }
   });
+
+  test('has only the shortcuts on their page', async ({ page, request }) => {
+    await bootGuide(page, request);
+    await goToGuidePage(page, 'Shortcuts');
+    await expect(page.locator('body')).toHaveCSS('visibility', 'hidden');
+    expect((await box(guide(page).locator('.KeyboardShortcutsList .list'))).width).toBeGreaterThan(750);
+  });
+});
+
+// @see docs/guide.md § "Layouts"
+test('shows one note at a time where either side of the screen is small, on whichever side has room', async ({ page, request }) => {
+  await bootGuide(page, request);
+  const oneNote = guide(page).locator('.one-note');
+  for (const [width, height, place] of [[1280, 720, null], [1280, 480, 'side'], [900, 700, 'side'], [800, 1100, 'below'], [1000, 1300, null]] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(oneNote).toHaveCount(place ? 1 : 0);
+    if (!place) continue;
+    const app = await settledAppBox(page);
+    const note = await box(oneNote);
+    if (place === 'side') expect(note.x).toBeGreaterThanOrEqual(app.x + app.width);
+    else expect(note.y).toBeGreaterThanOrEqual(app.y + app.height);
+  }
 });
 
 // @see docs/guide.md § "Notes"

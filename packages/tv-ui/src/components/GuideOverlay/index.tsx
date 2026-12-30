@@ -13,7 +13,7 @@ import { hasTouchScreen } from "../../helpers/touch-screen";
 import { useSafeInsets } from "../../hooks/useSafeInsets";
 import { KeyboardShortcutsList } from "../KeyboardShortcutsList";
 import { PAGE_FRAME_TRANSITION_MS } from "../../hooks/useViewportRotate";
-import { guideTextSize, isShort, listBox, noteWidth, oneNoteTop, showsOneNote, useGuideFrame, usePageSize } from "./guide-frame";
+import { guideTextSize, isNoteAtSide, listBox, noteWidth, oneNoteBox, showsOneNote, useGuideFrame, usePageSize } from "./guide-frame";
 import { GUIDE_SCREENS, type GuideNote } from "./guide-screens";
 import { findShown, isCovered, scrollToTarget } from "./guide-targets";
 import { GuideTabs } from "./GuideTabs";
@@ -187,8 +187,8 @@ const indexOfScreen = (screenId: GuideScreenId) => GUIDE_SCREENS.findIndex(({ id
 const LEFT_ONCE_CLOSED: readonly GuideScreenId[] = ["channels", "settings"];
 
 /**
- * Shows how the app's used, around the app itself, which is scaled down (by `useGuideFrame()`) but still works. On an
- * upright phone it has one note at a time below the app, and elsewhere a page's notes around it.
+ * Shows how the app's used, around the app itself, which is scaled down (by `useGuideFrame()`) but still works. On a
+ * small screen it has one note at a time, below or beside the app, and elsewhere a page's notes around it.
  *
  * @see docs/guide.md
  */
@@ -198,7 +198,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const viewportRotation = useTvConfig(state => state.viewportRotation);
   const page = usePageSize(viewportRotation);
   const oneNote = showsOneNote(page);
-  const short = isShort(page);
+  const noteAtSide = isNoteAtSide(page);
   const layerRef = useRef<HTMLDialogElement>(null);
   const fingerRef = useRef<HTMLDivElement>(null);
 
@@ -254,8 +254,8 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   // user's own buttons
   const actionButtons = useTvConfig(state => state.actionButtonStackConfig);
   const availableNotes = useMemo(() => STEPS.flatMap(({ step, screenIndex, stepIndex }) => step.notes
-    .filter(note => note.available?.(actionButtons) !== false && !(oneNote ? note.besideOnly : note.singleOnly || (short && note.needsHeight)))
-    .map(note => ({ note, screenIndex, stepIndex }))), [oneNote, short, actionButtons]);
+    .filter(note => note.available?.(actionButtons) !== false && !(oneNote ? note.besideOnly : note.singleOnly))
+    .map(note => ({ note, screenIndex, stepIndex }))), [oneNote, actionButtons]);
   // Those that go with what the app's showing
   const isShowing = (selectors: readonly string[]) => findShown(selectors, page) !== null;
   const pickedTitles = useWatched(
@@ -348,7 +348,6 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     "--guide-text-size": `${guideTextSize(page)}px`,
     // Over the app, by its size
     "--region-icon-size": `${clamp(36, page.width * (frame?.scale ?? 1) * 0.064, 70)}px`,
-    "--one-note-top": frame && oneNote ? `${oneNoteTop(page, frame, layout)}px` : undefined,
     "--note-width": frame && !oneNote ? `${noteWidth(page, frame, layout, notes.length)}px` : undefined,
   } as React.CSSProperties;
 
@@ -390,7 +389,7 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       {/* Over the app, in its coordinates */}
       <div className="frame">
         <div className="fingertip" data-testid="GuideOverlay--fingertip" ref={fingerRef} aria-hidden />
-        {(stepTabs || caption) && <div className="row">{stepTabs || caption}</div>}
+        {!noteAtSide && (stepTabs || caption) && <div className="row">{stepTabs || caption}</div>}
       </div>
 
       {screen.id === "shortcuts" && frame && <div className="shortcuts-list guide-text" style={listBox(page, frame, insets, leftHanded)}>
@@ -398,7 +397,11 @@ const GuideOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       </div>}
 
       {oneNote
-        ? currentNote && <div className={cx("one-note", { "below-steps": stepTabs })}>
+        ? currentNote && frame && <div
+          className={cx("one-note", noteAtSide ? "at-side" : { "below-steps": stepTabs })}
+          style={oneNoteBox(page, frame, layout, insets)}
+        >
+          {noteAtSide && stepTabs}
           <Button variant="link" aria-label="Previous note" disabled={noteNumber === 0} onClick={() => moveNote(-1)}><ChevronLeft /></Button>
           <div className={cx("note guide-text", { "with-picture": currentNote.picture })} aria-live="polite">
             {noteContents(currentNote)}

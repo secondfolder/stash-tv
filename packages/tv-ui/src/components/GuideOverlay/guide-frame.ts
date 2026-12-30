@@ -12,7 +12,7 @@ type PageSize = { width: number, height: number };
 
 /** Room above the app for the guide's navigation */
 export const NAVIGATION_HEIGHT = 56;
-/** How high a note is where they're shown one at a time, below the app: more in a step with a long one */
+/** How high a note is where they're shown one at a time below the app: more in a step with a long one */
 const oneNoteHeight = ({ longNotes }: GuideLayout) => longNotes ? 168 : 132;
 /** Between that and the app */
 const ONE_NOTE_GAP = 12;
@@ -36,14 +36,16 @@ const NOTE_WIDTH = 184;
 const MAX_NOTE_WIDTH = 250;
 /** The notes' text size (px): bigger on a big screen, which has room for it and is seen from further away */
 const TEXT_SIZE = { min: 15, max: 22, perPageSize: 0.0057 };
-/** An upright page narrower than this would leave too little of itself for the app with notes on both sides */
-const ONE_NOTE_MAX_WIDTH = 920;
+/** A page narrower or shorter than this would leave too little of itself for the app, or for its notes, with them all shown */
+const ONE_NOTE_BELOW = { width: 920, height: 500 };
+/** Room to the right of the app for one note at a time there, by the page's width, and how high that is at least */
+const ONE_NOTE_SIDE = { min: 250, max: 340, perPageWidth: 0.32, height: 320 };
 
-/** Whether notes are shown one at a time, below the app, rather than all of them beside it: on an upright phone or tablet */
-export const showsOneNote = (page: PageSize) => page.width < ONE_NOTE_MAX_WIDTH && page.height > page.width;
+/** Whether notes are shown one at a time, rather than all of them around the app: on a phone, or an upright tablet */
+export const showsOneNote = ({ width, height }: PageSize) => width < ONE_NOTE_BELOW.width || height < ONE_NOTE_BELOW.height;
 
-/** Whether there's only just room beside the app for the notes about what's on it */
-export const isShort = (page: PageSize) => page.height < 500;
+/** Whether one note at a time goes to the right of the app, rather than below it: on a phone held sideways */
+export const isNoteAtSide = (page: PageSize) => showsOneNote(page) && page.height < page.width;
 
 /** The size of the notes' text, by the size of the screen */
 export const guideTextSize = ({ width, height }: PageSize) => clamp(TEXT_SIZE.min, (width + height) * TEXT_SIZE.perPageSize, TEXT_SIZE.max);
@@ -64,6 +66,12 @@ export function usePageSize(rotation: Rotation): PageSize {
 /** The whole screen, as without a frame, which the app grows back to as the guide closes */
 const FULL_SCREEN: PageFrame = { scale: 1, x: 0, y: 0 };
 
+/** What's between the navigation and the screen's bottom edge */
+const spaceUnderNavigation = ({ height }: PageSize, insets: SafeInsets) => {
+  const top = insets.top + NAVIGATION_HEIGHT;
+  return { top, height: height - top - insets.bottom - EDGE_GAP };
+};
+
 /** Where the app goes on the screen to leave room for the guide around it */
 export function guideFrame(page: PageSize, layout: GuideLayout, insets: SafeInsets, leftHanded: boolean): PageFrame {
   const { width, height } = page;
@@ -76,6 +84,13 @@ export function guideFrame(page: PageSize, layout: GuideLayout, insets: SafeInse
     const scale = Math.min(0.45, (height - underNavigation - insets.bottom - EDGE_GAP) / height);
     const offset = width * (1 - scale) / 2 - edge;
     return { scale, x: leftHanded ? offset : -offset, y: NAVIGATION_HEIGHT / 2 - 4 };
+  }
+  if (isNoteAtSide(page)) {
+    const { top, height: room } = spaceUnderNavigation(page, insets);
+    const edge = insets.left + EDGE_GAP;
+    const noteRoom = clamp(ONE_NOTE_SIDE.min, width * ONE_NOTE_SIDE.perPageWidth, ONE_NOTE_SIDE.max) + insets.right + EDGE_GAP;
+    const scale = Math.min(0.75, room / height, (width - edge - noteRoom) / width);
+    return { scale, x: edge - width * (1 - scale) / 2, y: top + room / 2 - height / 2, hidden: layout.notes === "list" };
   }
   if (showsOneNote(page)) {
     // Right under the navigation, leaving the rest for the note, and the steps' buttons
@@ -117,12 +132,22 @@ export function useGuideFrame(rotation: Rotation, open: boolean, closing = false
   }, [open, closing, page, layout, insets, leftHanded]);
 }
 
-/** Where the space for the note is, with one at a time: under the app and any steps' buttons, in the middle of which it goes */
-export const oneNoteTop = (page: PageSize, frame: PageFrame, { row }: GuideLayout) =>
-  pageToGuide(frame, { x: 0, y: page.height }, page).y + (row === "steps" ? STEP_BUTTONS_HEIGHT : 0);
+/**
+ * Where the space for the note is, with one at a time, in the middle of which it goes: under the app and any steps'
+ * buttons, or to the right of the app, with those buttons in it, level with the app and as high if that's enough
+ */
+export function oneNoteBox(page: PageSize, frame: PageFrame, { row }: GuideLayout, insets: SafeInsets): React.CSSProperties {
+  const corner = pageToGuide(frame, { x: page.width, y: page.height }, page);
+  if (isNoteAtSide(page)) {
+    const space = spaceUnderNavigation(page, insets);
+    const height = Math.min(space.height, Math.max(page.height * frame.scale, ONE_NOTE_SIDE.height));
+    return { top: space.top + (space.height - height) / 2, height, left: corner.x + EDGE_GAP, right: insets.right + EDGE_GAP / 2 };
+  }
+  return { top: corner.y + (row === "steps" ? STEP_BUTTONS_HEIGHT : 0), bottom: insets.bottom + 8, left: 4, right: 4 };
+}
 
 /**
- * Where a list goes that's shown in place of notes: beside the app, or in its place on an upright phone. It goes right up
+ * Where a list goes that's shown in place of notes: beside the app, or in its place on a phone. It goes right up
  * to the screen's edge, for its scroll bar to be there, with `--list-gap` for it to leave inside, before the bar.
  */
 export function listBox(page: PageSize, frame: PageFrame, insets: SafeInsets, leftHanded: boolean): React.CSSProperties & { "--list-gap": string } {
