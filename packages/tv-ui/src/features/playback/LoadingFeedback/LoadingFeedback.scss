@@ -1,0 +1,74 @@
+.LoadingFeedback {
+  position: absolute;
+  /* Under the spinner, which is 120px across in the middle of the slide */
+  top: calc(50% + 76px);
+  left: 0;
+  right: 0;
+  /* Not centred with a transform, as MediaSlide.scss sets that of everything beside the player */
+  margin: 0 auto;
+  width: fit-content;
+  max-width: min(26rem, calc(100% - 9rem)); /* Clear of the action buttons, on whichever side they are */
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: rgba(0, 0, 0, 0.65);
+  color: white;
+  text-align: center;
+  text-wrap: balance;
+  /* Over the video and what takes gestures on it, but under the lists, panels and buttons opened over that */
+  z-index: 3;
+  pointer-events: none;
+  animation: loading-feedback-appear 0.3s ease-out;
+
+  .detail {
+    margin-top: 0.25rem;
+    opacity: 0.8;
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  button {
+    pointer-events: auto;
+  }
+
+  .dismiss {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 0.25rem 0.5rem;
+    color: inherit;
+  }
+
+  &:has(.dismiss) {
+    padding-right: 2rem;
+    padding-left: 2rem;
+  }
+}
+
+/* A short slide has no room under the spinner for it */
+@media (max-height: 420px) {
+  .LoadingFeedback {
+    top: 0;
+    bottom: 0;
+    margin: auto;
+    height: fit-content;
+  }
+}
+
+@keyframes loading-feedback-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.MediaSlide {
+  /* The message says what's wrong instead of the player's own text, which would also flash up as each stream's tried */
+  .video-js .vjs-error-display {
+    display: none;
+  }
+}

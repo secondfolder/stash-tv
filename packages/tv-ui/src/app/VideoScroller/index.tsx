@@ -640,6 +640,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
                 className={cx({ "jumped-to": position === jumpedToIndex })}
                 currentIndex={currentIndex}
                 index={position}
+                isLast={position === total - 1}
                 key={hashObject([entry.id, scenePreviewOnly, markerPreviewOnly])}
                 mediaItemRef={entry}
                 style={style}

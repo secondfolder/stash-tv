@@ -446,6 +446,7 @@ Stash's ScenePlayer hands the scene's streams to the Video.js `sourceSelector` p
 - Applying preferred resolution: `useSyncPlayerWithPreferredStream()` owns the source-switch workflow for slide-level propagation.
 - Switching: `switchSceneStream(player, source)` performs a paused-state-preserving source swap: it updates the plugin menu selection, loads the new source, restores `currentTime` on `canplay`, and only calls `play()` if the player was already playing. This avoids starting playback on preloaded offscreen slides when preferences are applied. `switchSceneStream(player, source)` is a thin alias used by UI code. Sources passed here must come from `getSceneStreamOptions` for the same player (matching is by reference).
 - `ScenePlayer/index.tsx` wraps `player.sourceSelector` (`addSourceSelectorWrappers`): its `setSources` interception reverts preview URLs (see quirks table) and moves the user's `preferredStreamLabel` (tvConfig, set by the resolution action button) to the front of the list so the plugin loads it as the default. Applying the preference by _playing_ the stream instead would start playback on preloaded adjacent slides.
+- ⚠️ When a stream won't play, the plugin loads the next one, but plays it only if the player was made to autoplay or has already played. A video whose first stream failed just as its slide was gone to would stay paused, so the same wrapper has it play whenever the video was meant to be playing. `player.paused()` can't tell it that, as loading a stream pauses the player without a `pause` event.
 
 ### Preferred Stream Propagation Across Rendered Slides
 
@@ -458,6 +459,91 @@ is out of sync with the preferred stream.
 ⚠️ Components displaying stream state should refresh on the player's `loadstart` event — source switches (manual selection, error fallback, new scene) don't emit anything more specific.
 
 ⚠️ Stream labels come from the Stash server (`internal/manager/scene.go`): "Direct stream", an optional "MKV", then "{MP4|WEBM|HLS|DASH} {4K (2160p)|Full HD (1080p)|HD (720p)|…}". Persist labels, not URLs — labels are stable across scenes, URLs are per-scene. In scene/marker preview mode `sceneStreams` is replaced by a single synthetic "Direct stream" entry, so stream UIs see exactly one option there.
+
+---
+
+## Loading feedback
+
+When the current video isn't playing, a message under the spinner says why, as far as we can tell, with buttons for what can be done about it. It's in `src/features/playback/LoadingFeedback/`:
+
+- `LoadingMonitor` (`loading-monitor.ts`) watches one player, checking it every 500ms.
+- `getLoadingMessage()` (`loading-message.ts`) picks the message from what it's found. It knows nothing of the player.
+- The other files each work out one of the signals below.
+
+**Never state a guess as a fact.** A message is only as definite as what's behind it: "is" when it's certain, "probably" or "seems" when the evidence is good, and otherwise no cause at all.
+
+- It's only for the current video, while it's meant to be playing: not while paused, casting or in a background tab. But the monitor listens from when the player's made, as the next slide's video may have loaded, or failed, before it's gone to.
+- ⚠️ **Whether it's stuck is judged by whether its position moves**, not by the player's events. Not every browser says it's waiting while it first loads, and Stash's player fires `pause` and `seeking` itself when it loads a stream from a new place.
+- Moving the video (a seek, skim, jump or loop) or changing its stream starts the wait again, and what was measured before is dropped, as Stash often has to restart the conversion. Seeks to where the video already is don't count: browsers and Stash's player make them as it starts.
+- Video.js's own error text is hidden. It would also flash up as each stream is tried.
+- **Previews** are presented as the scene's direct stream, but with the original file's details. So for them no speed is noted, no reason is given, and no lower quality is offered.
+
+### Loading messages
+
+| When                             | What it says                                                                                                 |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Waited 3s                        | That it's converting or preparing, that the connection seems slow, or only that it's still loading           |
+| 5s                               | The same, with buttons                                                                                       |
+| 10s                              | The same, and that it's taking a while                                                                       |
+| Stopped twice within 30s         | That Stash can't convert it fast enough, that it's arriving too slowly, or only that it's loading too slowly |
+| Waited 3s with 5s or more loaded | That the device seems to be struggling                                                                       |
+| It won't play                    | [Why it failed](#when-a-video-fails)                                                                         |
+
+- **Converting** is said only if the stream needs work from Stash, and either its chunks were slow to start or the connection is known to be fast enough. The reason the video needs converting ("WMV videos usually need converting…") goes under it, if the direct stream was missing or wouldn't play.
+- **A waiting message goes once the video moves.** The one for a video that keeps stopping stays until it's played smoothly for 10 seconds or is dismissed, or its buttons would keep vanishing.
+- A message stays for at least 2 seconds before another replaces it.
+
+### What Stash does to each stream
+
+`getStreamWork()`:
+
+| Stream                          | What Stash does                                                                                    |
+| ------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Direct stream                   | Sends a file as it is                                                                              |
+| MKV                             | Repackages the video and converts the audio                                                        |
+| MP4 or WebM, with no named size | Repackages H.264 (MP4) or VP8 and VP9 (WebM), and re-encodes anything else                         |
+| MP4 or WebM, with a named size  | The same if the video's **longer** side is within the size's shorter one, and otherwise re-encodes |
+| HLS, DASH                       | Always re-encodes                                                                                  |
+
+- ⚠️ So a named size usually means re-encoding, even at the video's own size: "MP4 Full HD (1080p)" of a 1920×1080 H.264 file is re-encoded.
+- ⚠️ **"Direct stream" isn't always the original.** Stash sends a transcode it's generated if it has one. If the size of the video playing isn't the file's, no speed is worked out from the file's bitrate.
+- Safari is only offered the direct stream, HLS and DASH.
+
+### Chunk timings
+
+Stash doesn't answer a request for an HLS or DASH chunk until it's converted. So the browser's own timings of the request (`PerformanceObserver`) tell converting from a slow connection: the wait for the first byte is the server's, and the download after it the connection's. This is the only sign of a slow conversion in Safari, whose own player fetches the chunks. It works there on both macOS and iOS.
+
+- A wait counts as converting only above 500ms, as Stash hands chunks out every 200ms. A download is slow if it takes longer than the chunk's 2 seconds of playing. It's judged by the last three chunks, and needs at least two.
+- ⚠️ Timings of 0 mean the browser hid them, as the stream is from another origin. They're unknown, not instant.
+- ⚠️ Safari doesn't give a response's status, so a chunk of under 1,000 bytes is taken to be an error's text.
+- ⚠️ **Don't use the bandwidth `@videojs/http-streaming` reports.** It counts the wait as part of the download, so a slow conversion looks like a slow connection.
+- A chunk's timings come only once it's arrived, so they don't explain the first wait. MP4 and WebM are one long download, so have none.
+
+### How fast the connection is
+
+Noted for the whole feed from what's downloaded anyway (`connection-speed.ts`): how fast the direct stream's buffer grows, times the file's bitrate, and the size of each chunk over its download time.
+
+- ⚠️ **The speed of a video that's playing well is only a minimum**, as browsers stop loading once they've enough. It can show that the connection's fast enough, but never that it's slow. Only a direct stream that ran out, or a slow chunk, shows that, and neither counts while another slide is loading too.
+- It's forgotten after 5 minutes, when the browser goes offline, or when it says the kind of network changed (Safari doesn't).
+- What a converted stream needs is worked out from its chunks. Until there are some, it's taken to be twice the original's bitrate.
+
+### When a video fails
+
+`findFailureCause()` works out why.
+
+- ⚠️ **Never repeat a request for a converted stream or a chunk to find out why it failed.** It can start another conversion, or stop and restart the one that's running. Only one byte of the direct stream and the HLS or DASH playlist are asked for.
+- The direct stream gives 404 if the file's missing. No other stream says so.
+- A playlist's 503 means that Stash has no cache folder set, or isn't converting videos at the moment.
+- ⚠️ **A failed chunk is no error to the player**, in any browser: it asks for it again forever. So the video has failed once a chunk has failed twice and what was loaded before it has run out. One that took Stash's 15 second limit timed out.
+- ⚠️ **A failed HLS playlist clears the player's error** just after it's raised, with another `loadstart`. So the `error` event is listened for, rather than reading `player.error()` later.
+- While Stash's source selector is going on to the next stream, the video hasn't failed: its `error` listener runs before ours, so by then the selected stream has changed.
+
+### The buttons
+
+- **Skip** isn't shown on the last item.
+- **Try 720p** (or the next size down) is shown only if it may help: not for a video that's only being repackaged, unless the connection's slow, as a smaller size has to be re-encoded. It's for this video only, and doesn't change the preferred stream. ⚠️ Stash's source selector stops trying other streams once one's been picked, so if this one fails the monitor goes back to the one before.
+- **Try another version** picks a stream in another format.
+- **Try again** makes the player again, through an attempt number in `ScenePlayer`'s `key`, and carries on from the same place. ⚠️ Picking the same stream again does nothing.
 
 ---
 

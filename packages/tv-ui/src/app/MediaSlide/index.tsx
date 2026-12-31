@@ -49,6 +49,7 @@ import { useAnimateVideoZoom, useVideoZoom } from "../../features/playback/useVi
 import type { ScrollToIndexOptions } from "../VideoScroller";
 import { ActionButtonStack } from "../../features/action-buttons/ActionButtonStack";
 import HoldList from "../../features/playback/HoldList";
+import { LoadingFeedback } from "../../features/playback/LoadingFeedback";
 import JumpList from "../../features/playback/JumpList";
 import TimelineFrames from "../../features/playback/TimelineFrames";
 import { ProgressBarPins } from "../../features/playback/ProgressBarPins";
@@ -73,6 +74,8 @@ type SlideProps = {
   isCurrentVideo: boolean;
   currentIndex: number;
   index: number;
+  /** Whether there are none after it */
+  isLast?: boolean;
   style?: React.CSSProperties | undefined;
   className?: string;
   currentlyScrolling?: boolean;
@@ -157,6 +160,8 @@ const Slide = (props: SlideProps) => {
     // on previous slides.
     enabled: () => index >= props.currentIndex || getPlayer()?.readyState() === 0,
   });
+
+  const { attempt, tryAgain, resumeAfterRetry } = useTryAgain();
 
   /* ------------------------------ What it plays ----------------------------- */
 
@@ -336,7 +341,7 @@ const Slide = (props: SlideProps) => {
           <ScenePlayer
             id={`scene-player-${mediaItem.id}`}
             // Force remount when scene streams change to ensure videojs reloads the source
-            key={JSON.stringify([scene.id, sceneStreamsKey])}
+            key={JSON.stringify([scene.id, sceneStreamsKey, attempt])}
             onTimeUpdate={onTimeUpdate}
             mediaItem={mediaItem}
             scene={scene}
@@ -359,6 +364,7 @@ const Slide = (props: SlideProps) => {
             onVideojsPlayerCreated={(player) => {
               keepDragsFromSidebar(player);
               providePlayer(player);
+              resumeAfterRetry(player);
             }}
             trackActivity={!scenePreviewOnly && !isMarker}
             scrubberThumbnail={!scenePreviewOnly && !isMarker}
@@ -386,6 +392,13 @@ const Slide = (props: SlideProps) => {
             }}
           />
         )}
+        <LoadingFeedback
+          scene={scene}
+          isCurrentVideo={isCurrentVideo}
+          isPreview={isMarker ? markerPreviewOnly : scenePreviewOnly}
+          onSkip={props.isLast ? undefined : () => goToItem("next")}
+          onTryAgain={tryAgain}
+        />
         <SlideControlBar
           mediaItem={mediaItem}
           scene={scene}
@@ -480,6 +493,34 @@ function useGoToItem({ isCurrentVideo, changeItemHandler }: SlideProps) {
     },
     [changeItemHandler, isCurrentVideo],
   );
+}
+
+/**
+ * Loading the video again from scratch, for one that wouldn't play, by making its player again. Picking its stream again
+ * would do nothing, as Stash's source selector ignores the one that's already picked.
+ */
+function useTryAgain() {
+  const getPlayer = useGetPlayer();
+  const [attempt, setAttempt] = useState(0);
+  const resumeAtRef = useRef<number | null>(null);
+
+  const tryAgain = useCallback(() => {
+    resumeAtRef.current = getPlayer()?.currentTime() ?? 0;
+    setAttempt((attempt) => attempt + 1);
+  }, []);
+
+  /** Has the new player carry on from where the last one was */
+  const resumeAfterRetry = useCallback((player: VideoJsPlayer) => {
+    const resumeAt = resumeAtRef.current;
+    if (resumeAt === null) return;
+    resumeAtRef.current = null;
+    player.one("loadedmetadata", () => {
+      if (resumeAt > 0) player.currentTime(resumeAt);
+      player.play();
+    });
+  }, []);
+
+  return { attempt, tryAgain, resumeAfterRetry };
 }
 
 /** Seeking with the progress bar must not reach the window, where it'd drag the settings open */
