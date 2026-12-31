@@ -179,10 +179,12 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
+      # Skips downloading browsers already restored. Without --with-deps, as the runner's image already has the system
+      # packages Chromium needs, and installing them again from a slow Ubuntu mirror has stalled a job until it timed out
       - name: Install browser
         if: steps.version.outputs.tested == 'true'
         working-directory: packages/tv-plugin
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Run plugin tests
         if: steps.version.outputs.tested == 'true'
@@ -227,10 +229,9 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
-      # Skips downloading browsers already restored, but still installs the system packages they need
       - name: Install browser for E2E tests
         working-directory: packages/tv-ui
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       # Playwright starts mock-stash and the dev server itself (see packages/tv-ui/playwright.config.ts)
       - name: Run E2E tests
@@ -311,7 +312,7 @@ jobs:
 
       - name: Install browser for E2E tests
         working-directory: packages/website
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Run E2E tests
         run: yarn website:test:e2e
