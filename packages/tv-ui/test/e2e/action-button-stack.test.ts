@@ -21,8 +21,14 @@ declare global {
   }
 }
 
-/** How many frames `iconFramesDuring` records: about a second's worth */
-const RECORDED_FRAMES = 60;
+/**
+ * How fast animations play while they're recorded. The folder's take around 100ms, and CI's browser can draw only every
+ * 300-400ms, so at full speed a whole animation can go by between two frames. At this speed they take about 2s.
+ */
+const RECORDED_PLAYBACK_RATE = 0.05;
+
+/** How many frames in a row have to be the same for `iconFramesDuring` to take the animation as over */
+const STILL_FRAMES = 10;
 
 /** The value, failing the test (saying what was missing) if there isn't one */
 function found<T>(value: T | undefined, what: string): T {
@@ -37,13 +43,16 @@ async function openFolder(page: Page) {
 }
 
 /**
- * Where the folder's icons are on each animation frame while `action` runs and for a while after: in the current
- * slide's folder preview (kept, unseen, while the folder is open) and in the open folder, in the order of the folder's
- * buttons. Also whether the current slide's action button stack could be scrolled, how visible the open folder's arrow
- * is, and the time in ms since recording started.
+ * Where the folder's icons are on each animation frame while `action` runs and until they've stopped after it, with
+ * animations slowed down (see `RECORDED_PLAYBACK_RATE`): in the current slide's folder preview (kept, unseen, while the
+ * folder is open) and in the open folder, in the order of the folder's buttons. Also whether the current slide's action
+ * button stack could be scrolled, how visible the open folder's arrow is, and the time in ms since recording started.
  */
 async function iconFramesDuring(page: Page, action: () => Promise<void>): Promise<Frame[]> {
-  await page.evaluate((recordedFrames) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Animation.enable");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: RECORDED_PLAYBACK_RATE });
+  await page.evaluate(() => {
     const boxes = (selector: string) =>
       [...document.querySelectorAll(selector)].map((el) => {
         const { x, y, width, height } = el.getBoundingClientRect();
@@ -62,23 +71,23 @@ async function iconFramesDuring(page: Page, action: () => Promise<void>): Promis
         open: boxes(".folder-contents-popover .folder-icon"),
         stackScrollable: !!stack && (stack.scrollHeight > stack.clientHeight || stack.scrollWidth > stack.clientWidth),
       });
-      if (frames.length < recordedFrames) requestAnimationFrame(record);
+      requestAnimationFrame(record);
     };
     requestAnimationFrame(record);
-  }, RECORDED_FRAMES);
+  });
+  // The first frame has to be from before the action
+  await page.waitForFunction(() => (window.iconFrames?.length ?? 0) > 0);
   await action();
-  await page.waitForFunction((recordedFrames) => (window.iconFrames?.length ?? 0) >= recordedFrames, RECORDED_FRAMES);
+  const framesBefore = await page.evaluate(() => window.iconFrames?.length ?? 0);
+  await page.waitForFunction(
+    ({ framesBefore, stillFrames }) => {
+      const latest = (window.iconFrames ?? []).slice(framesBefore).slice(-stillFrames);
+      const shown = latest.map(({ time: _, ...frame }) => JSON.stringify(frame));
+      return shown.length === stillFrames && new Set(shown).size === 1;
+    },
+    { framesBefore, stillFrames: STILL_FRAMES },
+  );
   return page.evaluate(() => window.iconFrames ?? []);
-}
-
-/**
- * Slows the page's animations and transitions down, so a short one (the arrow's 60ms fade) spans enough frames to be
- * seen part way even when CI's frames come slowly. Short enough still for `iconFramesDuring`'s frames to see it end.
- */
-async function slowAnimations(page: Page) {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Animation.enable");
-  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.25 });
 }
 
 const centre = (box: Box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
@@ -97,8 +106,7 @@ function expectStartedFrom(first: Box, start: Box, end: Box) {
 
 /**
  * Whether a frame caught the open folder's first icon part way between its width at the start of its animation and at
- * the end, which shows that it animated rather than jumping. The animation is short (100ms), so a busy machine draws
- * only a few frames of it: checking for more than a few failed on CI.
+ * the end, which shows that it animated rather than jumping. Any one frame will do: a busy machine draws only a few.
  */
 const isPartWay = (startWidth: number, endWidth: number) => (frame: Frame) => {
   const margin = Math.abs(endWidth - startWidth) * 0.1;
@@ -204,7 +212,6 @@ test.describe("Action button folder preview", () => {
     });
 
     test("fades in the open folder's arrow once the icons are on their way", async ({ page }) => {
-      await slowAnimations(page);
       const frames = await iconFramesDuring(page, () =>
         currentSlide(page).getByRole("button", { name: "Open folder" }).click(),
       );
@@ -227,7 +234,6 @@ test.describe("Action button folder preview", () => {
 
     test("fades out the open folder's arrow before the icons are back", async ({ page }) => {
       await openFolder(page);
-      await slowAnimations(page);
 
       const frames = await iconFramesDuring(page, () =>
         currentSlide(page).getByRole("button", { name: "Close folder" }).click(),
