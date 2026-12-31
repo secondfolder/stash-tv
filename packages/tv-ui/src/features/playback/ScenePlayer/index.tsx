@@ -2,6 +2,7 @@ import ScenePlayerOriginal from "stash-ui/wrappers/components/ScenePlayer";
 import "./ScenePlayer.scss";
 import React, { type ForwardedRef, forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import { default as cx } from "classnames";
+import { useLatest } from "react-use";
 import type { VideoJsPlayerOptions, VideoJsPlayer } from "video.js";
 import { allowPluginRemoval } from "./video.js/allow-plugin-removal";
 import { completeChromecastTech } from "./video.js/chromecast-tech";
@@ -286,6 +287,16 @@ const ScenePlayer = forwardRef<HTMLDivElement, ScenePlayerProps>(
       };
     }
     function stubOnComplete() {}
+
+    const latestLoop = useLatest(loop);
+    // The wrapped ScenePlayer sets whether the video loops itself, from Stash's settings, some time after the player's
+    // been created. So whatever it's set to, our own loop prop is what's used.
+    function keepLoop(player: VideoJsPlayer) {
+      const originalLoop = player.loop.bind(player) as (value?: boolean) => boolean;
+      player.loop = ((value?: boolean) =>
+        value === undefined ? originalLoop() : originalLoop(latestLoop.current ?? value)) as VideoJsPlayer["loop"];
+      if (latestLoop.current !== undefined) player.loop(latestLoop.current);
+    }
     useEffect(() => {
       const player = playerRef.current;
       if (!onEnded || !player || player.isDisposed()) return;
@@ -309,10 +320,7 @@ const ScenePlayer = forwardRef<HTMLDivElement, ScenePlayerProps>(
         player.on(eventName, logVideoJsEvent);
         videoJsEventsToLogAttached.current[eventName] = true;
       }
-      if (loop !== undefined) {
-        // Ideally we wouldn't need this. See comment for "loop" in modifyPlayerSetupOptions() call
-        setTimeout(() => !player.isDisposed() && player.loop(loop), 100);
-      }
+      keepLoop(player);
       addSourceSelectorWrappers(player);
       disableBuggyOnEndHandling(player);
       onVideojsPlayerCreated?.(player);
@@ -363,8 +371,7 @@ const ScenePlayer = forwardRef<HTMLDivElement, ScenePlayerProps>(
     // Options to inject into wrapped ScenePlayer's Video.js instance when it's being created
     modifyPlayerSetupOptions({
       muted,
-      loop: loop, // Unfortunately this doesn't seem to work since the stash ScenePlayer component seems immediately set
-      // the loop value itself after initialization so we have to set it the player ready callback
+      loop, // The wrapped ScenePlayer sets it again after this (see keepLoop())
       ...(!preload ? { preload } : {}),
       ...optionsToMerge,
       plugins: {

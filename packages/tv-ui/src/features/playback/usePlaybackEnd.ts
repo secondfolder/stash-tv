@@ -59,10 +59,8 @@ export function usePlaybackEnd(options: {
   // videojs-offset doesn't seem to respect loop, so a marker's clip has to be played again by us once it's ended
   useEffect(() => {
     if (!player || !looping || !playingClip) return;
-    const playAgain = () => {
-      player.one("loadstart", () => getPlayer()?.play());
-      latest.current.seeking.seek(null);
-    };
+    // (Skimming through it, if it's held, carries on)
+    const playAgain = () => player.one("loadstart", () => getPlayer()?.play());
     player.on("ended", playAgain);
     return () => {
       if (!player.isDisposed()) player.off("ended", playAgain);
