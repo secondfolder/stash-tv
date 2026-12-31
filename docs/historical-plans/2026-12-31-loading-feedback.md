@@ -90,13 +90,15 @@ It counts as recent for 5 minutes, and is forgotten when the browser goes offlin
 | 3s, re-encoding, and the connection is fast enough | Stash is probably still converting this video | |
 | 3s, repackaging, and the connection is fast enough | Stash is probably still preparing this video | |
 | 3s, and the connection is slow | Your connection to Stash seems slow | |
-| 10s, whatever the cause | The same message, and "This is taking a while" | Skip |
+| 5s, whatever the cause | The same message | Skip, and Lower quality if it may help |
+| 10s, whatever the cause | The same message, and "This is taking a while" | The same |
 | Stops repeatedly, and chunks are slow to start | Stash doesn't seem able to convert this video fast enough | Lower quality, Skip |
 | Stops repeatedly, and downloads are slow | Your connection seems too slow for this quality | Lower quality, Skip |
 | Stops repeatedly, and it's both or unclear | This video is loading too slowly to play smoothly | Lower quality, Skip |
 
 - "Repeatedly" is twice within 30 seconds.
 - **The reason goes under a message about converting**, in smaller text, when the file's details give one: "WMV videos usually need converting to play in a browser".
+- **Lower quality is offered at 5s only if it may help:** there's a lower quality to pick, and either the connection seems slow or the video is already being re-encoded. ⚠️ Not when Stash is only repackaging it, as a smaller size would have to be re-encoded, which is slower.
 - **Skip comes before Lower quality for a heavy original**, such as 4K at 60fps. Decoding the original can be most of the work, so a smaller size may barely help.
 
 ### When it fails
