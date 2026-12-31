@@ -1,6 +1,6 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import cx from "classnames";
-import { observeElementRect, useVirtualizer } from "@tanstack/react-virtual";
+import { observeElementRect } from "@tanstack/react-virtual";
 import {
   type TileLayout,
   contentLength,
@@ -15,6 +15,7 @@ import { useResizeObserver } from "../../hooks/useResizeObserver";
 import "./ThumbnailPanel.scss";
 import { prefersReducedMotion } from "../../helpers/reduced-motion";
 import { useStableCallback } from "../../hooks/useStableCallback";
+import { useVirtualizer } from "../../hooks/useVirtualizer";
 
 /** How long tiles take to move to their places in a new layout */
 const MORPH_DURATION = 240;

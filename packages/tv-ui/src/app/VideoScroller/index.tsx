@@ -3,7 +3,7 @@ import "./VideoScroller.scss";
 import MediaSlide from "../MediaSlide";
 import cx from "classnames";
 import { useTvConfig } from "../../config/tvConfig";
-import { useVirtualizer, useWindowVirtualizer, windowScroll, elementScroll } from "@tanstack/react-virtual";
+import { windowScroll, elementScroll } from "@tanstack/react-virtual";
 import throttle from "throttleit";
 import { clamp } from "../../shared/helpers";
 import { getMostVisibleIndex } from "../mostVisibleIndex";
@@ -21,6 +21,7 @@ import { onShortcut } from "../../features/input/shortcut-actions/input";
 import { useShallow } from "zustand/react/shallow";
 import { useStableCallback } from "../../shared/hooks/useStableCallback";
 import { useMountLogging } from "../../shared/hooks/useMountLogging";
+import { useVirtualizer, useWindowVirtualizer } from "../../shared/hooks/useVirtualizer";
 
 const logger = getLogger(["stash-tv", "VideoScroller"]);
 
