@@ -208,12 +208,15 @@ export class LoadingMonitor {
     this.startAfresh();
     this.waitingSince = waitingSince;
     // An HLS stream whose playlist fails says it's starting to load after that, which clears the player's error
-    const stream = getSelectedVideoSource(this.player)?.fullStashLabel;
+    this.noteStream(getSelectedVideoSource(this.player)?.fullStashLabel);
+  };
+
+  private noteStream(stream: string | undefined) {
     if (stream === this.stream) return;
     this.stream = stream;
     this.chunkFailures.clear();
     this.clearFailure();
-  };
+  }
 
   /**
    * The player tries a chunk that fails again for ever, without saying anything's wrong. So the video's failed once
@@ -232,8 +235,13 @@ export class LoadingMonitor {
     if (!error || this.player.loadingCanceled?.()) return;
     // Stash's source selector was told first, and has gone on to the next stream if it's going to
     const stream = getSelectedVideoSource(this.player)?.fullStashLabel;
-    if (stream === this.stream) this.findFailure({ errorCode: error.code });
-    else if (this.stream) this.failedStreams.add(this.stream);
+    if (stream === this.stream) {
+      this.findFailure({ errorCode: error.code });
+      return;
+    }
+    if (this.stream) this.failedStreams.add(this.stream);
+    // Noted now, as the next stream can fail before it says it's starting to load
+    this.noteStream(stream);
   };
 
   private handleChunk = (chunk: Chunk) => {

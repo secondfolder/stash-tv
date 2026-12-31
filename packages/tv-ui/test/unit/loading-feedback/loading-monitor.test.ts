@@ -106,6 +106,13 @@ function setup({ labels = ["HLS", "HLS HD (720p)"], isPreview = false } = {}) {
       state.time = to;
       fire("seeking");
     },
+    /** The stream won't play, and Stash's source selector goes on to the next one before the monitor's told */
+    failOver: async () => {
+      state.error = { code: 4 };
+      menu.selectedSource = items[items.findIndex(({ source }) => source === menu.selectedSource) + 1]?.source;
+      fire("error");
+      await vi.advanceTimersByTimeAsync(0);
+    },
     fail: async (code: number) => {
       state.error = { code };
       fire("error");
@@ -218,6 +225,15 @@ describe("Failing", () => {
     const video = setup();
     await video.fail(4);
     expect(video.message()).toBe("This video wouldn't play");
+  });
+
+  it("is said when the last stream fails before it says it's starting to load", async () => {
+    const video = setup({ labels: ["WEBM", "HLS"] });
+    await video.failOver();
+    await video.fail(2);
+    video.fire("loadstart");
+    await video.wait(3);
+    expect(video.message()).toBe("This video stopped loading");
   });
 
   it("is still said when an HLS stream says it's starting to load after failing", async () => {

@@ -537,6 +537,7 @@ Noted for the whole feed from what's downloaded anyway (`connection-speed.ts`): 
 - ⚠️ **A failed chunk is no error to the player**, in any browser: it asks for it again forever. So the video has failed once a chunk has failed twice and what was loaded before it has run out. One that took Stash's 15 second limit timed out.
 - ⚠️ **A failed HLS playlist clears the player's error** just after it's raised, with another `loadstart`. So the `error` event is listened for, rather than reading `player.error()` later.
 - While Stash's source selector is going on to the next stream, the video hasn't failed: its `error` listener runs before ours, so by then the selected stream has changed.
+- ⚠️ **A stream can fail before its `loadstart`**: an HLS playlist's error often comes first on a slow device. So which stream is being tried is noted when the one before it fails, not only at `loadstart`, or the last stream's failure looks like going on to another and the video's said to be loading for ever.
 
 ### The buttons
 

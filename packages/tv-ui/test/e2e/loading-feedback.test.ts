@@ -58,8 +58,11 @@ test("says nothing about a video that plays, or one that starts playing", async 
 });
 
 test("says a file's missing once no stream will play, and nothing until then", async ({ page }) => {
+  // A slow device, where a stream can fail before it says it's starting to load
+  const devtools = await page.context().newCDPSession(page);
+  await devtools.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   await bootWith(page, (route) => route.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" } }));
-  await expect(feedback(page)).toContainText("Stash can't find this video's file", { timeout: 15_000 });
+  await expect(feedback(page)).toContainText("Stash can't find this video's file", { timeout: 30_000 });
   await expect(page.locator(".vjs-error-display:visible")).toHaveCount(0);
 });
 
