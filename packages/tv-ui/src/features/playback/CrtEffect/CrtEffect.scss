@@ -284,7 +284,7 @@
   /***********************/
   //  The OSD info text
   /***********************/
-  .text {
+  > .pixel-matrix > .signal > .text {
     color: lime;
     content: "AV-1";
     filter: blur(0.5px);
