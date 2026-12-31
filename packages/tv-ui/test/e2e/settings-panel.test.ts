@@ -115,3 +115,27 @@ test("fits between the status bar and the bottom of the screen, clear of the hom
   const close = await box(drawer.locator(".footer .close-button"));
   expect(874 - close.y - close.height).toBeGreaterThan(30);
 });
+
+// The browser here never draws behind a status bar, so it's given the room as an iPhone is
+// @see docs/state-and-config.md § "Behind the status bar"
+test("covers only its own part of the video behind the status bar, dimming the rest", async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 812 });
+  await page.addStyleTag({ content: "html { --status-bar-room: 62px !important; }" });
+  // To scroll to where the slide now rests
+  await page.setViewportSize({ width: 402, height: 800 });
+  const drawer = page.locator(".SideDrawer");
+  await stoppedMoving(drawer);
+  await expect.poll(async () => (await box(currentSlide(page))).y).toBe(-62);
+  const { x, width } = await box(drawer);
+
+  const background = await box(page.locator(".side-drawer-background"));
+  const backdrop = await box(page.locator(".settings-overlay"));
+
+  expect([background.x, background.width]).toEqual([x, width]);
+  expect(background.y).toBeLessThanOrEqual(-62);
+  expect([backdrop.x, backdrop.width]).toEqual([0, 402]);
+  expect(backdrop.y).toBeLessThanOrEqual(-62);
+  // iOS would paint the whole strip the colour of either
+  await expect(drawer).toHaveCSS("visibility", "hidden");
+  await expect(page.locator(".settings-overlay")).toHaveCSS("position", "absolute");
+});

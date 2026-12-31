@@ -70,6 +70,32 @@ test.describe("Rotated", () => {
     expect(await page.evaluate(() => [window.innerWidth, window.innerHeight])).toEqual([400, 700]);
   });
 
+  // The browser here never draws behind a status bar, so it's given the room an app on an iPhone's home screen can be
+  // @see docs/state-and-config.md § "Behind the status bar"
+  for (const rotation of [90, 180, 270]) {
+    test(`fills the screen behind the status bar, turned ${rotation}°, and stays there`, async ({ page, request }) => {
+      await startRotated(page, rotation);
+      await page.setViewportSize({ width: 402, height: 812 });
+      await page.addInitScript(() => {
+        new MutationObserver((_, observer) => {
+          if (!document.documentElement) return;
+          document.documentElement.style.setProperty("--turned-status-bar-room", "62px");
+          observer.disconnect();
+        }).observe(document, { childList: true });
+      });
+      await bootFeed(page, request);
+      const place = async () => {
+        const { x, y, width, height } = (await page.locator("html").boundingBox())!;
+        return [x, y, width, height].map(Math.round);
+      };
+      await expect.poll(place).toEqual([0, -62, 402, 874]);
+
+      await page.evaluate(() => window.scrollTo(0, 0));
+
+      await expect.poll(place).toEqual([0, -62, 402, 874]);
+    });
+  }
+
   for (const rotation of [90, 180, 270]) {
     test(`puts a press, turned ${rotation}°, inside the box the page measures for what was pressed`, async ({
       page,

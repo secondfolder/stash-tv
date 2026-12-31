@@ -1,4 +1,8 @@
 .FeedPage {
+  // What the settings' backdrop is as tall as (see SideDrawer's .settings-underlay)
+  position: relative;
+  min-height: calc(var(--y-unit-large) * 100);
+
   &:has(.status-info) {
     min-height: calc(var(--y-unit-small) * 100);
     min-width: calc(var(--x-unit-small) * 100);

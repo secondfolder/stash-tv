@@ -46,6 +46,22 @@ function measurePage(sideways: boolean) {
   return { rect, size, scale: size.width / root.offsetWidth || 1 };
 }
 
+const TEXT_FIELDS = "input, textarea, [contenteditable]";
+
+/**
+ * How much taller than the viewport a turned page is, to fill the screen behind the status bar too (px)
+ *
+ * @see docs/state-and-config.md § "Behind the status bar"
+ */
+const turnedStatusBarRoom = () =>
+  parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--turned-status-bar-room")) || 0;
+
+/** Scrolls the window to where a turned page fills the screen: only what's scrolled off shows behind the status bar */
+function scrollWindowToPage() {
+  const top = turnedStatusBarRoom();
+  if (window.scrollX || Math.abs(window.scrollY - top) >= 1) window.scrollTo(0, top);
+}
+
 /**
  * Turns the whole page by `rotation` (degrees clockwise), making everything that measures the page or where a pointer
  * is see it as if the screen itself were turned: the window's and root element's sizes (swapped for a quarter turn),
@@ -81,24 +97,32 @@ export function useViewportRotate(rotation: Rotation, frame: PageFrame | null = 
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: for every turn or change of scale, not only the first
   useEffect(() => {
-    /*
-     * Chrome seems to scroll the window element down a bit when applying the rotation transform,
-     * probably to try and keep the same content visible. This messes up our positioning however
-     * so we manually scroll back to the top when enabling rotation.
-     */
-    if (rotationEnabled) window.scrollTo(0, 0);
-  }, [rotation, scaled]);
-
-  // Nor while it's scaled down: focusing something can scroll the window towards what's off the page's side (the closed
-  // settings drawer), though it's hidden and can't be scrolled to by hand. The feed scrolls in <body>, not the window
-  useEffect(() => {
-    if (!scaled) return;
+    if (!rotationEnabled) return;
+    // Chrome seems to scroll the window down a bit when applying the rotation transform, probably to try and keep the
+    // same content visible
+    scrollWindowToPage();
+    // While it's scaled down, focusing something can scroll the window towards what's off the page's side (the closed
+    // settings drawer), though it's hidden and can't be scrolled to by hand. Behind the status bar, Safari can scroll it
+    // back to the top as the app loads. The feed scrolls in <body>, not the window
     const scrollBack = () => {
-      if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+      if (scaled || (turnedStatusBarRoom() && !document.activeElement?.matches(TEXT_FIELDS))) scrollWindowToPage();
     };
     window.addEventListener("scroll", scrollBack);
-    return () => window.removeEventListener("scroll", scrollBack);
-  }, [scaled]);
+    // The status bar goes as the phone's turned on its side, and comes back
+    window.addEventListener("resize", scrollBack);
+
+    // iOS scrolls the window to keep a field above the keyboard, so it's left there until the field's done with. Nothing
+    // else: scrolling as a press moves the focus would move what's pressed out from under it
+    const onFocusOut = (event: FocusEvent) => {
+      if ((event.target as Element).matches(TEXT_FIELDS)) scrollBack();
+    };
+    window.addEventListener("focusout", onFocusOut);
+    return () => {
+      window.removeEventListener("resize", scrollBack);
+      window.removeEventListener("scroll", scrollBack);
+      window.removeEventListener("focusout", onFocusOut);
+    };
+  }, [rotation, scaled]);
 
   usePropertyRemap(window, {
     innerWidth: "innerHeight",

@@ -20,12 +20,8 @@
     --feed-inset-right var(--drawer-resize-duration) var(--drawer-resize-easing);
 }
 
-.SideDrawer {
-  position: fixed;
-  // From the status bar, whose room its padding adds enough to, to the bottom of the screen. Not by a height, which
-  // would have to leave out the inset, and mobile browsers don't agree on what theirs include
-  top: var(--safe-inset-top-min);
-  bottom: 0;
+// What the drawer and the part of it that shows behind the status bar share: how wide they are, on which side
+%drawer-box {
   // Against the screen's edge, slid off it by a transform as it closes
   right: 0;
   // Changes of width (see `width`) animate, with the filter editor's fields sliding to their new columns at the same pace
@@ -33,21 +29,12 @@
   --safe-inset-draw-side: var(--safe-inset-right);
   // --drawer-width: wider for something that needs the room (see `width`)
   width: min(calc(var(--drawer-width, 400px) + var(--safe-inset-draw-side)), 80%);
-  --content-padding: 1.5em;
-  // Since a safe area inset suggests there is some display in the inset area visually it looks better to have slightly
-  // less padding than areas that touch the true edge of the screen.
-  --side-padding: max(0px, calc(var(--safe-inset-draw-side) - var(--content-padding) * 0.75));
-  padding-inline-end: var(--side-padding);
   background-color: var(--body-bg);
-  max-height: 100%;
-  z-index: 10;
 
   &.left-handed {
     right: auto;
     left: 0;
     --safe-inset-draw-side: var(--safe-inset-left);
-    padding-inline-end: unset;
-    padding-inline-start: var(--side-padding);
   }
 
   // Extend background out to the top, left and bottom to cover gaps during swipe
@@ -61,11 +48,37 @@
     background-color: inherit;
   }
 
+  &.left-handed::before {
+    left: unset;
+    right: 0;
+  }
+}
+
+.SideDrawer {
+  @extend %drawer-box;
+  position: fixed;
+  // Only its own box, not what's in it: iOS paints all of the strip behind the status bar the colour of a visible fixed
+  // element at the top of the page, over the video there (see docs/state-and-config.md § "Behind the status bar")
+  visibility: hidden;
+  &::before,
+  > .content {
+    visibility: visible;
+  }
+  // From the status bar, whose room its padding adds enough to, to the bottom of the screen. Not by a height, which
+  // would have to leave out the inset, and mobile browsers don't agree on what theirs include
+  top: var(--safe-inset-top-min);
+  bottom: 0;
+  --content-padding: 1.5em;
+  // Since a safe area inset suggests there is some display in the inset area visually it looks better to have slightly
+  // less padding than areas that touch the true edge of the screen.
+  --side-padding: max(0px, calc(var(--safe-inset-draw-side) - var(--content-padding) * 0.75));
+  padding-inline-end: var(--side-padding);
+  max-height: 100%;
+  z-index: 10;
+
   &.left-handed {
-    &::before {
-      left: unset;
-      right: 0;
-    }
+    padding-inline-end: unset;
+    padding-inline-start: var(--side-padding);
   }
 
   .content {
@@ -135,12 +148,27 @@
   }
 }
 
+// Everything of the drawer's that shows behind the status bar. Nothing fixed is painted there, only the page scrolled
+// off the top of the screen, so it's as tall as the page (all of the feed): wherever that's scrolled to, it's there
+.settings-underlay {
+  position: absolute;
+  inset: 0;
+  // The closed drawer's background is off its side
+  overflow: clip;
+  pointer-events: none;
+}
+
+.side-drawer-background {
+  @extend %drawer-box;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
 .settings-overlay {
-  position: fixed;
-  top: -50%;
-  left: -50%;
-  width: calc(var(--x-unit-large) * 200);
-  height: calc(var(--y-unit-large) * 200);
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
   background-color: rgba(0, 0, 0, 0.5);
   cursor: pointer;
   touch-action: none; /* Disable scrolling videos when side drawer is open */

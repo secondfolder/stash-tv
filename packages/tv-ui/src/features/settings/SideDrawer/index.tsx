@@ -120,9 +120,12 @@ export default function SideDrawer({
   }, [showSettings, showGuideOverlay]);
 
   const overlayOpacity = useTransform(x, (open) => (visibleBackdrop ? 0.2 * open : 0));
-  const overlayDisplay = useTransform(x, (open) => (open > 0 ? "block" : "none"));
+  const underlayDisplay = useTransform(x, (open) => (open > 0 ? "block" : "none"));
   // Off the screen by the part of it that isn't out yet
   const transform = useTransform(x, (open) => `translateX(${(1 - open) * (leftHandedUi ? -100 : 100)}%)`);
+
+  // It's a custom property, which the style types don't know of
+  const widthStyle = width ? ({ "--drawer-width": `${width}px` } as object) : {};
 
   let closeButton = null;
   if (closeDisabled === "because loading") {
@@ -152,19 +155,21 @@ export default function SideDrawer({
 
   return (
     <>
-      {/* Not over the feed beside it, which can still be used */}
-      {!feedBeside && (
+      {/* In the page, not fixed over it, so that it shows behind the status bar too */}
+      <motion.div className="settings-underlay" style={{ display: underlayDisplay }}>
+        {/* Not over the feed beside it, which can still be used */}
+        {!feedBeside && (
+          <motion.div className="settings-overlay" style={{ opacity: overlayOpacity }} onClick={() => close()} />
+        )}
         <motion.div
-          className={cx("settings-overlay")}
-          style={{ display: overlayDisplay, opacity: overlayOpacity }}
-          onClick={() => close()}
+          className={cx("side-drawer-background", { "left-handed": leftHandedUi })}
+          style={{ transform, ...widthStyle }}
         />
-      )}
+      </motion.div>
       <motion.div
         className={cx("SideDrawer", className, { "left-handed": leftHandedUi })}
         data-testid="SideDrawer"
-        // The width's a custom property, which the style types don't know of
-        style={{ transform, ...(width ? ({ "--drawer-width": `${width}px` } as object) : {}) }}
+        style={{ transform, ...widthStyle }}
       >
         <div className="content">
           {header && <div className="header">{header}</div>}
