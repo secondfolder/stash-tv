@@ -67,7 +67,8 @@ export async function bootFeed(
   if (config.autoPlay === false) {
     await expect.poll(() => videoState(currentSlide(page)).then((video) => video.readyState)).toBeGreaterThanOrEqual(1);
   } else {
-    await waitForPlayback(page);
+    // The first video loads along with the rest of the app, which has taken over 9s on a busy machine
+    await waitForPlayback(page, { timeout: 20_000 });
   }
 }
 
@@ -111,14 +112,14 @@ export async function playbackRates(page: Page) {
  * Wait until the current slide's video is playing and has got past its first moments. (It has to have loaded too: one
  * told to start part way, as a marker's clip is, says it's there before it's loaded anything.)
  */
-export async function waitForPlayback(page: Page) {
+export async function waitForPlayback(page: Page, { timeout = 10_000 } = {}) {
   await expect
     .poll(
       () =>
         videoState(currentSlide(page)).then(
           (video) => !video.paused && video.readyState >= HAVE_CURRENT_DATA && video.currentTime > 0.2,
         ),
-      { timeout: 10_000 },
+      { timeout },
     )
     .toBe(true);
 }
