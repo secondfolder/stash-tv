@@ -189,13 +189,18 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
    * */
   const currentIndexRef = useRef(currentIndex);
 
+  // A position to scroll to once the window has moved to it (see the layout effects below). Until then, it's the position
+  // that moves count from: React may take a while to render the moved window, and a key can be pressed meanwhile.
+  const pendingScrollRef = useRef<number | undefined>(undefined);
+
   // The position to move to when asked for `index`: never a collapsed one, which has no slide
   // (positionsRef rather than a dependency, so the throttle instance below stays stable as the feed changes --
   // recreating throttleit's returned closure resets its internal cooldown/pending timer state, which once orphaned
   // in-flight throttled index updates after a delete, so rapid scrolling seemed to stop responding)
   const resolvePosition = useCallback((index: React.SetStateAction<number>) => {
-    const target = typeof index === "function" ? index(currentIndexRef.current) : index;
-    return nearestShownPosition(positionsRef.current, currentIndexRef.current, target);
+    const from = pendingScrollRef.current ?? currentIndexRef.current;
+    const target = typeof index === "function" ? index(from) : index;
+    return nearestShownPosition(positionsRef.current, from, target);
   }, []);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: made again as the page turns, for what observes the slides below to start again with the other virtualizer
@@ -262,9 +267,6 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
     [rowVirtualizer, resolvePosition, layoutSlotOf, slideHeight, temporarilyDisableScrollSnapping],
   );
 
-  // A position to scroll to once the window has moved to it (see the layout effects below)
-  const pendingScrollRef = useRef<number | undefined>(undefined);
-
   // Keep the current slide where it is on screen when the layout before it changes (a position collapsing as its page
   // arrives). Runs before the window's own scroll below, which it leaves alone.
   const anchorRef = useRef<{ position: number; layoutSlot: number } | undefined>(undefined);
@@ -299,6 +301,9 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
       const { start } = feedWindow(positionsRef.current.length, position, FEED_WINDOW_SIZE);
       logger.debug(`Moving the feed's window to start at ${start}, for position ${position}`);
       if (start === feedWindowRange.start) {
+        // Also calls off a move to elsewhere that hasn't been rendered yet
+        pendingScrollRef.current = undefined;
+        setWindowStart(start);
         scrollToIndex(position, { behavior: "instant" });
         setCurrentIndex(position);
         return;
@@ -309,16 +314,26 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
     [feedWindowRange.start, scrollToIndex, setCurrentIndex],
   );
 
+  /** Move to a position (not a collapsed one), moving the window if it's outside it */
+  const moveToPosition = useCallback(
+    (position: number, options?: ScrollToIndexOptions) => {
+      const isInWindow = position >= feedWindowRange.start && position < feedWindowRange.end;
+      // With the window already about to move, scrolling the one laid out now would be undone when it does
+      if (!isInWindow || pendingScrollRef.current !== undefined) {
+        moveWindowTo(position);
+        return;
+      }
+      scrollToIndex(position, options);
+      setCurrentIndex(position);
+    },
+    [feedWindowRange, moveWindowTo, scrollToIndex, setCurrentIndex],
+  );
+
   /** Move to a position straight away, wherever it is, loaded or not */
   const goToPosition = useStableCallback((position: number) => {
     const target = resolvePosition(position);
     requestMediaItems(target - 2, target + 5);
-    if (target < feedWindowRange.start || target >= feedWindowRange.end) {
-      moveWindowTo(target);
-    } else {
-      scrollToIndex(target, { behavior: "instant" });
-      setCurrentIndex(target);
-    }
+    moveToPosition(target, { behavior: "instant" });
   });
 
   // The page starts scrolled to its top, which is above where the first slide goes if it's behind the status bar
@@ -565,16 +580,9 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   ]);
 
   const changeItemHandler = useCallback(
-    (newIndex: React.SetStateAction<number>, scrollOptions?: ScrollToIndexOptions) => {
-      const position = resolvePosition(newIndex);
-      if (position < feedWindowRange.start || position >= feedWindowRange.end) {
-        moveWindowTo(position);
-        return;
-      }
-      scrollToIndex(position, scrollOptions);
-      setCurrentIndex(position);
-    },
-    [resolvePosition, scrollToIndex, setCurrentIndex, feedWindowRange, moveWindowTo],
+    (newIndex: React.SetStateAction<number>, scrollOptions?: ScrollToIndexOptions) =>
+      moveToPosition(resolvePosition(newIndex), scrollOptions),
+    [resolvePosition, moveToPosition],
   );
 
   const changeItemHandlerRef = useRef(changeItemHandler);

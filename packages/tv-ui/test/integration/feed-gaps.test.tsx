@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import { act, waitFor } from "@testing-library/react";
+import { act, fireEvent, waitFor } from "@testing-library/react";
 import { setupIntegrationTest } from "./helpers/harness";
 import { bootWithTvConfig, currentSlide, goToNextSlide, sceneIdOf } from "./helpers/feed";
 import userEvent from "@testing-library/user-event";
@@ -96,6 +96,36 @@ describe("A feed with gaps", () => {
       await goToNextSlide(app);
       await waitFor(() => expect(sceneIdOf(currentSlide(app))).toBe(serverFeedOrder()[position]));
     }
+
+    await app.unmount();
+  });
+
+  /** Press the keys before React renders what the first does, as when they come quickly on a slow device */
+  function pressBeforeRendering(...keys: string[]) {
+    act(() => {
+      for (const key of keys) fireEvent.keyDown(document.body, { key, code: key });
+    });
+  }
+
+  it("counts a key pressed while its window is moving from where it's moving to", async () => {
+    const { app } = await bootWithPagesOf(2);
+
+    pressBeforeRendering("End", "ArrowUp");
+    await waitFor(() => expect(sceneIdOf(currentSlide(app))).toBe(serverFeedOrder()[6]));
+    expect(currentSlide(app).dataset.index).toBe("6");
+
+    await app.unmount();
+  });
+
+  it("goes back to the window it was in if asked to while the window is moving", async () => {
+    const { app } = await bootWithPagesOf(2);
+
+    pressBeforeRendering("End", "Home", "ArrowDown");
+    await waitFor(() => expect(currentSlide(app).dataset.index).toBe("1"));
+
+    // The move called off doesn't happen later either
+    await goToNextSlide(app);
+    expect(currentSlide(app).dataset.index).toBe("2");
 
     await app.unmount();
   });

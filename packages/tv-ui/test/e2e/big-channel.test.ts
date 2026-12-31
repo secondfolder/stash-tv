@@ -72,7 +72,8 @@ for (const { way, key, step, startKey, start } of [
   { way: "up", key: "ArrowUp", step: -1, startKey: "End", start: SCENES - 1 },
 ]) {
   test(`moves ${way} past the edge of what's laid out, one video at a time`, async ({ page }) => {
-    test.slow();
+    // So many presses take minutes on a busy machine
+    test.setTimeout(240_000);
     await page.keyboard.press(startKey);
     await expectCurrentSlide(page, start);
 
@@ -80,7 +81,10 @@ for (const { way, key, step, startKey, start } of [
     const moves = 156;
     for (let moved = 1; moved <= moves; moved++) {
       await page.keyboard.press(key);
-      await expect.poll(() => currentIndex(page), { intervals: [10, 20, 50] }).toBe(start + step * moved);
+      // The page can go without the CPU for over 5s there. Waiting longer can't hide a lost press, which stays lost
+      await expect
+        .poll(() => currentIndex(page), { intervals: [10, 20, 50], timeout: 30_000 })
+        .toBe(start + step * moved);
     }
 
     await expectCurrentSlide(page, start + step * moves);

@@ -85,6 +85,7 @@ A collapsed position has no slide and takes no room in `VideoScroller`'s layout.
 - The feed's handle covers the whole channel whatever the window's size: it's sized and placed from the channel's full length ([thumbnail panels](thumbnail-panels.md)). `test/e2e/big-channel.test.ts` checks that, and swiping past the window's edge.
 - A channel that fits in one window never moves it.
 - **It moves** for a jump outside it, and once scrolling has stopped with the current slide within `FEED_WINDOW_MARGIN` (50) of an edge that has more of the feed beyond it. The layout effect that moves it scrolls the page to the current slide's new place before anything's painted, so nothing visibly moves.
+- ⚠️ **Until the moved window is rendered, the feed counts as being where it's moving to** (`pendingScrollRef`). React renders it a little later, long enough on a slow device for another key press, and once rendered it's scrolled to that position. So a press meanwhile counts from there and changes where the window's moving to (`moveToPosition()`). It used to scroll the window that was about to be replaced, and was lost.
 - The tests use a window of 4 (`test/integration/feed-gaps.test.tsx` mocks the module).
 
 ### Starting at an item
