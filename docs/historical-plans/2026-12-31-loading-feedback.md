@@ -114,11 +114,40 @@ Stash's source selector tries the next stream when one won't play, so these wait
 | A stream the user picked won't play | This version of the video wouldn't play | Change quality, Skip |
 | Every stream fails, with no clear reason | This video wouldn't play. It may be damaged, or in a format your browser can't play | Try again, Skip |
 
+### Numbers in messages
+
+One small line, shown only when it backs up what the message says:
+
+| Message | Number |
+| --- | --- |
+| Stash doesn't seem able to convert this video fast enough | Converting at about 0.7× playing speed |
+| Your connection seems too slow for this quality | Needs about 20 Mbps, getting about 8 |
+| This video is loading too slowly to play smoothly | Loading at about 0.7× playing speed |
+
+- **Below 1× means it'll keep stopping**, so it's never shown for a video loading faster than that.
+- "Converting" is only for HLS and DASH, where chunk timings show the server's part. For MP4 and WebM we know only how fast the video loads.
+- ⚠️ Stash converts up to 15 chunks (30 seconds) ahead, and those arrive at once. So the converting speed can only be measured from chunks that had to be waited for.
+
 ### Rules
 
 - Only for the current video, and not while it's paused, casting or in a background tab.
 - A message goes as soon as the video plays on. While waiting, it changes only if the evidence does, and stays for at least 2 seconds so it doesn't flicker.
-- No progress bar or countdown: Stash doesn't report a conversion's progress.
+- No progress bar, percentage or time remaining: Stash doesn't report a conversion's progress.
+- No "wait 40 seconds and it'll play smoothly": Stash converts only about 30 seconds ahead, so waiting longer doesn't help a long video.
+- No running count of the seconds waited, which makes the wait feel longer without helping.
+
+## Details view
+
+Opened from a message, and also available for a video that plays well.
+
+| Part | What it shows |
+| --- | --- |
+| Original | File type, codecs, resolution, frame rate and bitrate |
+| Playing now | "Original" or "Converted to 1080p (HLS)", and why |
+| Loading | Time taken to start, seconds loaded ahead, times it stopped, and the converting and connection speeds. One that isn't known is left out |
+| If it failed | Stash's exact error |
+
+It has a Copy button, for bug reports. ⚠️ What's copied leaves out the file's path and name, the video's title and the server's address, including where they're part of Stash's error.
 
 ## videojs-errors
 
@@ -132,11 +161,13 @@ Worth borrowing: judging "stuck" by whether the playback position moves, clearin
 2. Write the decision from signals to message as a function that knows nothing of the player, with a test for each row above.
 3. Collect the signals from the player, and keep the recent connection speed.
 4. Add the messages and their buttons. "Lower quality" must not change the user's saved quality.
-5. Test the whole with a slow conversion, a slow connection, both at once, and each failure.
-6. Document it in [video player](../video-player.md).
+5. Add the Details view, and decide where it's opened from when there's no message.
+6. Test the whole with a slow conversion, a slow connection, both at once, and each failure.
+7. Document it in [video player](../video-player.md).
 
 ## Left for later
 
+- Typical start times for the library ("Originals: 0.4s, converted: 9s"), to show whether re-encoding files or changing hardware is worth it. It means storing measurements
 - A setting to skip videos that need converting, or that take too long to start
 - An icon on videos likely to be slow
 - Changing quality automatically, which needs the same signals
