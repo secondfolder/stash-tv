@@ -158,6 +158,8 @@ test.describe("A press whose release may never come", () => {
     await expectFeedbackGone(page);
     await pointer.up();
 
+    // On a slow machine the first hold can take most of what's left of the video, which would end during the second
+    await seekCurrentVideo(page, 1);
     await skim(page, pointer, "middle", "1.5x");
     await pointer.up();
     await expectFeedbackGone(page);
