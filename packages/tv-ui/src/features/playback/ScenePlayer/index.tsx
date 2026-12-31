@@ -242,9 +242,19 @@ const ScenePlayer = forwardRef<HTMLDivElement, ScenePlayerProps>(
       [originalScene],
     );
     function addSourceSelectorWrappers(player: VideoJsPlayer) {
+      // Whether the video's meant to be playing. `player.paused()` doesn't say once a stream has failed, as loading
+      // another pauses it without a `pause` event
+      let playWanted = false;
+      player.on("play", () => (playWanted = true));
+      player.on("pause", () => (playWanted = false));
+
       const originalSourceSelector = player.sourceSelector;
+      let wrapped: ReturnType<typeof originalSourceSelector> | null = null;
       player.sourceSelector = function (...args) {
         const sourceSelector = originalSourceSelector.apply(this, args);
+        // It gives the same one each time
+        if (sourceSelector === wrapped) return sourceSelector;
+        wrapped = sourceSelector;
         const originalSetSources = sourceSelector.setSources;
         sourceSelector.setSources = function (sources, ...otherArgs) {
           sources.forEach((source) => {
@@ -258,6 +268,12 @@ const ScenePlayer = forwardRef<HTMLDivElement, ScenePlayerProps>(
           const preferredStreamLabel = useTvConfig.getState().get("preferredStreamLabel");
           const sourcesToLoad = preferredStreamLabel ? moveStreamToFront(sources, preferredStreamLabel) : sources;
           originalSetSources.apply(this, [sourcesToLoad, ...otherArgs]);
+        };
+        // When a stream won't play, the plugin only plays the next one if the video was made to play from the start, or
+        // has already played. So one that failed just after its slide was gone to stayed paused.
+        const originalSetShouldAutoplay = sourceSelector.setShouldAutoplay;
+        sourceSelector.setShouldAutoplay = function (shouldAutoplay) {
+          originalSetShouldAutoplay.call(this, () => playWanted || shouldAutoplay());
         };
         return sourceSelector;
       };
