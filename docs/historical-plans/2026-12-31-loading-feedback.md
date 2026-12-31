@@ -43,7 +43,8 @@ These are in the scene the player already has. They give the reason a video need
 | --- | --- | --- |
 | Playback position, and how much is buffered | Whether it's stuck or falling behind | Certain |
 | Each chunk's wait and download time (HLS and DASH) | A long wait is the server's, a long download the connection's | Strong after 2–3 chunks |
-| A test download | The speed of the connection and the server's disk. Compared with `bit_rate`, whether it's enough for the original | Good |
+| Recent connection speed, noted from what's been played | Whether the connection is likely to be the problem. Compared with `bit_rate`, whether it's enough for the original | Good while it's recent |
+| A test download, only when there's no recent speed | The same | Good |
 | `navigator.onLine` being false | There's probably no network | Likely |
 
 - **Chunk timings** are from the browser's resource timings: `responseStart - requestStart` is the wait and `responseEnd - responseStart` the download. Stash doesn't answer a request for a chunk until it's converted. Tried with a server that did the same, in Chromium and in WebKit (whose own player fetches the chunks):
@@ -54,8 +55,20 @@ These are in the scene the player already has. They give the reason a video need
   | Slow connection | about 45ms | about 690ms |
 
 - ⚠️ **Don't use the bandwidth `@videojs/http-streaming` reports.** It counts the wait as part of the download, so a slow conversion looks like a slow connection: about 50 KB/s in the first test, where the connection was as fast as it gets.
-- A chunk's timings only appear once it has arrived. So the first wait, and MP4 and WebM streams (one long download each), need the test download.
-- **The test download** is the first 500 KB of the original file (`/scene/<id>/stream` with a `Range` header), which Stash never converts, even when it doesn't offer it as a stream. It's made only when a video is stuck, and at most once for each video.
+- A chunk's timings only appear once it has arrived. So the first wait, and MP4 and WebM streams (one long download each), need the recent connection speed.
+
+#### Recent connection speed
+
+Kept for the whole feed rather than for each video, and noted from downloads that happen anyway:
+
+- **Original streams:** how fast the buffer grows, times the file's bitrate.
+- **HLS and DASH chunks:** their size over their download time, leaving out the wait.
+
+⚠️ **A speed noted while a video plays well is only a minimum.** The browser stops downloading once it has buffered enough, so the connection may be much faster. That's enough to rule the connection out. Only an original stream that ran out of buffer shows the connection (or the server's disk) is slow, and how slow.
+
+It counts as recent for 5 minutes, and is forgotten when the browser goes offline or says the network changed, as when a phone leaves Wi-Fi. (Safari doesn't say what kind of network it's on, so there it relies on the time.)
+
+**The test download is the fallback.** It's made only when a video is stuck, the cause matters to the message, and there's no recent speed. So at most once every 5 minutes, and never while videos play well or an original stream is the one that's stuck. It isn't made on a timer, as a speed is only needed when there's a wait to explain. It's the first 500 KB of the original file (`/scene/<id>/stream` with a `Range` header), which Stash never converts, even when it doesn't offer it as a stream.
 
 ### When it fails
 
@@ -74,9 +87,9 @@ These are in the scene the player already has. They give the reason a video need
 | --- | --- | --- |
 | Under 3s | None, only the spinner | |
 | 3s, cause unknown | Waiting for Stash to send this video… | |
-| 3s, re-encoding, and the test download was fast | Stash is probably still converting this video | |
-| 3s, repackaging, and the test download was fast | Stash is probably still preparing this video | |
-| 3s, and the test download was slow | Your connection to Stash seems slow | |
+| 3s, re-encoding, and the connection is fast enough | Stash is probably still converting this video | |
+| 3s, repackaging, and the connection is fast enough | Stash is probably still preparing this video | |
+| 3s, and the connection is slow | Your connection to Stash seems slow | |
 | 10s, whatever the cause | The same message, and "This is taking a while" | Skip |
 | Stops repeatedly, and chunks are slow to start | Stash doesn't seem able to convert this video fast enough | Lower quality, Skip |
 | Stops repeatedly, and downloads are slow | Your connection seems too slow for this quality | Lower quality, Skip |
@@ -113,9 +126,9 @@ Worth borrowing: judging "stuck" by whether the playback position moves, clearin
 
 ## Steps
 
-1. Check the chunk timings on a real iPhone. Only desktop WebKit has been tried. If they aren't there, use the test download alone.
+1. Check the chunk timings on a real iPhone. Only desktop WebKit has been tried. If they aren't there, use only the speed noted from original streams, and the test download.
 2. Write the decision from signals to message as a function that knows nothing of the player, with a test for each row above.
-3. Collect the signals from the player.
+3. Collect the signals from the player, and keep the recent connection speed.
 4. Add the messages and their buttons. "Lower quality" must not change the user's saved quality.
 5. Test the whole with a slow conversion, a slow connection, both at once, and each failure.
 6. Document it in [video player](../video-player.md).
