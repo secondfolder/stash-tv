@@ -74,7 +74,8 @@ test.describe("A gesture held while its slide stops being current", () => {
   });
 
   test("ends when the video plays to its end at 1.5x", async ({ page }) => {
-    await seekCurrentVideo(page, -2);
+    // (Long enough to be skimming before it ends, however slowly the browser draws)
+    await seekCurrentVideo(page, -5);
     await skim(page, pointer, "middle", "1.5x");
 
     await expectGestureEndedBySlideChange(page, { from: 0, to: 1 });

@@ -41,9 +41,17 @@ export async function goToGuidePage(page: Page, name: string) {
 /** Go to a step of a page that has more than one */
 export const goToGuideStep = (page: Page, name: string) => guide(page).locator(".step-tab", { hasText: name }).click();
 
+/** Press an arrow, and wait for the note it goes to: a slow browser may still be showing the last one. Returns its heading. */
+export async function goAlong(page: Page, arrow: "Next note" | "Previous note") {
+  const last = (await shownNote(page).textContent()) ?? "";
+  await guideButton(page, arrow).click();
+  await expect.poll(() => shownNote(page).textContent()).not.toBe(last);
+  return (await shownNote(page).textContent()) ?? "";
+}
+
 /** Go on with the arrow to the note with this heading */
 export async function goToNote(page: Page, title: string) {
-  while ((await shownNote(page).textContent()) !== title) await guideButton(page, "Next note").click();
+  while ((await shownNote(page).textContent()) !== title) await goAlong(page, "Next note");
 }
 
 /** Where something is as the app's laid out, in its own coordinates, whatever scale it's shown at */

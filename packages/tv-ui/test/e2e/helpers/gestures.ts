@@ -285,12 +285,18 @@ export function touchPointer(page: Page): Pointer & { cancel(): Promise<void> } 
     },
     async moveTo(point, { steps = 5 } = {}) {
       const from = position;
-      for (let step = 1; step <= steps; step++) {
-        await touch("touchMove", {
-          x: from.x + ((point.x - from.x) * step) / steps,
-          y: from.y + ((point.y - from.y) * step) / steps,
-        });
-      }
+      // Those on the way are sent without waiting for each: every one waits for a frame, and a slow browser took a second
+      // to draw one. The last is sent once they're done, as Video.js ignores one within 30ms of the one before.
+      await Promise.all(
+        Array.from({ length: steps - 1 }, (_, step) =>
+          touch("touchMove", {
+            x: from.x + ((point.x - from.x) * (step + 1)) / steps,
+            y: from.y + ((point.y - from.y) * (step + 1)) / steps,
+          }),
+        ),
+      );
+      await page.waitForTimeout(50);
+      await touch("touchMove", point);
       position = point;
     },
     async up() {

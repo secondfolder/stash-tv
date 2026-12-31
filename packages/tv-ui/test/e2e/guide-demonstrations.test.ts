@@ -85,16 +85,24 @@ test("the frames: pulls them up, and taps one", async ({ page }) => {
   await expect.poll(() => currentTime(page), { timeout: 8000 }).toBeCloseTo(START, 1);
 });
 
+/** Wait for the right arrow to be shown held. Looked for every frame, as it's only held for a moment. */
+const waitForHeldArrow = (page: Page) =>
+  page.waitForFunction(
+    () => document.querySelector('[data-current-video="true"] .JumpList .arrow.held')?.textContent === "→",
+    undefined,
+    { timeout: 8000 },
+  );
+
 test("the lists on a keyboard: shows what they do, really moving the video", async ({ page }) => {
   await goToNote(page, "Hold for jumps");
   await expect(jumpList(page)).toHaveAttribute("data-kind", "jump", { timeout: 8000 });
-  await expect(jumpList(page).locator(".arrow.held")).toHaveText("→", { timeout: 8000 });
+  await waitForHeldArrow(page);
   await expect.poll(() => currentTime(page)).toBeCloseTo(START + 5, 1);
   await expect(jumpList(page)).toHaveCount(0, { timeout: 8000 });
   await expect.poll(() => currentTime(page)).toBeCloseTo(START, 1);
   await goToNote(page, "Hold for speeds");
   await expect(jumpList(page)).toHaveAttribute("data-kind", "skim", { timeout: 8000 });
-  await expect(jumpList(page).locator(".arrow.held")).toHaveText("→", { timeout: 8000 });
+  await waitForHeldArrow(page);
   await expect.poll(async () => (await videoState(currentSlide(page))).playbackRate).toBeGreaterThan(1);
   await expect.poll(() => currentTime(page), { timeout: 8000 }).toBeGreaterThan(START + 2);
   await expect(jumpList(page)).toHaveCount(0, { timeout: 8000 });

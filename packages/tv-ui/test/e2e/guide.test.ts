@@ -6,6 +6,7 @@ import { box, currentIndex, currentSlide } from "./helpers/feed";
 import {
   bootGuide,
   expectOutlined,
+  goAlong,
   goToGuidePage,
   goToGuideStep,
   goToNote,
@@ -225,19 +226,17 @@ test.describe("one note at a time, on an upright phone", () => {
   test("arrows go through every page and back", async ({ page, request }) => {
     await bootGuide(page, request);
     await expect(guideButton(page, "Previous note")).toBeDisabled();
-    const forwards: string[] = [];
-    const steps = new Set<string | null>();
-    for (;;) {
-      forwards.push((await shownNote(page).textContent()) ?? "");
-      steps.add(await guide(page).getAttribute("data-step"));
-      if (await guideButton(page, "Next note").isDisabled()) break;
-      await guideButton(page, "Next note").click();
+    const forwards = [(await shownNote(page).textContent()) ?? ""];
+    const step = () => guide(page).getAttribute("data-step");
+    const steps = new Set([await step()]);
+    while (await guideButton(page, "Next note").isEnabled()) {
+      forwards.push(await goAlong(page, "Next note"));
+      steps.add(await step());
     }
     expect([...steps]).toEqual(["watching", "hold", "keys", "scrub", "channels", "overview", "settings"]);
     const backwards = [forwards[forwards.length - 1]];
     while (await guideButton(page, "Previous note").isEnabled()) {
-      await guideButton(page, "Previous note").click();
-      backwards.unshift((await shownNote(page).textContent()) ?? "");
+      backwards.unshift(await goAlong(page, "Previous note"));
     }
     expect(backwards).toEqual(forwards);
   });
