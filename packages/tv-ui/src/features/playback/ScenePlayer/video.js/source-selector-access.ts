@@ -4,6 +4,7 @@ import type { ISource as LiveISource } from "stash-ui/dist/src/components/SceneP
 import type { ISource as SourceSelectorISource } from "stash-ui/dist/src/components/ScenePlayer/source-selector";
 import type { MediaItem } from "../../../../shared/helpers/mediaItem";
 import { getLogger } from "@logtape/logtape";
+import { getFileExtension } from "../../../../shared/helpers/getFileExtension";
 
 const logger = getLogger(["stash-tv", "source-selector-access"]);
 
@@ -60,7 +61,7 @@ export const getOriginalVideoDetails = (mediaItem: MediaItem) => {
     height: originalFile.height,
     width: originalFile.width,
     path: originalFile.path,
-    fileExtension: originalFile.path.match(/\/[^./]+\.([^./]+)$/)?.[1] ?? null,
+    fileExtension: getFileExtension(originalFile.path),
   };
 };
 
@@ -194,6 +195,16 @@ export function switchSceneStream(player: VideoJsPlayer, source: VideoSource): b
   itemEl.click();
 
   return true;
+}
+
+/**
+ * Whether the player's stream was picked from the source selector (which `switchSceneStream()` does too), after which it
+ * no longer tries the next stream when one won't play.
+ */
+export function isStreamPicked(player: VideoJsPlayer): boolean {
+  if (typeof player.sourceSelector !== "function") return false;
+  // @ts-expect-error - Private to the plugin, as `menu` is
+  return !!player.sourceSelector().manuallySelected;
 }
 
 /**
