@@ -165,10 +165,20 @@ Tests: `test/unit/hooks/useUiAutoHide.test.tsx`, and `test/e2e/ui-auto-hide.test
 
 ## Behind the status bar
 
-An app on an iPhone's home screen starts at the top of the screen, with the status bar over it. In Safari the viewport starts below the status bar, but from iOS 26 what's scrolled off the page's top still shows behind it. So there the slides start higher up, and the current video carries on behind the status bar, rather than the end of the previous one showing there.
+In Safari on an iPhone the viewport starts below the status bar, but from iOS 26 what's scrolled off the page's top still shows behind it. The same goes for some apps on the home screen (below). So there the slides start higher up, and the current video carries on behind the status bar, rather than the end of the previous one showing there.
 
-- **How:** `markBehindStatusBar()` (`src/base/status-bar.ts`, called as the app starts) sets `data-behind-status-bar` on `<html>` for Safari 26 or later on an iPhone, and `useViewportRotate.css` then gives `--status-bar-room` a height. A slide is that much taller than the viewport, and the feed rests that far down it: `VideoScroller` adds it to where it scrolls to, and each slide's `scroll-margin-top` takes it off where it snaps. It's 0 everywhere else, in landscape (an iPhone has no status bar then), and with the page turned or in the guide.
+- **How:** a slide is `--status-bar-room` taller than the viewport, and the feed rests that far down it: `VideoScroller` adds it to where it scrolls to, and each slide's `scroll-margin-top` takes it off where it snaps. It's 0 everywhere else, in landscape (an iPhone has no status bar then), and with the page turned or in the guide.
+- **In Safari:** `markBehindStatusBar()` (`src/base/status-bar.ts`, called as the app starts) sets `data-behind-status-bar` on `<html>` for Safari 26 or later on an iPhone, and `useViewportRotate.css` then gives `--status-bar-room` a height.
 - ⚠️ **Safari doesn't say how tall the status bar is** (`env(safe-area-inset-top)` is 0, and no measurement of the window tells it apart from the toolbars'), so it's the tallest iPhone's, or 20px on those with a home button. Too much only goes off the top of the screen, putting the video a few pixels high. Too little would show the previous slide.
+- **As an app on the home screen** there are two kinds, which iOS decides between when the icon's added, and keeps to until it's removed and added again (measured on iOS 27.3, on a screen 874px high):
+
+  | Icon saved                                                                                    | Viewport                   | `100svh` | `100lvh` | `env(safe-area-inset-top)` |
+  | --------------------------------------------------------------------------------------------- | -------------------------- | -------- | -------- | -------------------------- |
+  | with `apple-mobile-web-app-status-bar-style` `black-translucent`, which `index.html` asks for | from the top of the screen | 812px    | 874px    | 62px                       |
+  | without it                                                                                    | from below the status bar  | 812px    | 874px    | 0px                        |
+
+  So `100lvh` is always the whole screen, and the room is `100lvh - 100svh - env(safe-area-inset-top)`: 0 for the first kind, and exactly the status bar's height for the second. `useViewportRotate.css` works it out, and takes it off `--y-unit-large` so that a slide is still `100lvh` high.
+- ⚠️ With `black-translucent` iOS starts the app a status bar short too (`innerHeight` 812), and only grows it to the whole screen once the page is taller than that. Anything meant to fill the screen has to be sized with `100lvh`, not `100dvh` or `100%`. WebKit's bugs [313800](https://bugs.webkit.org/show_bug.cgi?id=313800) and [301994](https://bugs.webkit.org/show_bug.cgi?id=301994) follow this and the blur over the top of the screen, and it's changed between iOS versions: measure again rather than trusting the table on a new one.
 - ⚠️ A slide's own top isn't on the screen then: place something at the top of a slide `var(--status-bar-room)` down. Things placed from its bottom are unaffected.
 - What colours those strips when the page doesn't is in [thumbnail panels](thumbnail-panels.md) § "Feed overview".
 

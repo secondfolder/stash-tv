@@ -21,6 +21,13 @@
   initial-value: 0px;
 }
 
+/* Registered so that its computed value, which VideoScroller reads, is in px */
+@property --status-bar-room {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 html {
   --x-unit-small: 1svw;
   --y-unit-small: 1svh;
@@ -63,6 +70,17 @@ html {
     /* Those with a home button */
     @media (orientation: portrait) and (max-device-height: 736px) {
       --status-bar-room: 20px;
+    }
+  }
+
+  /* An app on the home screen is as tall as 100lvh. Its viewport starts either at the top of the screen, with the status
+  bar an inset, or below the status bar with no inset, depending on how iOS saved its icon */
+  @supports (width: stretch) and (-webkit-touch-callout: none) {
+    @media (display-mode: standalone) and (orientation: portrait) {
+      &:not(.viewport-rotated) {
+        --status-bar-room: max(0px, 100lvh - 100svh - env(safe-area-inset-top, 0px));
+        --y-unit-large: calc((100lvh - var(--status-bar-room)) / 100);
+      }
     }
   }
 
