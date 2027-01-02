@@ -253,6 +253,11 @@ export interface Pointer {
   /** Move in a few steps (or `steps` of them), as a pointer moves through the points between */
   moveTo(point: Point, options?: { steps?: number }): Promise<void>;
   up(): Promise<void>;
+  /**
+   * Move there in one go and let go straight away, without waiting to hear of the move first. For letting go while
+   * something the move started is still on its way: however slow the browser is, it gets both one after the other.
+   */
+  moveToAndUp(point: Point): Promise<void>;
 }
 
 export function mousePointer(page: Page): Pointer {
@@ -265,6 +270,15 @@ export function mousePointer(page: Page): Pointer {
       await page.mouse.move(x, y, { steps });
     },
     async up() {
+      await page.mouse.up();
+    },
+    async moveToAndUp({ x, y }) {
+      // Playwright's own `up()` would be where the mouse was before, not having heard of the move
+      const session = await page.context().newCDPSession(page);
+      await Promise.all([
+        session.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, button: "left", buttons: 1 }),
+        session.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 }),
+      ]);
       await page.mouse.up();
     },
   };
@@ -301,6 +315,9 @@ export function touchPointer(page: Page): Pointer & { cancel(): Promise<void> } 
     },
     async up() {
       await touch("touchEnd");
+    },
+    async moveToAndUp(point) {
+      await Promise.all([touch("touchMove", point), touch("touchEnd")]);
     },
     /** The browser taking the touch over (as iOS does to scroll): a `pointercancel` rather than a `pointerup` */
     async cancel() {

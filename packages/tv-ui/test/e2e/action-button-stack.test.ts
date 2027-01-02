@@ -2,7 +2,6 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./helpers/test";
 import { setActionButtons } from "./helpers/stash";
 import { currentSlide } from "./helpers/feed";
-import { stoppedMoving } from "./helpers/layout";
 
 /**
  * E2E tests: a closed folder previews the icons of its first 4 shown buttons, and opening or closing it animates each
@@ -13,6 +12,7 @@ import { stoppedMoving } from "./helpers/layout";
  */
 
 type Box = { x: number; y: number; width: number; height: number };
+type FolderState = "open" | "closed";
 type Frame = { time: number; preview: Box[]; open: Box[]; stackScrollable: boolean; arrowOpacity: number };
 
 declare global {
@@ -27,28 +27,60 @@ declare global {
  */
 const RECORDED_PLAYBACK_RATE = 0.05;
 
-/** How many frames in a row have to be the same for `iconFramesDuring` to take the animation as over */
-const STILL_FRAMES = 10;
-
 /** The value, failing the test (saying what was missing) if there isn't one */
 function found<T>(value: T | undefined, what: string): T {
   if (value === undefined) throw new Error(`No ${what}`);
   return value;
 }
 
+/**
+ * Wait until the current slide's folder has finished opening or closing, whichever it was just asked to. This asks the browser what's still animating
+ * rather than waiting for a number of frames without a change: a slow browser takes 400ms to draw each one, so counting
+ * them out used up most of the time a test has.
+ */
+async function folderSettled(page: Page, state: FolderState) {
+  await page.evaluate(
+    (state) =>
+      new Promise<void>((resolve) => {
+        const isSettled = () => {
+          const button = document.querySelector('[data-current-video="true"] .folder');
+          const popover = document.querySelector<HTMLElement>(".folder-contents-popover");
+          const isOpen = state === "open";
+          // Closing, the open folder stays until its icons are back in the preview
+          if (button?.classList.contains("open") !== isOpen || !!popover !== isOpen) return false;
+          // Its icons start moving once Popper has put it in place
+          if (popover && (!popover.style.transform || popover.classList.contains("icons-animating"))) return false;
+          // (Finished, the icons' are still there, holding them in place)
+          return [button, popover]
+            .flatMap((element) => element?.getAnimations({ subtree: true }) ?? [])
+            .every((animation) => animation.playState === "finished");
+        };
+        // Two frames in a row, so one that's settled has been drawn (and recorded)
+        let settledFrames = 0;
+        const check = () => {
+          settledFrames = isSettled() ? settledFrames + 1 : 0;
+          if (settledFrames === 2) resolve();
+          else requestAnimationFrame(check);
+        };
+        requestAnimationFrame(check);
+      }),
+    state,
+  );
+}
+
 /** Open the current slide's folder, waiting for it to finish opening */
 async function openFolder(page: Page) {
   await currentSlide(page).getByRole("button", { name: "Open folder" }).click();
-  await stoppedMoving(page.locator(".folder-contents-popover"));
+  await folderSettled(page, "open");
 }
 
 /**
- * Where the folder's icons are on each animation frame while `action` runs and until they've stopped after it, with
- * animations slowed down (see `RECORDED_PLAYBACK_RATE`): in the current slide's folder preview (kept, unseen, while the
- * folder is open) and in the open folder, in the order of the folder's buttons. Also whether the current slide's action
+ * Where the folder's icons are on each animation frame as it's opened or closed, until it's settled, with animations
+ * slowed down (see `RECORDED_PLAYBACK_RATE`): in the current slide's folder preview (kept, unseen, while the folder is
+ * open) and in the open folder, in the order of the folder's buttons. Also whether the current slide's action
  * button stack could be scrolled, how visible the open folder's arrow is, and the time in ms since recording started.
  */
-async function iconFramesDuring(page: Page, action: () => Promise<void>): Promise<Frame[]> {
+async function iconFramesWhile(page: Page, movement: "opening" | "closing"): Promise<Frame[]> {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Animation.enable");
   await cdp.send("Animation.setPlaybackRate", { playbackRate: RECORDED_PLAYBACK_RATE });
@@ -77,16 +109,9 @@ async function iconFramesDuring(page: Page, action: () => Promise<void>): Promis
   });
   // The first frame has to be from before the action
   await page.waitForFunction(() => (window.iconFrames?.length ?? 0) > 0);
-  await action();
-  const framesBefore = await page.evaluate(() => window.iconFrames?.length ?? 0);
-  await page.waitForFunction(
-    ({ framesBefore, stillFrames }) => {
-      const latest = (window.iconFrames ?? []).slice(framesBefore).slice(-stillFrames);
-      const shown = latest.map(({ time: _, ...frame }) => JSON.stringify(frame));
-      return shown.length === stillFrames && new Set(shown).size === 1;
-    },
-    { framesBefore, stillFrames: STILL_FRAMES },
-  );
+  const button = movement === "opening" ? "Open folder" : "Close folder";
+  await currentSlide(page).getByRole("button", { name: button }).click();
+  await folderSettled(page, movement === "opening" ? "open" : "closed");
   return page.evaluate(() => window.iconFrames ?? []);
 }
 
@@ -168,9 +193,7 @@ test.describe("Action button folder preview", () => {
     });
 
     test("moves each icon from the preview into the open folder", async ({ page }) => {
-      const frames = await iconFramesDuring(page, () =>
-        currentSlide(page).getByRole("button", { name: "Open folder" }).click(),
-      );
+      const frames = await iconFramesWhile(page, "opening");
 
       const before = frames[0].preview;
       const firstOpen = found(
@@ -187,9 +210,7 @@ test.describe("Action button folder preview", () => {
     test("moves each icon from the open folder back into the preview", async ({ page }) => {
       await openFolder(page);
 
-      const frames = await iconFramesDuring(page, () =>
-        currentSlide(page).getByRole("button", { name: "Close folder" }).click(),
-      );
+      const frames = await iconFramesWhile(page, "closing");
 
       const before = frames[0].open;
       const lastOpen = found(frames.filter((frame) => frame.open.length > 0).at(-1), "frame with the folder open");
@@ -204,17 +225,13 @@ test.describe("Action button folder preview", () => {
     test("doesn't make the action button stack scrollable while closing", async ({ page }) => {
       await openFolder(page);
 
-      const frames = await iconFramesDuring(page, () =>
-        currentSlide(page).getByRole("button", { name: "Close folder" }).click(),
-      );
+      const frames = await iconFramesWhile(page, "closing");
 
       expect(frames.filter((frame) => frame.stackScrollable)).toEqual([]);
     });
 
     test("fades in the open folder's arrow once the icons are on their way", async ({ page }) => {
-      const frames = await iconFramesDuring(page, () =>
-        currentSlide(page).getByRole("button", { name: "Open folder" }).click(),
-      );
+      const frames = await iconFramesWhile(page, "opening");
 
       const iconsMoving = found(
         frames.find((frame) => frame.open.length > 0),
@@ -235,9 +252,7 @@ test.describe("Action button folder preview", () => {
     test("fades out the open folder's arrow before the icons are back", async ({ page }) => {
       await openFolder(page);
 
-      const frames = await iconFramesDuring(page, () =>
-        currentSlide(page).getByRole("button", { name: "Close folder" }).click(),
-      );
+      const frames = await iconFramesWhile(page, "closing");
 
       const closing = frames.filter((frame) => frame.open.length > 0 && frame.open[0].width < frames[0].open[0].width);
       const shown = frames[0].arrowOpacity;
@@ -255,9 +270,7 @@ test.describe("Action button folder preview", () => {
       });
 
       test("opens the folder without animating", async ({ page }) => {
-        const frames = await iconFramesDuring(page, () =>
-          currentSlide(page).getByRole("button", { name: "Open folder" }).click(),
-        );
+        const frames = await iconFramesWhile(page, "opening");
 
         const opened = frames.filter((frame) => frame.open.length > 0);
         const last = found(frames.at(-1), "frame");
@@ -268,9 +281,7 @@ test.describe("Action button folder preview", () => {
       test("closes the folder without animating", async ({ page }) => {
         await openFolder(page);
 
-        const frames = await iconFramesDuring(page, () =>
-          currentSlide(page).getByRole("button", { name: "Close folder" }).click(),
-        );
+        const frames = await iconFramesWhile(page, "closing");
 
         // Each frame shows the open folder as it was, or none at all
         expect(

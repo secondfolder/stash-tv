@@ -659,8 +659,9 @@ test.describe("Timeline frames", () => {
         const grip = await box(currentSlide(page).getByTestId("TimelineFrames--grip"));
         const finger = pointer(page);
         await finger.down({ x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 });
-        await finger.moveTo({ x: grip.x + grip.width / 2, y: grip.y + height * 0.7 }, { steps: 6 });
-        // Every frame from letting go until it's gone: the panel's height, and whether the tab's there
+        // Not yet far enough for it to give way towards closed
+        await finger.moveTo({ x: grip.x + grip.width / 2, y: grip.y + height * 0.2 });
+        // Every frame from here until it's gone: the panel's height, and whether the tab's there
         await page.evaluate(() => {
           const frames: { height: number; tab: boolean }[] = [];
           (window as unknown as { closingFrames: typeof frames }).closingFrames = frames;
@@ -675,7 +676,8 @@ test.describe("Timeline frames", () => {
           };
           requestAnimationFrame(record);
         });
-        await finger.up();
+        // Let go as soon as it's given way: still held, the panel could get all the way closed, where its tab stays
+        await finger.moveToAndUp({ x: grip.x + grip.width / 2, y: grip.y + height * 0.7 });
         await expect(panel(page)).toHaveCount(0);
         const frames = await page.evaluate(
           () => (window as unknown as { closingFrames: { height: number; tab: boolean }[] }).closingFrames,
