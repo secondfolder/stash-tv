@@ -40,14 +40,6 @@ export function allowPluginRemoval() {
   addVideoJsHook("allow-plugin-removal:stubs", "setup", (player: VideoJsPlayer) => {
     const plugins = player.toJSON().plugins || {};
 
-    if (!("vrMenu" in plugins)) {
-      player.vrMenu = (() => {
-        return {
-          setShowButton: () => {},
-        };
-      }) as unknown as VideoJsPlayer["vrMenu"];
-    }
-
     if (!("skipButtons" in plugins)) {
       player.skipButtons = (() => {
         return {

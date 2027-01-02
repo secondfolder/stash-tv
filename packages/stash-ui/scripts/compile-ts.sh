@@ -23,13 +23,14 @@ mkdir -p "$BUILD_DIR"
     # Put Stash's own files back even if tsc fails, or the stash/ checkout is left modified. markers.ts is put back from
     # a copy rather than git, to keep any edits being made to it
     restore_stash_files() {
-        git -C "$STASH_DIR" restore src/components/ScenePlayer/util.ts
+        git -C "$STASH_DIR" restore src/components/ScenePlayer/util.ts src/components/ScenePlayer/vrmode.ts
         cp "$ORIGINAL_MARKERS_PLUGIN" "$STASH_DIR/$MARKERS_PLUGIN"
         rm -f "$ORIGINAL_MARKERS_PLUGIN"
     }
     trap restore_stash_files EXIT
 
     cp "$PACKAGE_DIR/patches/scene-player-utils.ts" src/components/ScenePlayer/util.ts
+    cp "$PACKAGE_DIR/patches/scene-player-vrmode.ts" src/components/ScenePlayer/vrmode.ts
 
     # Make the markers plugin's private members protected, so it can be subclassed. Replaced here rather than with a
     # patch, which would conflict whenever Stash changed the code around any of them

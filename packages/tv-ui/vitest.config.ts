@@ -15,23 +15,7 @@ process.env.MOCK_STASH_OPERATIONS_LOG ??= path.join(os.tmpdir(), `stash-tv-opera
 // than in the app. Projects don't inherit root `plugins`, so each project sets it.
 const sharedPlugins = [svgr()];
 
-// Projects don't inherit the root `resolve` either, so each project sets it too.
-const sharedResolve = {
-  alias: {
-    // Its CJS build require()s webvr-polyfill's extensionless ESM source, which Node can't follow. Its ES build,
-    // inlined (below), goes through vite's resolver instead.
-    "@blaineam/videojs-vr": path.resolve(__dirname, "../../node_modules/@blaineam/videojs-vr/dist/videojs-vr.es.js"),
-  },
-};
-
 const sharedTestOptions = {
-  // Stash's VR plugin (@blaineam/videojs-vr, aliased above) imports webvr-polyfill's extensionless ESM source, which
-  // only vite's resolver can follow.
-  server: {
-    deps: {
-      inline: [/@blaineam\/videojs-vr/, /webvr-polyfill/],
-    },
-  },
   environment: "jsdom",
   environmentOptions: {
     jsdom: {
@@ -55,7 +39,6 @@ const sharedTestOptions = {
 };
 
 export default defineConfig({
-  resolve: sharedResolve,
   test: {
     globalSetup: ["./test/check-operations.ts", "../mock-stash/src/media-global-setup.ts"],
     // Most of the machine but not all of it (see docs/testing.md § "Parallelism")
@@ -74,7 +57,6 @@ export default defineConfig({
     projects: [
       {
         plugins: sharedPlugins,
-        resolve: sharedResolve,
         test: {
           name: "unit",
           include: ["src/**/*.test.{ts,tsx}", "test/unit/**/*.test.{ts,tsx}"],
@@ -91,7 +73,6 @@ export default defineConfig({
       // @see docs/stash-compatibility.md
       ...testedStashVersions().map((version) => ({
         plugins: sharedPlugins,
-        resolve: sharedResolve,
         test: {
           name: `integration-stash-${version}`,
           include: ["test/integration/**/*.test.{ts,tsx}"],

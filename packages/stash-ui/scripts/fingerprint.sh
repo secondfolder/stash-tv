@@ -54,6 +54,7 @@ build_fingerprint() {
     stash_tree_fingerprint
     hash_files \
       patches/scene-player-utils.ts \
+      patches/scene-player-vrmode.ts \
       theme-vars-as-css-vars.scss \
       scripts/build.sh \
       scripts/compile-ts.sh \
