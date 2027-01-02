@@ -161,7 +161,7 @@ const Slide = (props: SlideProps) => {
     enabled: () => index >= props.currentIndex || getPlayer()?.readyState() === 0,
   });
 
-  const { attempt, tryAgain, resumeAfterRetry } = useTryAgain();
+  const { attempt, startedOver, tryAgain, startOver, resumeAfterRetry } = useTryAgain();
 
   /* ------------------------------ What it plays ----------------------------- */
 
@@ -355,7 +355,7 @@ const Slide = (props: SlideProps) => {
             // The whole video: one looping only part of it is sent back to that part when it ends (`usePlaybackEnd()`)
             loop={looping && !customLoop.range}
             preload={index >= props.currentIndex && index <= props.currentIndex + 1 ? "metadata" : "none"}
-            initialTimestamp={range.start}
+            initialTimestamp={startedOver ? 0 : range.start}
             sendSetTimestamp={() => {}}
             onNext={() => {}}
             onPrevious={() => {}}
@@ -398,6 +398,7 @@ const Slide = (props: SlideProps) => {
           isPreview={isMarker ? markerPreviewOnly : scenePreviewOnly}
           onSkip={props.isLast ? undefined : () => goToItem("next")}
           onTryAgain={tryAgain}
+          onStartOver={startOver}
         />
         <SlideControlBar
           mediaItem={mediaItem}
@@ -502,10 +503,22 @@ function useGoToItem({ isCurrentVideo, changeItemHandler }: SlideProps) {
 function useTryAgain() {
   const getPlayer = useGetPlayer();
   const [attempt, setAttempt] = useState(0);
+  /** Whether it was made again to play from the start, rather than from its start position */
+  const [startedOver, setStartedOver] = useState(false);
   const resumeAtRef = useRef<number | null>(null);
 
   const tryAgain = useCallback(() => {
     resumeAtRef.current = getPlayer()?.currentTime() ?? 0;
+    setAttempt((attempt) => attempt + 1);
+  }, []);
+
+  /**
+   * A new player has nothing left that would put it back where it was. And going back to the start of a video that's
+   * slow to seek can have to wait for the seek.
+   */
+  const startOver = useCallback(() => {
+    resumeAtRef.current = 0;
+    setStartedOver(true);
     setAttempt((attempt) => attempt + 1);
   }, []);
 
@@ -520,7 +533,7 @@ function useTryAgain() {
     });
   }, []);
 
-  return { attempt, tryAgain, resumeAfterRetry };
+  return { attempt, startedOver, tryAgain, startOver, resumeAfterRetry };
 }
 
 /** Seeking with the progress bar must not reach the window, where it'd drag the settings open */

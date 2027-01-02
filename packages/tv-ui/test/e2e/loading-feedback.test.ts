@@ -93,3 +93,97 @@ test("plays another stream when the next slide's first one fails just after it's
   await Promise.all(held.map((route) => route.fulfill({ status: 404 })));
   await expect.poll(() => isPlaying(page, 2)).toBe(true);
 });
+
+/** @see docs/video-player.md § "Videos that are slow to seek" */
+test.describe("A video the browser's slow to get to part of", () => {
+  /** Has originals never get to where they're sent, with all they need loaded, as Firefox does with some HEVC videos */
+  async function makeSeekingSlow(page: Page) {
+    await page.addInitScript(() => {
+      const stuck = new WeakMap<HTMLMediaElement, number>();
+      const override = (name: "seeking" | "currentTime" | "networkState", whenStuck: (place: number) => unknown) => {
+        const original = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, name);
+        Object.defineProperty(HTMLMediaElement.prototype, name, {
+          ...original,
+          get() {
+            const place = this.src.endsWith("/stream") ? stuck.get(this) : undefined;
+            return place === undefined ? original?.get?.call(this) : whenStuck(place);
+          },
+        });
+      };
+      override("seeking", () => true);
+      override("currentTime", (place) => place);
+      override("networkState", () => HTMLMediaElement.NETWORK_IDLE);
+      document.addEventListener(
+        "seeking",
+        ({ target }) => {
+          if (target instanceof HTMLMediaElement && target.currentTime > 1) stuck.set(target, target.currentTime);
+        },
+        true,
+      );
+      // It does play on underneath
+      const hide = (event: Event) => {
+        if (event.target instanceof HTMLMediaElement && stuck.has(event.target) && event.target.seeking)
+          event.stopImmediatePropagation();
+      };
+      for (const name of ["ended", "pause", "seeked"]) document.addEventListener(name, hide, true);
+    });
+  }
+
+  /**
+   * Load the feed with its scenes partly watched, and said to be HEVC
+   *
+   * @param frameRate Given instead of the files' own. Without one it isn't known how much work converting them is
+   */
+  async function resumePartWay(page: Page, { frameRate = 24 } = {}) {
+    await page.route("**/graphql", async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text())
+        .replaceAll(/"resume_time":[^,}]+/g, '"resume_time":2')
+        .replaceAll(/"video_codec":[^,}]+/g, '"video_codec":"hevc"')
+        .replaceAll(/"frame_rate":[^,}]+/g, `"frame_rate":${frameRate}`);
+      await route.fulfill({ response, body });
+    });
+    await makeSeekingSlow(page);
+    await page.goto("/");
+  }
+
+  const source = (page: Page) =>
+    currentSlide(page)
+      .locator("video")
+      .first()
+      .evaluate((video: HTMLVideoElement) => new URL(video.src).pathname.replace(/.*\//, ""));
+
+  test.beforeEach(({ request }) => setTvConfig(request, { autoPlay: true, startPosition: "resume" }));
+
+  test("goes on from the same place in a stream that Stash converts", async ({ page }) => {
+    const starts: (string | null)[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.endsWith("/stream.mp4")) starts.push(url.searchParams.get("start"));
+    });
+    await resumePartWay(page);
+    await expect(feedback(page)).toHaveText("Lowering the quality to get to 0:02 sooner", { timeout: 15_000 });
+    await expect.poll(() => source(page)).toBe("stream.mp4");
+    await expect.poll(() => isPlaying(page, 0)).toBe(true);
+    await expect(feedback(page)).toHaveCount(0);
+    expect(starts.at(-1)).toBe("2");
+  });
+
+  test("offers to play it from the start if converting it may be slow too", async ({ page }) => {
+    await resumePartWay(page, { frameRate: 0 });
+    await expect(feedback(page)).toContainText("Your browser is slow to get to 0:02 in this video", {
+      timeout: 15_000,
+    });
+    await expect(button(page, "Keep my place, lower quality")).toBeVisible();
+    await button(page, "Play from the start").click();
+    await expect.poll(() => isPlaying(page, 0)).toBe(true);
+    await expect(feedback(page)).toHaveCount(0);
+    expect(await source(page)).toBe("stream");
+    const time = () =>
+      currentSlide(page)
+        .locator("video")
+        .first()
+        .evaluate((video: HTMLVideoElement) => video.currentTime);
+    expect(await time()).toBeLessThan(2);
+  });
+});

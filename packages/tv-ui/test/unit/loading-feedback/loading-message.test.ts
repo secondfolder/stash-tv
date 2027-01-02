@@ -11,6 +11,9 @@ const situation = (changes: Partial<LoadingSituation> = {}): LoadingSituation =>
   waited: 0,
   keepsStopping: false,
   bufferedAhead: 0,
+  seeking: false,
+  slowSeekTo: null,
+  keepingPlace: null,
   work: "none",
   chunks: "unknown",
   connection: "unknown",
@@ -18,6 +21,8 @@ const situation = (changes: Partial<LoadingSituation> = {}): LoadingSituation =>
   heavyToConvert: false,
   hasLowerQuality: true,
   hasAnotherVersion: true,
+  canKeepPlace: true,
+  canStartOver: false,
   failure: null,
   offline: false,
   ...changes,
@@ -146,5 +151,38 @@ describe("When it fails", () => {
   it("says the user may be offline only when the browser does", () => {
     expect(messageFor({ failure: "unreachable" })?.detail).toBeUndefined();
     expect(messageFor({ failure: "unreachable", offline: true })?.detail).toBe("You may be offline");
+  });
+});
+
+/** @see docs/video-player.md § "Videos that are slow to seek" */
+describe("Getting to part of a video", () => {
+  it("says it's the browser that's slow, whatever's loaded, and what can be done", () => {
+    const slow = { waited: 4000, seeking: true, slowSeekTo: "9:00", bufferedAhead: 60, canStartOver: true };
+    expect(messageFor(slow)).toEqual({
+      text: "Your browser is slow to get to 9:00 in this video",
+      buttons: ["keep-place", "from-start", "skip"],
+    });
+    expect(messageFor({ ...slow, canKeepPlace: false, canStartOver: false })?.buttons).toEqual(["skip"]);
+  });
+
+  it("says nothing until it's known whether that's what's slow, and never blames the device", () => {
+    expect(messageFor({ waited: 3999, seeking: true, bufferedAhead: 60 })).toBeNull();
+    expect(messageFor({ waited: 4000, seeking: true, bufferedAhead: 60 })?.text).toBe("This video is still loading…");
+  });
+
+  it("says why the quality's lower straight away, and offers the start if that's slow too", () => {
+    const switched = { work: "re-encode", keepingPlace: "9:00", canStartOver: true } as const;
+    expect(messageFor({ ...switched, waited: 0 })).toEqual({
+      text: "Lowering the quality to get to 9:00 sooner",
+      buttons: [],
+    });
+    expect(messageFor({ ...switched, waited: 11_999 })?.buttons).toEqual(["skip"]);
+    expect(messageFor({ ...switched, waited: 12_000 })?.buttons).toEqual(["from-start", "skip"]);
+  });
+
+  it("offers the start after 12 seconds of any other wait, unless that's where it is", () => {
+    expect(messageFor({ waited: 11_999, canStartOver: true })?.buttons).toEqual(["skip"]);
+    expect(messageFor({ waited: 12_000, canStartOver: true })?.buttons).toEqual(["skip", "from-start"]);
+    expect(messageFor({ waited: 12_000 })?.buttons).toEqual(["skip"]);
   });
 });

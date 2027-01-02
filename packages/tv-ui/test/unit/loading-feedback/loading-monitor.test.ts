@@ -13,7 +13,7 @@ import { forgetConnectionSpeed } from "../../../src/features/playback/LoadingFee
  * @see docs/video-player.md § "Loading feedback"
  */
 
-const file: MonitoredVideo["file"] = {
+const wmv: NonNullable<MonitoredVideo["file"]> = {
   path: "/videos/clip.wmv",
   size: 10_000_000,
   duration: 100,
@@ -28,17 +28,30 @@ const file: MonitoredVideo["file"] = {
 const stopping = "This video is loading too slowly to play smoothly";
 const loading = "This video is still loading…";
 
-function setup({ labels = ["HLS", "HLS HD (720p)"], isPreview = false } = {}) {
+function setup({
+  labels = ["HLS", "HLS HD (720p)"],
+  isPreview = false,
+  file = wmv,
+  clipStart = undefined as number | undefined,
+} = {}) {
   const element = document.createElement("video");
-  const state = { time: 0, loadedTo: 0, paused: false, error: null as { code: number } | null };
+  const state = {
+    time: 0,
+    loadedTo: 0,
+    paused: false,
+    error: null as { code: number } | null,
+    seeking: false,
+    networkState: 2,
+  };
   Object.defineProperties(element, {
     currentTime: { get: () => state.time },
-    seeking: { get: () => false },
+    seeking: { get: () => state.seeking },
+    networkState: { get: () => state.networkState },
     buffered: { get: () => ({ length: 1, start: () => 0, end: () => state.loadedTo }) },
   });
 
   const items = labels.map((label) => ({
-    source: { src: `http://stash/scene/1/${label}`, label },
+    source: { src: `http://stash/scene/1/${label}`, label, offset: label.startsWith("MP4") },
     el: () => button(label),
   }));
   const button = (label: string) => {
@@ -51,12 +64,20 @@ function setup({ labels = ["HLS", "HLS HD (720p)"], isPreview = false } = {}) {
     return element;
   };
   type Item = (typeof items)[number];
-  const menu: { items: Item[]; selectedSource: Item["source"] | undefined; focus: () => void } = {
+  const menu: {
+    items: Item[];
+    selectedSource: Item["source"] | undefined;
+    focus: () => void;
+    setSelectedSource: (source: Item["source"]) => void;
+  } = {
     items,
     selectedSource: items[0]?.source,
     focus: () => {},
+    setSelectedSource: (source) => {
+      menu.selectedSource = source;
+    },
   };
-  const plugin = { menu, manuallySelected: false };
+  const plugin = { menu, manuallySelected: false, selectedIndex: 0, sources: items.map(({ source }) => source) };
   const listeners = new Map<string, Set<() => void>>();
   const fire = (event: string) => {
     for (const listener of listeners.get(event) ?? []) listener();
@@ -71,13 +92,27 @@ function setup({ labels = ["HLS", "HLS HD (720p)"], isPreview = false } = {}) {
     paused: () => state.paused,
     ended: () => false,
     error: () => state.error,
-    currentTime: () => state.time,
+    currentTime: (to?: number) => {
+      if (to !== undefined) playedFrom = to;
+      return state.time - (clipStart ?? 0);
+    },
+    startOffset: () => clipStart,
+    one: (event: string, listener: () => void) => {
+      const once = () => {
+        listeners.get(event)?.delete(once);
+        listener();
+      };
+      player.on(event, once);
+    },
+    src: () => fire("loadstart"),
+    play: () => {},
     playbackRate: () => 1,
     currentSource: () => menu.selectedSource,
     sourceSelector: () => plugin,
     mediaItem: { id: "scene:1", entityType: "scene", entity: { files: [file] } },
   } as unknown as VideoJsPlayer;
 
+  let playedFrom: number | null = null;
   let shown: LoadingFeedbackState | null = null;
   const monitor = new LoadingMonitor(
     player,
@@ -120,6 +155,8 @@ function setup({ labels = ["HLS", "HLS HD (720p)"], isPreview = false } = {}) {
     },
     message: () => shown?.message.text ?? null,
     lowerQuality: () => shown?.lowerQuality,
+    buttons: () => shown?.message.buttons,
+    playedFrom: () => playedFrom,
     stream: () => menu.selectedSource?.label,
   };
 }
@@ -265,5 +302,75 @@ describe("Playing a lower quality", () => {
     // Not offered again, having failed
     await video.wait(6);
     expect(video.lowerQuality()).toBeNull();
+  });
+});
+
+/** @see docs/video-player.md § "Videos that are slow to seek" */
+describe("Getting to part of a video", () => {
+  const hevc = { ...wmv, path: "/videos/clip.mp4", video_codec: "hevc" };
+  const labels = ["Direct stream", "MP4", "MP4 HD (720p)", "HLS HD (720p)"];
+  const slow = "Your browser is slow to get to 9:00 in this video";
+  const lowering = "Lowering the quality to get to 9:00 sooner";
+
+  /** Sends it somewhere that it has everything for and still doesn't get to */
+  const getStuck = async (video: ReturnType<typeof setup>, seconds = 4.5) => {
+    Object.assign(video.state, { seeking: true, networkState: 1, loadedTo: 600 });
+    video.seek(540);
+    await video.wait(seconds);
+  };
+
+  it("goes on with a converted stream from the same place, if that should be quick", async () => {
+    const video = setup({ labels, file: hevc });
+    await getStuck(video, 3.5);
+    expect(video.stream()).toBe("Direct stream");
+    await video.wait(1);
+    expect(video.stream()).toBe("MP4");
+    expect(video.playedFrom()).toBe(540);
+    expect(video.message()).toBe(lowering);
+    video.state.seeking = false;
+    await video.play(1);
+    expect(video.message()).toBeNull();
+  });
+
+  it("asks first if that may be slow", async () => {
+    const video = setup({ labels, file: { ...hevc, width: 3840, height: 2160 } });
+    await getStuck(video);
+    expect(video.stream()).toBe("Direct stream");
+    expect(video.message()).toBe(slow);
+    expect(video.buttons()).toEqual(["keep-place", "from-start", "skip"]);
+    video.monitor.keepPlace();
+    expect(video.stream()).toBe("MP4 HD (720p)");
+    expect(video.playedFrom()).toBe(540);
+  });
+
+  it("goes back if that won't play, and then asks", async () => {
+    const video = setup({ labels, file: hevc });
+    await getStuck(video);
+    await video.fail(4);
+    expect(video.stream()).toBe("Direct stream");
+    await video.wait(6);
+    expect(video.stream()).toBe("Direct stream");
+    expect(video.message()).toBe(slow);
+  });
+
+  it("doesn't offer the start of a marker's clip, which would be as slow to get to", async () => {
+    const video = setup({ labels, file: { ...hevc, video_codec: "av1" }, clipStart: 500 });
+    await getStuck(video);
+    expect(video.buttons()).toEqual(["keep-place", "skip"]);
+  });
+
+  it("isn't said of a converted stream, a preview, or a video that gets there", async () => {
+    for (const options of [{ labels: ["MP4", "HLS"] }, { labels, isPreview: true }]) {
+      const video = setup({ file: hevc, ...options });
+      await getStuck(video, 8);
+      expect(video.message()).not.toBe(slow);
+      expect(video.stream()).toBe(options.labels[0]);
+    }
+    const video = setup({ labels, file: hevc });
+    await getStuck(video, 3);
+    video.state.seeking = false;
+    await video.play(3);
+    expect(video.stream()).toBe("Direct stream");
+    expect(video.message()).toBeNull();
   });
 });

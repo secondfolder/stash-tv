@@ -17,6 +17,8 @@ type LoadingFeedbackProps = {
   onSkip?: () => void;
   /** Loads the video again from scratch */
   onTryAgain: () => void;
+  /** Loads the video again and plays it from its start */
+  onStartOver: () => void;
 };
 
 /**
@@ -24,7 +26,14 @@ type LoadingFeedbackProps = {
  *
  * @see docs/video-player.md § "Loading feedback"
  */
-export function LoadingFeedback({ scene, isCurrentVideo, isPreview, onSkip, onTryAgain }: LoadingFeedbackProps) {
+export function LoadingFeedback({
+  scene,
+  isCurrentVideo,
+  isPreview,
+  onSkip,
+  onTryAgain,
+  onStartOver,
+}: LoadingFeedbackProps) {
   const player = usePlayer();
   const [state, setState] = useState<LoadingFeedbackState | null>(null);
   const [monitor, setMonitor] = useState<LoadingMonitor | null>(null);
@@ -57,6 +66,8 @@ export function LoadingFeedback({ scene, isCurrentVideo, isPreview, onSkip, onTr
       onClick: () => monitor?.playLowerQuality(),
     },
     "another-version": { label: "Try another version", onClick: () => monitor?.playAnotherVersion() },
+    "keep-place": { label: "Keep my place, lower quality", onClick: () => monitor?.keepPlace() },
+    "from-start": { label: "Play from the start", onClick: onStartOver },
     "try-again": { label: "Try again", onClick: onTryAgain },
     "reload-page": { label: "Reload the page", onClick: () => window.location.reload() },
   };

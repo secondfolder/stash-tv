@@ -1,6 +1,7 @@
 import type { ChunkVerdict } from "./chunk-timings";
 import type { ConnectionVerdict } from "./connection-speed";
 import type { FailureCause } from "./failure-cause";
+import { slowSeekAfter } from "./slow-seek";
 import type { StreamWork } from "./stream-work";
 
 /**
@@ -10,7 +11,8 @@ import type { StreamWork } from "./stream-work";
  * @see docs/video-player.md § "Loading messages"
  */
 
-export type LoadingButton = "skip" | "lower-quality" | "another-version" | "try-again" | "reload-page";
+export type LoadingButton =
+  "skip" | "lower-quality" | "another-version" | "try-again" | "reload-page" | "keep-place" | "from-start";
 
 export type LoadingMessage = {
   text: string;
@@ -28,6 +30,12 @@ export type LoadingSituation = {
   keepsStopping: boolean;
   /** How much is loaded past where the video is, in seconds */
   bufferedAhead: number;
+  /** Whether it's on its way to another place in the original */
+  seeking: boolean;
+  /** Where it's going, such as "9:00", if the browser's slow to get there */
+  slowSeekTo: string | null;
+  /** Where it's going, if it's been switched to a stream that should get there sooner */
+  keepingPlace: string | null;
   work: StreamWork;
   chunks: ChunkVerdict;
   connection: ConnectionVerdict;
@@ -37,6 +45,9 @@ export type LoadingSituation = {
   /** What could be done about it */
   hasLowerQuality: boolean;
   hasAnotherVersion: boolean;
+  canKeepPlace: boolean;
+  /** Whether there's any point in going back to the start */
+  canStartOver: boolean;
   failure: FailureCause | null;
   /** Whether the browser says there's no network */
   offline: boolean;
@@ -45,12 +56,18 @@ export type LoadingSituation = {
 export const messageAfter = 3000;
 export const buttonsAfter = 5000;
 export const longWaitAfter = 10_000;
+/** However slow the connection is, the start may be worth having instead by now */
+export const startOverAfter = 12_000;
 /** With this much loaded, in seconds, it isn't loading that's holding the video up */
 const plentyBuffered = 5;
 
 export function getLoadingMessage(situation: LoadingSituation): LoadingMessage | null {
   const message =
-    getFailureMessage(situation) ?? getKeepsStoppingMessage(situation) ?? getWaitingMessage(situation) ?? null;
+    getFailureMessage(situation) ??
+    getKeepsStoppingMessage(situation) ??
+    getSlowSeekMessage(situation) ??
+    getWaitingMessage(situation) ??
+    null;
   if (!message) return null;
   return { ...message, buttons: message.buttons.filter((button) => isButtonUsable(button, situation)) };
 }
@@ -58,6 +75,8 @@ export function getLoadingMessage(situation: LoadingSituation): LoadingMessage |
 function isButtonUsable(button: LoadingButton, situation: LoadingSituation) {
   if (button === "lower-quality") return situation.hasLowerQuality;
   if (button === "another-version") return situation.hasAnotherVersion;
+  if (button === "keep-place") return situation.canKeepPlace;
+  if (button === "from-start") return situation.canStartOver;
   return true;
 }
 
@@ -147,9 +166,28 @@ function getKeepsStoppingMessage(situation: LoadingSituation): LoadingMessage | 
   return { text: "This video is loading too slowly to play smoothly", buttons, dismissible: true };
 }
 
+function getSlowSeekMessage({ waited, slowSeekTo, keepingPlace }: LoadingSituation): LoadingMessage | null {
+  const detail = waited >= longWaitAfter ? { detail: "This is taking a while" } : {};
+  if (slowSeekTo) {
+    return {
+      text: `Your browser is slow to get to ${slowSeekTo} in this video`,
+      ...detail,
+      buttons: ["keep-place", "from-start", "skip"],
+    };
+  }
+  if (!keepingPlace) return null;
+  const buttons: LoadingButton[] = waited >= buttonsAfter ? ["skip"] : [];
+  return {
+    text: `Lowering the quality to get to ${keepingPlace} sooner`,
+    ...detail,
+    buttons: waited >= startOverAfter ? ["from-start", ...buttons] : buttons,
+  };
+}
+
 function getWaitingMessage(situation: LoadingSituation): LoadingMessage | null {
-  if (situation.waited < messageAfter) return null;
-  if (situation.bufferedAhead >= plentyBuffered) {
+  // By the second of these it's known whether it's the seeking that's slow
+  if (situation.waited < (situation.seeking ? slowSeekAfter : messageAfter)) return null;
+  if (!situation.seeking && situation.bufferedAhead >= plentyBuffered) {
     return { text: "Your device seems to be struggling to play this video", buttons: ["lower-quality", "skip"] };
   }
   const details: string[] = [];
@@ -165,6 +203,9 @@ function getWaitingMessage(situation: LoadingSituation): LoadingMessage | null {
   return {
     text,
     ...(details.length ? { detail: details.join(". ") } : {}),
-    buttons: situation.waited >= buttonsAfter ? getWaitingButtons(situation, "skip") : [],
+    buttons: [
+      ...(situation.waited >= buttonsAfter ? getWaitingButtons(situation, "skip") : []),
+      ...(situation.waited >= startOverAfter ? (["from-start"] as const) : []),
+    ],
   };
 }

@@ -1,18 +1,22 @@
 import type { VideoJsPlayer } from "video.js";
+import TextUtils from "stash-ui/dist/src/utils/text";
 import {
   getSelectedVideoSource,
   getVideoSources,
   isDirectStream,
   isStreamPicked,
+  playSceneStreamFrom,
   switchSceneStream,
   type VideoSource,
 } from "../ScenePlayer/video.js/source-selector-access";
 import { chunkSeconds, judgeChunks, onChunk, type Chunk } from "./chunk-timings";
 import { judgeConnection, noteConnectionSpeed, watchForNetworkChanges } from "./connection-speed";
 import { findFailureCause, type FailureCause } from "./failure-cause";
+import { getLighterStream } from "./lighter-stream";
 import { getLoadingMessage, type LoadingMessage } from "./loading-message";
 import { getLowerQuality } from "./lower-quality";
 import { median } from "./median";
+import { isSlowSeek, nearby } from "./slow-seek";
 import {
   getConversionReason,
   getOriginalBitrate,
@@ -69,6 +73,12 @@ export class LoadingMonitor {
   /** Where the player says the video is, which for a stream started part way through isn't where its `<video>` does */
   private position: number | null = null;
   private waitingSince: number | null = null;
+  /** How many times more of the video has arrived during this wait */
+  private arrivals = 0;
+  /** Where the browser's slow to get to during this wait, in the video's own time */
+  private slowSeekTo: number | null = null;
+  /** Where it's going on from with a stream that should get there sooner, until it plays */
+  private keepingPlace: { position: number; time: number } | null = null;
   private playingSince: number | null = null;
   private stopCounted = false;
   private stops: number[] = [];
@@ -104,6 +114,7 @@ export class LoadingMonitor {
     player.on("seeking", this.handleSeeking);
     player.on("loadstart", this.handleLoadStart);
     player.on("error", this.handleError);
+    player.on("progress", this.handleProgress);
     this.stream = getSelectedVideoSource(player)?.fullStashLabel;
     this.interval = setInterval(this.check, checkEvery);
     const stopChunks = onChunk(this.handleChunk);
@@ -114,6 +125,7 @@ export class LoadingMonitor {
       player.off("seeking", this.handleSeeking);
       player.off("loadstart", this.handleLoadStart);
       player.off("error", this.handleError);
+      player.off("progress", this.handleProgress);
     };
   }
 
@@ -127,7 +139,7 @@ export class LoadingMonitor {
     if (this.current === current) return;
     this.current = current;
     // The time it's been waited for is from when it's shown
-    this.waitingSince = null;
+    this.endWait();
     if (!current) {
       this.stops = [];
       this.keepsStopping = false;
@@ -156,13 +168,33 @@ export class LoadingMonitor {
     if (other) this.switchTo(other);
   }
 
-  private switchTo(source: VideoSource) {
+  /** Goes on from the same place in a stream that Stash converts, which the browser has nothing to look for in */
+  keepPlace() {
+    const element = this.getVideoElement();
+    const lighter = this.getLighterStream();
+    if (!element || !lighter) return;
+    this.higherQuality = getSelectedVideoSource(this.player);
+    const keepingPlace = { position: this.player.currentTime(), time: element.currentTime };
+    this.switchTo(lighter.source, (source) => playSceneStreamFrom(this.player, source, keepingPlace.position));
+    this.keepingPlace = keepingPlace;
+    this.check();
+  }
+
+  private switchTo(source: VideoSource, change = (source: VideoSource) => switchSceneStream(this.player, source)) {
     this.stops = [];
     this.keepsStopping = false;
     this.failure = null;
-    this.waitingSince = null;
-    switchSceneStream(this.player, source);
+    this.keepingPlace = null;
+    this.lastTime = null;
+    this.endWait();
+    change(source);
     this.check();
+  }
+
+  private getLighterStream() {
+    return this.video.isPreview
+      ? null
+      : getLighterStream(getVideoSources(this.player), this.failedStreams, this.video.file);
   }
 
   private getLowerQuality() {
@@ -187,11 +219,21 @@ export class LoadingMonitor {
   private startAfresh = () => {
     this.startedAt = performance.now();
     this.lastTime = null;
-    this.waitingSince = null;
+    this.endWait();
     this.playingSince = null;
     this.stopCounted = true;
     this.chunks = [];
     this.loaded = [];
+  };
+
+  private endWait() {
+    this.waitingSince = null;
+    this.arrivals = 0;
+    this.slowSeekTo = null;
+  }
+
+  private handleProgress = () => {
+    this.arrivals++;
   };
 
   private handleSeeking = () => {
@@ -199,7 +241,10 @@ export class LoadingMonitor {
     // Browsers and Stash's player seek to where the video already is as it starts, which changes nothing
     const moved = this.position === null || Math.abs(position - this.position) > samePlace;
     this.position = position;
-    if (moved) this.startAfresh();
+    // Switching stream puts it back where it was
+    if (!moved || (this.keepingPlace && Math.abs(position - this.keepingPlace.position) <= samePlace)) return;
+    this.keepingPlace = null;
+    this.startAfresh();
   };
 
   private handleLoadStart = () => {
@@ -288,7 +333,7 @@ export class LoadingMonitor {
     const playing = this.current && !document.hidden && !this.player.paused() && !this.player.ended();
     if (!playing) {
       this.lastTime = null;
-      this.waitingSince = null;
+      this.endWait();
       this.playingSince = null;
       this.stopCounted = true;
       this.loaded = [];
@@ -298,8 +343,32 @@ export class LoadingMonitor {
 
     this.checkMovement(element, now);
     this.checkSpeed(element, now);
+    if (this.checkForSlowSeek(element, now)) return;
     this.show(this.getMessage(element, now));
   };
+
+  /** @returns Whether it's gone on to another stream because of it */
+  private checkForSlowSeek(element: HTMLVideoElement, now: number) {
+    // It stays so for the rest of the wait, as everything can have loaded by the time it gets there
+    if (this.slowSeekTo !== null || this.waitingSince === null || !this.isSeekingOriginal(element)) return false;
+    if (!isSlowSeek(element, now - this.waitingSince, this.arrivals)) return false;
+    this.slowSeekTo = element.currentTime;
+    // Not if the user picked the original, or it's been gone back to because the other stream wouldn't play
+    if (isStreamPicked(this.player) || !this.getLighterStream()?.isQuick) return false;
+    this.keepPlace();
+    return true;
+  }
+
+  private isSeekingOriginal(element: HTMLVideoElement) {
+    const source = getSelectedVideoSource(this.player);
+    return element.seeking && !this.video.isPreview && !!source && isDirectStream(source);
+  }
+
+  /** Not if it's there already, or the start is that of a marker's clip, which would be as slow to get to */
+  private canStartOver() {
+    const knownSlow = this.slowSeekTo !== null || this.keepingPlace !== null;
+    return this.player.currentTime() > nearby && !(knownSlow && (this.player.startOffset?.() ?? 0) > nearby);
+  }
 
   private checkMovement(element: HTMLVideoElement, now: number) {
     const time = element.currentTime;
@@ -311,7 +380,8 @@ export class LoadingMonitor {
     this.lastCheckedAt = now;
     this.position = this.player.currentTime();
     if (moved) {
-      this.waitingSince = null;
+      this.endWait();
+      this.keepingPlace = null;
       this.playingSince ??= changedAt;
       this.stopCounted = false;
       this.clearFailure();
@@ -431,6 +501,9 @@ export class LoadingMonitor {
       waited: this.waitingSince === null ? 0 : now - this.waitingSince,
       keepsStopping: this.keepsStopping,
       bufferedAhead: getBufferedEnd(element) - element.currentTime,
+      seeking: this.isSeekingOriginal(element),
+      slowSeekTo: this.slowSeekTo === null ? null : TextUtils.secondsToTimestamp(this.slowSeekTo),
+      keepingPlace: this.keepingPlace && TextUtils.secondsToTimestamp(this.keepingPlace.time),
       work,
       chunks: judgeChunks(this.chunks, this.player.playbackRate()),
       connection: isPreview ? "unknown" : judgeConnection(this.getNeededSpeed(source)),
@@ -438,6 +511,8 @@ export class LoadingMonitor {
       heavyToConvert: isHeavyToConvert(file),
       hasLowerQuality: !!lower,
       hasAnotherVersion: !!this.getAnotherVersion(),
+      canKeepPlace: this.slowSeekTo !== null && !!this.getLighterStream(),
+      canStartOver: this.canStartOver(),
       failure: this.failure,
       offline: !navigator.onLine,
     });

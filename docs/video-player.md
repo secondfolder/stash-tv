@@ -487,11 +487,26 @@ When the current video isn't playing, a message under the spinner says why, as f
 | 10s                              | The same, and that it's taking a while                                                                       |
 | Stopped twice within 30s         | That Stash can't convert it fast enough, that it's arriving too slowly, or only that it's loading too slowly |
 | Waited 3s with 5s or more loaded | That the device seems to be struggling                                                                       |
+| 4s, for a slow seek              | That the [browser is slow to get there](#videos-that-are-slow-to-seek), or that the quality's being lowered  |
+| 12s, past the start              | The same as before, with a button to play from the start                                                     |
 | It won't play                    | [Why it failed](#when-a-video-fails)                                                                         |
 
+- While the original's being seeked the first message waits until 4s, when it's known whether that's what's slow. The device isn't blamed then, however much is loaded.
 - **Converting** is said only if the stream needs work from Stash, and either its chunks were slow to start or the connection is known to be fast enough. The reason the video needs converting ("WMV videos usually need converting…") goes under it, if the direct stream was missing or wouldn't play.
 - **A waiting message goes once the video moves.** The one for a video that keeps stopping stays until it's played smoothly for 10 seconds or is dismissed, or its buttons would keep vanishing.
 - A message stays for at least 2 seconds before another replaces it.
+
+### Videos that are slow to seek
+
+Some browsers take seconds or minutes to get to part of some videos, though the server and connection are fine. As videos start from their saved position by default, that can be every time one's opened.
+
+- **The known case is Firefox on Macs with HEVC.** It only starts decoding from IDR keyframes, and many files have one at the start and then only CRA ones ("open GOP"). So it reads through the file and decodes from the start: 20s rather than 50ms in a 10-minute test video (Firefox 162), and minutes in big ones. Every later seek in it is as slow.
+- **It's told by what the browser says, not by which browser it is or what's in the file** (`slow-seek.ts`). After 4s of seeking, either it has what's needed there and has stopped loading, or more keeps arriving and none of it's for there. Over a slow connection, a good file had some of what's there within 3s, even at 50KB a second. Only the direct stream is judged, as the others load differently.
+- **A stream that Stash re-encodes avoids it**, as it starts with a keyframe wherever it's started from. ⚠️ One that's only repackaged doesn't: it never played. `getLighterStream()` (`lighter-stream.ts`) picks the sharpest re-encoded MP4, up to 1080p, or HLS if there's none (Safari).
+- **It switches by itself only if a weak server should start soon and keep up**, and asks otherwise. That's worked out from the codec, size and frame rate, with numbers timed on a 4-core Xeon E3-1280 with no graphics chip. It takes no account of 10-bit colour, a very high bitrate or a busy server. It also asks first if the original was picked by the user, or was gone back to as the other stream wouldn't play.
+- ⚠️ **`playSceneStreamFrom()` switches it, not Stash's menu**, which has Stash convert it from the start first, and only then from the right place. It also drops the start position that Video.js keeps until the video can play, which would move the new stream to 0.
+- **Play from the start makes the player again**, as Try again does, but ignoring its start position. ⚠️ Setting `currentTime` to 0 can wait for the seek that's stuck (36s in a 2GB file). It isn't offered for a slow seek in a marker's clip, whose start is as slow to get to.
+- ⚠️ **Playwright's Firefox (153) doesn't show the problem**: it can't decode such a file at all. Use an installed Firefox on a Mac.
 
 ### What Stash does to each stream
 
@@ -543,6 +558,7 @@ Noted for the whole feed from what's downloaded anyway (`connection-speed.ts`): 
 
 - **Skip** isn't shown on the last item.
 - **Try 720p** (or the next size down) is shown only if it may help: not for a video that's only being repackaged, unless the connection's slow, as a smaller size has to be re-encoded. It's for this video only, and doesn't change the preferred stream. ⚠️ Stash's source selector stops trying other streams once one's been picked, so if this one fails the monitor goes back to the one before.
+- **Keep my place, lower quality** and **Play from the start** are for [videos that are slow to seek](#videos-that-are-slow-to-seek). The second is also shown after 12s of any other wait past the video's start.
 - **Try another version** picks a stream in another format.
 - **Try again** makes the player again, through an attempt number in `ScenePlayer`'s `key`, and carries on from the same place. ⚠️ Picking the same stream again does nothing.
 

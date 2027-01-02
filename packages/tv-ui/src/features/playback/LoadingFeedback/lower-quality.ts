@@ -1,5 +1,15 @@
 import { ORIGINAL_RESOLUTION_LABEL, type VideoSource } from "../ScenePlayer/video.js/source-selector-access";
 
+/** How many lines a stream's shorter side has, or undefined if that isn't known */
+export function getStreamSize(
+  source: Pick<VideoSource, "resolutionName" | "height">,
+  file: { width: number; height: number } | undefined,
+) {
+  return source.resolutionName === ORIGINAL_RESOLUTION_LABEL && file
+    ? Math.min(file.width, file.height)
+    : source.height;
+}
+
 /**
  * The stream to offer when a video's too much for the server, the connection or the device: the next size down, in HLS
  * if there is one, as that doesn't have to start again when it's seeked, or the same format otherwise.
@@ -10,8 +20,7 @@ export function getLowerQuality(
   failed: ReadonlySet<string>,
   file: { width: number; height: number } | undefined,
 ): VideoSource | null {
-  const size =
-    playing.resolutionName === ORIGINAL_RESOLUTION_LABEL && file ? Math.min(file.width, file.height) : playing.height;
+  const size = getStreamSize(playing, file);
   if (!size) return null;
   const lower = sources.filter(
     (source) =>

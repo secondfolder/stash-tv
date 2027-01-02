@@ -198,6 +198,45 @@ export function switchSceneStream(player: VideoJsPlayer, source: VideoSource): b
 }
 
 /**
+ * Switches to a stream that's converted as it plays, and plays it from a place. Stash's menu would have it converted
+ * from the start first, and only then from there.
+ *
+ * @param time Where to, as `player.currentTime()` has it
+ */
+export function playSceneStreamFrom(player: VideoJsPlayer, source: VideoSource, time: number): boolean {
+  const menu = getSourceSelectorMenu(player);
+  const stashSource = menu?.items.find((item) => item.source.label === source.fullStashLabel)?.source;
+  if (!menu || !stashSource) {
+    logger.warn(`Attempted to play "${source.fullStashLabel}" but it isn't in the source selector menu`);
+    return false;
+  }
+  // What the menu does when a stream's picked from it
+  const selector = player.sourceSelector() as unknown as {
+    sources: StashVideoSource[];
+    selectedIndex: number;
+    manuallySelected: boolean;
+  };
+  selector.selectedIndex = selector.sources.indexOf(stashSource);
+  selector.manuallySelected = true;
+  menu.setSelectedSource(stashSource);
+
+  // Where Video.js was told to start before it was ready is kept until the video can play. If that hasn't happened yet,
+  // it'd then move this stream, and to 0 as it's been moved since
+  // @ts-expect-error - Private to Video.js
+  player.off("canplay", player.boundApplyInitTime_);
+
+  // Streams without an offset (HLS) can't be moved until their length is known
+  player.one(stashSource.offset ? "loadstart" : "loadedmetadata", () => {
+    player.currentTime(time);
+    player.play();
+  });
+  // Stash's player changes its address
+  player.src({ ...stashSource });
+  player.play();
+  return true;
+}
+
+/**
  * Whether the player's stream was picked from the source selector (which `switchSceneStream()` does too), after which it
  * no longer tries the next stream when one won't play.
  */
