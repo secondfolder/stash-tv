@@ -7,6 +7,16 @@ export const SKIP_BACK_GRACE_SECONDS = 2;
 
 export const PLUGIN_NAMESPACE = "stash-tv" as const;
 
+/** Where Stash serves the app, from the plugin's assets. What apps saved to the home screen open */
+export const APP_PATH = `/plugin/${PLUGIN_NAMESPACE}/assets/app/`;
+
+/**
+ * The short address the app shows in a browser tab. Stash serves its own UI there, where the plugin sends the browser
+ * on to the app.
+ * @see docs/plugin.md § "The short address"
+ */
+export const SHORT_APP_PATH = "/tv";
+
 /**
  * The key the tvConfig store is persisted under in Stash TV's plugin config. Kept here rather than in the store so the
  * plugin can read it without bundling the store, which would otherwise start up inside every Stash page.

@@ -17,9 +17,6 @@ import { PLUGIN_NAMESPACE } from "../../../tv-ui/src/base/constants";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PLUGIN_DIST = path.resolve(here, "../../dist");
 
-/** Where Stash serves the app, from the plugin's assets */
-export const APP_PATH = `/plugin/${PLUGIN_NAMESPACE}/assets/app/`;
-
 /** Console errors and failed requests that aren't the plugin's doing, so don't fail a test */
 const EXPECTED_CONSOLE_ERRORS = [
   // Headless Chromium refuses the screen wake lock videos ask for

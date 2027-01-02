@@ -157,6 +157,8 @@ export function createPluginApiMock() {
     query,
     mutate,
     useConfigurationQuery,
+    /** The page's `location.replace()` (see `importPlugin`) */
+    locationReplace: vi.fn(),
     react,
     /** All patches registered by the plugin, in registration order. */
     patches,

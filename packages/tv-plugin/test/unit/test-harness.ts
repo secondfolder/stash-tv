@@ -13,12 +13,15 @@ import { createPluginApiMock } from "./plugin-api-mock";
  * Install the mocked PluginApi globally and import a fresh copy of main.tsx.
  *
  * `configuration` controls what the mocked Configuration query resolves to,
- * which drives the plugin's first-run setup logic at import time.
+ * which drives the plugin's first-run setup logic at import time. `url` is the page of Stash it runs in.
  */
-export async function importPlugin(configuration: {
-  plugins?: Record<string, unknown>;
-  interface?: { menuItems?: string[] };
-}) {
+export async function importPlugin(
+  configuration: {
+    plugins?: Record<string, unknown>;
+    interface?: { menuItems?: string[] };
+  },
+  url = "http://stash.local/",
+) {
   const mock = createPluginApiMock();
   mock.query.mockResolvedValue({
     data: {
@@ -30,7 +33,10 @@ export async function importPlugin(configuration: {
   });
 
   vi.resetModules();
-  (globalThis as { window: unknown }).window = { PluginApi: mock.pluginApi };
+  (globalThis as { window: unknown }).window = {
+    PluginApi: mock.pluginApi,
+    location: Object.assign(new URL(url), { replace: mock.locationReplace }),
+  };
 
   await import("../../main");
 

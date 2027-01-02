@@ -11,9 +11,23 @@
 - Bundles its script as a UMD library, `stash-tv.umd.js`. That's the name `source.yml` loads, set in `vite.config.ts`: by default it follows the package's module type, and tv-plugin is an ES module package.
 - Copies the built app and `source.yml` (the plugin's manifest) beside it.
 - Adds to Stash's pages: the nav bar's TV link, a button in a scene page's queue controls opening the queue in Stash TV, and an item in a scene list's "…" menu opening the list in it ([channels](channels.md) § "Opening Stash's queue" and § "Opening a scene list").
+- Sends the browser on from `/tv` to the app (§ "The short address").
 - Sets the plugin up in Stash's config on its first run.
 
 The app itself is a page of its own, with its own React. What's added to Stash's pages renders with Stash's React, whatever its version ([Stash compatibility](stash-compatibility.md) § "React"). It gets at Stash through `window.PluginApi`. Some browser features may be restricted there.
+
+## The short address
+
+Stash serves the app at `/plugin/stash-tv/assets/app/` (`APP_PATH`), and a plugin can't have it served anywhere else. In a browser tab it's shown, and can be opened, as `/tv` (`SHORT_APP_PATH`):
+
+1. **Opening `/tv`:** Stash serves its own UI for any path it doesn't know, and so runs `main.tsx`, which replaces the page with the app's (`redirectFromShortAddress()`), keeping the params. It hides Stash's UI meanwhile.
+2. **Once the app's loaded:** `showShortAddress()` (`src/app/short-address.ts`) changes the address to `/tv` with `history.replaceState()`.
+
+- **Links to the app use `APP_PATH`**, so that opening it from Stash doesn't load Stash's UI again first. Opening or reloading `/tv` does, which takes about 0.1 s more, or a second on a slow connection that hasn't loaded Stash before.
+- **Apps on the home screen open `APP_PATH`, and stay there**, including those saved from `/tv`: it's the manifest's `start_url`, and `/tv` is outside its `scope`. ⚠️ Never move the app from `APP_PATH`, or those already saved stop working.
+- ⚠️ **The address isn't where the app's files are**, so nothing may use a URL relative to the page. `showShortAddress()` makes the links in `index.html` absolute first: at `/tv`, `manifest.json` is Stash's, and Chrome would install Stash.
+- It does nothing at any other path, so the dev server and the website's demo, which have no `/tv`, keep their address.
+- With the plugin disabled, or Stash's customisations turned off, `/tv` shows Stash's own UI.
 
 ## Things to watch for
 

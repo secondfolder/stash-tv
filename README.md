@@ -68,7 +68,7 @@ lewd.toys/stable
 ## Using Stash TV
 
 Click the new **TV** link in the nav bar at the top of Stash (this button can be disabled in the plugin settings if
-desired).
+desired), or go to `/tv` on your Stash server, e.g. `http://localhost:9999/tv`.
 
 ## Roadmap
 

@@ -1,4 +1,5 @@
 import { getLogger } from "@logtape/logtape";
+import { APP_PATH, SHORT_APP_PATH } from "../base/constants";
 
 const logger = getLogger(["stash-tv", "reloadFromServer"]);
 
@@ -9,8 +10,11 @@ const logger = getLogger(["stash-tv", "reloadFromServer"]);
  * @see docs/app-updates.md
  */
 export async function reloadFromServer() {
-  const startUrl = new URL(".", window.location.href).href;
-  const pageUrls = new Set([window.location.href.split("#")[0], startUrl]);
+  const { pathname, search, origin } = window.location;
+  // At the short address the page is Stash's, which sends the browser on to the app's own
+  const pageUrl = new URL((pathname === SHORT_APP_PATH ? APP_PATH : pathname) + search, origin);
+  const startUrl = new URL("./", pageUrl);
+  const pageUrls = new Set([pageUrl.href, startUrl.href]);
   try {
     await Promise.all([...pageUrls].map((url) => fetch(url, { cache: "reload", credentials: "include" })));
   } catch (error) {

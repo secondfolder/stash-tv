@@ -1,6 +1,8 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
+  APP_PATH,
   PLUGIN_NAMESPACE,
+  SHORT_APP_PATH,
   STASH_QUEUE_PARAMS,
   STASH_QUEUE_SCENE_PARAM,
   TV_CONFIG_STORAGE_KEY,
@@ -15,7 +17,21 @@ const { React } = PluginApi;
 
 const graphqlClient = PluginApi.utils.StashService.getClient();
 
-const appLink = "/plugin/" + PLUGIN_NAMESPACE + "/assets/app/";
+/**
+ * Sends the browser on from `/tv`, where Stash serves its own UI as it does for any path it doesn't know, to the app,
+ * with the params it was opened with. Stash's UI is hidden meanwhile, or its "page not found" would flash up.
+ *
+ * @see docs/plugin.md § "The short address"
+ */
+function redirectFromShortAddress() {
+  const { pathname, search, hash } = window.location;
+  if (pathname !== SHORT_APP_PATH && pathname !== SHORT_APP_PATH + "/") return;
+  const { style } = document.documentElement;
+  style.visibility = "hidden";
+  style.backgroundColor = "black";
+  window.location.replace(APP_PATH + search + hash);
+}
+redirectFromShortAddress();
 
 /**
  * Stash runs every plugin's script again in the page it's already running in, e.g. when the page re-fetches its plugins
@@ -187,9 +203,9 @@ patch.before("CheckboxGroup", function (...args: [CheckboxGroupProps]) {
 
 const StashTVButtonInner = () => {
   return (
-    <div data-rb-event-key={appLink} className="col-4 col-sm-3 col-md-2 col-lg-auto nav-link" id="StashTVButton">
+    <div data-rb-event-key={APP_PATH} className="col-4 col-sm-3 col-md-2 col-lg-auto nav-link" id="StashTVButton">
       <a
-        href={appLink}
+        href={APP_PATH}
         className="minimal p-4 p-xl-2 d-flex d-xl-inline-block flex-column justify-content-between align-items-center btn btn-primary"
         target="_blank"
       >
@@ -227,7 +243,7 @@ export function getQueueTvLink({ pathname, search }: Pick<Location, "pathname" |
   }
   const sceneId = pathname.match(/\/scenes\/(\d+)/)?.[1];
   if (sceneId) queueParams.set(STASH_QUEUE_SCENE_PARAM, sceneId);
-  return appLink + "?" + queueParams;
+  return APP_PATH + "?" + queueParams;
 }
 
 const QueueTvButton = () => {
@@ -288,7 +304,7 @@ export function getSceneListTvLink(filter: Pick<ListFilterModel, "getEncodedPara
     // Stash recognises a filter queue by its page
     params.push("qfp=1");
   }
-  return appLink + "?" + params.join("&");
+  return APP_PATH + "?" + params.join("&");
 }
 
 const SceneListTvMenuItem = ({ filter, selectedIds }: SceneListProps) => {

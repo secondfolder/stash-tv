@@ -9,7 +9,9 @@ import App from "./app/App";
 import { ApolloProvider } from "@apollo/client";
 import { getApolloClient } from "./base/getApolloClient";
 import { markBehindStatusBar } from "./base/status-bar";
+import { showShortAddress } from "./app/short-address";
 
+showShortAddress();
 markBehindStatusBar();
 
 createRoot(document.getElementById("app")!).render(

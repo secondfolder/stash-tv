@@ -1,6 +1,7 @@
+import type { Page } from "@playwright/test";
 import { stashGql } from "../../../mock-stash/src/real-stash";
-import { PLUGIN_NAMESPACE, STASH_QUEUE_SCENE_PARAM } from "../../../tv-ui/src/base/constants";
-import { APP_PATH, expect, skipWithoutDocker, test } from "./fixtures";
+import { APP_PATH, PLUGIN_NAMESPACE, SHORT_APP_PATH, STASH_QUEUE_SCENE_PARAM } from "../../../tv-ui/src/base/constants";
+import { expect, skipWithoutDocker, test } from "./fixtures";
 
 /**
  * The built plugin, installed in a real Stash of each version Stash TV is tested against: the part of it that runs in
@@ -20,6 +21,12 @@ async function sceneIds(stash: Parameters<typeof stashGql>[0]) {
   const data = await stashGql(stash, `{ findScenes(filter: { per_page: -1, sort: "title" }) { scenes { id } } }`);
   return (data.findScenes as { scenes: { id: string }[] }).scenes.map((scene) => scene.id);
 }
+
+/** Waits for the app to open at its short address, without any of the params it was opened with */
+const expectAppAtShortAddress = async (page: Page) => {
+  await expect(page.locator(".MediaSlide").first()).toBeAttached({ timeout: 30_000 });
+  await expect(page).toHaveURL(SHORT_APP_PATH);
+};
 
 test("Stash loads the plugin", async ({ stash }) => {
   const data = await stashGql(stash, `{ plugins { id enabled } }`);
@@ -70,7 +77,7 @@ test("opens a scene list in Stash TV from its menu, with the list's filter", asy
   // Choosing it opens the app in a new tab, and closes the menu as Stash's own items do
   const popup = page.waitForEvent("popup");
   await item.click();
-  expect(new URL((await popup).url()).pathname).toBe(APP_PATH);
+  await expectAppAtShortAddress(await popup);
   await expect(item).toBeHidden();
 });
 
@@ -94,9 +101,10 @@ test("opens a scene's queue in Stash TV from the scene page, starting at that sc
     .first()
     .click();
 
-  const popup = page.waitForEvent("popup");
+  // What it's opened with: once it's loaded, the app takes the queue's params off its address
+  const opened = page.context().waitForEvent("request", (request) => new URL(request.url()).pathname === APP_PATH);
   await page.locator("#queue-viewer").getByRole("button", { name: "Open queue in Stash TV" }).click();
-  const url = new URL((await popup).url());
+  const url = new URL((await opened).url());
   expect(url.pathname).toBe(APP_PATH);
   expect(Object.fromEntries(url.searchParams)).toMatchObject({
     qsort: "title",
@@ -119,4 +127,40 @@ test("serves the app, which plays a scene from Stash", async ({ page, stash }) =
     () => [...document.querySelectorAll("video")].find((video) => video.readyState >= 2)?.currentSrc,
   );
   expect(new URL(playing ?? "").origin).toBe(new URL(stash.url).origin);
+});
+
+/** @see docs/plugin.md § "The short address" */
+test.describe("the short address", () => {
+  test("opens the app, and again when it's reloaded", async ({ page }) => {
+    await page.goto(SHORT_APP_PATH);
+    await expectAppAtShortAddress(page);
+
+    await page.reload();
+    await expectAppAtShortAddress(page);
+  });
+
+  test("goes back to the page of Stash it was opened from", async ({ page }) => {
+    await page.goto("/scenes");
+    await page.goto(SHORT_APP_PATH);
+    await expectAppAtShortAddress(page);
+
+    await page.goBack();
+    await expect(page.locator(".scene-card").first()).toBeVisible();
+  });
+
+  test("opens a queue it's given", async ({ page, stash }) => {
+    const [first, second] = await sceneIds(stash);
+    await page.goto(`${SHORT_APP_PATH}?qs=${first}&qs=${second}&${STASH_QUEUE_SCENE_PARAM}=${first}`);
+    await expectAppAtShortAddress(page);
+    await expect(page.locator(".MediaSlide")).toHaveCount(2);
+  });
+
+  test("installs the app rather than Stash", async ({ page }) => {
+    await page.goto(SHORT_APP_PATH);
+    await expectAppAtShortAddress(page);
+
+    const devTools = await page.context().newCDPSession(page);
+    const { url } = await devTools.send("Page.getAppManifest");
+    expect(new URL(url).pathname).toBe(`${APP_PATH}manifest.json`);
+  });
 });
