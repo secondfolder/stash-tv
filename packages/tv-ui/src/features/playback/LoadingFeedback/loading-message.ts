@@ -28,6 +28,8 @@ export type LoadingSituation = {
   waited: number;
   /** Whether it keeps stopping */
   keepsStopping: boolean;
+  /** Whether it's been playing slower than it should for a while, as it arrives too slowly */
+  fallingBehind: boolean;
   /** How much is loaded past where the video is, in seconds */
   bufferedAhead: number;
   /** Whether it's on its way to another place in the original */
@@ -36,6 +38,10 @@ export type LoadingSituation = {
   slowSeekTo: string | null;
   /** Where it's going, if it's been switched to a stream that should get there sooner */
   keepingPlace: string | null;
+  /** Whether it's been switched to a lower quality as the one before fell behind */
+  loweringToKeepUp: boolean;
+  /** Whether it's playing a stream it was switched to as the original was slow to seek */
+  insteadOfOriginal: boolean;
   work: StreamWork;
   chunks: ChunkVerdict;
   connection: ConnectionVerdict;
@@ -65,7 +71,7 @@ export function getLoadingMessage(situation: LoadingSituation): LoadingMessage |
   const message =
     getFailureMessage(situation) ??
     getKeepsStoppingMessage(situation) ??
-    getSlowSeekMessage(situation) ??
+    getSwitchingMessage(situation) ??
     getWaitingMessage(situation) ??
     null;
   if (!message) return null;
@@ -145,9 +151,15 @@ function getWaitingButtons(situation: LoadingSituation, first: "skip" | "lower-q
 }
 
 function getKeepsStoppingMessage(situation: LoadingSituation): LoadingMessage | null {
-  if (!situation.keepsStopping) return null;
+  if (!situation.keepsStopping && !situation.fallingBehind) return null;
   const buttons = getWaitingButtons(situation, "lower-quality");
-  if (situation.work !== "none" && situation.chunks === "server") {
+  // The original plays well from its start, whatever's slow
+  if (situation.insteadOfOriginal) buttons.splice(-1, 0, "from-start");
+  // A few stops could be anything, however fast the connection is, unless Stash's chunks were seen to be slow
+  const isServer =
+    situation.chunks === "server" ||
+    (situation.fallingBehind && situation.chunks === "unknown" && situation.connection === "fast-enough");
+  if (situation.work !== "none" && isServer) {
     return {
       text: "Stash doesn't seem able to convert this video fast enough",
       ...(situation.conversionReason ? { detail: situation.conversionReason } : {}),
@@ -166,7 +178,12 @@ function getKeepsStoppingMessage(situation: LoadingSituation): LoadingMessage | 
   return { text: "This video is loading too slowly to play smoothly", buttons, dismissible: true };
 }
 
-function getSlowSeekMessage({ waited, slowSeekTo, keepingPlace }: LoadingSituation): LoadingMessage | null {
+function getSwitchingMessage({
+  waited,
+  slowSeekTo,
+  keepingPlace,
+  loweringToKeepUp,
+}: LoadingSituation): LoadingMessage | null {
   const detail = waited >= longWaitAfter ? { detail: "This is taking a while" } : {};
   if (slowSeekTo) {
     return {
@@ -175,10 +192,10 @@ function getSlowSeekMessage({ waited, slowSeekTo, keepingPlace }: LoadingSituati
       buttons: ["keep-place", "from-start", "skip"],
     };
   }
-  if (!keepingPlace) return null;
+  if (!keepingPlace && !loweringToKeepUp) return null;
   const buttons: LoadingButton[] = waited >= buttonsAfter ? ["skip"] : [];
   return {
-    text: `Lowering the quality to get to ${keepingPlace} sooner`,
+    text: `Lowering the quality to ${loweringToKeepUp ? "play this video smoothly" : `get to ${keepingPlace} sooner`}`,
     ...detail,
     buttons: waited >= startOverAfter ? ["from-start", ...buttons] : buttons,
   };

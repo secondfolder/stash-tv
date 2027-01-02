@@ -2,7 +2,7 @@ import type { VideoSource } from "../ScenePlayer/video.js/source-selector-access
 import { getStreamSize } from "./lower-quality";
 import { getStreamWork, type OriginalFile } from "./stream-work";
 
-/** Anything sharper takes most servers long, and this is only for getting past a slow seek */
+/** Anything sharper takes most servers long, and these are only for getting past a problem */
 const sharpest = 1080;
 /** What a weak server was timed converting. Others, such as AV1, can take far longer */
 const timedCodecs = ["h264", "hevc"];
@@ -19,13 +19,15 @@ const mostToAskFor = 1.4;
 const leastSharp = 480;
 /** The sharpest to ask for when it isn't known how much work it'd be */
 const sharpestUnknown = 720;
+/** How much of what the server's been seen to manage to count on, as that varies */
+const countOn = 0.85;
 
 type ConvertedFile = Pick<OriginalFile, "video_codec" | "width" | "height" | "frame_rate">;
 
-const pixelsToRead = ({ width, height, frame_rate }: ConvertedFile) => (width * height * frame_rate) / 1e6;
+const pixelsToRead = ({ width, height, frame_rate }: ConvertedFile) => (width * height * (frame_rate || 30)) / 1e6;
 
 /** How much of a weak server's time converting to this size should take. Over 1, it can't keep up */
-function shareOfTime(file: ConvertedFile, size: number) {
+export function shareOfTime(file: ConvertedFile, size: number) {
   const read = pixelsToRead(file);
   const written = read * Math.min(1, size / Math.min(file.width, file.height)) ** 2;
   return read * timeToRead + written * timeToWrite;
@@ -41,20 +43,9 @@ function isQuickToConvert(file: ConvertedFile, size: number) {
 const isReasonableToConvert = (file: ConvertedFile, size: number) =>
   file.frame_rate ? shareOfTime(file, size) <= mostToAskFor : size <= sharpestUnknown;
 
-/**
- * The stream to go on with when the browser's slow to get to a place in the original: one that Stash re-encodes, as that
- * starts with a keyframe wherever it's started from. It's the sharpest that should be quick to start, if there is one,
- * and otherwise the sharpest that most servers should keep up with.
- *
- * @see docs/video-player.md § "Videos that are slow to seek"
- */
-export function getLighterStream(
-  sources: VideoSource[],
-  failed: ReadonlySet<string>,
-  file: ConvertedFile | undefined,
-): { source: VideoSource; isQuick: boolean } | null {
-  if (!file) return null;
-  const sharpestFirst = sources
+/** The streams that Stash re-encodes, up to 1080p, sharpest first */
+function getReencoded(sources: VideoSource[], failed: ReadonlySet<string>, file: ConvertedFile) {
+  return sources
     .map((source) => ({ source, size: getStreamSize(source, file) ?? Infinity }))
     .filter(
       ({ source, size }) =>
@@ -64,6 +55,27 @@ export function getLighterStream(
         getStreamWork(source, file) === "re-encode",
     )
     .sort((a, b) => b.size - a.size);
+}
+
+/**
+ * The stream to go on with when the browser's slow to get to a place in the original: one that Stash re-encodes, as that
+ * starts with a keyframe wherever it's started from. It's the sharpest that should be quick to start, if there is one,
+ * and otherwise the sharpest that most servers should keep up with.
+ *
+ * @param managed What this server's been seen to manage, if it couldn't keep up (see `getServerSpeed()`). Nothing that
+ * it wouldn't keep up with is given then
+ * @see docs/video-player.md § "Videos that are slow to seek"
+ */
+export function getLighterStream(
+  sources: VideoSource[],
+  failed: ReadonlySet<string>,
+  file: ConvertedFile | undefined,
+  managed: number | null = null,
+): { source: VideoSource; isQuick: boolean } | null {
+  if (!file) return null;
+  const sharpestFirst = getReencoded(sources, failed, file).filter(
+    ({ size }) => managed === null || shareOfTime(file, size) <= managed * countOn,
+  );
   const mp4s = sharpestFirst.filter(({ source }) => source.format === "MP4");
   const quick = mp4s.find(({ source, size }) => source.offset && isQuickToConvert(file, size));
   if (quick) return { source: quick.source, isQuick: true };
@@ -72,4 +84,32 @@ export function getLighterStream(
   const sharpEnough = others.filter(({ size }) => size >= leastSharp);
   const other = sharpEnough.find(({ size }) => isReasonableToConvert(file, size)) ?? sharpEnough.at(-1) ?? others[0];
   return other ? { source: other.source, isQuick: false } : null;
+}
+
+/**
+ * The stream to go on with when one that's converted falls behind: the sharpest in the same format that should keep up,
+ * going by how fast this one arrived.
+ *
+ * @param speed How fast it arrived, where 1 is as fast as it's meant to play
+ * @see docs/video-player.md § "Videos that fall behind"
+ */
+export function getStreamToKeepUp(
+  playing: VideoSource,
+  speed: number,
+  sources: VideoSource[],
+  failed: ReadonlySet<string>,
+  file: ConvertedFile | undefined,
+): VideoSource | null {
+  const size = getStreamSize(playing, file);
+  if (!file || !size) return null;
+  const managed = speed * shareOfTime(file, size);
+  return (
+    getReencoded(sources, failed, file).find(
+      (other) =>
+        other.source.format === playing.format &&
+        other.size < size &&
+        other.size >= leastSharp &&
+        shareOfTime(file, other.size) <= managed * countOn,
+    )?.source ?? null
+  );
 }

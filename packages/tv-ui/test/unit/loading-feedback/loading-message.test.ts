@@ -10,10 +10,13 @@ import type { FailureCause } from "../../../src/features/playback/LoadingFeedbac
 const situation = (changes: Partial<LoadingSituation> = {}): LoadingSituation => ({
   waited: 0,
   keepsStopping: false,
+  fallingBehind: false,
   bufferedAhead: 0,
   seeking: false,
   slowSeekTo: null,
   keepingPlace: null,
+  loweringToKeepUp: false,
+  insteadOfOriginal: false,
   work: "none",
   chunks: "unknown",
   connection: "unknown",
@@ -184,5 +187,30 @@ describe("Getting to part of a video", () => {
     expect(messageFor({ waited: 11_999, canStartOver: true })?.buttons).toEqual(["skip"]);
     expect(messageFor({ waited: 12_000, canStartOver: true })?.buttons).toEqual(["skip", "from-start"]);
     expect(messageFor({ waited: 12_000 })?.buttons).toEqual(["skip"]);
+  });
+});
+
+/** @see docs/video-player.md § "Videos that fall behind" */
+describe("Falling behind", () => {
+  const behind = { fallingBehind: true, work: "re-encode" } as const;
+  const stash = "Stash doesn't seem able to convert this video fast enough";
+
+  it("blames Stash only if the connection's known to be fast enough", () => {
+    expect(messageFor(behind)?.text).toBe("This video is loading too slowly to play smoothly");
+    expect(messageFor({ ...behind, connection: "fast-enough" })?.text).toBe(stash);
+    expect(messageFor({ ...behind, connection: "fast-enough", chunks: "neither" })?.text).not.toBe(stash);
+    expect(messageFor({ ...behind, connection: "slow" })?.text).not.toBe(stash);
+  });
+
+  it("offers the original from its start if that's what it was switched from", () => {
+    const switched = { ...behind, insteadOfOriginal: true, canStartOver: true, hasLowerQuality: false };
+    expect(messageFor(switched)?.buttons).toEqual(["from-start", "skip"]);
+    expect(messageFor({ ...switched, canStartOver: false })?.buttons).toEqual(["skip"]);
+  });
+
+  it("says why the quality's lower", () => {
+    expect(messageFor({ work: "re-encode", loweringToKeepUp: true })?.text).toBe(
+      "Lowering the quality to play this video smoothly",
+    );
   });
 });

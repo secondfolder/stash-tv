@@ -5,6 +5,7 @@ import {
   type LoadingFeedbackState,
   type MonitoredVideo,
 } from "../../../src/features/playback/LoadingFeedback/loading-monitor";
+import { forgetServerSpeed } from "../../../src/features/playback/LoadingFeedback/server-speed";
 import { forgetConnectionSpeed } from "../../../src/features/playback/LoadingFeedback/connection-speed";
 
 /**
@@ -137,6 +138,14 @@ function setup({
     fire,
     play: (seconds: number) => pass(seconds, true),
     wait: (seconds: number) => pass(seconds, false),
+    /** Creeps on as fast as it arrives, where 1 is as fast as it should play */
+    creep: async (seconds: number, speed: number) => {
+      for (let i = 0; i < seconds * 10; i++) {
+        state.time += speed / 10;
+        state.loadedTo = state.time + 0.1;
+        await vi.advanceTimersByTimeAsync(100);
+      }
+    },
     seek: (to: number) => {
       state.time = to;
       fire("seeking");
@@ -166,6 +175,7 @@ const monitors: LoadingMonitor[] = [];
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["performance", "setInterval", "clearInterval", "setTimeout", "clearTimeout", "Date"] });
   forgetConnectionSpeed();
+  forgetServerSpeed();
   vi.stubGlobal("fetch", async () => new Response("x", { status: 206 }));
 });
 afterEach(() => {
@@ -372,5 +382,86 @@ describe("Getting to part of a video", () => {
     await video.play(3);
     expect(video.stream()).toBe("Direct stream");
     expect(video.message()).toBeNull();
+  });
+});
+
+/** @see docs/video-player.md § "Videos that fall behind" */
+describe("Falling behind", () => {
+  const hevc = { ...wmv, path: "/videos/clip.mp4", video_codec: "hevc" };
+  const labels = ["Direct stream", "MP4", "MP4 HD (720p)", "MP4 Standard (480p)", "MP4 Low (240p)"];
+  const lowering = "Lowering the quality to play this video smoothly";
+
+  /** Has it switched to a converted stream as the original's slow to seek */
+  const switchOver = async (options: Parameters<typeof setup>[0] = {}) => {
+    const video = setup({ labels, file: hevc, ...options });
+    Object.assign(video.state, { seeking: true, networkState: 1, loadedTo: 600 });
+    video.seek(540);
+    await video.wait(4.5);
+    expect(video.stream()).toBe("MP4");
+    video.state.seeking = false;
+    return video;
+  };
+
+  it("goes on with a quality that should keep up, if it chose the one that doesn't", async () => {
+    const video = await switchOver();
+    await video.creep(11, 0.6);
+    expect(video.stream()).toBe("MP4");
+    for (let i = 0; i < 30 && video.stream() === "MP4"; i++) await video.creep(0.1, 0.6);
+    expect(video.stream()).toBe("MP4 Standard (480p)");
+    expect(video.message()).toBe(lowering);
+    await video.play(20);
+    expect(video.stream()).toBe("MP4 Standard (480p)");
+    expect(video.message()).toBeNull();
+  });
+
+  it("offers the original from its start if nothing would keep up", async () => {
+    const video = await switchOver();
+    await video.creep(14, 0.2);
+    expect(video.stream()).toBe("MP4");
+    expect(video.message()).toBe(stopping);
+    expect(video.buttons()).toContain("from-start");
+  });
+
+  it("only offers a lower quality in place of one the user has", async () => {
+    const video = setup({ labels: labels.slice(1), file: hevc });
+    await video.creep(14, 0.6);
+    expect(video.stream()).toBe("MP4");
+    expect(video.message()).toBe(stopping);
+    expect(video.lowerQuality()).toBe("480p");
+    video.monitor.dismiss();
+    await video.creep(14, 0.6);
+    expect(video.message()).toBeNull();
+  });
+
+  // Firefox stops in the last block of an MP4 that Stash has sent until the next comes
+  it("doesn't blame the device when what's loaded can't be played yet", async () => {
+    const video = setup({ labels: labels.slice(1), file: hevc });
+    await video.play(3);
+    video.state.loadedTo = video.state.time + 8;
+    await video.wait(4);
+    expect(video.message()).toBe(loading);
+    video.state.loadedTo = video.state.time + 20;
+    await video.wait(4);
+    expect(video.message()).toBe("Your device seems to be struggling to play this video");
+  });
+
+  it("isn't said of a video that keeps up, or of the original", async () => {
+    const video = setup({ labels: labels.slice(1), file: hevc });
+    await video.play(30);
+    expect(video.message()).toBeNull();
+    const original = setup({ labels, file: hevc });
+    await original.creep(14, 0.6);
+    expect(original.message()).toBeNull();
+  });
+
+  it("starts the next video with what the server's been seen to manage", async () => {
+    const video = await switchOver();
+    await video.creep(14, 0.6);
+    video.monitor.dispose();
+    const next = setup({ labels, file: hevc });
+    Object.assign(next.state, { seeking: true, networkState: 1, loadedTo: 600 });
+    next.seek(540);
+    await next.wait(4.5);
+    expect(next.stream()).toBe("MP4 Standard (480p)");
   });
 });

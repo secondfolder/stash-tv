@@ -487,6 +487,7 @@ When the current video isn't playing, a message under the spinner says why, as f
 | 5s                               | The same, with buttons                                                                                       |
 | 10s                              | The same, and that it's taking a while                                                                       |
 | Stopped twice within 30s         | That Stash can't convert it fast enough, that it's arriving too slowly, or only that it's loading too slowly |
+| Too slow for 12s                 | That Stash can't convert it fast enough, or only that it's loading too slowly                                |
 | Waited 3s with 5s or more loaded | That the device seems to be struggling                                                                       |
 | 4s, for a slow seek              | That the [browser is slow to get there](#videos-that-are-slow-to-seek), or that the quality's being lowered  |
 | 12s, past the start              | The same as before, with a button to play from the start                                                     |
@@ -505,10 +506,22 @@ Some browsers take seconds or minutes to get to part of some videos, though the 
 - **It's told by what the browser says, not by which browser it is or what's in the file** (`slow-seek.ts`). After 4s of seeking, either it has what's needed there and has stopped loading, or more keeps arriving and none of it's for there. Over a slow connection, a good file had some of what's there within 3s, even at 50KB a second. Only the direct stream is judged, as the others load differently.
 - **A stream that Stash re-encodes avoids it**, as it starts with a keyframe wherever it's started from. ⚠️ One that's only repackaged doesn't: it never played. `getLighterStream()` (`lighter-stream.ts`) picks a re-encoded MP4, up to 1080p, or HLS if there's none (Safari).
 - **It switches by itself only if a weak server should start soon and keep up**, and asks otherwise. That's worked out from the codec, size and frame rate, with numbers timed on a 4-core Xeon E3-1280 with no graphics chip. It takes no account of 10-bit colour, a very high bitrate or a busy server. It also asks first if the original was picked by the user, or was gone back to as the other stream wouldn't play.
-- **The one it asks about** is the sharpest that most servers should keep up with: 1.4 times what that one could manage, but no lower than 480p. ⚠️ With a stream that's converted slower than it plays, Firefox's picture freezes while `currentTime` creeps on and `readyState` stays at 4, so the monitor takes it to be playing.
+- **The one it asks about** is the sharpest that most servers should keep up with: 1.4 times what that one could manage, but no lower than 480p. If the server's been seen not to [keep up](#videos-that-fall-behind) lately, both go by what it managed instead.
 - ⚠️ **`playSceneStreamFrom()` switches it, not Stash's menu**, which has Stash convert it from the start first, and only then from the right place. It also drops the start position that Video.js keeps until the video can play, which would move the new stream to 0.
 - **Play from the start makes the player again**, as Try again does, but ignoring its start position. ⚠️ Setting `currentTime` to 0 can wait for the seek that's stuck (36s in a 2GB file). It isn't offered for a slow seek in a marker's clip, whose start is as slow to get to.
 - ⚠️ **Playwright's Firefox (153) doesn't show the problem**: it can't decode such a file at all. Use an installed Firefox on a Mac.
+
+### Videos that fall behind
+
+A converted video plays badly if it arrives slower than it plays. `KeepingUp` (`keeping-up.ts`) notices, for streams that Stash re-encodes.
+
+- ⚠️ **The browser doesn't say.** In Firefox the picture freezes or drops most of its frames while `currentTime` creeps on and `readyState` stays at 4. So it goes by how far the video got over the last 12s of playing: less than 80% of what it should have is too slow. Pausing, seeking and hiding the tab start that again, and the time it takes to start playing doesn't count.
+- ⚠️ **Stash sends an MP4 it's converting in blocks of about 250 frames** (8s at 30fps), and Firefox stops in the last block until the next comes, with seconds of it left in `buffered`. So that much is taken off what's loaded (`getPlayableAhead()`), or the device would be blamed.
+- **How fast it arrives is timed from one block to another.** Going by all that came since it started playing gave over 1 for a server that managed 0.7, as the first blocks came close together.
+- **If we chose the quality** (for a [slow seek](#videos-that-are-slow-to-seek)), it goes on by itself with the sharpest that should keep up at that speed, from the same place. With none, it offers the original from its start.
+- **If the user did**, it's theirs to change: it only says so, and the lower quality offered is one that should keep up, if any would.
+- **Stash is only blamed if the connection's known to be fast enough**, as a slow one looks the same.
+- **What the server managed is kept for an hour** (`server-speed.ts`, in memory), to start the next video with something easier. It isn't noted if the connection's slow or another slide is loading. It's in the same terms as the estimates: how much work the stream is, times how fast it came.
 
 ### What Stash does to each stream
 
