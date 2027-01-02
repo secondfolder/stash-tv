@@ -55,7 +55,10 @@ describe("The stream that gets there sooner", () => {
   const sources = [
     source("Direct stream"),
     source("MKV"),
-    ...["WEBM", "MP4", "HLS"].flatMap((format) => [source(format), source(format, 1080), source(format, 720)]),
+    ...["WEBM", "MP4", "HLS"].flatMap((format) => [
+      source(format),
+      ...[1080, 720, 480, 240].map((height) => source(format, height)),
+    ]),
   ];
   const file = (video_codec: string, width: number, height: number, frame_rate: number) => ({
     video_codec,
@@ -74,7 +77,9 @@ describe("The stream that gets there sooner", () => {
     ["the same for a portrait video", file("hevc", 1080, 1920, 60), ["MP4 (720p)", true]],
     ["the sharpest, but not surely quick, for 4K", file("hevc", 3840, 2160, 24), ["MP4 (1080p)", false]],
     ["not surely quick for a codec that wasn't timed", file("av1", 2560, 1440, 24), ["MP4 (1080p)", false]],
-    ["not surely quick without a frame rate", file("hevc", 2560, 1440, 0), ["MP4 (1080p)", false]],
+    ["720p without a frame rate", file("hevc", 2560, 1440, 0), ["MP4 (720p)", false]],
+    ["lower if most servers wouldn't keep up", file("hevc", 3840, 1920, 60), ["MP4 (480p)", false]],
+    ["no lower than 480p", file("hevc", 7680, 4320, 60), ["MP4 (480p)", false]],
   ])("is %s", (_, original, expected) => {
     expect(lighter(original)).toEqual(expected);
   });
