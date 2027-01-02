@@ -36,6 +36,8 @@ export type LoadingSituation = {
   seeking: boolean;
   /** Where it's going, such as "9:00", if the browser's slow to get there */
   slowSeekTo: string | null;
+  /** Where it's playing from, such as "9:00", if the browser's shown no picture since */
+  noPictureFrom: string | null;
   /** Where it's going, if it's been switched to a stream that should get there sooner */
   keepingPlace: string | null;
   /** Whether it's been switched to a lower quality as the one before fell behind */
@@ -71,6 +73,7 @@ export function getLoadingMessage(situation: LoadingSituation): LoadingMessage |
   const message =
     getFailureMessage(situation) ??
     getKeepsStoppingMessage(situation) ??
+    getNoPictureMessage(situation) ??
     getSwitchingMessage(situation) ??
     getWaitingMessage(situation) ??
     null;
@@ -176,6 +179,15 @@ function getKeepsStoppingMessage(situation: LoadingSituation): LoadingMessage | 
     };
   }
   return { text: "This video is loading too slowly to play smoothly", buttons, dismissible: true };
+}
+
+function getNoPictureMessage({ noPictureFrom }: LoadingSituation): LoadingMessage | null {
+  if (!noPictureFrom) return null;
+  return {
+    text: `Your browser isn't showing a picture from ${noPictureFrom} in this video`,
+    buttons: ["keep-place", "from-start", "skip"],
+    dismissible: true,
+  };
 }
 
 function getSwitchingMessage({

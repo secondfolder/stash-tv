@@ -267,7 +267,10 @@ export function isPreferredStream(source: VideoSource, preferredStreamLabel: str
  * "Direct stream", "MKV", "{MP4|WEBM|HLS|DASH}" (original resolution) or
  * "{MP4|WEBM|HLS|DASH} {4K (2160p)|Full HD (1080p)|…}".
  */
-function parseStreamLabel(label: string, { originalVideoHeight }: { originalVideoHeight: number }): ParsedStreamLabel {
+export function parseStreamLabel(
+  label: string,
+  { originalVideoHeight }: { originalVideoHeight: number },
+): ParsedStreamLabel {
   const parsedLabel: ParsedStreamLabel = { fullStashLabel: label };
   const matchFormat = label.match(/^(Direct stream|[^\s]+)\s*(.*)$/);
   const [, format, labelRemainder] = matchFormat || [];

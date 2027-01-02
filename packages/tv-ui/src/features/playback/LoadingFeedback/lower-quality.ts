@@ -1,3 +1,4 @@
+import { getSharpestUseful } from "../screen-size";
 import { ORIGINAL_RESOLUTION_LABEL, type VideoSource } from "../ScenePlayer/video.js/source-selector-access";
 
 /** How many lines a stream's shorter side has, or undefined if that isn't known */
@@ -11,8 +12,9 @@ export function getStreamSize(
 }
 
 /**
- * The stream to offer when a video's too much for the server, the connection or the device: the next size down, in HLS
- * if there is one, as that doesn't have to start again when it's seeked, or the same format otherwise.
+ * The stream to offer when a video's too much for the server, the connection or the device: the next size down that's no
+ * sharper than the screen can show, in HLS if there is one, as that doesn't have to start again when it's seeked, or
+ * the same format otherwise.
  */
 export function getLowerQuality(
   playing: VideoSource,
@@ -30,7 +32,8 @@ export function getLowerQuality(
       !source.errored &&
       !failed.has(source.fullStashLabel),
   );
-  const nextSize = Math.max(...lower.map((source) => source.height ?? 0));
+  const sizes = lower.map((source) => source.height ?? 0);
+  const nextSize = Math.min(Math.max(...sizes), file ? getSharpestUseful(sizes, file) : Infinity);
   const choices = lower.filter((source) => source.height === nextSize);
   return (
     choices.find((source) => source.format === "HLS") ??

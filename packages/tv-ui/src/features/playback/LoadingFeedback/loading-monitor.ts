@@ -9,6 +9,7 @@ import {
   switchSceneStream,
   type VideoSource,
 } from "../ScenePlayer/video.js/source-selector-access";
+import { usesSafarisPlayer } from "../../../shared/helpers/usesSafarisPlayer";
 import { chunkSeconds, judgeChunks, onChunk, type Chunk } from "./chunk-timings";
 import { judgeConnection, noteConnectionSpeed, watchForNetworkChanges } from "./connection-speed";
 import { findFailureCause, type FailureCause } from "./failure-cause";
@@ -49,6 +50,8 @@ const stopsUntilRepeated = 2;
 const smoothAfter = 10_000;
 /** Each message stays at least this long before another replaces it */
 const shortestMessage = 2000;
+/** With no new frame for this long since it started playing, there's no picture */
+const noPictureAfter = 2000;
 /** With less than this loaded, in seconds, a stopped video is waiting for more */
 const littleBuffered = 1;
 /** How much of an MP4 that it's converting Stash sends at once: as far as the next keyframe */
@@ -89,6 +92,10 @@ export class LoadingMonitor {
   /** How fast the stream's arriving, where 1 is as fast as it's meant to play, if that's too slow */
   private behindAt: number | null = null;
   private playingSince: number | null = null;
+  /** How things were when it started playing, and whether there's been a new frame since */
+  private started: { at: number; place: Place; frames: number; hasPicture: boolean } | null = null;
+  /** Where it's played from without a picture */
+  private noPictureFrom: Place | null = null;
   private stopCounted = false;
   private stops: number[] = [];
   private keepsStopping = false;
@@ -161,6 +168,7 @@ export class LoadingMonitor {
   dismiss() {
     this.dismissed = true;
     this.behindAt = null;
+    this.noPictureFrom = null;
     this.keepsStopping = false;
     this.check();
   }
@@ -184,15 +192,20 @@ export class LoadingMonitor {
     if (lighter) this.goOnWith(lighter.source, { toKeepUp: false });
   }
 
-  private goOnWith(source: VideoSource, { toKeepUp }: { toKeepUp: boolean }) {
-    const element = this.getVideoElement();
-    if (!element) return;
+  private goOnWith(source: VideoSource, { toKeepUp, from }: { toKeepUp: boolean; from?: Place }) {
+    const place = from ?? this.getPlace();
+    if (!place) return;
     this.higherQuality = getSelectedVideoSource(this.player);
-    const keepingPlace = { position: this.player.currentTime(), time: element.currentTime, toKeepUp };
+    const keepingPlace = { ...place, toKeepUp };
     this.switchTo(source, (source) => playSceneStreamFrom(this.player, source, keepingPlace.position));
     this.switchedTo = source.fullStashLabel;
     this.keepingPlace = keepingPlace;
     this.check();
+  }
+
+  private getPlace(): Place | null {
+    const element = this.getVideoElement();
+    return element && { position: this.player.currentTime(), time: element.currentTime };
   }
 
   /** Whether it's still playing what it was switched to, rather than something the user's picked since */
@@ -253,6 +266,7 @@ export class LoadingMonitor {
     this.endWait();
     this.keepingUp.startAfresh();
     this.playingSince = null;
+    this.noPictureFrom = null;
     this.stopCounted = true;
     this.chunks = [];
     this.loaded = [];
@@ -261,6 +275,7 @@ export class LoadingMonitor {
   private stopWatching() {
     this.keepingUp.startAfresh();
     this.behindAt = null;
+    this.noPictureFrom = null;
   }
 
   private endWait() {
@@ -382,7 +397,8 @@ export class LoadingMonitor {
 
     this.checkMovement(element, now);
     this.checkSpeed(element, now);
-    if (this.checkForSlowSeek(element, now) || this.checkForFallingBehind(element, now)) return;
+    if (this.checkForSlowSeek(element, now) || this.checkForNoPicture(element, now)) return;
+    if (this.checkForFallingBehind(element, now)) return;
     this.show(this.getMessage(element, now));
   };
 
@@ -392,9 +408,41 @@ export class LoadingMonitor {
     if (this.slowSeekTo !== null || this.waitingSince === null || !this.isSeekingOriginal(element)) return false;
     if (!isSlowSeek(element, now - this.waitingSince, this.arrivals)) return false;
     this.slowSeekTo = element.currentTime;
+    return this.leaveOriginal();
+  }
+
+  /**
+   * Firefox can play on with the sound and no picture, if it's given up on finding somewhere to start decoding from.
+   *
+   * @returns Whether it's gone on to another stream because of it
+   */
+  private checkForNoPicture(element: HTMLVideoElement, now: number) {
+    const source = getSelectedVideoSource(this.player);
+    // Safari can go a long while without counting the frames it's showing
+    if (usesSafarisPlayer() || this.video.isPreview || !source || !isDirectStream(source) || !element.videoWidth)
+      return false;
+    const frames = element.getVideoPlaybackQuality?.().totalVideoFrames;
+    const place = this.getPlace();
+    if (frames === undefined || !place || this.playingSince === null) return false;
+    if (this.started?.at !== this.playingSince) {
+      this.started = { at: this.playingSince, place, frames, hasPicture: false };
+    }
+    if (frames !== this.started.frames) {
+      this.started.hasPicture = true;
+      this.noPictureFrom = null;
+    }
+    const waited = now - this.started.at;
+    if (this.started.hasPicture || this.noPictureFrom || this.dismissed || waited < noPictureAfter) return false;
+    this.noPictureFrom = this.started.place;
+    return this.leaveOriginal(this.noPictureFrom);
+  }
+
+  /** @returns Whether it's gone on with a converted stream, rather than that being left to the user */
+  private leaveOriginal(from?: Place) {
+    const lighter = this.getLighterStream();
     // Not if the user picked the original, or it's been gone back to because the other stream wouldn't play
-    if (isStreamPicked(this.player) || !this.getLighterStream()?.isQuick) return false;
-    this.keepPlace();
+    if (isStreamPicked(this.player) || !lighter?.isQuick) return false;
+    this.goOnWith(lighter.source, { toKeepUp: false, from });
     return true;
   }
 
@@ -429,7 +477,7 @@ export class LoadingMonitor {
 
   /** Not if it's there already, or the start is that of a marker's clip, which would be as slow to get to */
   private canStartOver() {
-    const knownSlow = this.slowSeekTo !== null || this.isInsteadOfOriginal();
+    const knownSlow = this.slowSeekTo !== null || this.noPictureFrom !== null || this.isInsteadOfOriginal();
     return this.player.currentTime() > nearby && !(knownSlow && (this.player.startOffset?.() ?? 0) > nearby);
   }
 
@@ -577,6 +625,7 @@ export class LoadingMonitor {
       bufferedAhead: this.getPlayableAhead(element),
       seeking: this.isSeekingOriginal(element),
       slowSeekTo: this.slowSeekTo === null ? null : TextUtils.secondsToTimestamp(this.slowSeekTo),
+      noPictureFrom: this.noPictureFrom && TextUtils.secondsToTimestamp(this.noPictureFrom.time),
       keepingPlace:
         this.keepingPlace && !this.keepingPlace.toKeepUp ? TextUtils.secondsToTimestamp(this.keepingPlace.time) : null,
       loweringToKeepUp: !!this.keepingPlace?.toKeepUp,
@@ -588,7 +637,7 @@ export class LoadingMonitor {
       heavyToConvert: isHeavyToConvert(file),
       hasLowerQuality: !!lower,
       hasAnotherVersion: !!this.getAnotherVersion(),
-      canKeepPlace: this.slowSeekTo !== null && !!this.getLighterStream(),
+      canKeepPlace: (this.slowSeekTo !== null || this.noPictureFrom !== null) && !!this.getLighterStream(),
       canStartOver: this.canStartOver(),
       failure: this.failure,
       offline: !navigator.onLine,
@@ -607,6 +656,9 @@ export class LoadingMonitor {
     this.onChange(state);
   }
 }
+
+/** Where a video is, as the player has it and in the video's own time */
+type Place = { position: number; time: number };
 
 /** How far the video's loaded from where it is, in the video's own time */
 function getBufferedEnd(element: HTMLVideoElement) {

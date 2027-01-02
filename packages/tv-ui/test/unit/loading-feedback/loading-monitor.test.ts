@@ -43,11 +43,17 @@ function setup({
     error: null as { code: number } | null,
     seeking: false,
     networkState: 2,
+    /** Frames decoded, or undefined for one every tenth of a second it plays */
+    frames: undefined as number | undefined,
   };
   Object.defineProperties(element, {
     currentTime: { get: () => state.time },
     seeking: { get: () => state.seeking },
     networkState: { get: () => state.networkState },
+    videoWidth: { get: () => 1920 },
+    getVideoPlaybackQuality: {
+      value: () => ({ totalVideoFrames: state.frames ?? Math.round(state.time * 10) }),
+    },
     buffered: { get: () => ({ length: 1, start: () => 0, end: () => state.loadedTo }) },
   });
 
@@ -105,7 +111,8 @@ function setup({
       };
       player.on(event, once);
     },
-    src: () => fire("loadstart"),
+    // As the browser does, it says so a moment later
+    src: () => setTimeout(() => fire("loadstart")),
     play: () => {},
     playbackRate: () => 1,
     currentSource: () => menu.selectedSource,
@@ -333,7 +340,7 @@ describe("Getting to part of a video", () => {
     const video = setup({ labels, file: hevc });
     await getStuck(video, 3.5);
     expect(video.stream()).toBe("Direct stream");
-    await video.wait(1);
+    await video.wait(1.1);
     expect(video.stream()).toBe("MP4");
     expect(video.playedFrom()).toBe(540);
     expect(video.message()).toBe(lowering);
@@ -350,12 +357,13 @@ describe("Getting to part of a video", () => {
     expect(video.buttons()).toEqual(["keep-place", "from-start", "skip"]);
     video.monitor.keepPlace();
     expect(video.stream()).toBe("MP4 HD (720p)");
+    await video.wait(0.1);
     expect(video.playedFrom()).toBe(540);
   });
 
   it("goes back if that won't play, and then asks", async () => {
     const video = setup({ labels, file: hevc });
-    await getStuck(video);
+    await getStuck(video, 4.6);
     await video.fail(4);
     expect(video.stream()).toBe("Direct stream");
     await video.wait(6);
@@ -382,6 +390,66 @@ describe("Getting to part of a video", () => {
     await video.play(3);
     expect(video.stream()).toBe("Direct stream");
     expect(video.message()).toBeNull();
+  });
+});
+
+/** @see docs/video-player.md § "Videos that are slow to seek" */
+describe("Playing without a picture", () => {
+  const mkv = { ...wmv, path: "/videos/clip.mkv", video_codec: "hevc" };
+  const labels = ["Direct stream", "MP4", "HLS"];
+  const noPicture = /^Your browser isn't showing a picture from 9:0[01] in this video$/;
+
+  /** Has it get to a place at once, and play on with no new frames */
+  const playBlank = async (options: Parameters<typeof setup>[0] = {}, seconds = 3) => {
+    const video = setup({ labels, file: mkv, ...options });
+    await video.play(2);
+    video.state.frames = 20;
+    video.seek(540);
+    await video.play(seconds);
+    return video;
+  };
+
+  it("goes on with a converted stream from where the picture was lost", async () => {
+    const video = await playBlank({}, 1.5);
+    expect(video.stream()).toBe("Direct stream");
+    for (let i = 0; i < 15 && video.stream() !== "MP4"; i++) await video.play(0.1);
+    expect(video.stream()).toBe("MP4");
+    expect(video.message()).toMatch(/^Lowering the quality to get to 9:0[01] sooner$/);
+    await video.play(1);
+    expect(video.playedFrom()).toBeGreaterThanOrEqual(540);
+    expect(video.playedFrom()).toBeLessThan(541.5);
+  });
+
+  it("asks first if that may be slow, until there's a picture or it's dismissed", async () => {
+    const file = { ...mkv, video_codec: "av1" };
+    const video = await playBlank({ file });
+    expect(video.stream()).toBe("Direct stream");
+    expect(video.message()).toMatch(noPicture);
+    expect(video.buttons()).toEqual(["keep-place", "from-start", "skip"]);
+    video.state.frames = undefined;
+    await video.play(1);
+    expect(video.message()).toBeNull();
+
+    const dismissed = await playBlank({ file });
+    dismissed.monitor.dismiss();
+    await dismissed.play(5);
+    expect(dismissed.message()).toBeNull();
+  });
+
+  it("isn't said of a picture that freezes later, a converted stream, a preview, or Safari", async () => {
+    const frozen = setup({ labels, file: mkv });
+    await frozen.play(5);
+    frozen.state.frames = 50;
+    await frozen.play(5);
+    expect(frozen.stream()).toBe("Direct stream");
+    for (const options of [{ labels: ["MP4", "HLS"] }, { isPreview: true }]) {
+      const video = await playBlank(options);
+      expect(video.stream()).toBe((options.labels ?? labels)[0]);
+      expect(video.message()).toBeNull();
+    }
+    // It may not count frames until long after it's shown them
+    vi.stubGlobal("WebKitPlaybackTargetAvailabilityEvent", class {});
+    expect((await playBlank()).stream()).toBe("Direct stream");
   });
 });
 

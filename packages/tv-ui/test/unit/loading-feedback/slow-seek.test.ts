@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { getLighterStream } from "../../../src/features/playback/LoadingFeedback/lighter-stream";
 import { isSlowSeek } from "../../../src/features/playback/LoadingFeedback/slow-seek";
 import type { VideoSource } from "../../../src/features/playback/ScenePlayer/video.js/source-selector-access";
@@ -33,6 +33,16 @@ describe("Whether it's the seeking that's slow", () => {
       15,
     ],
     ["what leads up to there is still arriving", false, seekingTo(540, [[532, 535]]), 15],
+    // Firefox reads on to the end of an MKV
+    [
+      "there's plenty there and more's arriving",
+      true,
+      seekingTo(1036.5, [
+        [0, 87],
+        [1033, 1046],
+      ]),
+      15,
+    ],
     ["nothing's arriving", false, seekingTo(540, [[0, 0.7]]), 1],
     ["it's going to the start", false, seekingTo(0.5, [[0, 600]], NETWORK_IDLE), 0],
     ["it's got there", false, { ...seekingTo(540, [[0, 600]], NETWORK_IDLE), seeking: false }, 0],
@@ -82,6 +92,13 @@ describe("The stream that gets there sooner", () => {
     ["no lower than 480p", file("hevc", 7680, 4320, 60), ["MP4 (480p)", false]],
   ])("is %s", (_, original, expected) => {
     expect(lighter(original)).toEqual(expected);
+  });
+
+  /** @see docs/video-player.md § "Streams and the screen's size" */
+  it("is no sharper than the screen can show", () => {
+    vi.stubGlobal("screen", { width: 1366, height: 768 });
+    expect(lighter(file("hevc", 2560, 1440, 30))).toEqual(["MP4 (720p)", true]);
+    vi.unstubAllGlobals();
   });
 
   it("is never one that's only repackaged", () => {

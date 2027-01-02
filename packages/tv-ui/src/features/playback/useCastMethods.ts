@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { VideoJsPlayer } from "video.js";
 import { create } from "zustand";
 import { useShallow } from "zustand/react/shallow";
+import { usesSafarisPlayer } from "../../shared/helpers/usesSafarisPlayer";
 import { getChromecastSessionManager } from "./chromecast";
 
 /** Safari's AirPlay additions to media elements, which TypeScript's DOM types leave out */
@@ -34,7 +35,7 @@ export const useCastDevices = create(() => ({
 }));
 
 function isAirPlaySupported() {
-  return typeof window !== "undefined" && "WebKitPlaybackTargetAvailabilityEvent" in window;
+  return usesSafarisPlayer();
 }
 
 function getVideoElement(player: VideoJsPlayer) {

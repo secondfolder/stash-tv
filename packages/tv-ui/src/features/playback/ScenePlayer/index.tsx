@@ -8,6 +8,8 @@ import { allowPluginRemoval } from "./video.js/allow-plugin-removal";
 import { completeChromecastTech } from "./video.js/chromecast-tech";
 import { addVideoJsHook } from "./video.js/global-additions";
 import { moveStreamToFront } from "./video.js/source-selector-access";
+import { orderStreamsForScreen } from "../stream-order";
+import { skipUnplayableOriginal } from "../skip-unplayable-original";
 import type * as GQL from "stash-ui/dist/src/core/generated-graphql";
 import { useTvConfig } from "../../../config/tvConfig";
 import "videojs-offset";
@@ -240,6 +242,7 @@ const ScenePlayer = forwardRef<HTMLDivElement, ScenePlayerProps>(
       }),
       [originalScene],
     );
+    const latestFile = useLatest(originalScene.files.at(0));
     function addSourceSelectorWrappers(player: VideoJsPlayer) {
       // Whether the video's meant to be playing. `player.paused()` doesn't say once a stream has failed, as loading
       // another pauses it without a `pause` event
@@ -265,7 +268,8 @@ const ScenePlayer = forwardRef<HTMLDivElement, ScenePlayerProps>(
           // the front of the list. The source selector plugin loads sources[0] as the default, so
           // this applies the preference without playing, keeping preloaded adjacent slides paused.
           const preferredStreamLabel = useTvConfig.getState().get("preferredStreamLabel");
-          const sourcesToLoad = preferredStreamLabel ? moveStreamToFront(sources, preferredStreamLabel) : sources;
+          const ordered = orderStreamsForScreen(sources, latestFile.current);
+          const sourcesToLoad = preferredStreamLabel ? moveStreamToFront(ordered, preferredStreamLabel) : ordered;
           originalSetSources.apply(this, [sourcesToLoad, ...otherArgs]);
         };
         // When a stream won't play, the plugin only plays the next one if the video was made to play from the start, or
@@ -337,6 +341,7 @@ const ScenePlayer = forwardRef<HTMLDivElement, ScenePlayerProps>(
       }
       keepLoop(player);
       addSourceSelectorWrappers(player);
+      skipUnplayableOriginal(player, () => latestFile.current?.path);
       disableBuggyOnEndHandling(player);
       onVideojsPlayerCreated?.(player);
       setVideojsPlayer(player);

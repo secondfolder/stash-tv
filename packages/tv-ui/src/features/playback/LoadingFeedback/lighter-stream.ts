@@ -1,4 +1,5 @@
 import type { VideoSource } from "../ScenePlayer/video.js/source-selector-access";
+import { getSharpestUseful } from "../screen-size";
 import { getStreamSize } from "./lower-quality";
 import { getStreamWork, type OriginalFile } from "./stream-work";
 
@@ -43,9 +44,9 @@ function isQuickToConvert(file: ConvertedFile, size: number) {
 const isReasonableToConvert = (file: ConvertedFile, size: number) =>
   file.frame_rate ? shareOfTime(file, size) <= mostToAskFor : size <= sharpestUnknown;
 
-/** The streams that Stash re-encodes, up to 1080p, sharpest first */
+/** The streams that Stash re-encodes, up to 1080p and no sharper than the screen can show, sharpest first */
 function getReencoded(sources: VideoSource[], failed: ReadonlySet<string>, file: ConvertedFile) {
-  return sources
+  const reencoded = sources
     .map((source) => ({ source, size: getStreamSize(source, file) ?? Infinity }))
     .filter(
       ({ source, size }) =>
@@ -55,6 +56,11 @@ function getReencoded(sources: VideoSource[], failed: ReadonlySet<string>, file:
         getStreamWork(source, file) === "re-encode",
     )
     .sort((a, b) => b.size - a.size);
+  const sharpestUseful = getSharpestUseful(
+    reencoded.map(({ size }) => size),
+    file,
+  );
+  return reencoded.filter(({ size }) => size <= sharpestUseful);
 }
 
 /**

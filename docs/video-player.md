@@ -446,7 +446,7 @@ Stash's ScenePlayer hands the scene's streams to the Video.js `sourceSelector` p
 - Reading streams: `getVideoSources(player)` / `getSelectedVideoSource(player)` — or `useSceneStreamSelection()` (`src/shared/hooks/`), a hook wrapping them that re-reads on `loadstart`. The current stream indicator in the control bar (`.right-controls`, rendered by `MediaSlide`) and the resolution action button both use it.
 - Applying preferred resolution: `useSyncPlayerWithPreferredStream()` owns the source-switch workflow for slide-level propagation.
 - Switching: `switchSceneStream(player, source)` performs a paused-state-preserving source swap: it updates the plugin menu selection, loads the new source, restores `currentTime` on `canplay`, and only calls `play()` if the player was already playing. This avoids starting playback on preloaded offscreen slides when preferences are applied. `switchSceneStream(player, source)` is a thin alias used by UI code. Sources passed here must come from `getSceneStreamOptions` for the same player (matching is by reference).
-- `ScenePlayer/index.tsx` wraps `player.sourceSelector` (`addSourceSelectorWrappers`): its `setSources` interception reverts preview URLs (see quirks table) and moves the user's `preferredStreamLabel` (tvConfig, set by the resolution action button) to the front of the list so the plugin loads it as the default. Applying the preference by _playing_ the stream instead would start playback on preloaded adjacent slides.
+- `ScenePlayer/index.tsx` wraps `player.sourceSelector` (`addSourceSelectorWrappers`): its `setSources` interception reverts preview URLs (see quirks table) and moves the user's `preferredStreamLabel` (tvConfig, set by the resolution action button) to the front of the list so the plugin loads it as the default. Before that it puts the rest in order for [the screen's size](#streams-and-the-screens-size). Applying the preference by _playing_ the stream instead would start playback on preloaded adjacent slides.
 - ⚠️ When a stream won't play, the plugin loads the next one, but plays it only if the player was made to autoplay or has already played. A video whose first stream failed just as its slide was gone to would stay paused, so the same wrapper has it play whenever the video was meant to be playing. `player.paused()` can't tell it that, as loading a stream pauses the player without a `pause` event.
 
 ### Preferred Stream Propagation Across Rendered Slides
@@ -481,17 +481,18 @@ When the current video isn't playing, a message under the spinner says why, as f
 
 ### Loading messages
 
-| When                             | What it says                                                                                                 |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Waited 3s                        | That it's converting or preparing, that the connection seems slow, or only that it's still loading           |
-| 5s                               | The same, with buttons                                                                                       |
-| 10s                              | The same, and that it's taking a while                                                                       |
-| Stopped twice within 30s         | That Stash can't convert it fast enough, that it's arriving too slowly, or only that it's loading too slowly |
-| Too slow for 12s                 | That Stash can't convert it fast enough, or only that it's loading too slowly                                |
-| Waited 3s with 5s or more loaded | That the device seems to be struggling                                                                       |
-| 4s, for a slow seek              | That the [browser is slow to get there](#videos-that-are-slow-to-seek), or that the quality's being lowered  |
-| 12s, past the start              | The same as before, with a button to play from the start                                                     |
-| It won't play                    | [Why it failed](#when-a-video-fails)                                                                         |
+| When                             | What it says                                                                                                   |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Waited 3s                        | That it's converting or preparing, that the connection seems slow, or only that it's still loading             |
+| 5s                               | The same, with buttons                                                                                         |
+| 10s                              | The same, and that it's taking a while                                                                         |
+| Stopped twice within 30s         | That Stash can't convert it fast enough, that it's arriving too slowly, or only that it's loading too slowly   |
+| Too slow for 12s                 | That Stash can't convert it fast enough, or only that it's loading too slowly                                  |
+| Waited 3s with 5s or more loaded | That the device seems to be struggling                                                                         |
+| 4s, for a slow seek              | That the [browser is slow to get there](#videos-that-are-slow-to-seek), or that the quality's being lowered    |
+| Played 2s without a new frame    | That the [browser isn't showing a picture](#videos-that-are-slow-to-seek), or that the quality's being lowered |
+| 12s, past the start              | The same as before, with a button to play from the start                                                       |
+| It won't play                    | [Why it failed](#when-a-video-fails)                                                                           |
 
 - While the original's being seeked the first message waits until 4s, when it's known whether that's what's slow. The device isn't blamed then, however much is loaded.
 - **Converting** is said only if the stream needs work from Stash, and either its chunks were slow to start or the connection is known to be fast enough. The reason the video needs converting ("WMV videos usually need converting…") goes under it, if the direct stream was missing or wouldn't play.
@@ -503,13 +504,32 @@ When the current video isn't playing, a message under the spinner says why, as f
 Some browsers take seconds or minutes to get to part of some videos, though the server and connection are fine. As videos start from their saved position by default, that can be every time one's opened.
 
 - **The known case is Firefox on Macs with HEVC.** It only starts decoding from IDR keyframes, and many files have one at the start and then only CRA ones ("open GOP"). So it reads through the file and decodes from the start: 20s rather than 50ms in a 10-minute test video (Firefox 162), and minutes in big ones. Every later seek in it is as slow.
-- **It's told by what the browser says, not by which browser it is or what's in the file** (`slow-seek.ts`). After 4s of seeking, either it has what's needed there and has stopped loading, or more keeps arriving and none of it's for there. Over a slow connection, a good file had some of what's there within 3s, even at 50KB a second. Only the direct stream is judged, as the others load differently.
+- **It's told by what the browser says, not by which browser it is or what's in the file** (`slow-seek.ts`). After 4s of seeking, either it has what's needed there (it has stopped loading, or has 3s past there), or more keeps arriving and none of it's for there. Over a slow connection, a good file had some of what's there within 3s, even at 50KB a second. Only the direct stream is judged, as the others load differently.
+- ⚠️ **In an MKV, Firefox gives up on the picture instead.** It reads on to the end of the file (30s for 570MB), then says it's there and plays on with the sound and a black picture. That's at once if the rest of the file is short or already loaded, so there may be no slow seek to notice. `seeking`, `readyState` and `currentTime` all look fine, and there's no error. The sign is that `getVideoPlaybackQuality().totalVideoFrames` stays the same for the first 2s of playing (`checkForNoPicture()`). It's then treated as a slow seek is, going back to where the picture was lost.
+- ⚠️ **Frames aren't counted in Safari**, which was seen to report none for 40s of a video that was showing.
 - **A stream that Stash re-encodes avoids it**, as it starts with a keyframe wherever it's started from. ⚠️ One that's only repackaged doesn't: it never played. `getLighterStream()` (`lighter-stream.ts`) picks a re-encoded MP4, up to 1080p, or HLS if there's none (Safari).
 - **It switches by itself only if a weak server should start soon and keep up**, and asks otherwise. That's worked out from the codec, size and frame rate, with numbers timed on a 4-core Xeon E3-1280 with no graphics chip. It takes no account of 10-bit colour, a very high bitrate or a busy server. It also asks first if the original was picked by the user, or was gone back to as the other stream wouldn't play.
 - **The one it asks about** is the sharpest that most servers should keep up with: 1.4 times what that one could manage, but no lower than 480p. If the server's been seen not to [keep up](#videos-that-fall-behind) lately, both go by what it managed instead.
 - ⚠️ **`playSceneStreamFrom()` switches it, not Stash's menu**, which has Stash convert it from the start first, and only then from the right place. It also drops the start position that Video.js keeps until the video can play, which would move the new stream to 0.
 - **Play from the start makes the player again**, as Try again does, but ignoring its start position. ⚠️ Setting `currentTime` to 0 can wait for the seek that's stuck (36s in a 2GB file). It isn't offered for a slow seek in a marker's clip, whose start is as slow to get to.
 - ⚠️ **Playwright's Firefox (153) doesn't show the problem**: it can't decode such a file at all. Use an installed Firefox on a Mac.
+
+### Originals that Safari can't play
+
+Safari can't play some types of file, such as MKV. Other browsers turn one down as soon as they see its start, but Safari downloads all of it first: 20s and 691MB over a fast network, each time it's opened, before Stash's player goes on to HLS. Stash says the direct stream is an MP4 whatever it is, so nothing stops it being tried.
+
+- **`skipUnplayableOriginal()` (`skip-unplayable-original.ts`) fails it straight away**, with the error Safari would end up giving, so everything after that is as it was.
+- ⚠️ **The file's type isn't enough to go by**, as Stash sends an MP4 transcode in its place if it's generated one. So it asks for one byte of the direct stream and looks at the `Content-Type`. If that can't be had, Safari's left to try.
+- ⚠️ **Only in Safari's engine** (which every browser on iOS uses). `canPlayType()` isn't relied on elsewhere, as others turn a file down quickly anyway, and may play one they say they can't.
+
+### Streams and the screen's size
+
+There's no point in Stash converting a video to more than the screen can show, so `getSharpestUseful()` (`screen-size.ts`) limits it to the smallest size that fills the screen, in the screen's own pixels. A size 85% of that counts, so 720p does for a 1366×768 screen.
+
+- **It's used wherever we choose the converted stream**: for a [slow seek](#videos-that-are-slow-to-seek), a video that [falls behind](#videos-that-fall-behind), the lower quality offered, and the order Stash's player tries streams in when one won't play (`orderStreamsForScreen()`). Otherwise a phone would be sent a 4K MKV converted at 4K.
+- **Never for a stream the user picked**, nor for one that isn't re-encoded, which costs the server little.
+- It's for whichever way up the video is bigger, as a phone can be turned. So a portrait video on a desktop may get more than it needs.
+- Zooming a video to cover the screen can show fewer of its lines, larger. That isn't allowed for.
 
 ### Videos that fall behind
 

@@ -14,6 +14,7 @@ const situation = (changes: Partial<LoadingSituation> = {}): LoadingSituation =>
   bufferedAhead: 0,
   seeking: false,
   slowSeekTo: null,
+  noPictureFrom: null,
   keepingPlace: null,
   loweringToKeepUp: false,
   insteadOfOriginal: false,
