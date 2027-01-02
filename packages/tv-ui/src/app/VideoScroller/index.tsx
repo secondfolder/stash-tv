@@ -246,6 +246,9 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
   // The slide last scrolled to instantly, so it can skip the transitions it has when it's scrolled to (see MediaSlide.scss)
   const [jumpedToIndex, setJumpedToIndex] = useState<number>();
 
+  // When the feed last scrolled itself: what was seen on screen before then no longer says which slide is current
+  const scrolledItselfAtRef = useRef(0);
+
   const scrollToIndex = useCallback(
     (index: React.SetStateAction<number>, options?: ScrollToIndexOptions) => {
       index = resolvePosition(index);
@@ -263,6 +266,7 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
       // tab) which would stop the rendered slides keeping up with currentIndex as the feed auto-advances
       const behavior = document.hidden ? "instant" : (options?.behavior ?? "smooth");
       setJumpedToIndex(behavior === "instant" ? index : undefined);
+      scrolledItselfAtRef.current = performance.now();
       rowVirtualizer.scrollElement?.scrollTo({ top: newScrollTop, behavior });
     },
     [rowVirtualizer, resolvePosition, layoutSlotOf, slideHeight, temporarilyDisableScrollSnapping],
@@ -466,10 +470,11 @@ const VideoScroller: React.FC<VideoScrollerProps> = memo(() => {
     observerRef.current = new IntersectionObserver(
       (entries) => {
         // Read when the callback runs: a delete changes the index of the slides after it without remounting them
-        const mostVisible = getMostVisibleIndex(entries, (target) => {
+        const indexOf = (target: Element) => {
           const index = parseInt(target.getAttribute("data-index") ?? "", 10);
           return isNaN(index) ? undefined : index;
-        });
+        };
+        const mostVisible = getMostVisibleIndex(entries, indexOf, scrolledItselfAtRef.current);
         if (!mostVisible || mostVisible.index === currentIndexRef.current) return;
 
         // Only update if we found a valid entry with enough visibility
